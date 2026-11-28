@@ -1,3 +1,4 @@
+import { noteLead } from "@/lib/noteLead";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AlarmClock, ArrowLeft, Bell, BellRing, ChevronRight, FileText, MessageCircle, MessagesSquare, Newspaper, Phone, Plus, Search, Send, Users, X } from "lucide-react";
@@ -85,6 +86,18 @@ const nationalPhone = (raw: string) => {
   let d = String(raw ?? "").replace(/\D/g, "");
   if (d.startsWith("33") && d.length === 11) d = "0" + d.slice(2);
   return d;
+};
+
+// Petite note du lead (sur 99) dans la liste : qui appeler en premier.
+const NoteBadge = ({ lead }: { lead: Lead }) => {
+  const x = noteLead(lead);
+  if (!x) return null;
+  const cls = x.n >= 70 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : x.n >= 45 ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-gray-50 text-gray-500 border-gray-200";
+  return (
+    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[11px] font-extrabold ${cls}`} title={x.raisons.join(" · ")}>
+      ⭐ {x.n}
+    </span>
+  );
 };
 
 const CallLabel = () => {
@@ -300,6 +313,14 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <StatusPill status={lead.status} />
+            {(() => {
+              const x = noteLead(lead);
+              return x ? (
+                <span className="text-[11px] font-semibold rounded-full bg-white/15 px-2 py-1" title={x.raisons.join(" · ")}>
+                  ⭐ Note {x.n} {x.n >= 70 ? "🔥" : x.n >= 45 ? "🙂" : "❄️"}
+                </span>
+              ) : null;
+            })()}
             {revenuADemander(lead) && <span className="text-[11px] font-semibold rounded-full bg-white/15 px-2 py-1">💰 Revenu à demander</span>}
           </div>
         </div>
@@ -630,6 +651,7 @@ const AgendaView = ({
                       <p className="text-xs text-gray-500 truncate">{[l.phone && formatPhone(l.phone), l.postalCode].filter(Boolean).join(" · ")}</p>
                       <div className="mt-1">
                         <StatusPill status={l.status} />
+                        <NoteBadge lead={l} />
                       </div>
                     </div>
                     {!late && <ChevronRight size={18} className="text-gray-300 shrink-0" />}
@@ -831,6 +853,7 @@ export default function MobileLeads(props: Props) {
                       <span className="block font-bold text-[15px] leading-tight text-gray-900 truncate">{l.name || "Sans nom"}</span>
                       <span className="mt-1 flex items-center gap-1.5">
                         <StatusPill status={l.status} />
+                        <NoteBadge lead={l} />
                         {l.rappelLe && <BellRing size={13} className={late ? "text-[#dc2626]" : "text-[#d97706]"} />}
                       </span>
                     </span>
