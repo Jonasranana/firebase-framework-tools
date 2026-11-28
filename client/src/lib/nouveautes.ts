@@ -19,6 +19,17 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-28-test-titres-pac",
+    date: "2026-11-28",
+    emoji: "🧪",
+    titre: "Test de deux titres sur la page /pac",
+    points: [
+      "Les visiteurs de /pac voient au hasard l'un des deux titres : « Jusqu'à 100 % d'aides pour votre pompe à chaleur » ou « Remplacez votre chaudière fioul ou gaz, sans avancer d'argent ».",
+      "Page Pub Meta → « 🧪 Test des deux titres » : visites et demandes pour chaque titre. On gardera le meilleur dans 2 à 3 semaines.",
+    ],
+    pour: RENTA_VIEWERS,
+  },
+  {
     id: "2026-11-28-note-lead",
     date: "2026-11-28",
     emoji: "⭐",

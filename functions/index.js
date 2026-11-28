@@ -467,14 +467,18 @@ exports.compterEtape = onRequest({ region: "europe-west9", cors: true, maxInstan
     let b = req.body;
     if (typeof b === "string") b = JSON.parse(b || "{}");
     else if (Buffer.isBuffer(b)) b = JSON.parse(b.toString("utf8") || "{}");
-    const src = String(b?.src ?? "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "site";
+    let src = String(b?.src ?? "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "site";
+    if (src.startsWith("ab_")) src = "site";
     const etape = String(b?.etape ?? "");
-    if (!/^(page|chauffage|choix_rappel|choix_simulation|rappel_envoye|appel|arrivee|q[1-9]|q1[0-2]|coordonnees|resultat)$/.test(etape)) {
+    if (!/^(page|chauffage|choix_rappel|choix_simulation|rappel_envoye|appel|arrivee|q[1-9]|q1[0-2]|coordonnees|resultat|lead)$/.test(etape)) {
       res.status(204).send("");
       return;
     }
     const jour = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    await db.doc(`site_entonnoir/${jour}`).set({ [src]: { [etape]: FieldValue.increment(1) } }, { merge: true });
+    // Test des titres de /pac : visites et demandes envoyées comptées aussi par titre (A ou B).
+    const t = b?.t === "A" || b?.t === "B" ? b.t : "";
+    const ab = t && /^(page|lead)$/.test(etape) ? { ab_titre: { [t]: { [etape]: FieldValue.increment(1) } } } : {};
+    await db.doc(`site_entonnoir/${jour}`).set({ [src]: { [etape]: FieldValue.increment(1) }, ...ab }, { merge: true });
   } catch (err) {
     logger.warn("compterEtape ignoré", { error: err.message });
   }

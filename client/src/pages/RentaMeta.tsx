@@ -315,8 +315,21 @@ export default function RentaMeta({ email }: { email: string }) {
     for (const j of entonnoir) {
       if (j.id < du || j.id > au) continue;
       for (const [src, c] of Object.entries(j.data)) {
-        if (src.startsWith("reactivation")) continue;
+        if (src.startsWith("reactivation") || src.startsWith("ab_")) continue;
         for (const [k, n] of Object.entries(c ?? {})) t[k] = (t[k] ?? 0) + (Number(n) || 0);
+      }
+    }
+    return t;
+  })();
+  // Test des deux titres de /pac sur la période : visites et demandes envoyées par titre.
+  const abTitre = (() => {
+    const t: Record<"A" | "B", { page: number; lead: number }> = { A: { page: 0, lead: 0 }, B: { page: 0, lead: 0 } };
+    for (const j of entonnoir) {
+      if (j.id < du || j.id > au) continue;
+      const ab = (j.data as any).ab_titre ?? {};
+      for (const v of ["A", "B"] as const) {
+        t[v].page += Number(ab[v]?.page) || 0;
+        t[v].lead += Number(ab[v]?.lead) || 0;
       }
     }
     return t;
@@ -871,6 +884,33 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+        </div>
+      </div>
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+        <h2 className="text-base font-black text-gray-900">🧪 Test des deux titres de /pac</h2>
+        <p className="text-sm text-gray-600 mb-3">Chaque visiteur voit l'un des deux titres, au hasard. On garde celui qui donne le plus de demandes (attendre au moins 300 visites par titre avant de décider).</p>
+        <div className="grid gap-2 md:grid-cols-2">
+          {(
+            [
+              ["A", "Jusqu'à 100 % d'aides pour votre pompe à chaleur"],
+              ["B", "Remplacez votre chaudière fioul ou gaz, sans avancer d'argent"],
+            ] as const
+          ).map(([v, titre]) => {
+            const x = abTitre[v];
+            const autre = abTitre[v === "A" ? "B" : "A"];
+            const taux = x.page ? (x.lead / x.page) * 100 : 0;
+            const tauxAutre = autre.page ? (autre.lead / autre.page) * 100 : 0;
+            const devant = x.page >= 300 && autre.page >= 300 && taux > tauxAutre;
+            return (
+              <div key={v} className={`rounded-xl border px-3 py-2 ${devant ? "border-emerald-400 bg-emerald-50" : "border-[#e6eaf2] bg-[#f7f9fc]"}`}>
+                <p className="text-xs font-bold text-gray-600">Titre {v}{v === "A" ? " (actuel)" : " (nouveau)"}{devant ? " · 🏆 devant" : ""}</p>
+                <p className="text-sm font-semibold text-gray-900">« {titre} »</p>
+                <p className="mt-1 text-sm text-gray-700">
+                  {x.page} visites · {x.lead} demandes · <b className="text-[#1f4b7f]">{x.page ? `${taux.toFixed(1).replace(".", ",")} %` : "—"}</b>
+                </p>
+              </div>
+            );
+          })}
         </div>
       </div>
       <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">

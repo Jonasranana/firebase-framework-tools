@@ -31,6 +31,7 @@ import {
   trackStep,
   horsPub,
   compterEtape,
+  choisirTitrePac,
   CreneauAppel,
   type CallbackRequest,
 } from "./ip5-sections";
@@ -182,6 +183,22 @@ const QuickShell = ({
 // plus simple possible — simulation, être rappelé ou appeler. Beaucoup de
 // visiteurs mobiles abandonnent devant un formulaire en plusieurs étapes ;
 // ici, un clic suffit pour entrer en contact.
+// Test de deux titres (A : actuel, B : nouveau) : chaque visiteur voit toujours le même, tiré au hasard.
+const TitrePac = () => {
+  const [t] = useState(choisirTitrePac);
+  const fort = "text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200";
+  return t === "B" ? (
+    <>
+      Remplacez votre chaudière fioul ou gaz,{" "}
+      <span className={fort}>sans avancer d'argent</span>
+    </>
+  ) : (
+    <>
+      Jusqu'à <span className={fort}>100&nbsp;% d'aides</span> pour votre pompe à chaleur
+    </>
+  );
+};
+
 const QuickStart = ({ source }: { source: string }) => {
   const [heating, setHeating] = useState("");
   const [mode, setMode] = useState<"" | "rappel" | "simulation">("");
@@ -541,9 +558,7 @@ const CampagnePAC = ({ source = "landing-pac-meta" }: { source?: string; params?
               <ShieldCheck size={14} className="text-amber-200" /> Aides 2026 : MaPrimeRénov' + CEE
             </span>
             <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
-              Jusqu'à{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">100&nbsp;% d'aides</span>{" "}
-              pour votre pompe à chaleur
+              <TitrePac />
             </h1>
           </div>
         </div>
@@ -555,9 +570,7 @@ const CampagnePAC = ({ source = "landing-pac-meta" }: { source?: string; params?
                 <ShieldCheck size={16} className="text-amber-200" /> Aides 2026 : MaPrimeRénov' et prime CEE
               </div>
               <h1 className="text-[3.4rem] xl:text-[3.9rem] 2xl:text-[4.6rem] min-[2200px]:text-[5.4rem] font-extrabold tracking-tight leading-[1.05] mb-6 text-white">
-                Jusqu'à{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">100&nbsp;% d'aides</span>{" "}
-                pour votre pompe à chaleur
+                <TitrePac />
               </h1>
               <p className="text-xl 2xl:text-2xl text-white/80 mb-9 max-w-xl 2xl:max-w-2xl leading-relaxed">
                 Remplacez votre ancienne chaudière et divisez votre facture de chauffage. Avec{" "}
