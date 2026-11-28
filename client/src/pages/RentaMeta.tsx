@@ -69,12 +69,13 @@ function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?
 
 // Réglages de l'API Conversions de Meta (Jonas seulement) : jeton, pixels, mode test, journal des envois.
 function MetaCapiReglages() {
-  const [cfg, setCfg] = useState<{ actif?: boolean; token?: string; pixels?: string; testCode?: string } | null>(null);
+  const [cfg, setCfg] = useState<{ actif?: boolean; token?: string; pixels?: string; ensembleFormulaire?: string; testCode?: string } | null>(null);
   const [jeton, setJeton] = useState("");
   const [pixels, setPixels] = useState("");
+  const [ensemble, setEnsemble] = useState("");
   const [test, setTest] = useState("");
   const [msg, setMsg] = useState("");
-  const [log, setLog] = useState<{ id: string; at?: { toDate?: () => Date }; nom?: string; etape?: string; evenement?: string; pixel?: string; ok?: boolean; reponse?: string; test?: boolean }[]>([]);
+  const [log, setLog] = useState<{ id: string; at?: { toDate?: () => Date }; nom?: string; etape?: string; evenement?: string; pixel?: string; ok?: boolean; reponse?: string; test?: boolean; formulaire?: boolean }[]>([]);
   useEffect(() => {
     const uns: (() => void)[] = [];
     (async () => {
@@ -83,7 +84,8 @@ function MetaCapiReglages() {
         uns.push(m.onSnapshot(m.doc(db, "crm_meta_capi_config", "reglages"), (d: any) => {
           const c = d.data() ?? {};
           setCfg(c);
-          setPixels((p) => p || c.pixels || "1241790268079116,2258957188215331");
+          setPixels((p) => p || c.pixels || "1241790268079116");
+          setEnsemble((p) => p || c.ensembleFormulaire || "2351411198939956");
           setTest((t) => t || c.testCode || "");
         }, () => setMsg("Lecture refusée.")));
         uns.push(m.onSnapshot(m.query(m.collection(db, "crm_meta_capi_log"), m.orderBy("at", "desc"), m.limit(15)), (q: any) => setLog(q.docs.map((d: any) => ({ id: d.id, ...d.data() }))), () => {}));
@@ -111,12 +113,12 @@ function MetaCapiReglages() {
         <div className="mr-auto">
           <h2 className="text-lg font-black text-gray-900">🎯 Dire à Meta qui sont les bons clients</h2>
           <p className="text-sm text-gray-600 max-w-3xl">
-            Quand un lead venu des pubs devient intéressé (propal, RDV…) puis signé, le CRM le dit à Meta. Meta apprend à chercher des gens qui ressemblent aux clients qui signent, pas aux NRP. Les données partent chiffrées. Visible seulement par vous.
+            Quand un lead venu des pubs devient intéressé (propal, RDV…) puis signé, le CRM le dit à Meta. Les leads du formulaire Facebook sont reconnus exactement (ensemble « IP5 CRM »). Meta apprend à chercher des gens qui ressemblent aux clients qui signent, pas aux NRP. Les données partent chiffrées. Visible seulement par vous.
           </p>
         </div>
         <span className={`rounded-full px-3 py-1 text-sm font-extrabold ${actif ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"}`}>{actif ? (cfg?.testCode ? "Activé · mode test" : "Activé") : "Pas activé"}</span>
       </div>
-      <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_160px_auto] items-end">
+      <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_1fr_160px_auto] items-end">
         <label className="text-xs font-bold text-gray-600">
           Jeton d'accès Meta {cfg?.token ? <span className="font-normal text-gray-400">(enregistré, se termine par …{cfg.token.slice(-4)})</span> : null}
           <input type="password" autoComplete="off" value={jeton} onChange={(e) => setJeton(e.target.value)} placeholder={cfg?.token ? "Coller un nouveau jeton pour le remplacer" : "Coller le jeton ici"} className={`${champ} mt-1 w-full`} />
@@ -126,11 +128,15 @@ function MetaCapiReglages() {
           <input value={pixels} onChange={(e) => setPixels(e.target.value)} className={`${champ} mt-1 w-full`} />
         </label>
         <label className="text-xs font-bold text-gray-600">
+          Ensemble « IP5 CRM » (formulaire Facebook)
+          <input value={ensemble} onChange={(e) => setEnsemble(e.target.value)} className={`${champ} mt-1 w-full`} />
+        </label>
+        <label className="text-xs font-bold text-gray-600">
           Code de test (facultatif)
           <input value={test} onChange={(e) => setTest(e.target.value)} placeholder="ex. TEST12345" className={`${champ} mt-1 w-full`} />
         </label>
         <button
-          onClick={() => enregistrer({ ...(jeton.trim() ? { token: jeton.trim() } : {}), pixels: pixels.trim(), testCode: test.trim() })}
+          onClick={() => enregistrer({ ...(jeton.trim() ? { token: jeton.trim() } : {}), pixels: pixels.trim(), ensembleFormulaire: ensemble.trim(), testCode: test.trim() })}
           className="rounded-lg px-4 py-2 text-sm font-extrabold text-white"
           style={{ background: "linear-gradient(120deg,#173a5e,#2b5a8f)" }}
         >
@@ -165,7 +171,7 @@ function MetaCapiReglages() {
                 <tr key={l.id} className="border-t border-gray-100">
                   <td className="py-1 pr-2 text-gray-500 whitespace-nowrap">{l.at?.toDate?.().toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) ?? ""}</td>
                   <td className="pr-2 font-semibold">{l.nom}</td>
-                  <td className="pr-2">{l.etape === "signe" ? "Signé" : "Lead qualifié"}{l.test ? " (test)" : ""}</td>
+                  <td className="pr-2">{l.etape === "signe" ? "Signé" : l.etape === "lead" ? "Nouveau lead" : "Lead qualifié"}{l.formulaire ? " · formulaire FB" : ""}{l.test ? " (test)" : ""}</td>
                   <td className="pr-2 text-gray-400">pixel …{String(l.pixel ?? "").slice(-4)}</td>
                   <td className={l.ok ? "text-emerald-700 font-bold" : "text-red-600 font-bold"} title={l.reponse}>{l.ok ? "✓ reçu par Meta" : "✗ refusé"}</td>
                 </tr>
