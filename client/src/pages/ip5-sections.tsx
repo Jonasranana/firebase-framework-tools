@@ -683,6 +683,7 @@ async function submitLead(
     mondaySynced: false,
   });
   dernierLeadId = nouveau?.id ?? "";
+  compterEtape(source, "lead");
 
   // Conversion Meta Pixel : signale à Facebook/Instagram qu'un lead a été
   // capté, pour l'optimisation et la mesure des campagnes. Ne fait rien si le
@@ -751,6 +752,7 @@ export async function submitCallbackRequest(
     mondaySynced: false,
   });
   dernierLeadId = nouveau?.id ?? "";
+  compterEtape(source, "lead");
   try {
     if (!horsPub(source))
       (window as any).fbq?.("track", "Lead", { content_category: source });
@@ -781,13 +783,38 @@ export function getVisitId(): string {
 // Compteur anonyme du parcours : combien de visiteurs VOIENT chaque étape (aucune donnée personnelle,
 // une seule fois par étape et par visite). Sert à savoir où les gens quittent le formulaire.
 const COMPTEUR_URL = "https://europe-west9-kachoto-7554c.cloudfunctions.net/compterEtape";
+// Test de deux titres sur /pac : chaque visiteur voit toujours le même titre (A ou B), tiré au hasard.
+// Les visites et les demandes envoyées sont comptées par titre (page Pub Meta du CRM).
+let titreMemo: "A" | "B" | "" = "";
+export function titrePac(): "A" | "B" | "" {
+  if (titreMemo) return titreMemo;
+  try {
+    const t = localStorage.getItem("ip5-titre");
+    if (t === "A" || t === "B") titreMemo = t;
+  } catch {
+    /* stockage bloqué */
+  }
+  return titreMemo;
+}
+export function choisirTitrePac(): "A" | "B" {
+  const t = titrePac();
+  if (t) return t;
+  titreMemo = Math.random() < 0.5 ? "A" : "B";
+  try {
+    localStorage.setItem("ip5-titre", titreMemo);
+  } catch {
+    /* stockage bloqué : le titre reste le même pendant la visite */
+  }
+  return titreMemo;
+}
 export function compterEtape(source: string, etape: string) {
   try {
     if (source.startsWith("reactivation")) return;
     const k = `ip5-vu-${etape}`;
     if (sessionStorage.getItem(k)) return;
     sessionStorage.setItem(k, "1");
-    const body = JSON.stringify({ src: source.slice(0, 40), etape });
+    const t = titrePac();
+    const body = JSON.stringify({ src: source.slice(0, 40), etape, ...(t ? { t } : {}) });
     if (navigator.sendBeacon) navigator.sendBeacon(COMPTEUR_URL, new Blob([body], { type: "text/plain" }));
     else fetch(COMPTEUR_URL, { method: "POST", body, headers: { "Content-Type": "text/plain" }, keepalive: true, mode: "no-cors" }).catch(() => {});
   } catch {
