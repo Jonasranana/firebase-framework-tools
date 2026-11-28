@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-28-note-lead",
+    date: "2026-11-28",
+    emoji: "⭐",
+    titre: "Une note pour chaque lead : qui appeler en premier",
+    points: [
+      "Nouvelle colonne « ⭐ Note » (sur 99) d'après les réponses du client sur le site : propriétaire, maison, chauffage fioul ou gaz, revenus bleus ou jaunes, projet rapide… 🔥 = à appeler en premier, 🙂 = intéressant, ❄️ = peu de chances.",
+      "Passez la souris (ou touchez) sur la note pour voir pourquoi. Astuce : « Trier » → « ⭐ Note » pour appeler les meilleurs d'abord. Sur téléphone, la note est à côté du statut.",
+    ],
+  },
+  {
     id: "2026-11-28-raison-perte",
     date: "2026-11-28",
     emoji: "❌",
