@@ -3288,6 +3288,7 @@ Object.assign(
     logger,
     FieldValue: require("firebase-admin/firestore").FieldValue,
     onDocumentUpdated: require("firebase-functions/v2/firestore").onDocumentUpdated,
+    onDocumentCreated,
   }),
 );
 

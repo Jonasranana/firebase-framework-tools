@@ -5,7 +5,10 @@
 // qui ressemblent aux clients qui avancent et signent, pas aux « NRP ».
 //
 // Réglages : Firestore crm_meta_capi_config/reglages (saisis par Jonas dans la page Pub Meta) :
-//   { actif: true, token: "…", pixels: "1241790268079116,2258957188215331", testCode?: "TEST123", version?: "v23.0" }
+//   { actif: true, token: "…", pixels: "1241790268079116", ensembleFormulaire?: "2351411198939956", testCode?: "TEST123", version?: "v23.0" }
+// Leads du formulaire Facebook (fiches fb_<identifiant Meta>) : envoyés à l'ensemble « IP5 CRM »
+// (ensembleFormulaire) avec l'identifiant du lead Meta → Meta les reconnaît exactement.
+// Pour eux, l'arrivée du lead (« Lead ») est aussi envoyée, comme Meta le demande.
 // Sans jeton ou si actif ≠ true : rien n'est envoyé.
 // Données envoyées : seulement chiffrées (SHA-256) — téléphone, e-mail, prénom, nom,
 // code postal, pays, identifiant de la fiche — comme le demande Meta.
@@ -14,7 +17,13 @@
 // ─────────────────────────────────────────────────────────────────────────
 const crypto = require("node:crypto");
 
-module.exports = ({ db, logger, FieldValue, onDocumentUpdated }) => {
+module.exports = ({ db, logger, FieldValue, onDocumentUpdated, onDocumentCreated }) => {
+  const ENSEMBLE_FORMULAIRE = "2351411198939956";
+  // Identifiant du lead Meta : fiche fb_<chiffres> créée par le webhook du formulaire Facebook.
+  const leadIdMeta = (id, x) => {
+    const m = /^fb_(\d{6,25})$/.exec(String(id));
+    return m ? m[1] : String(x.fields?.metaLeadId || x.metaLeadId || "");
+  };
   const sha = (v) => crypto.createHash("sha256").update(String(v).trim().toLowerCase()).digest("hex");
   const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
 
@@ -71,19 +80,21 @@ module.exports = ({ db, logger, FieldValue, onDocumentUpdated }) => {
     const cp = String(x.postalCode ?? x.fields?.cp ?? "").replace(/\D/g, "").slice(0, 5);
     if (cp.length === 5) u.zp = [sha(cp)];
     // Formulaire Facebook : l'identifiant du lead Meta permet un rapprochement exact.
-    const leadId = x.fields?.metaLeadId || x.metaLeadId;
-    if (leadId) u.lead_id = String(leadId);
+    const leadId = leadIdMeta(id, x);
+    if (/^\d+$/.test(leadId)) u.lead_id = leadId;
     return u;
   }
 
   async function envoyer(cfg, id, x, quoi) {
-    const pixels = String(cfg.pixels || "1241790268079116,2258957188215331").split(/[,\s]+/).filter((p) => /^\d{6,20}$/.test(p));
+    const formulaire = !!leadIdMeta(id, x);
+    const liste = formulaire ? String(cfg.ensembleFormulaire || ENSEMBLE_FORMULAIRE) : String(cfg.pixels || "1241790268079116");
+    const pixels = liste.split(/[,\s]+/).filter((p) => /^\d{6,20}$/.test(p));
     const version = /^v\d+\.\d+$/.test(cfg.version ?? "") ? cfg.version : "v23.0";
-    const nom = quoi === "signe" ? "Purchase" : "QualifiedLead";
+    const nom = quoi === "signe" ? "Purchase" : quoi === "lead" ? "Lead" : "QualifiedLead";
     const valeur = Number(String(x.fields?.margeNette ?? "").replace(/[^\d.,-]/g, "").replace(",", ".")) || (quoi === "signe" ? 1000 : 0);
     const evt = {
       event_name: nom,
-      event_time: Math.floor(Date.now() / 1000),
+      event_time: quoi === "lead" ? Math.floor((x.createdAt?.toMillis?.() || Date.parse(x.createdAt ?? "") || Date.now()) / 1000) : Math.floor(Date.now() / 1000),
       action_source: "system_generated",
       event_id: `${id}_${quoi}`,
       user_data: userData(id, x),
@@ -103,8 +114,24 @@ module.exports = ({ db, logger, FieldValue, onDocumentUpdated }) => {
       } catch (e) {
         reponse = String(e?.message ?? e).slice(0, 300);
       }
-      await db.collection("crm_meta_capi_log").add({ at: FieldValue.serverTimestamp(), leadId: id, nom: String(x.name ?? "").split(/\s+/)[0] ?? "", etape: quoi, evenement: nom, pixel, ok, reponse, test: !!cfg.testCode });
+      await db.collection("crm_meta_capi_log").add({ at: FieldValue.serverTimestamp(), leadId: id, nom: String(x.name ?? "").split(/\s+/)[0] ?? "", etape: quoi, evenement: nom, pixel, ok, reponse, test: !!cfg.testCode, formulaire });
       if (!ok) logger.warn("API Conversions Meta : envoi refusé", { id, pixel, reponse });
+    }
+  }
+
+  // Repère posé avant l'envoi : jamais deux fois la même étape, même si la fonction est rejouée.
+  async function uneFois(cfg, id, x, q) {
+    try {
+      await db.doc(`crm_meta_capi_envoyes/${id}_${q}`).create({ at: FieldValue.serverTimestamp() });
+    } catch (e) {
+      if (e.code === 6) return;
+      throw e;
+    }
+    try {
+      await envoyer(cfg, id, x, q);
+      await db.doc(`crm_leads/${id}`).update({ [`metaCapi.${q}`]: new Date().toISOString() });
+    } catch (e) {
+      logger.warn("API Conversions Meta : erreur", { id, error: e.message });
     }
   }
 
@@ -123,23 +150,17 @@ module.exports = ({ db, logger, FieldValue, onDocumentUpdated }) => {
       const id = event.params.leadId;
       // Un signé est aussi un lead qualifié : les deux étapes sont envoyées (une fois chacune).
       const aFaire = quoi === "signe" ? ["qualifie", "signe"] : ["qualifie"];
-      for (const q of aFaire) {
-        if (apres.metaCapi?.[q]) continue;
-        // Repère posé avant l'envoi : jamais deux fois la même étape, même si la fonction est rejouée.
-        const ref = db.doc(`crm_meta_capi_envoyes/${id}_${q}`);
-        try {
-          await ref.create({ at: FieldValue.serverTimestamp() });
-        } catch (e) {
-          if (e.code === 6) continue;
-          throw e;
-        }
-        try {
-          await envoyer(cfg, id, apres, q);
-          await db.doc(`crm_leads/${id}`).update({ [`metaCapi.${q}`]: new Date().toISOString() });
-        } catch (e) {
-          logger.warn("API Conversions Meta : erreur", { id, error: e.message });
-        }
-      }
+      for (const q of aFaire) if (!apres.metaCapi?.[q]) await uneFois(cfg, id, apres, q);
+    }),
+
+    // Lead du formulaire Facebook qui arrive dans le CRM : « Lead » envoyé à l'ensemble « IP5 CRM ».
+    metaCapiLeadFormulaire: onDocumentCreated({ document: "crm_leads/{leadId}", region: "europe-west9", maxInstances: 3 }, async (event) => {
+      const id = event.params.leadId;
+      const x = event.data?.data();
+      if (!x || !/^fb_\d+$/.test(id) || x.deletedAt || (x.board || "leads") !== "leads") return;
+      const cfg = (await db.doc("crm_meta_capi_config/reglages").get()).data() ?? {};
+      if (cfg.actif !== true || !cfg.token) return;
+      await uneFois(cfg, id, x, "lead");
     }),
   };
 };
