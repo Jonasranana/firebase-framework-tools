@@ -3,9 +3,9 @@
 // (lundi → dimanche) en un mail : leads reçus, pub Meta, appels, propositions, signés,
 // raisons de perte, ce qui attend, et l'activité de chacun.
 // Envoyé chaque lundi vers 8 h (Paris) à jonassitbon8@gmail.com.
-// ACTIF = false : rien n'est envoyé tant que Jonas n'a pas dit d'activer.
+// Activé le 28/11/2026 par Jonas (« Active »). ACTIF = false pour couper.
 // ─────────────────────────────────────────────────────────────────────────
-const ACTIF = false;
+const ACTIF = true;
 const DESTINATAIRE = "jonassitbon8@gmail.com";
 
 module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrandedEmailShell, escapeHtmlText, secrets }) => {

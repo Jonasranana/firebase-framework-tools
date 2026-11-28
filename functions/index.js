@@ -3213,7 +3213,7 @@ Object.assign(
   require("./relanceIA")({ db, onCall, HttpsError, defineSecret, FieldValue: require("firebase-admin/firestore").FieldValue, logger }),
 );
 
-// ── Rapport du lundi matin pour Jonas (éteint tant que ACTIF = false) ──
+// ── Rapport du lundi matin pour Jonas (activé le 28/11/2026) ──
 // Voir functions/rapportLundi.js.
 Object.assign(
   exports,
