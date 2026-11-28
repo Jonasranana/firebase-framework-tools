@@ -3213,6 +3213,22 @@ Object.assign(
   require("./relanceIA")({ db, onCall, HttpsError, defineSecret, FieldValue: require("firebase-admin/firestore").FieldValue, logger }),
 );
 
+// ── Rapport du lundi matin pour Jonas (éteint tant que ACTIF = false) ──
+// Voir functions/rapportLundi.js.
+Object.assign(
+  exports,
+  require("./rapportLundi")({
+    db,
+    logger,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
+    google,
+    buildRawMessage,
+    buildBrandedEmailShell,
+    escapeHtmlText,
+    secrets: { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL },
+  }),
+);
+
 // ── Créneau d'appel choisi par le client sur l'écran « Merci » de /pac ──
 // Voir functions/creneauAppel.js.
 Object.assign(
