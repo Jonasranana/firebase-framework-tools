@@ -118,6 +118,8 @@ function Router() {
         {CLIENT_SPACE_PUBLIC && <Route path="/mon-espace" component={ClientSpace} />}
         {/* Landing pubs Meta : /pac (URL courte pour les annonces) + alias */}
         <Route path="/pac" component={CampagnePAC} />
+        {/* Une page par département éligible (/pac/essonne, /pac/91…) : voir lib/departements.ts */}
+        <Route path="/pac/:dep" component={CampagnePAC} />
         <Route path="/simulateur-pac" component={CampagnePAC} />
         {/* Lien des campagnes de réactivation (mail/SMS) : même page, leads
             marqués à part dans Monday et exclus du pixel Meta. */}

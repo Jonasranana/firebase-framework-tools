@@ -5,6 +5,7 @@ import { statusInfo, type Lead } from "@/lib/crm";
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 import { lireExportMeta, idMetaJour, type MetaJour } from "@/lib/metaExport";
 import { RAISONS, RAISON_KEY, estPerdu } from "@/lib/raisonPerte";
+import { DEPARTEMENTS } from "@/lib/departements";
 import { MARGE_MIN, num, ceeIp5, mprOf, poseOf, fraisOf, mprRecue, ceeSeule, margeOf, isSigne, moisSigne } from "@/lib/chantiers";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -22,7 +23,7 @@ type Canal = keyof typeof CANAUX;
 // « Site (incomplet) : … » = demande commencée sur la landing des pubs Meta.
 const canalOf = (l: Lead): Canal | null =>
   String(l.fields?.pubSource ?? "").toLowerCase() === "parrainage" ? null :
-  /^site \(incomplet\)/i.test(l.source ?? "") && !/whatsapp|reactivation/i.test(l.source ?? "") ? "site" : (Object.keys(CANAUX) as Canal[]).find((c) => (CANAUX[c].sources as readonly string[]).includes(l.source)) ?? null;
+  /^site \(incomplet\)/i.test(l.source ?? "") && !/whatsapp|reactivation/i.test(l.source ?? "") ? "site" : /^landing-pac-meta-dep-/.test(l.source ?? "") ? "site" : (Object.keys(CANAUX) as Canal[]).find((c) => (CANAUX[c].sources as readonly string[]).includes(l.source)) ?? null;
 
 // Fines lignes verticales entre les colonnes des tableaux (pas avant la 1re colonne).
 const lignesCol = "[&_th]:border-l [&_td]:border-l [&_th:first-child]:border-l-0 [&_td:first-child]:border-l-0 [&_th]:border-gray-200 [&_td]:border-gray-200";
@@ -334,6 +335,23 @@ export default function RentaMeta({ email }: { email: string }) {
     }
     return t;
   })();
+  // Pages par département (/pac/<département>) : demandes de la période, venues d'une pub Meta ou d'ailleurs (Google…).
+  const parDep = useMemo(() => {
+    const m = new Map<string, { meta: number; autre: number; avancent: number; signes: number }>();
+    for (const l of allLeads ?? []) {
+      const t = Date.parse(l.createdAt);
+      if (!(t >= from && t < to) || (l.board || "leads") !== "leads") continue;
+      const x = /landing-pac(-meta)?-dep-(\w+)/.exec(l.source ?? "");
+      if (!x) continue;
+      const e = m.get(x[2]) ?? { meta: 0, autre: 0, avancent: 0, signes: 0 };
+      if (x[1]) e.meta++;
+      else e.autre++;
+      if (isSigne(l)) e.signes++;
+      else if (/interesse|rdv|propal|proposition|qualifi|docs|vt|en_cours|traitement/.test(String(l.status))) e.avancent++;
+      m.set(x[2], e);
+    }
+    return Array.from(m.entries()).sort((a, b) => b[1].meta + b[1].autre - (a[1].meta + a[1].autre));
+  }, [allLeads, from, to]);
   // Quelle annonce amène des clients : leads du site rangés par pub d'origine (paramètres utm du lien Meta).
   const parPub = useMemo(() => {
     const m = new Map<string, { leads: number; avancent: number; signes: number; campagne: string }>();
@@ -752,6 +770,45 @@ export default function RentaMeta({ email }: { email: string }) {
           À mettre une fois dans Meta (Gestionnaire de publicités → chaque pub → Paramètres d'URL) :{" "}
           <code className="break-all bg-gray-100 rounded px-1">utm_source=facebook&utm_medium=paid&utm_campaign={"{{campaign.name}}"}&utm_content={"{{ad.name}}"}&utm_term={"{{adset.name}}"}</code>
         </p>
+      </div>
+
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+        <h2 className="text-lg font-black text-gray-900">📍 Pages par département</h2>
+        <p className="text-sm text-gray-600 mb-3">
+          Une page par département éligible ({DEPARTEMENTS.length} pages), par exemple <code className="bg-gray-100 rounded px-1">ip5energie.fr/pac/essonne</code> ou{" "}
+          <code className="bg-gray-100 rounded px-1">ip5energie.fr/pac/91</code>. Pour une pub Meta ciblée sur un département, mettre ce lien dans la pub. Demandes de la période :
+        </p>
+        {parDep.length === 0 ? (
+          <p className="text-sm text-gray-500">Pas encore de demande venue d'une page département sur cette période.</p>
+        ) : (
+          <div className="overflow-x-auto -mx-2">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-gray-500">
+                  <th className="py-2 px-2">Département</th>
+                  <th className="px-2 text-right">Pub Meta</th>
+                  <th className="px-2 text-right">Google / autre</th>
+                  <th className="px-2 text-right">Avancent</th>
+                  <th className="px-2 text-right">Signés</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parDep.map(([code, e]) => {
+                  const d = DEPARTEMENTS.find((x) => x.code === code);
+                  return (
+                    <tr key={code} className="border-t border-gray-100">
+                      <td className="py-2 px-2 font-bold text-gray-900">{d ? `${d.nom} (${code})` : code}</td>
+                      <td className="px-2 text-right font-semibold">{e.meta}</td>
+                      <td className="px-2 text-right font-semibold">{e.autre}</td>
+                      <td className="px-2 text-right text-[#d97706] font-semibold">{e.avancent}</td>
+                      <td className="px-2 text-right text-[#059669] font-black">{e.signes}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4 items-start">

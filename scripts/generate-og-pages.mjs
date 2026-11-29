@@ -97,6 +97,19 @@ for (const v of villes) {
     type: "website",
   };
 }
+// Pages par département (/pac/<slug>) : titre et description propres, image de la page /pac.
+const departements = [
+  ...readFileSync("client/src/lib/departements.ts", "utf8").matchAll(/code: "(\w+)", slug: "([^"]+)", nom: "([^"]+)", dans: "([^"]+)"/g),
+].map((m) => ({ code: m[1], slug: m[2], nom: m[3], dans: m[4] }));
+for (const d of departements) {
+  pages[`/pac/${d.slug}`] = {
+    title: `Pompe à chaleur ${d.dans} (${d.code}) : vos aides 2026 — IP5 Énergie`,
+    description: `Pompe à chaleur ${d.dans} (${d.code}) : jusqu'à 100 % d'aides MaPrimeRénov' et CEE. Étude gratuite, dossiers gérés par IP5 Énergie, pose par un artisan RGE.`,
+    image: og("simulateur"),
+    alt: `Pompe à chaleur ${d.dans} — IP5 Énergie`,
+    type: "website",
+  };
+}
 for (const a of articles) {
   const card = `client/public/og/conseils-${a.slug}.jpg`;
   const cover = `client/public/images/articles/${a.slug}.jpg`;
