@@ -5,6 +5,7 @@ import { AlarmClock, ArrowLeft, Bell, BellRing, ChevronRight, FileText, MessageC
 import { etapeOptions, type DossierMove } from "./DossiersBoard";
 import { authorName, dayLabel, hhmm, isChat, isMailReceived, movementText } from "./LeadChat";
 import { RappelPicker } from "@/components/RappelCell";
+import LienSuivi from "@/components/LienSuivi";
 import { NEWS_VIEWERS, LEAD_STATUSES, formatPhone, isClosedStatus, statusInfo, telHref, whatsappHref, type Lead, type LeadStatus } from "@/lib/crm";
 import { ATTRIBUE, ATTRIBUE_KEY, revenuADemander, type LeadColumn } from "@/lib/crmColumns";
 import { RAPPEL_HEURE_KEY, rappelEnRetard, rappelShort } from "@/lib/rappel";
@@ -348,6 +349,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
           </button>
         </div>
         {tel && <ChoixAppel />}
+        <LienSuivi lead={lead} email={email} />
 
         {lead.rappelLe && (
           <div className={`rounded-2xl px-4 py-3 flex items-center gap-2 text-sm font-semibold ${late ? "bg-red-50 text-red-700" : "bg-orange-50 text-orange-800"}`}>

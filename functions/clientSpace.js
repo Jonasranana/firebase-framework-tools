@@ -19,24 +19,30 @@ const REQUIRED = ["Avis d'imposition", "Pièce d'identité", "Facture énergie"]
 function buildClientView(lead) {
   const f = lead.fields ?? {};
   const pipe = String(f.pipeline ?? "");
+  const st = String(lead.status ?? "");
   const cats = Array.isArray(lead.docCats) ? lead.docCats : [];
+  const auj = new Date().toISOString().slice(0, 10);
+  const dateVt = String(f.dateVt ?? "").slice(0, 10);
+  const datePose = String(f.datePose ?? "").slice(0, 10);
+  // Étape atteinte : la plus avancée d'après les pièces, le pipeline, le statut Pac Pac et les dates.
   let idx = 0;
-  if (cats.length) idx = 1;
-  if (pipe === "Docs demandés" || pipe === "Docs reçus") idx = 1;
-  if (pipe === "Attente conf. VT" || pipe === "VT programmée") idx = 2;
-  if (pipe === "Pose programmée") idx = 3;
-  if (pipe === "Installé") idx = 4;
+  const au = (n) => (idx = Math.max(idx, n));
+  if (cats.length || /^(attente_docs|docs_recu|manque_revenu|attente_revenus|manque_info)$/.test(st) || pipe === "Docs demandés" || pipe === "Docs reçus") au(1);
+  if (dateVt || st === "vt_praimy" || pipe === "Attente conf. VT" || pipe === "VT programmée") au(2);
+  if ((dateVt && dateVt < auj) || datePose || /^(vt_faite_bets|en_cours_bets|instal_prevu|installer_bets)$/.test(st) || /^(Devis en signature|Mandat MPR à signer|Audit \/ Validé|Pose programmée)$/.test(pipe)) au(3);
+  if (pipe === "Installé" || (datePose && datePose < auj)) au(4);
+  const pieces = REQUIRED.map((label) => ({ label, ok: cats.includes(label) }));
   return {
     prenom: String(lead.name ?? "").trim().split(/\s+/)[0] ?? "",
     stages: STAGES.map((s, i) => ({
       ...s,
       state: i < idx ? "done" : i === idx ? "current" : "todo",
-      ...(i === 2 && f.dateVt ? { date: String(f.dateVt) } : {}),
-      ...(i === 3 && f.datePose ? { date: String(f.datePose) } : {}),
+      ...(i === 2 && dateVt ? { date: dateVt } : {}),
+      ...(i === 3 && datePose ? { date: datePose } : {}),
     })),
     currentIndex: idx,
-    nextStep: NEXT[idx],
-    pieces: REQUIRED.map((label) => ({ label, ok: cats.includes(label) })),
+    nextStep: idx === 1 && pieces.every((x) => x.ok) ? "Nous avons vos pièces : nous préparons vos demandes d'aides." : NEXT[idx],
+    pieces,
     conseiller: String(f.commercial ?? "").trim(),
   };
 }

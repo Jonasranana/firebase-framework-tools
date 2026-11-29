@@ -3296,6 +3296,12 @@ Object.assign(
   }),
 );
 
+// ── Lien de suivi du client (ip5energie.fr/suivi/<jeton>) : voir functions/suiviClient.js ──
+Object.assign(
+  exports,
+  require("./suiviClient")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onCall, onRequest, HttpsError, isCrmMember }),
+);
+
 // ── Boîte mail contact@ ↔ CRM ────────────────────────────────────────────
 // Range les mails reçus/envoyés (et leurs pièces jointes) dans la fiche du
 // lead ou de l'artisan correspondant. Voir functions/crmMail.js.
