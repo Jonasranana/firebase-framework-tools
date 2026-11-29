@@ -32,6 +32,7 @@ import MobileLeads from "./MobileLeads";
 import DossiersBoard, { findEtapeColumn, etapeOptions } from "./DossiersBoard";
 import LeadChat, { type MailPreview } from "./LeadChat";
 import ClientSpaceDashboard from "./ClientSpaceDashboard";
+import LienSuivi from "@/components/LienSuivi";
 import { buildClientView } from "@/lib/clientSpace";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import NouveauLeadDialog, { type NouveauLead } from "@/components/NouveauLeadDialog";
@@ -779,19 +780,20 @@ const LeadSheet = ({
           )}
 
           {lead && (
-            <div className="pt-3 border-t border-gray-100">
+            <div className="pt-3 border-t border-gray-100 space-y-2">
+              <LienSuivi lead={lead} email={email} />
               <button
                 onClick={() => setPreviewSpace(true)}
                 className="w-full text-sm font-bold text-[#2b5a8f] border-2 border-[#2b5a8f]/40 hover:bg-blue-50 rounded-xl py-2"
               >
-                👁 Aperçu de l'espace client (ce que verra ce client)
+                👁 Aperçu de ce que voit le client avec son lien
               </button>
               {previewSpace && (
                 <Dialog open onOpenChange={(o) => !o && setPreviewSpace(false)}>
                   <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-50 text-slate-900">
                     <DialogTitle className="sr-only">Aperçu de l'espace client</DialogTitle>
                     <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-1.5">
-                      Aperçu interne : l'espace client n'est pas encore ouvert aux clients.
+                      Aperçu : c'est ce que voit le client en ouvrant son lien de suivi.
                     </p>
                     <ClientSpaceDashboard view={buildClientView(lead)} />
                   </DialogContent>

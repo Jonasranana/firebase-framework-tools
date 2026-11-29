@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-29-lien-suivi",
+    date: "2026-11-29",
+    emoji: "📲",
+    titre: "Le lien de suivi du dossier pour vos clients",
+    points: [
+      "Dans la fiche d'un client : bouton « 📲 Lien de suivi du dossier ». Le client ouvre son lien (sans mot de passe) et voit où en est son dossier : étapes, date de visite et de pose, documents reçus ou à envoyer, son conseiller.",
+      "Copier, SMS ou WhatsApp : le message s'ouvre déjà écrit, c'est vous qui l'envoyez. La page se met à jour toute seule quand vous changez le statut ou les dates. Vous voyez aussi si le client l'a ouvert.",
+    ],
+  },
+  {
     id: "2026-11-29-pages-departements",
     date: "2026-11-29",
     emoji: "📍",
