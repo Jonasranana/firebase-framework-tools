@@ -14,6 +14,9 @@ const articles = [...source.matchAll(/slug:\s*"([^"]+)"[\s\S]*?date:\s*"([^"]+)"
 // Pages « Pompe à chaleur à <ville> » (liste VILLES de PacVille.tsx).
 const villes = [...readFileSync("client/src/pages/PacVille.tsx", "utf8").matchAll(/\{\s*slug:\s*"([^"]+)",\s*nom:/g)].map((m) => m[1]);
 
+// Pages « Pompe à chaleur dans <département> » (/pac/<slug>, liste DEPARTEMENTS de lib/departements.ts).
+const departements = [...readFileSync("client/src/lib/departements.ts", "utf8").matchAll(/code: "(\w+)", slug: "([^"]+)"/g)].map((m) => m[2]);
+
 const urls = [
   { loc: "/", lastmod: today, priority: "1.0" },
   { loc: "/pompe-a-chaleur", lastmod: today, priority: "0.9" },
@@ -22,6 +25,7 @@ const urls = [
   { loc: "/realisations", lastmod: today, priority: "0.8" },
   { loc: "/contact", lastmod: today, priority: "0.7" },
   ...villes.map((v) => ({ loc: `/pompe-a-chaleur/${v}`, lastmod: today, priority: "0.6" })),
+  ...departements.map((d) => ({ loc: `/pac/${d}`, lastmod: today, priority: "0.6" })),
   { loc: "/conseils", lastmod: today, priority: "0.8" },
   ...articles.map((a) => ({
     loc: `/conseils/${a.slug}`,

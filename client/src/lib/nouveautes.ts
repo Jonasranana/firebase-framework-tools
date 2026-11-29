@@ -19,6 +19,17 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-29-pages-departements",
+    date: "2026-11-29",
+    emoji: "📍",
+    titre: "Une page du site pour chaque département",
+    points: [
+      "87 nouvelles pages, une par département où les aides s'appliquent : ip5energie.fr/pac/essonne, /pac/yvelines, /pac/91… Le titre parle du département (« Pompe à chaleur en Essonne : jusqu'à 100 % d'aides »), le formulaire est le même que /pac.",
+      "Elles servent à remonter sur Google et aux pubs Meta ciblées par département. Les demandes arrivent dans Pac Pac comme d'habitude ; le tableau « 📍 Pages par département » de Pub Meta dit d'où elles viennent.",
+    ],
+    pour: RENTA_VIEWERS,
+  },
+  {
     id: "2026-11-28-test-titres-pac",
     date: "2026-11-28",
     emoji: "🧪",
