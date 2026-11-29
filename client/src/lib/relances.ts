@@ -59,7 +59,7 @@ export function smsRelance(r: Relance, moi: string) {
   const qui = moi ? `ici ${moi} d'IP5 Énergie` : "ici IP5 Énergie";
   return r.type === "nrp"
     ? `${bonjour}, ${qui}. J'ai essayé de vous joindre au sujet de vos aides pour la pompe à chaleur. Quand puis-je vous rappeler ? Vous pouvez aussi me joindre au ${TEL_IP5}.`
-    : `${bonjour}, ${qui}. Avez-vous pu regarder la proposition pour votre pompe à chaleur ? Je reste disponible pour en parler, au ${TEL_IP5}.`;
+    : `${bonjour}, ici votre conseiller IP5 Énergie. Avez-vous pu regarder la proposition pour votre pompe à chaleur ? Je reste disponible pour en parler, au ${TEL_IP5}.`;
 }
 
 // Lien SMS : ouvre l'application Messages du téléphone avec le texte déjà écrit (rien n'est envoyé sans vous).

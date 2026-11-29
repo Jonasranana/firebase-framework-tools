@@ -43,7 +43,8 @@ function buildClientView(lead) {
     currentIndex: idx,
     nextStep: idx === 1 && pieces.every((x) => x.ok) ? "Nous avons vos pièces : nous préparons vos demandes d'aides." : NEXT[idx],
     pieces,
-    conseiller: String(f.commercial ?? "").trim(),
+    // Jamais de prénom de l'équipe côté client (Mebarek ne fait que les premiers appels) : « votre conseiller IP5 Énergie ».
+    conseiller: "",
   };
 }
 

@@ -57,7 +57,7 @@ export default function SuiviClient({ params }: { params?: { jeton?: string } })
             <ClientSpaceDashboard view={view} />
             <div className="max-w-2xl mx-auto mt-5">
               <a href="tel:+33749525267" className="flex items-center justify-center gap-2 w-full bg-[#173a5e] hover:bg-[#122f4d] text-white font-bold rounded-xl py-4 text-lg shadow-md">
-                <Phone size={20} /> {view.conseiller ? `Appeler ${view.conseiller}` : "Appeler mon conseiller"}
+                <Phone size={20} /> Appeler mon conseiller
               </a>
               <p className="text-center text-xs text-slate-400 mt-4">Cette page se met à jour toute seule à chaque étape de votre dossier. Gardez ce lien.</p>
             </div>

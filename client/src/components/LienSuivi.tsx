@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { getEspaceProApp } from "@/lib/espacePro";
-import { lienSms, prenomEquipe, TEL_IP5 } from "@/lib/relances";
+import { lienSms, TEL_IP5 } from "@/lib/relances";
 import { whatsappHref, type Lead } from "@/lib/crm";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -8,7 +8,8 @@ import { whatsappHref, type Lead } from "@/lib/crm";
 // vers ip5energie.fr/suivi/<jeton>, puis propose de le copier ou de l'envoyer par SMS /
 // WhatsApp. Le message s'ouvre déjà écrit : c'est le commercial qui l'envoie, jamais le CRM.
 // ─────────────────────────────────────────────────────────────────────────
-export default function LienSuivi({ lead, email }: { lead: Lead; email: string }) {
+// Aucun prénom de l'équipe dans le message : le client avancé a affaire à « votre conseiller IP5 Énergie ».
+export default function LienSuivi({ lead }: { lead: Lead; email?: string }) {
   const [info, setInfo] = useState<{ url: string; vues: number; vuLe: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -30,9 +31,8 @@ export default function LienSuivi({ lead, email }: { lead: Lead; email: string }
 
   const prenom = String(lead.name ?? "").trim().split(/\s+/)[0] ?? "";
   const bonjour = prenom ? `Bonjour ${prenom[0].toUpperCase()}${prenom.slice(1).toLowerCase()}` : "Bonjour";
-  const moi = prenomEquipe(email);
   const texte = info
-    ? `${bonjour}, ${moi ? `ici ${moi} d'IP5 Énergie` : "ici IP5 Énergie"}. Voici votre lien pour suivre votre dossier de pompe à chaleur à tout moment (étapes, dates, documents) : ${info.url} — Une question ? ${TEL_IP5}`
+    ? `${bonjour}, ici votre conseiller IP5 Énergie. Voici votre lien pour suivre votre dossier de pompe à chaleur à tout moment (étapes, dates, documents) : ${info.url} — Une question ? ${TEL_IP5}`
     : "";
   const copier = async () => {
     try {
