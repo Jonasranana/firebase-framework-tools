@@ -1,6 +1,6 @@
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import BrandLoader from "@/components/BrandLoader";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   Phone,
   MessageCircle,
@@ -30,10 +30,17 @@ import {
 } from "@/components/ui/sheet";
 import MobileLeads from "./MobileLeads";
 import DossiersBoard, { findEtapeColumn, etapeOptions } from "./DossiersBoard";
-import LeadChat from "./LeadChat";
+import LeadChat, { type MailPreview } from "./LeadChat";
 import ClientSpaceDashboard from "./ClientSpaceDashboard";
+import LienSuivi from "@/components/LienSuivi";
 import { buildClientView } from "@/lib/clientSpace";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import NouveauLeadDialog, { type NouveauLead } from "@/components/NouveauLeadDialog";
+import { chrono } from "@/lib/chrono";
+import { appareilLeger } from "@/lib/appareil";
+import { RAISONS, RAISON_KEY, aExpliquer } from "@/lib/raisonPerte";
+import { lienSms, prenomEquipe, relancesAFaire, smsRelance, type Relance } from "@/lib/relances";
+import { Popover as PopRelances, PopoverContent as PopRelancesContent, PopoverTrigger as PopRelancesTrigger } from "@/components/ui/popover";
 import { crmFirestore } from "@/lib/crmDb";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { useLeads } from "@/lib/crmStore";
@@ -285,7 +292,7 @@ const Field = ({
 );
 
 // ── Envoi de mail / SMS (fonction sendLeadMessage) ─────────────────────────
-type MsgTemplate = { key: string; subject: string; sms: string };
+type MsgTemplate = { key: string; subject: string; sms: string; name?: string };
 
 async function callFn<T>(name: string, data?: unknown): Promise<T> {
   const app = await getEspaceProApp();
@@ -346,7 +353,7 @@ const MessageSender = ({ lead }: { lead: Lead }) => {
         <option value="">Modèle…</option>
         {templates?.map((t) => (
           <option key={t.key} value={t.key}>
-            {t.key}
+            {t.name ?? t.key}
           </option>
         ))}
       </select>
@@ -773,19 +780,20 @@ const LeadSheet = ({
           )}
 
           {lead && (
-            <div className="pt-3 border-t border-gray-100">
+            <div className="pt-3 border-t border-gray-100 space-y-2">
+              <LienSuivi lead={lead} email={email} />
               <button
                 onClick={() => setPreviewSpace(true)}
                 className="w-full text-sm font-bold text-[#2b5a8f] border-2 border-[#2b5a8f]/40 hover:bg-blue-50 rounded-xl py-2"
               >
-                👁 Aperçu de l'espace client (ce que verra ce client)
+                👁 Aperçu de ce que voit le client avec son lien
               </button>
               {previewSpace && (
                 <Dialog open onOpenChange={(o) => !o && setPreviewSpace(false)}>
                   <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-50 text-slate-900">
                     <DialogTitle className="sr-only">Aperçu de l'espace client</DialogTitle>
                     <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-1.5">
-                      Aperçu interne : l'espace client n'est pas encore ouvert aux clients.
+                      Aperçu : c'est ce que voit le client en ouvrant son lien de suivi.
                     </p>
                     <ClientSpaceDashboard view={buildClientView(lead)} />
                   </DialogContent>
@@ -839,7 +847,7 @@ const LeadSheet = ({
                       n.kind === "statut"
                         ? "bg-gray-50 text-gray-500 text-xs"
                         : n.kind === "message"
-                          ? "bg-green-50 text-gray-700"
+                          ? "bg-sky-50 text-gray-700"
                           : n.kind === "mail"
                             ? "bg-indigo-50 text-gray-800 border-l-4 border-indigo-300"
                             : "bg-blue-50 text-gray-800"
@@ -862,6 +870,171 @@ const LeadSheet = ({
     </Sheet>
   );
 };
+
+// « Relances à faire » : NRP à rappeler et propositions sans nouvelles (voir lib/relances.ts).
+// Appeler, ou préparer le SMS dans l'application Messages (rien n'est envoyé sans vous) ; une trace est laissée sur la fiche.
+function RelancesBouton({ leads, email, onOpen }: { leads: Lead[]; email: string; onOpen: (id: string) => void }) {
+  const [tic, setTic] = useState(0);
+  const [copie, setCopie] = useState("");
+  useEffect(() => {
+    const t = setInterval(() => setTic((x) => x + 1), 300_000);
+    return () => clearInterval(t);
+  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const toutes = useMemo(() => relancesAFaire(leads), [leads, tic]);
+  const moi = prenomEquipe(memberName(email, email));
+  // « Mes relances » : les fiches attribuées à soi (colonne Attribué à), s'il y en a.
+  const miennes = toutes.filter((r) => moi && String(r.lead.fields?.attribue ?? "").toLowerCase() === moi.toLowerCase());
+  const [voirToutes, setVoirToutes] = useState(false);
+  const liste = miennes.length && !voirToutes ? miennes : toutes;
+  if (!toutes.length) return null;
+  const trace = (r: Relance, comment: string) =>
+    addLeadNote(r.lead.id, email, { id: Math.random().toString(36).slice(2, 12), text: `🔁 Relance (${r.type === "nrp" ? "NRP" : "proposition"}) : ${comment}`, by: email, at: new Date().toISOString(), kind: "note" } as LeadNote).catch(() => {});
+  const propal = liste.filter((r) => r.type === "propal").length;
+  return (
+    <PopRelances>
+      <PopRelancesTrigger asChild>
+        <button className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-bold text-[#b45309] hover:bg-amber-100">
+          🔁 {liste.length} relance{liste.length > 1 ? "s" : ""} à faire{propal ? ` · dont ${propal} propal${propal > 1 ? "s" : ""}` : ""}
+        </button>
+      </PopRelancesTrigger>
+      <PopRelancesContent dir="ltr" align="start" className="w-[440px] max-w-[94vw] p-0 bg-white shadow-xl border border-[#e6eaf2]">
+        <div className="px-3 py-2 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <p className="mr-auto text-sm font-black text-gray-900">Relances à faire</p>
+            {miennes.length > 0 && (
+              <button onClick={() => setVoirToutes((v) => !v)} className="rounded-full border border-gray-200 px-2 py-0.5 text-[11px] font-bold text-[#1f4b7f] hover:bg-[#edf2f8]">
+                {voirToutes ? `Mes relances (${miennes.length})` : `Voir toutes (${toutes.length})`}
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] text-gray-500">NRP : 4 h après (24 h pour un NRP 2). Proposition : 3 jours sans nouvelles. La fiche sort de la liste dès qu'on note quelque chose ou change son statut.</p>
+        </div>
+        <div className="max-h-[60vh] overflow-auto divide-y divide-gray-100">
+          {liste.slice(0, 40).map((r) => {
+            const texte = smsRelance(r, moi);
+            return (
+              <div key={r.lead.id} className="px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <button onClick={() => onOpen(r.lead.id)} className="mr-auto text-left min-w-0">
+                    <p className="text-sm font-bold text-gray-900 truncate hover:text-[#1f4b7f]">{r.lead.name || "Sans nom"}</p>
+                    <p className={`text-[11px] font-semibold truncate ${r.type === "propal" ? "text-[#1f4b7f]" : "text-[#b45309]"}`}>{r.motif}</p>
+                  </button>
+                  {r.lead.phone && (
+                    <a href={`tel:${r.lead.phone.replace(/\s/g, "")}`} onClick={() => trace(r, "appel")} className="shrink-0 whitespace-nowrap rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f] hover:bg-[#dde6f1]" title={`Appeler ${r.lead.phone}`}>
+                      📞 Appeler
+                    </a>
+                  )}
+                  {r.lead.phone && (
+                    <a href={lienSms(r.lead.phone, texte)} onClick={() => trace(r, "SMS préparé")} className="shrink-0 whitespace-nowrap rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f] hover:bg-[#dde6f1] md:hidden">
+                      💬 SMS
+                    </a>
+                  )}
+                  <button
+                    onClick={() => {
+                      navigator.clipboard?.writeText(texte).catch(() => {});
+                      setCopie(r.lead.id);
+                      trace(r, "SMS copié");
+                    }}
+                    className="hidden md:inline shrink-0 whitespace-nowrap rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f] hover:bg-[#dde6f1]"
+                    title={texte}
+                  >
+                    {copie === r.lead.id ? "✓ Copié" : "💬 Copier le SMS"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </PopRelancesContent>
+    </PopRelances>
+  );
+}
+
+// « Pourquoi ce lead est perdu ? » : s'ouvre pour la personne qui vient de passer un lead en « perdu »
+// (tableau, fiche ou téléphone). Un clic suffit ; « Plus tard » le laisse de côté pour cette session.
+function RaisonPerteFenetre({ leads, email }: { leads: Lead[]; email: string }) {
+  const [plusTard, setPlusTard] = useState<string[]>([]);
+  const [autre, setAutre] = useState("");
+  const [saisieAutre, setSaisieAutre] = useState(false);
+  const file = useMemo(() => aExpliquer(leads, email).filter((l) => !plusTard.includes(l.id)), [leads, email, plusTard]);
+  const l = file[0];
+  if (!l) return null;
+  const choisir = async (label: string) => {
+    setSaisieAutre(false);
+    setAutre("");
+    try {
+      const { m } = await fs();
+      await patchLead(l.id, email, {
+        [`fields.${RAISON_KEY}`]: label,
+        notes: m.arrayUnion({ id: newId(), text: `❌ Raison de la perte : ${label}`, by: email, at: new Date().toISOString(), kind: "statut" } satisfies LeadNote),
+      });
+    } catch {
+      setPlusTard((x) => [...x, l.id]);
+    }
+  };
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40 p-3">
+      <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-2xl">
+        <p className="text-xs font-semibold text-gray-500">{file.length > 1 ? `1 sur ${file.length} · ` : ""}{statusInfo(l.status).label}</p>
+        <p className="mt-0.5 text-lg font-extrabold text-gray-900">Pourquoi {l.name || "ce lead"} est perdu ?</p>
+        <p className="text-xs text-gray-500">Un clic suffit : ça nous dit quoi corriger dans les pubs et le formulaire.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {RAISONS.map((r) =>
+            r.k === "autre" ? (
+              <button key={r.k} onClick={() => setSaisieAutre(true)} className="rounded-xl border-2 border-gray-200 bg-gray-50 px-2 py-2.5 text-sm font-bold text-gray-800 hover:border-[#1f4b7f] active:scale-[0.98]">
+                {r.emoji} {r.label}
+              </button>
+            ) : (
+              <button key={r.k} onClick={() => choisir(r.label)} className="rounded-xl border-2 border-gray-200 bg-gray-50 px-2 py-2.5 text-sm font-bold text-gray-800 hover:border-[#1f4b7f] active:scale-[0.98]">
+                {r.emoji} {r.label}
+              </button>
+            ),
+          )}
+        </div>
+        {saisieAutre && (
+          <form
+            className="mt-2 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (autre.trim()) choisir(`Autre : ${autre.trim().slice(0, 80)}`);
+            }}
+          >
+            <input autoFocus value={autre} onChange={(e) => setAutre(e.target.value)} placeholder="Quelle raison ?" className="flex-1 rounded-xl border-2 border-gray-200 px-3 py-2 text-base outline-none focus:border-[#1f4b7f]" />
+            <button className="rounded-xl px-3 text-sm font-bold text-white" style={{ background: "var(--brand-grad-120)" }}>OK</button>
+          </form>
+        )}
+        <button onClick={() => setPlusTard((x) => [...x, l.id])} className="mt-3 w-full text-xs font-semibold text-gray-400">
+          Plus tard
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Pastille rouge « pas encore appelés » : sa propre minuterie (mise à jour chaque minute) pour ne pas redessiner tout Pac Pac.
+const depuisQuand = (iso: string) => {
+  const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : `${Math.floor(min / 1440)} j`;
+};
+function AlerteAppels({ leads, onOpen }: { leads: Lead[]; onOpen: (id: string) => void }) {
+  const [, setTic] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTic((x) => x + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!leads.length) return null;
+  return (
+    <button
+      onClick={() => onOpen(leads[0].id)}
+      title={`Pas encore appelés : ${leads.map((l) => `${l.name} (${depuisQuand(l.createdAt)})`).join(", ")}. Cliquez pour ouvrir le plus ancien.`}
+      className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-2.5 py-0.5 font-bold text-[#b91c1c] hover:bg-red-100"
+    >
+      <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" /></span>
+      📞 {leads.length} pas encore appelé{leads.length > 1 ? "s" : ""} · le plus ancien depuis {depuisQuand(leads[0].createdAt)}
+    </button>
+  );
+}
 
 // Barre d'outils flottante en bas façon Monday mobile app
 const MobileBottomBar = ({
@@ -1173,7 +1346,7 @@ function ExportDriveModal({
               id="archiveAfterCheck"
               checked={archiveAfter}
               onChange={(e) => setArchiveAfter(e.target.checked)}
-              className="mt-0.5 w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
+              className="mt-0.5 w-4 h-4 accent-[#1f4b7f] rounded"
             />
             <label htmlFor="archiveAfterCheck" className="text-xs text-amber-900 cursor-pointer">
               <strong className="block font-bold">Sortir ces fiches du CRM actif pour l'alléger</strong>
@@ -1219,7 +1392,7 @@ export default function LeadsCRM({
   boardView?: { filters: LeadFilter[]; sorts: LeadSort[]; groupBy: string; personKey: string; visible: string[] };
   onBoardViewChange?: (v: { filters: LeadFilter[]; sorts: LeadSort[]; groupBy: string; personKey: string; visible: string[] }) => void;
 }) {
-  const { data: allLeads, error: storeError } = useLeads();
+  const { data: allLeads, error: storeError, partiel } = useLeads();
   const leads = useMemo(
     () => (allLeads ? allLeads.filter((l) => (l.board || LEADS_BOARD_ID) === boardId) : allLeads),
     [allLeads, boardId],
@@ -1261,6 +1434,8 @@ export default function LeadsCRM({
     }
   });
   const [query, setQuery] = useState("");
+  // La recherche filtre 2 500 fiches : on garde la frappe fluide, le tableau suit juste derrière.
+  const searchQuery = useDeferredValue(query);
   const [statusFilter, setStatusFilter] = useState<"" | LeadStatus>("");
   // Personnes proposées dans le filtre « Personne » : l'équipe + les commerciaux de Monday.
   const people: Person[] = useMemo(() => {
@@ -1277,6 +1452,8 @@ export default function LeadsCRM({
   const [rappelsOnly, setRappelsOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [openId, setOpenId] = useState<string | null>(null);
+  // « + Ajouter un lead » : groupe où la fenêtre de saisie ajoute la fiche (null = fermée).
+  const [ajoutDans, setAjoutDans] = useState<string | null>(null);
   const [focusUpdates, setFocusUpdates] = useState(false);
   const [chatId, setChatId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -1346,7 +1523,7 @@ export default function LeadsCRM({
   // Filtres hors statut : le décompte par statut en dépend.
   const baseFiltered = useMemo(() => {
     if (!leads) return [];
-    const q = normalize(query.trim());
+    const q = normalize(searchQuery.trim());
     return leads.filter((l) => {
       if (filters.length && !applyFilters(l, filters)) return false;
       if (attribTab && l.fields[ATTRIBUE_KEY] !== attribTab) return false;
@@ -1364,7 +1541,7 @@ export default function LeadsCRM({
       );
       return hay.includes(q);
     });
-  }, [leads, query, filters, personKey, people, rappelsOnly, attribTab]);
+  }, [leads, searchQuery, filters, personKey, people, rappelsOnly, attribTab]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -1378,13 +1555,38 @@ export default function LeadsCRM({
   );
 
   // Groupement automatique par une colonne (sinon : groupes personnalisés).
-  const grouping = useMemo(() => (groupBy ? groupByColumn(filtered, groupBy) : null), [groupBy, filtered]);
+  // (une colonne archivée ne sert plus à grouper : on retombe sur les groupes du tableau)
+  const grouping = useMemo(() => (groupBy && LEAD_COLUMNS.some((c) => c.key === groupBy) ? groupByColumn(filtered, groupBy) : null), [groupBy, filtered]);
 
   // Retour en haut de liste quand un filtre change.
   useEffect(() => setLimit(PAGE_SIZE), [query, statusFilter, filters, personKey, rappelsOnly, attribTab]);
 
   const rappelsCount = useMemo(() => (leads ?? []).filter(isOverdue).length, [leads]);
+  // Chiffres du bandeau (nouveau design) : sur tout le tableau Pac Pac.
+  const kpis = useMemo(() => {
+    const semaine = Date.now() - 7 * 86400000;
+    let aAppeler = 0,
+      interesses = 0,
+      nouveaux = 0;
+    for (const l of leads ?? []) {
+      if ((l.board || "leads") !== "leads") continue;
+      if (l.status === "a_appeler") aAppeler++;
+      if (l.status === "interesse" && Date.parse(l.statusChangedAt || "") >= semaine) interesses++;
+      if (Date.parse(l.createdAt) >= semaine) nouveaux++;
+    }
+    return { aAppeler, interesses, nouveaux };
+  }, [leads]);
   const openLead = leads?.find((l) => l.id === openId) ?? null;
+  // Leads arrivés depuis moins de 3 jours que personne de l'équipe n'a encore touchés (aucune note, aucun changement) :
+  // plus on rappelle vite, moins il y a de « NRP ». Le plus ancien d'abord.
+  const enAttente = useMemo(() => {
+    if (boardId !== LEADS_BOARD_ID) return [];
+    const depuis = Date.now() - 3 * 86400000;
+    return (leads ?? [])
+      .filter((l) => Date.parse(l.createdAt) >= depuis && (!l.status || l.status === "nouveau_lead" || l.status === "a_appeler") && !(l.notes ?? []).some((n) => /@/.test(n.by ?? "")))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }, [leads, boardId]);
+
   // Ouvrir le chat = lire le mail reçu : le repère « Réponse » disparaît du tableau.
   const chatLead = leads?.find((l) => l.id === chatId) ?? null;
   useEffect(() => {
@@ -1443,13 +1645,34 @@ export default function LeadsCRM({
 
   // Groupes du tableau : lus en direct dans crm_boards/leads ; valeurs par
   // défaut tant que la liste n'a jamais été modifiée (ou illisible).
-  const [groupsReady, setGroupsReady] = useState(false);
+  // Copie locale des groupes lue dès le premier affichage (le serveur confirme ensuite).
+  const [groupesCopie] = useState<LeadGroup[] | null>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem(`crm-groupes-${boardId}`) ?? "null");
+      return Array.isArray(c) && c.length ? (c as LeadGroup[]) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [groupsReady, setGroupsReady] = useState(!!groupesCopie);
   const [groups, setGroups] = useState<LeadGroup[]>(
-    boardId === LEADS_BOARD_ID ? DEFAULT_LEAD_GROUPS : [{ id: "nouveaux", title: "Nouveau groupe", color: "#579bfc" }],
+    groupesCopie ?? (boardId === LEADS_BOARD_ID ? DEFAULT_LEAD_GROUPS : [{ id: "nouveaux", title: "Nouveau groupe", color: "#579bfc" }]),
   );
   useEffect(() => {
     let unsub: (() => void) | undefined;
     let cancelled = false;
+    // Copie locale des groupes : le tableau s'affiche sans attendre le serveur (voir colonnes).
+    const cleLocale = `crm-groupes-${boardId}`;
+    try {
+      const copie = JSON.parse(localStorage.getItem(cleLocale) ?? "null");
+      if (Array.isArray(copie) && copie.length) {
+        setGroups(copie as LeadGroup[]);
+        setGroupsReady(true);
+        if (boardId === LEADS_BOARD_ID) chrono.depuisOuverture("groupes-prets", "copie");
+      }
+    } catch {
+      /* pas de copie */
+    }
     (async () => {
       try {
         const { m, db } = await fs();
@@ -1457,8 +1680,16 @@ export default function LeadsCRM({
           m.doc(db, CRM_BOARDS_COLLECTION, boardId),
           (snap) => {
             const g = snap.data()?.groups;
-            if (!cancelled && Array.isArray(g) && g.length) setGroups(g as LeadGroup[]);
+            if (!cancelled && Array.isArray(g) && g.length) {
+              setGroups(g as LeadGroup[]);
+              try {
+                localStorage.setItem(cleLocale, JSON.stringify(g));
+              } catch {
+                /* stockage plein ou bloqué */
+              }
+            }
             if (!cancelled) setGroupsReady(true);
+            if (boardId === LEADS_BOARD_ID) chrono.depuisOuverture("groupes-prets", snap.metadata.fromCache ? "memoire" : "serveur");
           },
           (e) => {
             console.error("Groupes non lisibles (règle crm_boards ?)", e);
@@ -1717,7 +1948,29 @@ export default function LeadsCRM({
     }
   };
 
+  // Mode léger (petit ordinateur) : au départ, seuls « Nouveaux leads » et les groupes à son nom sont ouverts.
+  const groupesOuvertsLeger = useMemo(() => {
+    if (!appareilLeger || grouping) return undefined;
+    const sans = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    // 4 premières lettres du prénom (ou de l'adresse : « mebarouk2012 » → « meba » retrouve « 1/Leads Mebarek »).
+    const racine = sans(memberName(email, email.split("@")[0]).split(/\s+/)[0] ?? "").replace(/[^a-z]/g, "").slice(0, 4);
+    return groups.filter((g) => g.id === "nouveaux" || (racine.length === 4 && (sans(g.title).includes(racine) || sans(g.id).includes(racine)))).map((g) => g.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupsReady]);
   // Chaque modification d'une cellule laisse une petite ligne dans la bulle de commentaires.
+  // Chronomètre invisible : tableau affiché, recherche, ouverture d'une fiche.
+  const pret = !!leads && columnsReady && groupsReady;
+  useEffect(() => {
+    if (pret) requestAnimationFrame(() => setTimeout(() => chrono.depuisOuverture("tableau-affiche", leads?.length ?? 0), 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pret]);
+  useEffect(() => {
+    chrono.fin("recherche", filtered.length);
+  }, [filtered]);
+  useEffect(() => {
+    if (openId) chrono.fin("ouverture-fiche");
+  }, [openId]);
+
   const patchFromTable = async (id: string, patch: Record<string, unknown>) => {
     try {
       let full = patch;
@@ -1765,7 +2018,9 @@ export default function LeadsCRM({
           }
         }
       }
+      const t0 = performance.now();
       await patchLead(id, email, full);
+      chrono.noter("enregistrement", performance.now() - t0);
     } catch (e) {
       console.error(e);
       setError("Modification non enregistrée. Réessayez.");
@@ -1800,6 +2055,30 @@ export default function LeadsCRM({
     }
   };
 
+  const createManual = async (groupId: string, d: NouveauLead) => {
+    const { m, db } = await fs();
+    await m.addDoc(m.collection(db, CRM_LEADS_COLLECTION), {
+      name: d.name,
+      phone: d.phone,
+      email: "",
+      postalCode: d.postalCode,
+      city: d.city,
+      type: "PAC",
+      board: boardId,
+      source: d.source,
+      projet: "",
+      status: d.status,
+      group: groupId || DEFAULT_LEAD_GROUPS[0].id,
+      rappelLe: "",
+      details: {},
+      fields: d.attribue ? { [ATTRIBUE_KEY]: d.attribue } : {},
+      notes: [],
+      createdAt: m.serverTimestamp(),
+      updatedAt: m.serverTimestamp(),
+      updatedBy: email,
+    });
+  };
+
   const total = leads?.length ?? 0;
 
   const attribCol = boardId === LEADS_BOARD_ID ? LEAD_COLUMNS.find((c) => c.key === ATTRIBUE_KEY) : undefined;
@@ -1807,55 +2086,96 @@ export default function LeadsCRM({
   return (
     <div>
       {attribCol && (
-        <div className="flex items-center gap-1 mb-2 overflow-x-auto no-scrollbar border-b border-gray-200">
-          {[{ key: "", label: "Tableau principal" }, ...(attribCol.options ?? []).filter((x) => !x.off).map((x) => ({ key: x.key, label: `Mes clients — ${x.label}` }))].map((t) => (
-            <button
-              key={t.key || "all"}
-              onClick={() => setAttribTab(t.key)}
-              className={`whitespace-nowrap text-sm px-3.5 py-2 -mb-px border-b-[3px] transition-colors ${
-                attribTab === t.key ? "border-[#ff6a1a] text-[#c2410c] font-bold bg-[#fff6ef] rounded-t-md" : "border-transparent text-gray-600 hover:bg-orange-50 hover:text-[#c2410c] rounded-t-md"
-              }`}
-            >
-              {t.label}
-              {t.key ? (
-                <span className={`ml-2 text-[11px] font-bold rounded-full px-2 py-0.5 ${attribTab === t.key ? "bg-[#ff6a1a] text-white" : "bg-gray-100 text-gray-600"}`}>
-                  {attribCount(t.key)}
-                </span>
-              ) : null}
-            </button>
-          ))}
+        // Onglets modernes : pastilles arrondies dans une barre « verre », l'onglet choisi en dégradé bleu nuit.
+        <div className="mb-2 overflow-x-auto no-scrollbar">
+          <div className="inline-flex items-center gap-1 rounded-2xl bg-white/85 backdrop-blur border border-[#e6eaf2] p-1 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+            {[{ key: "", label: "Tout le tableau", court: "" }, ...(attribCol.options ?? []).filter((x) => !x.off).map((x) => ({ key: x.key, label: x.label, court: x.label.slice(0, 1).toUpperCase() }))].map((t) => {
+              const actif = attribTab === t.key;
+              return (
+                <button
+                  key={t.key || "all"}
+                  onClick={() => setAttribTab(t.key)}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-all ${actif ? "text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
+                  style={actif ? { background: "var(--brand-grad-120)" } : undefined}
+                  title={t.key ? `Les clients attribués à ${t.label}` : "Tous les clients du tableau"}
+                >
+                  {t.court && (
+                    <span className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${actif ? "bg-white/25 text-white" : "bg-[#edf2f8] text-[#1f4b7f]"}`}>{t.court}</span>
+                  )}
+                  {t.label}
+                  {t.key ? (
+                    <span className={`text-[11px] font-bold rounded-full px-1.5 py-px ${actif ? "bg-white/20 text-white" : "bg-gray-100 text-gray-500"}`}>{attribCount(t.key)}</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
+      {/* Haut compact (sur une seule ligne) : Tableau / Suivi, chiffres clés, nombre de fiches et légende des couleurs. */}
       {!isMobile && (view === "tableau" || view === "dossiers") && (
-        <div className="inline-flex rounded-xl bg-gray-100 p-1 mb-2">
-          {([["tableau", "📋 Tableau"], ["dossiers", "📁 Suivi des dossiers"]] as const).map(([k, label]) => (
-            <button
-              key={k}
-              onClick={() => setViewPersist(k)}
-              className={`text-sm font-bold px-4 py-1.5 rounded-lg ${view === k ? "bg-white text-[#c2410c] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 mb-1.5 overflow-x-auto no-scrollbar text-[12px]">
+          <div className="inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5">
+            {([["tableau", "📋 Tableau"], ["dossiers", "📁 Suivi des dossiers"]] as const).map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => setViewPersist(k)}
+                className={`font-bold px-2.5 py-0.5 rounded-md ${view === k ? "bg-white text-[#c2410c] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <AlerteAppels leads={enAttente} onOpen={setOpenId} />
+          {boardId === LEADS_BOARD_ID && <RelancesBouton leads={leads ?? []} email={email} onOpen={setOpenId} />}
+          {boardId === LEADS_BOARD_ID &&
+            [
+              { t: "À appeler", v: kpis.aAppeler, c: "#1f2430", on: statusFilter === "a_appeler", f: () => setStatusFilter(statusFilter === "a_appeler" ? "" : "a_appeler") },
+              { t: "Rappels en retard", v: rappelsCount, c: rappelsCount ? "#dc2626" : "#1f2430", on: rappelsOnly, f: () => setRappelsOnly(!rappelsOnly) },
+              { t: "Intéressés (7 j)", v: kpis.interesses, c: "#059669" },
+              { t: "Nouveaux (7 j)", v: kpis.nouveaux, c: "#1f4b7f" },
+            ].map((k) => (
+              <button
+                key={k.t}
+                onClick={k.f}
+                disabled={!k.f}
+                className={`shrink-0 inline-flex items-baseline gap-1.5 rounded-full border px-2.5 py-0.5 bg-white enabled:hover:border-[#c9d4f5] disabled:cursor-default ${k.on ? "border-[#1f4b7f] ring-1 ring-[#1f4b7f]" : "border-[#eceef3]"}`}
+              >
+                <span className="font-semibold text-[#8a90a3]">{k.t}</span>
+                <span className="font-extrabold" style={{ color: k.c }}>
+                  {k.v.toLocaleString("fr-FR")}
+                </span>
+              </button>
+            ))}
+          <span className="ml-auto shrink-0 text-gray-400 whitespace-nowrap">
+            {filtered.length} sur {leads?.length ?? 0}
+          </span>
+          <span className="shrink-0 inline-flex items-center gap-2 text-[11px] text-gray-500 whitespace-nowrap" title="Couleur de la ligne : temps écoulé depuis le dernier changement de statut ou d'étape (contacts froids et dossiers terminés : pas de couleur)">
+            <span className="inline-flex items-center gap-1"><i data-age-legend="vert" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.vert }} />&lt; 6 j</span>
+            <span className="inline-flex items-center gap-1"><i data-age-legend="orange" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.orange }} />6–14 j</span>
+            <span className="inline-flex items-center gap-1"><i data-age-legend="rouge" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.rouge }} />15 j +</span>
+          </span>
         </div>
       )}
+      {/* Raison de perte : fenêtre affichée partout (tableau, fiche, téléphone). */}
+      {boardId === LEADS_BOARD_ID && <RaisonPerteFenetre leads={leads ?? []} email={email} />}
       {/* Barre d'outils façon Monday */}
-      <div className={`${view === "mobile" ? "hidden" : "flex"} items-center gap-1.5 mb-3 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm px-2 py-1.5`}>
+      <div className={`${view === "mobile" ? "hidden" : "flex"} items-center gap-1.5 mb-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm px-2 py-1`}>
         {isMobile && (
           <button
             onClick={() => setViewPersist("mobile")}
             className="shrink-0 text-xs font-bold text-white px-3 py-1.5 rounded-md"
-            style={{ background: "linear-gradient(90deg,#ff8a00,#e0218a)" }}
+            style={{ background: "var(--brand-grad-2)" }}
           >
             📱 Version simple
           </button>
         )}
         <AddSplit
-          onAddLead={() => setCreating(true)}
+          onAddLead={() => setAjoutDans("")}
           onAddGroup={() => saveGroups([...groups, { id: `g_${newId()}`, title: "Nouveau groupe", color: "#579bfc" }])}
         />
         <span aria-hidden className="hidden sm:block w-px h-5 bg-gray-200 mx-1 shrink-0" />
-        <SearchToggle value={query} onChange={setQuery} />
+        <SearchToggle value={query} onChange={(v: string) => { chrono.debut("recherche"); setQuery(v); }} />
         <PersonBar people={people} selected={personKey} onSelect={setPersonKey} meKey={email.toLowerCase()} />
         <QuickFilter leads={leads ?? []} filters={filters} onFilters={setFilters} onSaveView={saveView} />
         <span aria-hidden className="hidden sm:block w-px h-5 bg-gray-200 mx-1 shrink-0" />
@@ -1906,18 +2226,35 @@ export default function LeadsCRM({
           </button>
         )}
       </div>
-      <div className={`${view === "mobile" ? "hidden" : "flex"} items-center gap-2 mb-3`}>
+      <div className={`${view === "mobile" || (!isMobile && (view === "tableau" || view === "dossiers")) ? "hidden" : "flex"} items-center gap-2 mb-2`}>
         <span className="text-xs text-gray-400">
           {filtered.length} sur {leads?.length ?? 0} noms sociétés
         </span>
         <span className="hidden sm:inline-flex items-center gap-2 text-[11px] text-gray-500 ml-2" title="Couleur de la ligne : temps écoulé depuis le dernier changement de statut ou d'étape (contacts froids et dossiers terminés : pas de couleur)">
-          <span className="inline-flex items-center gap-1"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.vert }} />moins de 6 j</span>
-          <span className="inline-flex items-center gap-1"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.orange }} />6 à 14 j</span>
-          <span className="inline-flex items-center gap-1"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.rouge }} />15 j et plus</span>
+          <span className="inline-flex items-center gap-1"><i data-age-legend="vert" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.vert }} />moins de 6 j</span>
+          <span className="inline-flex items-center gap-1"><i data-age-legend="orange" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.orange }} />6 à 14 j</span>
+          <span className="inline-flex items-center gap-1"><i data-age-legend="rouge" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.rouge }} />15 j et plus</span>
         </span>
       </div>
 
       {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
+      {partiel && (
+        <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#edf2f8] px-3 py-1 text-xs font-semibold text-[#1f4b7f]">
+          <span className="w-3 h-3 rounded-full border-2 border-[#1f4b7f] border-t-transparent animate-spin" />
+          Les fiches les plus récentes sont affichées, les autres arrivent…
+        </p>
+      )}
+      {ajoutDans !== null && (
+        <NouveauLeadDialog
+          groupe={groups.find((g) => g.id === (ajoutDans || DEFAULT_LEAD_GROUPS[0].id))?.title ?? "Nouveaux leads"}
+          leads={leads ?? []}
+          attribues={attribCol?.options ?? []}
+          statuts={LEAD_STATUSES}
+          onCreate={(d) => createManual(ajoutDans, d)}
+          onOpen={(id) => setOpenId(id)}
+          onClose={() => setAjoutDans(null)}
+        />
+      )}
 
       {(!leads || !columnsReady || !groupsReady) && !error && <BrandLoader />}
 
@@ -1934,6 +2271,7 @@ export default function LeadsCRM({
         <div ref={zoomWrapRef} style={{ zoom: Number.isFinite(zoom) && zoom >= 0.45 && zoom <= 1.5 ? zoom : 1 }}>
         <LeadsTable
           showTotals={TOTALS_VIEWERS.includes(email.toLowerCase())}
+          ouverts={groupesOuvertsLeger}
           leads={filtered}
           groups={grouping ? grouping.groups : groups}
           groupKeyOf={grouping?.keyOf}
@@ -1980,12 +2318,14 @@ export default function LeadsCRM({
               setChatId(id);
               return;
             }
+            chrono.debut("ouverture-fiche");
             setOpenId(id);
             setFocusUpdates(false);
           }}
           onStatus={moveLead}
           onPatch={patchFromTable}
           onCreate={createFromTable}
+          onAddManual={(g) => setAjoutDans(g)}
         />
         </div>
         </StatusEditContext.Provider>
@@ -2004,7 +2344,7 @@ export default function LeadsCRM({
           all={leads}
           total={total}
           query={query}
-          onQuery={setQuery}
+          onQuery={(v: string) => { chrono.debut("recherche"); setQuery(v); }}
           rappelsOnly={rappelsOnly}
           onRappelsOnly={setRappelsOnly}
           statusFilter={statusFilter}
@@ -2017,7 +2357,7 @@ export default function LeadsCRM({
             await callFn("postUpdate", { kind: "lead", id, text });
           }}
           onChat={(id) => setChatId(id)}
-          onAddLead={() => setCreating(true)}
+          onAddLead={() => setAjoutDans("")}
           onFull={(id) => {
             setOpenId(id);
             setFocusUpdates(false);
@@ -2150,7 +2490,8 @@ export default function LeadsCRM({
             } satisfies LeadNote),
           });
         }}
-        onLoadTemplates={async () => (await callFn<{ templates: { key: string; subject: string; sms?: string }[] }>("listLeadTemplates")).templates}
+        onLoadTemplates={async () => (await callFn<{ templates: { key: string; subject: string; sms?: string; name?: string; perso?: boolean }[] }>("listLeadTemplates")).templates}
+        onPreviewMail={(id, mail) => callFn<MailPreview>("previewLeadMessage", { leadId: id, ...mail })}
         onOpenFiche={(id) => {
           setChatId(null);
           setOpenId(id);
@@ -2161,7 +2502,7 @@ export default function LeadsCRM({
       {/* Barre d'outils flottante en bas sur mobile (façon Monday mobile app) */}
       {view !== "mobile" && <MobileBottomBar
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={(v: string) => { chrono.debut("recherche"); setQuery(v); }}
         zoom={zoom}
         onChangeZoom={changeZoom}
         onAddLead={() => setCreating(true)}

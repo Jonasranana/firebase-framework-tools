@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { pubOrigine } from "@/lib/pubOrigine";
 import {
   Leaf,
   PiggyBank,
@@ -661,7 +662,10 @@ async function submitLead(
     : appMod.initializeApp(FIREBASE_CONFIG);
   const db = fsMod.getFirestore(app);
   const { company, firstName, lastName, ...lead } = data;
-  await fsMod.addDoc(fsMod.collection(db, "ip5_leads"), {
+  dernierLeadId = "";
+  const nouveau = await fsMod.addDoc(fsMod.collection(db, "ip5_leads"), {
+    // Pub d'origine (paramètres utm du lien Meta), pour savoir quelle annonce amène des clients.
+    ...(pubOrigine() ? { pub: pubOrigine() } : {}),
     ...lead,
     // Recombiné en un seul champ « Prénom Nom » : c'est le format attendu par
     // tout le reste du pipeline (extraction du prénom pour les e-mails et la
@@ -678,6 +682,8 @@ async function submitLead(
     // Monday (voir scripts/sync-leads-to-monday.mjs).
     mondaySynced: false,
   });
+  dernierLeadId = nouveau?.id ?? "";
+  compterEtape(source, "lead");
 
   // Conversion Meta Pixel : signale à Facebook/Instagram qu'un lead a été
   // capté, pour l'optimisation et la mesure des campagnes. Ne fait rien si le
@@ -726,7 +732,10 @@ export async function submitCallbackRequest(
     ? appMod.getApp()
     : appMod.initializeApp(FIREBASE_CONFIG);
   const db = fsMod.getFirestore(app);
-  await fsMod.addDoc(fsMod.collection(db, "ip5_leads"), {
+  dernierLeadId = "";
+  const nouveau = await fsMod.addDoc(fsMod.collection(db, "ip5_leads"), {
+    // Pub d'origine (paramètres utm du lien Meta), pour savoir quelle annonce amène des clients.
+    ...(pubOrigine() ? { pub: pubOrigine() } : {}),
     name: `${data.firstName.trim()} ${data.lastName.trim()}`.trim(),
     phone: data.phone.trim(),
     email: "",
@@ -742,6 +751,8 @@ export async function submitCallbackRequest(
     createdAt: fsMod.serverTimestamp(),
     mondaySynced: false,
   });
+  dernierLeadId = nouveau?.id ?? "";
+  compterEtape(source, "lead");
   try {
     if (!horsPub(source))
       (window as any).fbq?.("track", "Lead", { content_category: source });
@@ -769,6 +780,47 @@ export function getVisitId(): string {
     return "";
   }
 }
+// Compteur anonyme du parcours : combien de visiteurs VOIENT chaque étape (aucune donnée personnelle,
+// une seule fois par étape et par visite). Sert à savoir où les gens quittent le formulaire.
+const COMPTEUR_URL = "https://europe-west9-kachoto-7554c.cloudfunctions.net/compterEtape";
+// Test de deux titres sur /pac : chaque visiteur voit toujours le même titre (A ou B), tiré au hasard.
+// Les visites et les demandes envoyées sont comptées par titre (page Pub Meta du CRM).
+let titreMemo: "A" | "B" | "" = "";
+export function titrePac(): "A" | "B" | "" {
+  if (titreMemo) return titreMemo;
+  try {
+    const t = localStorage.getItem("ip5-titre");
+    if (t === "A" || t === "B") titreMemo = t;
+  } catch {
+    /* stockage bloqué */
+  }
+  return titreMemo;
+}
+export function choisirTitrePac(): "A" | "B" {
+  const t = titrePac();
+  if (t) return t;
+  titreMemo = Math.random() < 0.5 ? "A" : "B";
+  try {
+    localStorage.setItem("ip5-titre", titreMemo);
+  } catch {
+    /* stockage bloqué : le titre reste le même pendant la visite */
+  }
+  return titreMemo;
+}
+export function compterEtape(source: string, etape: string) {
+  try {
+    if (source.startsWith("reactivation")) return;
+    const k = `ip5-vu-${etape}`;
+    if (sessionStorage.getItem(k)) return;
+    sessionStorage.setItem(k, "1");
+    const t = titrePac();
+    const body = JSON.stringify({ src: source.slice(0, 40), etape, ...(t ? { t } : {}) });
+    if (navigator.sendBeacon) navigator.sendBeacon(COMPTEUR_URL, new Blob([body], { type: "text/plain" }));
+    else fetch(COMPTEUR_URL, { method: "POST", body, headers: { "Content-Type": "text/plain" }, keepalive: true, mode: "no-cors" }).catch(() => {});
+  } catch {
+    /* jamais bloquant */
+  }
+}
 export function trackStep(source: string, step: number, answers: Record<string, unknown>) {
   try {
     if (source.startsWith("reactivation")) return;
@@ -780,6 +832,71 @@ export function trackStep(source: string, step: number, answers: Record<string, 
   } catch {
     /* le suivi ne doit jamais gêner le visiteur */
   }
+}
+
+// ─── Créneau d'appel (écran « Merci ») ───────────────────────────────────
+// Facultatif, après l'envoi : la demande est déjà enregistrée. Le client choisit quand
+// il préfère être appelé ; le créneau arrive dans Pac Pac (colonne Rappel) et dans le
+// mail « Nouveau lead » (réponse dans la même conversation Gmail).
+let dernierLeadId = "";
+const CRENEAU_URL = "https://europe-west9-kachoto-7554c.cloudfunctions.net/choisirCreneau";
+// Libellés selon l'heure (le serveur fait le même calcul : pas d'appel le dimanche).
+function creneaux(): [string, string, string][] {
+  const n = new Date();
+  const h = n.getHours() + n.getMinutes() / 60;
+  const dim = n.getDay() === 0;
+  const lendemain = n.getDay() === 6 || dim ? (dim ? "Demain" : "Lundi") : "Demain";
+  return [
+    ["asap", "Dès que possible", ""],
+    ["midi", !dim && h < 12.5 ? "Ce midi" : `${lendemain} midi`, "12 h – 14 h"],
+    ["soir", !dim && h < 17.5 ? "Ce soir" : `${lendemain} soir`, "17 h – 19 h"],
+    ["demain", `${lendemain} matin`, "9 h – 12 h"],
+  ];
+}
+export function CreneauAppel() {
+  const [choisi, setChoisi] = useState("");
+  const [libelle, setLibelle] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  if (!dernierLeadId) return null;
+  const choisir = async (k: string, label: string) => {
+    setEnvoi(true);
+    setChoisi(k);
+    try {
+      const r = await fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ leadId: dernierLeadId, creneau: k }) });
+      const j = await r.json().catch(() => ({}));
+      setLibelle(j?.libelle || label);
+    } catch {
+      setLibelle(label);
+    } finally {
+      setEnvoi(false);
+    }
+  };
+  if (choisi && !envoi)
+    return (
+      <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
+        <p className="font-bold text-emerald-800">📅 C'est noté : votre conseiller vous appelle {libelle.toLowerCase()}.</p>
+        <p className="mt-0.5 text-xs text-emerald-700">Pensez à décrocher : l'appel peut venir d'un numéro inconnu.</p>
+      </div>
+    );
+  return (
+    <div className="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+      <p className="text-center font-bold text-[#0f2a47]">Quand préférez-vous être appelé ?</p>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        {creneaux().map(([k, label, heures]) => (
+          <button
+            key={k}
+            type="button"
+            disabled={envoi}
+            onClick={() => choisir(k, heures ? `${label} (${heures})` : label)}
+            className="rounded-xl border-2 border-slate-300 bg-slate-100 px-2 py-2.5 text-sm font-bold text-[#173a5e] hover:border-amber-300 active:scale-[0.98] transition"
+          >
+            {label}
+            {heures && <span className="block text-[11px] font-semibold text-slate-500">{heures}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 // --- Habillage du simulateur ---
@@ -982,6 +1099,17 @@ export const Simulator = ({
     }
   })();
 
+  // Compteur anonyme : arrivée sur le simulateur, chaque question vue, l'étape coordonnées, le résultat.
+  useEffect(() => {
+    compterEtape(effectiveSource, "arrivee");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (isCalculating || step > TOTAL_QUESTIONS) compterEtape(effectiveSource, "resultat");
+    else compterEtape(effectiveSource, earlyContact ? "coordonnees" : `q${step}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, earlyContact, isCalculating]);
+
   // Une fois les coordonnées données, chaque étape franchie met à jour la fiche « incomplète » du CRM.
   useEffect(() => {
     if (contactSaved && step >= 2 && step <= TOTAL_QUESTIONS + 1 && !isCalculating) trackStep(effectiveSource, step - 1, formData);
@@ -1093,9 +1221,10 @@ export const Simulator = ({
     if (!FRENCH_PHONE_REGEX.test(formData.phone.trim())) {
       newErrors.phone = "Merci d'indiquer un numéro de téléphone français valide (ex : 06 12 34 56 78).";
     }
+    // E-mail facultatif (seul le téléphone sert à rappeler) : vérifié seulement s'il est rempli.
     const email = formData.email.trim();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      newErrors.email = "Merci d'indiquer une adresse e-mail valide.";
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      newErrors.email = "Cette adresse e-mail semble incomplète (ou laissez la case vide).";
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -1248,10 +1377,9 @@ export const Simulator = ({
                 <input
                   id="lead-email"
                   type="email"
-                  required
                   autoComplete="email"
                   inputMode="email"
-                  placeholder="Votre e-mail"
+                  placeholder="Votre e-mail (facultatif)"
                   value={formData.email}
                   aria-invalid={!!errors.email}
                   className={`w-full px-4 py-3.5 rounded-xl border-2 focus:ring-4 focus:ring-blue-100 focus:border-[#2b5a8f] outline-none bg-slate-50 focus:bg-white text-gray-900 placeholder-gray-400 transition-all ${errors.email ? "border-red-400" : "border-slate-200"}`}
@@ -1513,26 +1641,11 @@ export const Simulator = ({
         return (
           <div className="text-center">
             <h3 className={Q}>Où se trouve votre maison&nbsp;?</h3>
-            <p className={SUB}>Les aides varient selon votre région. Avec votre adresse, on retrouve aussi le diagnostic énergétique de votre maison.</p>
+            <p className={SUB}>Les aides varient selon votre département.</p>
 
-            <AddressDpe
-              onPick={(a, dpe) => {
-                const dep = DEPARTMENTS.find((d) => d.split(" - ")[0] === a.depcode) ?? formData.department;
-                const summary = dpe?.etiquette_dpe
-                  ? [
-                      `Étiquette ${dpe.etiquette_dpe}`,
-                      dpe.annee_construction ? `construite en ${dpe.annee_construction}` : dpe.periode_construction,
-                      dpe.surface_habitable_logement ? `${Math.round(dpe.surface_habitable_logement)} m²` : "",
-                      dpe.type_energie_principale_chauffage ? `chauffage ${dpe.type_energie_principale_chauffage}` : "",
-                      dpe.date_etablissement_dpe ? `DPE du ${dpe.date_etablissement_dpe.split("-").reverse().join("/")}` : "",
-                    ].filter(Boolean).join(" · ")
-                  : "Aucun DPE trouvé pour cette adresse";
-                setFormData((d) => ({ ...d, department: dep, address: a.label, postalCode: a.postcode, city: a.city, dpe: summary }));
-              }}
-            />
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider my-4">ou seulement votre département</p>
 
-            <div className="relative mb-7 text-left">
+
+            <div className="relative mb-4 text-left">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl bg-gradient-to-br from-[#2b5a8f] to-[#0f2b4a] text-white flex items-center justify-center shadow-sm pointer-events-none">
                 <MapPin size={18} />
               </span>
@@ -1559,6 +1672,23 @@ export const Simulator = ({
               </div>
             </div>
 
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1 mb-2">Facultatif : votre adresse, pour retrouver le diagnostic énergétique</p>
+            <AddressDpe
+              onPick={(a, dpe) => {
+                const dep = DEPARTMENTS.find((d) => d.split(" - ")[0] === a.depcode) ?? formData.department;
+                const summary = dpe?.etiquette_dpe
+                  ? [
+                      `Étiquette ${dpe.etiquette_dpe}`,
+                      dpe.annee_construction ? `construite en ${dpe.annee_construction}` : dpe.periode_construction,
+                      dpe.surface_habitable_logement ? `${Math.round(dpe.surface_habitable_logement)} m²` : "",
+                      dpe.type_energie_principale_chauffage ? `chauffage ${dpe.type_energie_principale_chauffage}` : "",
+                      dpe.date_etablissement_dpe ? `DPE du ${dpe.date_etablissement_dpe.split("-").reverse().join("/")}` : "",
+                    ].filter(Boolean).join(" · ")
+                  : "Aucun DPE trouvé pour cette adresse";
+                setFormData((d) => ({ ...d, department: dep, address: a.label, postalCode: a.postcode, city: a.city, dpe: summary }));
+              }}
+            />
+            <div className="mb-6" />
             <Button
               onClick={() => advance(rewardFor("department", formData.department))}
               className={`w-full ${CTA}`}
@@ -1861,6 +1991,7 @@ export const Simulator = ({
               Demande envoyée
             </p>
             {content}
+            {result.kind !== "h3" && <CreneauAppel />}
             <Button variant="outline" className="w-full" onClick={restart}>
               Faire une nouvelle simulation
             </Button>

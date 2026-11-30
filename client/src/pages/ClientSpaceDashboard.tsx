@@ -62,7 +62,7 @@ export default function ClientSpaceDashboard({ view }: { view: ClientView }) {
           <Phone size={20} />
         </span>
         <div className="min-w-0">
-          <p className="font-semibold text-[#0f2a47]">{view.conseiller ? `Votre conseiller : ${view.conseiller}` : "Une question ?"}</p>
+          <p className="font-semibold text-[#0f2a47]">Votre conseiller IP5 Énergie</p>
           <p className="text-sm text-slate-600">
             Appelez-nous au{" "}
             <a href="tel:+33749525267" className="font-semibold text-[#173a5e]">

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -30,8 +30,12 @@ import {
   submitCallbackRequest,
   trackStep,
   horsPub,
+  compterEtape,
+  choisirTitrePac,
+  CreneauAppel,
   type CallbackRequest,
 } from "./ip5-sections";
+import { DEPARTEMENTS, trouverDepartement, type Departement } from "@/lib/departements";
 
 // ─────────────────────────────────────────────────────────────────────────
 // LANDING PAGE DÉDIÉE — Campagne publicitaire Meta (Facebook / Instagram).
@@ -180,6 +184,22 @@ const QuickShell = ({
 // plus simple possible — simulation, être rappelé ou appeler. Beaucoup de
 // visiteurs mobiles abandonnent devant un formulaire en plusieurs étapes ;
 // ici, un clic suffit pour entrer en contact.
+// Test de deux titres (A : actuel, B : nouveau) : chaque visiteur voit toujours le même, tiré au hasard.
+const TitrePac = () => {
+  const [t] = useState(choisirTitrePac);
+  const fort = "text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200";
+  return t === "B" ? (
+    <>
+      Remplacez votre chaudière fioul ou gaz,{" "}
+      <span className={fort}>sans avancer d'argent</span>
+    </>
+  ) : (
+    <>
+      Jusqu'à <span className={fort}>100&nbsp;% d'aides</span> pour votre pompe à chaleur
+    </>
+  );
+};
+
 const QuickStart = ({ source }: { source: string }) => {
   const [heating, setHeating] = useState("");
   const [mode, setMode] = useState<"" | "rappel" | "simulation">("");
@@ -189,12 +209,25 @@ const QuickStart = ({ source }: { source: string }) => {
   const [done, setDone] = useState(false);
   // Maison ou appartement : la pompe à chaleur air/eau ne concerne que les maisons.
   const [housing, setHousing] = useState<"" | "Maison" | "Appartement">("");
+  // Compteur anonyme des visites de /pac (aucune donnée personnelle) : arrivée sur la page, chauffage choisi,
+  // choix rappel ou simulation, demande de rappel envoyée, appel. Lu dans le CRM (page Pub Meta).
+  useEffect(() => compterEtape(source, "page"), [source]);
+  useEffect(() => {
+    if (heating) compterEtape(source, "chauffage");
+  }, [heating, source]);
+  useEffect(() => {
+    if (mode) compterEtape(source, mode === "rappel" ? "choix_rappel" : "choix_simulation");
+  }, [mode, source]);
+  useEffect(() => {
+    if (done) compterEtape(source, "rappel_envoye");
+  }, [done, source]);
 
   if (mode === "simulation") {
     return <Simulator source={source} tone="pro" initialHeating={heating} glass />;
   }
 
   const trackCall = () => {
+    compterEtape(source, "appel");
     try {
       if (!horsPub(source))
         (window as any).fbq?.("track", "Contact", { content_category: source });
@@ -241,6 +274,9 @@ const QuickStart = ({ source }: { source: string }) => {
           <p className="text-slate-600 dark:text-slate-300 mt-2">
             Votre demande est bien reçue. Un conseiller IP5 Énergie vous rappelle très rapidement.
           </p>
+          <div className="mt-4 text-left">
+            <CreneauAppel />
+          </div>
         </div>
       </QuickShell>
     );
@@ -494,10 +530,107 @@ const METHODE = [
   { title: "Installation", text: "Pose par un artisan RGE QualiPAC." },
 ];
 
-const CampagnePAC = ({ source = "landing-pac-meta" }: { source?: string; params?: unknown } = {}) => {
+// Pages par département (/pac/<département>) : même page que /pac, avec le titre et un paragraphe
+// propres au département. Source du lead : « landing-pac-meta-dep-<n°> » si le visiteur vient d'une
+// pub Meta (lien avec fbclid ou utm_source facebook/instagram), sinon « landing-pac-dep-<n°> » (Google…).
+const vientDUnePubMeta = () => {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    return !!q.get("fbclid") || /^(facebook|fb|instagram|ig|meta)$/i.test(q.get("utm_source") ?? "");
+  } catch {
+    return false;
+  }
+};
+
+const ZONE_DEP: Record<"H1" | "H2", string> = {
+  H1: "zone climatique H1, aux hivers les plus froids de France métropolitaine : une pompe à chaleur air/eau bien dimensionnée y remplace avantageusement une chaudière fioul ou gaz, et les économies de chauffage y sont les plus fortes.",
+  H2: "zone climatique H2, aux hivers modérés : les pompes à chaleur air/eau y fonctionnent avec un excellent rendement toute l'année.",
+};
+
+const SectionDepartement = ({ d }: { d: Departement }) => {
+  const voisins = DEPARTEMENTS.filter((x) => x.region === d.region && x.code !== d.code);
+  const lien = "font-semibold text-[#1f4b7f] dark:text-blue-300 hover:underline";
+  return (
+    <section className="py-14 md:py-20 bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800">
+      <div className="max-w-4xl mx-auto px-5 sm:px-6 lg:px-8 text-slate-600 dark:text-slate-300 leading-relaxed">
+        <h2 className="text-2xl md:text-3xl font-bold text-[#0f2a47] dark:text-white mb-5">
+          Pompe à chaleur {d.dans} ({d.code})
+        </h2>
+        <p className="mb-4">
+          {d.dans[0].toUpperCase()}
+          {d.dans.slice(1)} ({d.code}), vous êtes en {ZONE_DEP[d.zone]}
+        </p>
+        <p className="mb-4">
+          IP5 Énergie accompagne les propriétaires de maison {d.dans}, à {d.chef} comme dans toutes les communes du département : étude gratuite,
+          calcul de vos aides <b className="font-semibold text-slate-800 dark:text-slate-100">MaPrimeRénov'</b> et{" "}
+          <b className="font-semibold text-slate-800 dark:text-slate-100">CEE</b>, montage des dossiers, puis installation par un artisan certifié
+          RGE QualiPAC. Les aides sont déduites directement de votre devis.
+        </p>
+        {voisins.length > 0 && (
+          <p className="mb-4">
+            Nous intervenons aussi dans toute la région {d.region} :{" "}
+            {voisins.map((x, i) => (
+              <React.Fragment key={x.code}>
+                {i > 0 && ", "}
+                <a href={`/pac/${x.slug}`} className={lien}>
+                  {x.nom} ({x.code})
+                </a>
+              </React.Fragment>
+            ))}
+            .
+          </p>
+        )}
+        <details className="mt-6 text-sm">
+          <summary className="cursor-pointer font-semibold text-[#1f4b7f] dark:text-blue-300">Tous les départements où nous intervenons</summary>
+          <p className="mt-3 leading-7">
+            {DEPARTEMENTS.map((x, i) => (
+              <React.Fragment key={x.code}>
+                {i > 0 && " · "}
+                <a href={`/pac/${x.slug}`} className="hover:underline">
+                  {x.nom} ({x.code})
+                </a>
+              </React.Fragment>
+            ))}
+          </p>
+        </details>
+      </div>
+    </section>
+  );
+};
+
+const TitreDepartement = ({ d }: { d: Departement }) => (
+  <>
+    Pompe à chaleur {d.dans} : jusqu'à{" "}
+    <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">100&nbsp;% d'aides</span>
+  </>
+);
+
+const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: { source?: string; params?: { dep?: string } } = {}) => {
+  const dep = params?.dep ? trouverDepartement(params.dep) : undefined;
+  const [source] = React.useState(() => (dep ? `landing-pac${vientDUnePubMeta() ? "-meta" : ""}-dep-${dep.code}` : sourceParDefaut));
+  // Département : description et adresse de référence propres à la page (Google).
+  React.useEffect(() => {
+    if (!dep) return;
+    const desc = `Pompe à chaleur ${dep.dans} (${dep.code}) : jusqu'à 100 % d'aides MaPrimeRénov' et CEE. Étude gratuite, dossiers gérés par IP5 Énergie, pose par un artisan RGE.`;
+    let m = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
+    if (!m) {
+      m = document.createElement("meta");
+      m.name = "description";
+      document.head.appendChild(m);
+    }
+    m.content = desc;
+    let c = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!c) {
+      c = document.createElement("link");
+      c.rel = "canonical";
+      document.head.appendChild(c);
+    }
+    c.href = `https://ip5energie.fr/pac/${dep.slug}`;
+  }, [dep]);
+  const titre = dep ? <TitreDepartement d={dep} /> : <TitrePac />;
   return (
     <PageLayout
-      title="Pompe à chaleur : vérifiez vos aides 2026 — IP5 Énergie"
+      title={dep ? `Pompe à chaleur ${dep.dans} (${dep.code}) : vos aides 2026 — IP5 Énergie` : "Pompe à chaleur : vérifiez vos aides 2026 — IP5 Énergie"}
       hideFloatingWhileVisible="simulateur"
     >
       {/* ── HERO calé sur l'annonce : angle AIDES. Téléphone : photo + titre,
@@ -520,12 +653,10 @@ const CampagnePAC = ({ source = "landing-pac-meta" }: { source?: string; params?
           <div className="absolute inset-0 bg-gradient-to-b from-[#0b1a2c]/30 via-[#0b1a2c]/50 to-[#0b1a2c]"></div>
           <div className="absolute inset-x-0 bottom-0 px-5 pb-14 text-white animate-in fade-in slide-in-from-bottom-3 duration-700">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3">
-              <ShieldCheck size={14} className="text-amber-200" /> Aides 2026 : MaPrimeRénov' + CEE
+              <ShieldCheck size={14} className="text-amber-200" /> {dep ? `${dep.nom} (${dep.code}) · Aides 2026` : "Aides 2026 : MaPrimeRénov' + CEE"}
             </span>
             <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
-              Jusqu'à{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">100&nbsp;% d'aides</span>{" "}
-              pour votre pompe à chaleur
+              {titre}
             </h1>
           </div>
         </div>
@@ -534,12 +665,10 @@ const CampagnePAC = ({ source = "landing-pac-meta" }: { source?: string; params?
           <div className="lg:grid lg:grid-cols-12 gap-14 2xl:gap-20 items-center">
             <div className="hidden lg:block lg:col-span-6 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
-                <ShieldCheck size={16} className="text-amber-200" /> Aides 2026 : MaPrimeRénov' et prime CEE
+                <ShieldCheck size={16} className="text-amber-200" /> {dep ? `${dep.nom} (${dep.code}) · Aides 2026 : MaPrimeRénov' et prime CEE` : "Aides 2026 : MaPrimeRénov' et prime CEE"}
               </div>
               <h1 className="text-[3.4rem] xl:text-[3.9rem] 2xl:text-[4.6rem] min-[2200px]:text-[5.4rem] font-extrabold tracking-tight leading-[1.05] mb-6 text-white">
-                Jusqu'à{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">100&nbsp;% d'aides</span>{" "}
-                pour votre pompe à chaleur
+                {titre}
               </h1>
               <p className="text-xl 2xl:text-2xl text-white/80 mb-9 max-w-xl 2xl:max-w-2xl leading-relaxed">
                 Remplacez votre ancienne chaudière et divisez votre facture de chauffage. Avec{" "}
@@ -642,6 +771,8 @@ const CampagnePAC = ({ source = "landing-pac-meta" }: { source?: string; params?
           </div>
         </div>
       </section>
+
+      {dep && <SectionDepartement d={dep} />}
 
       {/* ── CTA final : renvoie au formulaire en haut ── */}
       <FinalCTA href="#simulateur" />

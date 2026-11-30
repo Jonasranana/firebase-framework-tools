@@ -1,6 +1,7 @@
 import FileColCell from "./FileColCell";
 import { type ReactNode, createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import StatusLabelEditor, { LABEL_COLORS } from "./StatusLabelEditor";
+import StatusLabelEditor, { ChoixCouleurSens } from "./StatusLabelEditor";
+import { couleursPour, familleDuNom } from "@/lib/codeCouleur";
 import { startPointerDrag } from "@/lib/pointerDrag";
 import {
   Check,
@@ -168,11 +169,11 @@ export const StatusCell = ({
   const [adding, setAdding] = useState(false);
   const [newLabel, setNewLabel] = useState("");
   const [newHex, setNewHex] = useState("");
-  const freeColors = LABEL_COLORS.filter((c) => !options.some((o) => o.hex.toLowerCase() === c));
+  const prises = options.map((o) => o.hex);
   const createLabel = () => {
     const label = newLabel.trim();
     if (!label || !onEditLabels) return;
-    const hex = newHex || freeColors[0] || LABEL_COLORS[0];
+    const hex = newHex || couleursPour(familleDuNom(label) ?? "gris", prises)[0];
     const key = `o_${Math.random().toString(36).slice(2, 7)}`;
     const empty = options.filter((o) => o.label === "");
     onEditLabels([...options.filter((o) => o.label !== ""), { key, label, hex }, ...empty]);
@@ -182,47 +183,49 @@ export const StatusCell = ({
     setNewHex("");
     setOpen(false);
   };
-  const isMobile = useIsMobile();
   const s = options.find((o) => o.key === status);
   const visibleOptions = options.filter((o) => o.label !== "" && (!o.off || o.key === status));
 
-  // Nombre de colonnes et largeur de base (au zoom 100%)
-  // Chaque étiquette fait la taille exacte d'une cellule du tableau (hauteur h-9 / 36px, texte text-sm font-semibold)
-  // Sur mobile, 2 colonnes confortables adaptées à l'écran du smartphone sans déborder
-  const { baseWidth, gridCols } = useMemo(() => {
-    if (isMobile) {
-      if (visibleOptions.length <= 4) return { baseWidth: 160, gridCols: "grid-cols-1" };
-      return { baseWidth: Math.min(320, typeof window !== "undefined" ? window.innerWidth - 32 : 320), gridCols: "grid-cols-2" };
+  // Chaque étiquette de la liste fait EXACTEMENT la taille de l'étiquette dans la colonne (mesurée à l'écran au moment
+  // d'ouvrir) : jamais plus grande ni plus petite, quel que soit le zoom du navigateur ou du tableau.
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const [taille, setTaille] = useState({ w: 150, h: 30, f: 13 });
+  const ouvrir = (o: boolean) => {
+    if (o && pillRef.current) {
+      const r = pillRef.current.getBoundingClientRect();
+      if (r.width > 20 && r.height > 10) setTaille({ w: Math.round(r.width), h: Math.round(r.height), f: Math.round(13 * (r.width / (pillRef.current.offsetWidth || r.width)) * 10) / 10 });
     }
-    if (visibleOptions.length <= 4) return { baseWidth: 160, gridCols: "grid-cols-1" };
-    // Étiquettes toujours lisibles en entier : colonnes assez larges, texte à la ligne si besoin.
-    if (visibleOptions.length <= 8) return { baseWidth: 400, gridCols: "grid-cols-2" };
-    if (visibleOptions.length <= 15) return { baseWidth: 640, gridCols: "grid-cols-4" };
-    return { baseWidth: 780, gridCols: "grid-cols-5" };
-  }, [isMobile, visibleOptions.length]);
-  // Jamais plus large que l'écran (le défilement se fait dans la fenêtre).
-  const fitWidth = Math.min(baseWidth, typeof window !== "undefined" ? window.innerWidth - 32 : baseWidth);
-  const cols = fitWidth < baseWidth ? (visibleOptions.length <= 4 ? "grid-cols-1" : "grid-cols-2") : gridCols;
+    setOpen(o);
+  };
+  const GAP = 6;
+  const ecran = typeof window !== "undefined" ? window.innerWidth - 48 : 800;
+  // Autant de colonnes que l'écran le permet (5 au plus), sans jamais réduire les étiquettes.
+  const nbCols = Math.max(1, Math.min(visibleOptions.length <= 4 ? 1 : 5, Math.floor((ecran + GAP) / (taille.w + GAP))));
+  const fitWidth = nbCols * taille.w + (nbCols - 1) * GAP;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={ouvrir}>
       <PopoverTrigger asChild>
         <button className="w-full h-full px-1.5 py-[3px] group/pill" title={s?.label}>
           <span
+            ref={pillRef}
+            data-pill={s ? "" : "vide"}
+            data-pill-key={s?.key}
             className="flex items-center justify-center w-full h-full rounded-md text-[13px] font-semibold text-white px-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] group-hover/pill:brightness-95 transition"
-            style={{ background: s ? s.hex : "#d9dce3" }}
+            style={{ background: s ? s.hex : "#d9dce3", ["--pill" as any]: s ? s.hex : "#d9dce3" }}
           >
             <span className="truncate">{s?.label ?? ""}</span>
           </span>
         </button>
       </PopoverTrigger>
       <PopoverContent
+        dir="ltr"
         className="p-0 overflow-hidden bg-white text-gray-900 border border-[#d0d4e4] rounded-lg shadow-xl w-auto max-w-[96vw]"
         align="start"
         collisionPadding={12}
       >
         <div className="p-2.5 max-h-[440px] overflow-y-auto">
-          <div className={`grid ${cols} gap-1.5`} style={{ width: fitWidth }}>
+          <div className="grid" style={{ width: fitWidth, gap: GAP, gridTemplateColumns: `repeat(${nbCols}, ${taille.w}px)` }}>
             {visibleOptions.map((o) => {
               const isSelected = o.key === status;
               return (
@@ -232,25 +235,27 @@ export const StatusCell = ({
                     setOpen(false);
                     onChange(o.key);
                   }}
-                  className={`min-h-9 px-3 py-1 text-sm leading-tight text-center font-semibold text-white rounded transition-transform active:scale-95 hover:brightness-95 flex items-center justify-center outline-none ${
+                  className={`px-2 text-[13px] text-center font-semibold text-white rounded-md transition-transform active:scale-95 hover:brightness-95 flex items-center justify-center outline-none overflow-hidden ${
                     isSelected ? "ring-2 ring-gray-900/60 ring-inset font-bold shadow-inner" : ""
                   }`}
-                  style={{ background: o.hex }}
+                  data-pill-opt=""
+                  data-pill-key={o.key}
+                  style={{ background: o.hex, ["--pill" as any]: o.hex, width: taille.w, height: taille.h, fontSize: taille.f }}
                   title={o.label}
                 >
-                  {o.label}
+                  <span className="truncate min-w-0 max-w-full">{o.label}</span>
                 </button>
               );
             })}
           </div>
 
           {onEditLabels && (
-            <div className="mt-2" style={{ width: fitWidth }}>
+            <div className="mt-2" style={{ width: Math.max(fitWidth, 260) }}>
               {!adding ? (
                 <button
                   onClick={() => {
                     setAdding(true);
-                    setNewHex(freeColors[0] ?? "");
+                    setNewHex("");
                   }}
                   className="w-full min-h-9 inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-[#c2410c] border-2 border-dashed border-[#ffb37a] rounded hover:bg-orange-50"
                 >
@@ -269,23 +274,11 @@ export const StatusCell = ({
                     placeholder="Nom de l'étiquette"
                     className="w-full text-sm bg-white border border-gray-300 rounded px-2 py-1.5 outline-none focus:border-[#ff6a1a]"
                   />
-                  <p className="text-[11px] text-gray-500">Couleur (seulement celles qui ne sont pas déjà prises dans cette colonne) :</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {freeColors.map((c) => (
-                      <button
-                        key={c}
-                        onClick={() => setNewHex(c)}
-                        aria-label={`Couleur ${c}`}
-                        className={`w-7 h-7 rounded-md border-2 hover:scale-110 transition ${newHex === c ? "border-gray-900" : "border-transparent"}`}
-                        style={{ background: c }}
-                      />
-                    ))}
-                    {freeColors.length === 0 && <span className="text-xs text-gray-500">Toutes les couleurs sont déjà prises.</span>}
-                  </div>
+                  <ChoixCouleurSens nom={newLabel} hex={newHex || couleursPour(familleDuNom(newLabel) ?? "gris", prises)[0]} prises={prises} onChange={setNewHex} />
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className="min-h-8 flex-1 inline-flex items-center justify-center rounded text-sm font-semibold text-white px-2 truncate"
-                      style={{ background: newHex || "#c4c4c4" }}
+                      style={{ background: newHex || couleursPour(familleDuNom(newLabel) ?? "gris", prises)[0] }}
                     >
                       {newLabel.trim() || "Aperçu"}
                     </span>
@@ -306,7 +299,7 @@ export const StatusCell = ({
           )}
 
           {(onEditLabels || clearable || options.some((o) => o.label === "")) && (
-            <div className="mt-2.5 pt-2 border-t border-[#d0d4e4] flex items-center justify-between gap-2" style={{ width: fitWidth }}>
+            <div className="mt-2.5 pt-2 border-t border-[#d0d4e4] flex items-center justify-between gap-2" style={{ width: Math.max(fitWidth, 260) }}>
               {onEditLabels ? (
                 <button
                   onClick={() => {
@@ -391,6 +384,19 @@ const AddRow = ({ color, onAdd, focus, nameWidth = 300 }: { color: string; onAdd
     </div>
   );
 };
+
+// Bouton « + Ajouter un lead » (en haut et en bas de chaque groupe).
+const AjoutManuel = ({ color, onClick, haut }: { color: string; onClick: () => void; haut?: boolean }) => (
+  <div className={`sticky left-0 w-fit ${haut ? "mb-1.5" : "border-t border-[#d0d4e4] w-full"}`}>
+    <button
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 text-[13px] font-bold text-[#1f4b7f] hover:bg-[#edf2f8] ${haut ? "rounded-lg border border-dashed border-[#c5d4e6] bg-white px-3 py-1" : "px-3 h-9"}`}
+      style={haut ? undefined : { borderLeft: `6px solid ${color}` }}
+    >
+      <Plus size={15} strokeWidth={2.5} /> Ajouter un lead
+    </button>
+  </div>
+);
 
 const newGroupId = () => `g_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -896,6 +902,34 @@ const BulkBar = ({
 
 // Une ligne du tableau : mémorisée, elle ne se redessine que si SA fiche, la sélection
 // ou les colonnes changent (au lieu de redessiner des milliers de cellules à chaque action).
+// ── Lignes dessinées à la demande ─────────────────────────────────────────
+// Un tableau de 10 groupes × 50 lignes × 40 colonnes, c'est des dizaines de milliers d'éléments :
+// on ne dessine un paquet de lignes que lorsqu'il arrive près de l'écran (puis il reste dessiné).
+// En attendant, un espace vide de la même hauteur garde la barre de défilement juste.
+const ROW_H = 36;
+const CHUNK = 12;
+function scrollParent(el: HTMLElement | null): Element | null {
+  for (let p = el?.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    // (un défilement horizontal seul donne aussi overflow-y « auto » : on vérifie qu'il défile vraiment en hauteur)
+    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight + 1) return p;
+  }
+  return null;
+}
+function LazyChunk({ count, eager, children }: { count: number; eager: boolean; children: () => ReactNode }) {
+  const [shown, setShown] = useState(eager);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (shown || !ref.current) return;
+    if (typeof IntersectionObserver === "undefined") return setShown(true);
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setShown(true), { root: scrollParent(ref.current), rootMargin: "800px 0px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [shown]);
+  if (shown) return <>{children()}</>;
+  return <div ref={ref} style={{ height: count * ROW_H }} className="border-b border-[#d0d4e4] bg-[repeating-linear-gradient(180deg,transparent_0,transparent_35px,#eef0f5_35px,#eef0f5_36px)]" />;
+}
+
 const LeadRow = memo(function LeadRow({
   lead: l,
   cols,
@@ -931,15 +965,24 @@ const LeadRow = memo(function LeadRow({
   const ageBg = age && !selected ? ageBackground(age) : undefined;
   return (
     <div
+      data-row=""
+      data-age={age ?? undefined}
       className={`group grid items-stretch border-b border-[#d0d4e4] h-9 ${selected ? "bg-blue-50" : ageBg ? "hover:brightness-95" : "hover:bg-gray-50"}`}
       style={{ gridTemplateColumns: template, background: ageBg }}
     >
-      {cols.map((c, i) =>
-        c.type !== "name" && (i < colA || i > colB) ? (
-          <div key={c.key} className={i === 0 ? "" : "border-l border-[#d0d4e4]"} />
-        ) : c.type === "name" ? (
+      {cols.map((c, i) => {
+        const horsEcran = (k: number) => k < cols.length && cols[k].type !== "name" && (k < colA || k > colB);
+        if (horsEcran(i)) {
+          // Colonnes hors de l'écran : une seule case vide qui en couvre plusieurs (au lieu d'une par colonne).
+          if (i > 0 && horsEcran(i - 1)) return null;
+          let n = 1;
+          while (horsEcran(i + n)) n++;
+          return <div key={c.key} className={i === 0 ? "" : "border-l border-[#d0d4e4]"} style={{ gridColumn: `span ${n}` }} />;
+        }
+        return c.type === "name" ? (
           <div
             key={c.key}
+            data-namecell=""
             className={`sticky left-0 z-10 group-hover:bg-gray-50 flex items-center gap-1 pr-1 border-r border-[#d0d4e4] ${selected ? "bg-blue-50" : "bg-white"} shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]`}
             style={{ borderLeft: `6px solid ${color}`, background: ageBg }}
           >
@@ -960,6 +1003,7 @@ const LeadRow = memo(function LeadRow({
                 if (row) e.dataTransfer.setDragImage(row, 20, 16);
               }}
               title="Glisser vers un autre groupe"
+              data-grip=""
               className="shrink-0 cursor-grab text-gray-300 hover:text-gray-500 pl-0.5"
             >
               <GripVertical size={14} />
@@ -1018,8 +1062,8 @@ const LeadRow = memo(function LeadRow({
           <div key={c.key} className={`${i === 0 ? "" : "border-l"} border-[#d0d4e4] min-w-0`}>
             <Cell lead={l} col={c} onPatch={onPatch} onStatus={onStatus} />
           </div>
-        ),
-      )}
+        );
+      })}
       <div className="border-l border-[#d0d4e4]" />
     </div>
   );
@@ -1118,6 +1162,7 @@ const GroupPager = ({
   color,
   onPage,
   compact = false,
+  parPage = PAGE_ROWS,
 }: {
   page: number;
   pages: number;
@@ -1125,9 +1170,10 @@ const GroupPager = ({
   color: string;
   onPage: (p: number) => void;
   compact?: boolean;
+  parPage?: number;
 }) => {
-  const from = page * PAGE_ROWS + 1;
-  const to = Math.min(total, (page + 1) * PAGE_ROWS);
+  const from = page * parPage + 1;
+  const to = Math.min(total, (page + 1) * parPage);
   const arrow = "w-7 h-7 inline-flex items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 hover:bg-orange-50 hover:text-[#c2410c] disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-gray-600";
   return (
     <span
@@ -1319,6 +1365,7 @@ export default function LeadsTable({
   onGroup,
   onPatch,
   onCreate,
+  onAddManual,
   onDuplicateLeads,
   groupKeyOf,
   readOnlyGroups,
@@ -1335,10 +1382,13 @@ export default function LeadsTable({
   onRenameColumn,
   onResizeColumn,
   showTotals,
+  ouverts,
   onExportGroup,
 }: {
   // Ligne « Total » en bas de chaque groupe (administrateurs seulement).
   showTotals?: boolean;
+  // Mode léger (petit ordinateur) : seuls ces groupes sont ouverts au départ, et moins de lignes par groupe.
+  ouverts?: string[];
   // Glisser-déposer d'une colonne et renommage en cliquant sur son titre.
   onMoveColumn?: (key: string, targetKey: string) => void;
   onRenameColumn?: (key: string, title: string) => void;
@@ -1367,6 +1417,8 @@ export default function LeadsTable({
   onGroup: (id: string, groupId: string) => void;
   onPatch: (id: string, patch: Record<string, unknown>) => void;
   onCreate: (groupId: string, name: string) => void;
+  // « + Ajouter un lead » : ouvre la fenêtre de saisie (si absent, ligne de saisie rapide).
+  onAddManual?: (groupId: string) => void;
   // Copie les leads d'un groupe dans un autre (duplication d'un groupe).
   onDuplicateLeads: (fromGroupId: string, toGroupId: string) => void;
   onExportGroup?: (groupId: string, groupTitle: string, rows: Lead[]) => void;
@@ -1376,8 +1428,12 @@ export default function LeadsTable({
   onChangeZoom?: (z: number) => void;
   onZoomLive?: (z: number) => void;
 }) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
+    ouverts ? Object.fromEntries(groups.filter((g) => !ouverts.includes(g.id)).map((g) => [g.id, true])) : {},
+  );
   const [limits, setLimits] = useState<Record<string, number>>({});
+  const parGroupe = ouverts ? 15 : GROUP_PAGE;
+  const parPage = ouverts ? 25 : PAGE_ROWS;
   const [pageOf, setPageOf] = useState<Record<string, number>>({});
   const [dropOver, setDropOver] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1674,23 +1730,11 @@ export default function LeadsTable({
         style={!isMobile && maxH ? { maxHeight: maxH, marginBottom: -((typeof window !== "undefined" && window.innerWidth >= 768 ? 24 : 16) / (fitZoom || 1)) } : undefined}
       >
       <div style={{ minWidth: totalWidth }} className="space-y-6">
-        <div className="sticky left-0 flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setCollapsed(Object.fromEntries(groups.map((g) => [g.id, true])))}
-            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border bg-white text-gray-600 border-gray-200"
-          >
-            <ChevronsDownUp size={13} /> Réduire tous les groupes
-          </button>
-          <button
-            onClick={() => setCollapsed({})}
-            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border bg-white text-gray-600 border-gray-200"
-          >
-            <ChevronsUpDown size={13} /> Développer tout
-          </button>
+        <div className="sticky left-0 flex flex-wrap items-center gap-1.5 -mb-3">
           {archived.length > 0 && (
             <Popover>
               <PopoverTrigger asChild>
-                <button className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border bg-white text-gray-600 border-gray-200">
+                <button className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-white text-gray-600 border-gray-200">
                   <Archive size={13} /> Groupes archivés ({archived.length})
                 </button>
               </PopoverTrigger>
@@ -1714,11 +1758,11 @@ export default function LeadsTable({
         {visibleGroups.map((st, gi) => {
           const rows = leads.filter((l) => (groupKeyOf ? groupKeyOf(l) : groupOf(l, groups).id) === st.id);
           const isCollapsed = collapsed[st.id];
-          const limit = limits[st.id] ?? GROUP_PAGE;
+          const limit = limits[st.id] ?? parGroupe;
           const paged = rows.length > PAGED_MIN;
-          const pages = Math.max(1, Math.ceil(rows.length / PAGE_ROWS));
+          const pages = Math.max(1, Math.ceil(rows.length / parPage));
           const page = Math.min(pageOf[st.id] ?? 0, pages - 1);
-          const shownRows = paged ? rows.slice(page * PAGE_ROWS, (page + 1) * PAGE_ROWS) : rows.slice(0, limit);
+          const shownRows = paged ? rows.slice(page * parPage, (page + 1) * parPage) : rows.slice(0, limit);
           const goPage = (p: number) => setPageOf((m) => ({ ...m, [st.id]: Math.max(0, Math.min(pages - 1, p)) }));
           return (
             <section
@@ -1756,7 +1800,7 @@ export default function LeadsTable({
                     {rows.length} lead{rows.length > 1 ? "s" : ""}
                   </span>
                 </button>
-                {paged && !isCollapsed && <GroupPager page={page} pages={pages} total={rows.length} color={st.color} onPage={goPage} />}
+                {paged && !isCollapsed && <GroupPager page={page} pages={pages} total={rows.length} color={st.color} onPage={goPage} parPage={parPage} />}
                 {!readOnlyGroups && (
                 <GroupMenu
                   group={st}
@@ -1768,6 +1812,7 @@ export default function LeadsTable({
                   onCollapseAll={() => setCollapsed(Object.fromEntries(groups.map((g) => [g.id, true])))}
                   onExpandAll={() => setCollapsed({})}
                   onAddLead={() => {
+                    if (onAddManual) return onAddManual(readOnlyGroups ? "" : st.id);
                     setCollapsed((c) => ({ ...c, [st.id]: false }));
                     setFocusAdd(null);
                     setTimeout(() => setFocusAdd(st.id), 50);
@@ -1785,7 +1830,8 @@ export default function LeadsTable({
 
               {!isCollapsed && (
                 <div>
-                <div className="bg-white rounded-lg border border-[#d0d4e4] overflow-clip">
+                {onAddManual && <AjoutManuel color={st.color} onClick={() => onAddManual(readOnlyGroups ? "" : st.id)} haut />}
+                <div data-groupcard="" className="bg-white rounded-lg border border-[#d0d4e4] overflow-clip">
                   <div
                     className="grid text-xs font-semibold text-gray-500 bg-white border-b border-[#d0d4e4] h-10 items-center sticky top-9 z-20"
                     style={{ gridTemplateColumns: template }}
@@ -1896,7 +1942,11 @@ export default function LeadsTable({
                     </div>
                   </div>
 
-                  {shownRows.map((l) => (
+                  {Array.from({ length: Math.ceil(shownRows.length / CHUNK) }, (_, ci) => {
+                    const part = shownRows.slice(ci * CHUNK, (ci + 1) * CHUNK);
+                    return (
+                      <LazyChunk key={`${page}-${ci}`} count={part.length} eager={gi === 0 && ci < 2}>
+                        {() => part.map((l) => (
                     <LeadRow
                       key={l.id}
                       lead={l}
@@ -1913,13 +1963,16 @@ export default function LeadsTable({
                       onPatch={stableCb.patch}
                       onStatus={stableCb.status}
                     />
-                  ))}
+                        ))}
+                      </LazyChunk>
+                    );
+                  })}
 
                   {paged && (
                     <div className="h-10 border-b border-[#d0d4e4]" style={{ background: `${st.color}10` }}>
                       <div className="sticky left-0 w-max max-w-[100vw] h-10 flex items-center gap-3 px-3">
-                        <GroupPager page={page} pages={pages} total={rows.length} color={st.color} onPage={goPage} compact />
-                        <span className="text-xs text-gray-500">Page {page + 1} sur {pages} · il reste {Math.max(0, rows.length - (page + 1) * PAGE_ROWS)} clients après cette page</span>
+                        <GroupPager page={page} pages={pages} total={rows.length} color={st.color} onPage={goPage} parPage={parPage} compact />
+                        <span className="text-xs text-gray-500">Page {page + 1} sur {pages} · il reste {Math.max(0, rows.length - (page + 1) * parPage)} clients après cette page</span>
                       </div>
                     </div>
                   )}
@@ -1936,14 +1989,20 @@ export default function LeadsTable({
 
                   {/* Tableau groupé par une colonne : les « groupes » affichés ne sont pas de vrais
                       groupes, le lead ajouté part dans le premier groupe (« Nouveaux leads »). */}
-                  <AddRow
-                    color={st.color}
-                    focus={focusAdd === st.id}
-                    onAdd={(name) => onCreate(readOnlyGroups ? "" : st.id, name)}
-                    nameWidth={isMobile && cols[0] ? mobileNameW(cols[0]) : (cols[0]?.width ?? 300)}
-                  />
+                  {onAddManual ? (
+                    <AjoutManuel color={st.color} onClick={() => onAddManual(readOnlyGroups ? "" : st.id)} />
+                  ) : (
+                    <AddRow
+                      color={st.color}
+                      focus={focusAdd === st.id}
+                      onAdd={(name) => onCreate(readOnlyGroups ? "" : st.id, name)}
+                      nameWidth={isMobile && cols[0] ? mobileNameW(cols[0]) : (cols[0]?.width ?? 300)}
+                    />
+                  )}
                 </div>
-                <GroupSummary cols={cols} template={template} rows={rows} showTotals={!!showTotals} />
+                <LazyChunk count={1} eager={gi === 0}>
+                  {() => <GroupSummary cols={cols} template={template} rows={rows} showTotals={!!showTotals} />}
+                </LazyChunk>
                 </div>
               )}
             </section>

@@ -455,6 +455,36 @@ async function cleanupOldIncomplete() {
   incompleteSetupDone = true;
 }
 
+// Compteur anonyme du parcours du simulateur (site) : nombre de visiteurs qui VOIENT chaque étape,
+// par jour et par source. Aucune donnée personnelle. Lu par le CRM pour savoir où les gens abandonnent.
+// Firestore : site_entonnoir/<AAAA-MM-JJ> { "<source>": { "<etape>": n } }.
+exports.compterEtape = onRequest({ region: "europe-west9", cors: true, maxInstances: 3 }, async (req, res) => {
+  try {
+    if (req.method !== "POST") {
+      res.status(204).send("");
+      return;
+    }
+    let b = req.body;
+    if (typeof b === "string") b = JSON.parse(b || "{}");
+    else if (Buffer.isBuffer(b)) b = JSON.parse(b.toString("utf8") || "{}");
+    let src = String(b?.src ?? "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "site";
+    if (src.startsWith("ab_")) src = "site";
+    const etape = String(b?.etape ?? "");
+    if (!/^(page|chauffage|choix_rappel|choix_simulation|rappel_envoye|appel|arrivee|q[1-9]|q1[0-2]|coordonnees|resultat|lead)$/.test(etape)) {
+      res.status(204).send("");
+      return;
+    }
+    const jour = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    // Test des titres de /pac : visites et demandes envoyées comptées aussi par titre (A ou B).
+    const t = b?.t === "A" || b?.t === "B" ? b.t : "";
+    const ab = t && /^(page|lead)$/.test(etape) ? { ab_titre: { [t]: { [etape]: FieldValue.increment(1) } } } : {};
+    await db.doc(`site_entonnoir/${jour}`).set({ [src]: { [etape]: FieldValue.increment(1) }, ...ab }, { merge: true });
+  } catch (err) {
+    logger.warn("compterEtape ignoré", { error: err.message });
+  }
+  res.status(204).send("");
+});
+
 exports.trackSimulatorStep = onRequest({ region: "europe-west9", cors: true, maxInstances: 5 }, async (req, res) => {
   try {
     if (req.method !== "POST") {
@@ -555,17 +585,20 @@ exports.notifyNewLead = onDocumentCreated(
     const gmail = google.gmail({ version: "v1", auth: oauth2Client });
 
     const contactEmail = GMAIL_SENDER_EMAIL.value();
+    const sujet = data.requestType
+      ? `📞 Rappel demandé — ${data.name || "sans nom"}`
+      : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`;
     const raw = buildRawMessage({
       to: contactEmail,
       from: contactEmail,
-      subject: data.requestType
-        ? `📞 Rappel demandé — ${data.name || "sans nom"}`
-        : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`,
+      subject: sujet,
       html: buildLeadNotificationEmailHtml(data),
     });
 
     try {
-      await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
+      const envoye = await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
+      // Fil Gmail gardé : le créneau d'appel choisi ensuite par le client arrive dans la même conversation.
+      if (envoye?.data?.threadId) await event.data.ref.update({ notifThreadId: envoye.data.threadId, notifSujet: sujet }).catch(() => {});
       logger.info("Notification interne nouveau lead envoyée", { leadId, to: contactEmail });
     } catch (err) {
       logger.error("Échec de l'envoi de la notification interne nouveau lead", { leadId, error: err.message });
@@ -770,6 +803,16 @@ const crmTypeDemande = (f) => {
   return "🧮 Simulation";
 };
 
+// Pub d'origine d'une demande du site (paramètres utm du lien Meta) → colonnes de la fiche CRM.
+const pubVal = (v) => String(v ?? "").trim().slice(0, 120);
+const pubFields = (p) =>
+  p && typeof p === "object"
+    ? Object.fromEntries(
+        [["pubSource", p.source], ["pubCampagne", p.campagne], ["pubAnnonce", p.annonce], ["pubEnsemble", p.ensemble]].filter(([, v]) => pubVal(v)).map(([k, v]) => [k, pubVal(v)]),
+      )
+    : {};
+const pubTexte = (p) => (p && typeof p === "object" ? [p.source, p.campagne, p.annonce].map(pubVal).filter(Boolean).join(" · ") : "");
+
 exports.copyLeadToCrm = onDocumentCreated(
   {
     document: "ip5_leads/{leadId}",
@@ -820,8 +863,8 @@ exports.copyLeadToCrm = onDocumentCreated(
         rappelLe: "",
         // Colonnes « Tranche / Foyer / Chauffage / Surface (Site) » du tableau : remplies directement ici,
         // sans attendre la synchro Monday (arrêtée le 20/10, d'où des fiches sans ces informations).
-        fields: crmSiteFields(f),
-        details,
+        fields: { ...crmSiteFields(f), ...pubFields(f.pub) },
+        details: { ...details, ...(pubTexte(f.pub) ? { "Pub d'origine": pubTexte(f.pub) } : {}) },
         notes: [],
         createdAt: f.createdAt ?? FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
@@ -1074,6 +1117,38 @@ function buildRemerciementAppelEmailHtml({ nomComplet }) {
   });
 }
 
+// Lien de la fiche Google d'IP5 Énergie pour laisser un avis (donné par Alexis le 26/11/2026).
+const GOOGLE_REVIEW_URL = "https://g.page/r/CQreEU8HGP2XEBM/review";
+
+// Demande d'avis Google, à envoyer depuis la fiche une fois la pompe à chaleur installée.
+function buildDemandeAvisGoogleEmailHtml({ nomComplet }) {
+  return buildBrandedEmailShell({
+    bodyHtml: `
+      <p style="margin:0 0 12px 0; font-weight:bold;">Bonjour ${nomComplet},</p>
+      <p style="margin:0 0 12px 0;">
+        Votre pompe à chaleur est installée : merci pour votre confiance !
+        Nous espérons qu'elle vous apporte déjà plus de confort.
+      </p>
+      <p style="margin:0 0 18px 0;">
+        Votre avis compte beaucoup pour nous et aide d'autres familles à se lancer.
+        Pourriez-vous prendre une minute pour le partager sur Google ?
+      </p>
+      <p style="margin:0 0 18px 0; text-align:center;">
+        <a href="${GOOGLE_REVIEW_URL}" style="display:inline-block; background:#173a5e; color:#ffffff; text-decoration:none; font-weight:bold; padding:12px 22px; border-radius:999px;">
+          ⭐ Donner mon avis sur Google
+        </a>
+      </p>
+      <p style="margin:0 0 12px 0;">
+        Une question sur votre installation ? Répondez simplement à ce mail, nous sommes là.
+      </p>
+      <p style="margin:0;">
+        Merci encore,<br/>
+        L'équipe IP5 Énergie
+      </p>
+    `,
+  });
+}
+
 // Modèles de mail pilotés depuis Monday (colonne "📧 Mail ( Auto )",
 // color_mm7ensy9, tableau "Pac Pac😀") : choisir une valeur dans cette
 // colonne envoie automatiquement l'e-mail correspondant au lead, via un
@@ -1168,6 +1243,12 @@ const MONDAY_EMAIL_TEMPLATES = {
     attachments: FICHE_TECHNIQUE_ATTACHMENTS,
     buildSms: () =>
       `IP5 Énergie : la prise en charge dépend de votre statut (propriétaire/locataire) et de votre revenu fiscal. Détails par e-mail. Pour nous joindre : ${SMS_PHONE_NUMBERS}.`,
+  },
+  "⭐ demande d'avis Google": {
+    subject: "IP5 Énergie — Votre avis compte pour nous",
+    buildHtml: buildDemandeAvisGoogleEmailHtml,
+    buildSms: () =>
+      `IP5 Énergie : merci pour votre confiance ! Votre avis compte beaucoup pour nous, une minute suffit : ${GOOGLE_REVIEW_URL}`,
   },
   "confirmation + fiche technique": {
     subject: "IP5 Énergie — Fiche technique de votre pompe à chaleur",
@@ -1511,10 +1592,56 @@ const isCrmMember = (request) => {
 
 // Modèles proposés dans le CRM (clé = libellé Monday). « confirmation +
 // fiche technique » est exclu : il exige un reste à charge calculé.
-const crmTemplates = () =>
-  Object.entries(MONDAY_EMAIL_TEMPLATES)
-    .filter(([, t]) => !t.requiresResolvedRac)
+// Modèles ajoutés depuis le CRM (fiche → Gmail → « ＋ Nouveau modèle ») et modèles d'origine masqués :
+// Firestore crm_boards/modeles_mail = { custom: [{ id, name, subject, body, sms }], hidden: [clé, …] }.
+// Un modèle ajouté part avec la même signature que le mail libre (logo, nom, téléphone, adresse) ;
+// « {nom} » dans l'objet ou le message est remplacé par le nom du client.
+const PERSO_PREFIX = "perso:";
+async function loadModelesMail() {
+  const d = (await db.doc("crm_boards/modeles_mail").get()).data() ?? {};
+  return {
+    custom: (Array.isArray(d.custom) ? d.custom : []).filter((m) => m && m.id && m.name && m.subject && m.body),
+    hidden: Array.isArray(d.hidden) ? d.hidden.map(String) : [],
+  };
+}
+function modelePersoComme(m) {
+  const remplir = (t, nomComplet) => String(t ?? "").replace(/\{nom\}/gi, nomComplet || "");
+  return {
+    perso: true,
+    subject: String(m.subject).slice(0, 150),
+    subjectFor: (nomComplet) => remplir(m.subject, nomComplet).slice(0, 150),
+    buildHtml: ({ nomComplet }) => buildFreeMailHtml({ bodyText: remplir(m.body, nomComplet).slice(0, 5000) }),
+    buildSms: m.sms ? () => String(m.sms).slice(0, 480) : undefined,
+  };
+}
+async function resolveModele(key) {
+  if (!key) return undefined;
+  if (String(key).startsWith(PERSO_PREFIX)) {
+    const { custom } = await loadModelesMail();
+    const m = custom.find((x) => PERSO_PREFIX + x.id === key);
+    return m ? modelePersoComme(m) : undefined;
+  }
+  return MONDAY_EMAIL_TEMPLATES[key];
+}
+const crmTemplates = async () => {
+  const { custom, hidden } = await loadModelesMail();
+  const origine = Object.entries(MONDAY_EMAIL_TEMPLATES)
+    .filter(([key, t]) => !t.requiresResolvedRac && !hidden.includes(key))
     .map(([key, t]) => ({ key, subject: t.subject, sms: t.buildSms ? t.buildSms({}) : "" }));
+  const perso = custom.map((m) => ({ key: PERSO_PREFIX + m.id, name: m.name, subject: m.subject, sms: m.sms ?? "", perso: true }));
+  return [...origine, ...perso];
+};
+
+// Contenu exact d'un mail du CRM (objet + HTML) : utilisé à la fois par l'envoi
+// (sendLeadMessage) et par l'aperçu (previewLeadMessage), pour que l'aperçu soit
+// strictement identique à ce que le client reçoit.
+function buildLeadMailContent({ lead, tpl, customSubject, customBody }) {
+  const nomComplet = String(lead.name ?? "").trim();
+  if (tpl) return { subject: tpl.subjectFor ? tpl.subjectFor(nomComplet) : tpl.subject, html: tpl.buildHtml({ nomComplet, rac: undefined }), attachmentNames: (tpl.attachments ?? []).map((a) => a.filename) };
+  // « {nom} » dans un mail libre : remplacé par le nom du client (comme dans les modèles ajoutés).
+  const remplir = (t) => String(t ?? "").replace(/\{nom\}/gi, nomComplet);
+  return { subject: remplir(customSubject), html: buildFreeMailHtml({ bodyText: remplir(customBody) }), attachmentNames: [] };
+}
 
 exports.sendLeadMessage = onCall(
   {
@@ -1542,7 +1669,7 @@ exports.sendLeadMessage = onCall(
     if (!snap.exists) throw new HttpsError("not-found", "Lead introuvable.");
     const lead = snap.data();
     const nomComplet = String(lead.name ?? "").trim();
-    const tpl = template ? MONDAY_EMAIL_TEMPLATES[template] : undefined;
+    const tpl = await resolveModele(template);
     if (template && (!tpl || tpl.requiresResolvedRac)) {
       throw new HttpsError("invalid-argument", "Modèle inconnu.");
     }
@@ -1574,28 +1701,21 @@ exports.sendLeadMessage = onCall(
       const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
       oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
       const gmail = google.gmail({ version: "v1", auth: oauth2Client });
-      const raw = tpl
-        ? buildRawMessageWithAttachment({
-            to,
-            from: GMAIL_SENDER_EMAIL.value(),
-            subject: tpl.subject,
-            html: tpl.buildHtml({ nomComplet, rac: undefined }),
-            attachments: tpl.attachments,
-          })
-        : buildRawMessageWithAttachment({
-            to,
-            from: GMAIL_SENDER_EMAIL.value(),
-            subject: customSubject,
-            html: buildFreeMailHtml({ bodyText: customBody }),
-            attachments: customAttachments,
-          });
+      const content = buildLeadMailContent({ lead, tpl, customSubject, customBody });
+      const raw = buildRawMessageWithAttachment({
+        to,
+        from: GMAIL_SENDER_EMAIL.value(),
+        subject: content.subject,
+        html: content.html,
+        attachments: tpl ? tpl.attachments : customAttachments,
+      });
       try {
         await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
       } catch (err) {
         logger.error("Échec de l'envoi du mail CRM", { leadId, error: err.message });
         throw new HttpsError("internal", "Échec de l'envoi du mail (voir les journaux).");
       }
-      summary = `✉️ Mail envoyé : « ${tpl ? tpl.subject : customSubject} »${customAttachments.length ? ` (📎 ${customAttachments.map((a) => a.filename).join(", ")})` : ""}`;
+      summary = `✉️ Mail envoyé : « ${content.subject} »${customAttachments.length ? ` (📎 ${customAttachments.map((a) => a.filename).join(", ")})` : ""}`;
     } else {
       const to = toE164French(lead.phone);
       if (!to || !to.startsWith("+")) {
@@ -1632,12 +1752,32 @@ exports.sendLeadMessage = onCall(
   },
 );
 
+// Aperçu exact d'un mail avant envoi (même fabrication que sendLeadMessage, rien n'est envoyé).
+exports.previewLeadMessage = onCall({ region: "europe-west9" }, async (request) => {
+  if (!isCrmMember(request)) {
+    throw new HttpsError("permission-denied", "Accès refusé.");
+  }
+  const { leadId, template, subject: freeSubject, body: freeBody } = request.data ?? {};
+  if (typeof leadId !== "string" || !leadId) throw new HttpsError("invalid-argument", "Requête invalide.");
+  const snap = await db.doc(`crm_leads/${leadId}`).get();
+  if (!snap.exists) throw new HttpsError("not-found", "Lead introuvable.");
+  const tpl = await resolveModele(template);
+  if (template && (!tpl || tpl.requiresResolvedRac)) throw new HttpsError("invalid-argument", "Modèle inconnu.");
+  const content = buildLeadMailContent({
+    lead: snap.data(),
+    tpl,
+    customSubject: String(freeSubject ?? "").trim().slice(0, 150),
+    customBody: String(freeBody ?? "").trim().slice(0, 5000),
+  });
+  return { to: String(snap.data().email ?? "").trim(), ...content };
+});
+
 exports.listLeadTemplates = onCall({ region: "europe-west9" }, async (request) => {
   const caller = String(request.auth?.token?.email ?? "").toLowerCase();
   if (!isCrmMember(request)) {
     throw new HttpsError("permission-denied", "Accès refusé.");
   }
-  return { templates: crmTemplates() };
+  return { templates: await crmTemplates() };
 });
 
 // Espace client (désactivé tant que le document crm_settings/client_space n'a pas { enabled: true }).
@@ -3075,6 +3215,91 @@ Object.assign(
 Object.assign(
   exports,
   require("./relanceIA")({ db, onCall, HttpsError, defineSecret, FieldValue: require("firebase-admin/firestore").FieldValue, logger }),
+);
+
+// ── Rapport du lundi matin pour Jonas (activé le 28/11/2026) ──
+// Voir functions/rapportLundi.js.
+Object.assign(
+  exports,
+  require("./rapportLundi")({
+    db,
+    logger,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
+    google,
+    buildRawMessage,
+    buildBrandedEmailShell,
+    escapeHtmlText,
+    secrets: { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL },
+  }),
+);
+
+// ── Créneau d'appel choisi par le client sur l'écran « Merci » de /pac ──
+// Voir functions/creneauAppel.js.
+Object.assign(
+  exports,
+  require("./creneauAppel")({
+    db,
+    logger,
+    FieldValue: require("firebase-admin/firestore").FieldValue,
+    onRequest,
+    google,
+    buildRawMessage,
+    secrets: { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL },
+  }),
+);
+
+// ── Demande d'avis Google automatique après la pose (activée avec l'accord de Jonas le 28/11/2026) ──
+// Voir functions/avisApresPose.js.
+Object.assign(
+  exports,
+  require("./avisApresPose")({
+    db,
+    logger,
+    FieldValue: require("firebase-admin/firestore").FieldValue,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
+    google,
+    toE164French,
+    sendTwilioSms,
+    buildRawMessageWithAttachment,
+    EMAIL_RE,
+    MONDAY_EMAIL_TEMPLATES,
+    secrets: { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN },
+  }),
+);
+
+// ── Relance SMS des demandes incomplètes du site (texte validé par Jonas le 28/11/2026) ──
+// Voir functions/relanceIncomplets.js.
+Object.assign(
+  exports,
+  require("./relanceIncomplets")({
+    db,
+    logger,
+    FieldValue: require("firebase-admin/firestore").FieldValue,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
+    toE164French,
+    sendTwilioSms,
+    TWILIO_ACCOUNT_SID,
+    TWILIO_AUTH_TOKEN,
+  }),
+);
+
+// ── API Conversions de Meta : dire à Meta quels leads des pubs avancent et signent ──
+// Inactif tant que Jonas n'a pas saisi le jeton (crm_meta_capi_config/reglages). Voir functions/metaCapi.js.
+Object.assign(
+  exports,
+  require("./metaCapi")({
+    db,
+    logger,
+    FieldValue: require("firebase-admin/firestore").FieldValue,
+    onDocumentUpdated: require("firebase-functions/v2/firestore").onDocumentUpdated,
+    onDocumentCreated,
+  }),
+);
+
+// ── Lien de suivi du client (ip5energie.fr/suivi/<jeton>) : voir functions/suiviClient.js ──
+Object.assign(
+  exports,
+  require("./suiviClient")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onCall, onRequest, HttpsError, isCrmMember }),
 );
 
 // ── Boîte mail contact@ ↔ CRM ────────────────────────────────────────────

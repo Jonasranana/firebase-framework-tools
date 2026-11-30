@@ -1,4 +1,4 @@
-import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS } from "@/lib/crm";
+import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/lib/crm";
 import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
   LogOut,
@@ -14,6 +14,15 @@ import LeadsCRM from "./LeadsCRM";
 import { memberName } from "@/lib/crmTeam";
 import { whenIdle } from "@/lib/netSpeed";
 import BrandLoader from "@/components/BrandLoader";
+import { chrono } from "@/lib/chrono";
+
+// Chronomètre invisible : fin d'un changement de page (rendu quand le code de la page est chargé).
+function FinPage({ page }: { page: string }) {
+  useEffect(() => {
+    chrono.fin("changement-page", page);
+  }, [page]);
+  return null;
+}
 import AdminShell, { initialPage, rememberPage, type AdminPage, type PageTools } from "./AdminShell";
 import type { SideItem } from "@/lib/crmSidebar";
 
@@ -31,6 +40,11 @@ const PraimyCRM = lazy(() => import("./PraimyCRM"));
 const RentaMeta = lazy(() => import("./RentaMeta"));
 const PlanningChantiers = lazy(() => import("./PlanningChantiers"));
 const DossiersBets = lazy(() => import("./DossiersBets"));
+const TourneesLoan = lazy(() => import("./TourneesLoan"));
+const SimulateurMarge = lazy(() => import("./SimulateurMarge"));
+const PacPacArchive = lazy(() => import("./PacPacArchive"));
+const ActiviteEquipe = lazy(() => import("./ActiviteEquipe"));
+const ParrainageCRM = lazy(() => import("./ParrainageCRM"));
 const ActusCRM = lazy(() => import("./ActusCRM"));
 import Nouveautes from "@/components/Nouveautes";
 
@@ -762,7 +776,11 @@ const Row = ({ k, v, bold }: { k: string; v: string; bold?: boolean }) => (
 // Version pro (CRM) : barre du navigateur et logo de l'onglet en orange, remis à l'état normal en quittant.
 function useCrmTabColor() {
   useEffect(() => {
-    const ORANGE = "#ff6a1a";
+    const ORANGE = "#173a5e"; // barre du navigateur : bleu nuit, couleur de la marque du CRM
+    // CRM sur téléphone : comme une appli, l'écran reste à la taille du téléphone (pas de dézoom / zoom).
+    const vp = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const vpAvant = vp?.content;
+    if (vp) vp.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const createdMeta = !meta;
     if (!meta) {
@@ -788,6 +806,7 @@ function useCrmTabColor() {
     // Service worker des notifications (déjà enregistré si elles ont été activées) : gardé à jour.
     if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration("/").then((r) => r?.update()).catch(() => {});
     return () => {
+      if (vp && vpAvant) vp.content = vpAvant;
       manifest.remove();
       appleIcon.remove();
       if (createdMeta) meta?.remove();
@@ -892,6 +911,11 @@ export default function OutilDevis() {
           // Prépare tout de suite la base du CRM (cache local) pour que les
           // tableaux s'affichent sans attendre.
           import("@/lib/crmDb").then((m) => m.crmFirestore()).catch(() => {});
+          import("@/lib/activite").then(({ demarrerActivite }) => demarrerActivite(mail)).catch(() => {});
+          import("@/lib/chrono").then(({ chrono }) => {
+            chrono.utilisateur(mail);
+            chrono.depuisOuverture("connexion");
+          });
           setStatus("authorized");
         } else {
           setStatus("denied");
@@ -944,6 +968,7 @@ export default function OutilDevis() {
     // Contenu d'une page (utilisé par l'écran principal et par « Ouvrir en superposition »).
     const renderPage = (p: AdminPage, item: SideItem | null, tools: PageTools) => (
       <Suspense fallback={<BrandLoader />}>
+        <FinPage page={item?.id ?? p} />
         {p === "leads" && (
           <LeadsCRM
             key={item?.id ?? "leads"}
@@ -967,13 +992,52 @@ export default function OutilDevis() {
         )}
         {p === "bareme" && <BaremeCRM />}
         {p === "archives" && <ArchivesMonday email={email} />}
-        {p === "stats" && <StatsCRM email={email} />}
+        {p === "stats" &&
+          (STATS_VIEWERS.includes(email.toLowerCase()) ? (
+            <StatsCRM email={email} />
+          ) : (
+            <p className="text-center text-gray-500 text-sm py-10">Les statistiques sont réservées aux administrateurs.</p>
+          ))}
         {p === "documents" && <DocumentsPage />}
-        {p === "equipe" && narrow(<TeamPage email={email} />)}
+        {p === "equipe" && (
+          <TeamPage
+            email={email}
+            onOpenLead={(id) => {
+              try {
+                sessionStorage.setItem("crm-open-lead", id);
+              } catch {}
+              navigate("leads");
+            }}
+          />
+        )}
         {p === "devis" && <DevisPAC email={email} />}
-        {p === "marges" && (TOTALS_VIEWERS.includes(email.toLowerCase()) ? narrow(<MargesPremi />) : <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée aux administrateurs.</p>)}
+        {p === "marges" && (TOTALS_VIEWERS.includes(email.toLowerCase()) ? <SimulateurMarge email={email} /> : <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée aux administrateurs.</p>)}
         {p === "clients" && narrow(<ClientsCRM email={email} />)}
         {p === "praimy" && <PraimyCRM email={email} />}
+        {p === "loan" &&
+          (TOTALS_VIEWERS.includes(email.toLowerCase()) ? (
+            <TourneesLoan email={email} />
+          ) : (
+            <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée aux administrateurs.</p>
+          ))}
+        {p === "parrainage" && <ParrainageCRM email={email} />}
+        {p === "activite" &&
+          (email.toLowerCase() === "jonassitbon8@gmail.com" ? (
+            <ActiviteEquipe />
+          ) : (
+            <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée à Jonas.</p>
+          ))}
+        {p === "pacarchive" && (
+          <PacPacArchive
+            email={email}
+            onOpenLead={(id) => {
+              try {
+                sessionStorage.setItem("crm-open-lead", id);
+              } catch {}
+              navigate("leads");
+            }}
+          />
+        )}
         {p === "bets" && (
           <DossiersBets
             email={email}

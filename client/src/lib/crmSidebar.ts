@@ -25,7 +25,11 @@ export type AdminPageKey =
   | "actus"
   | "renta"
   | "planning"
-  | "bets";
+  | "bets"
+  | "loan"
+  | "pacarchive"
+  | "activite"
+  | "parrainage";
 
 // Définition d'un tableau « vue » : un tableau de leads avec ses propres
 // filtres, tri, groupement et colonnes (enregistrés dans le tableau).
@@ -58,6 +62,8 @@ export type SideFolder = {
   title: string;
   color: string;
   collapsed?: boolean;
+  // Groupe créé par l'équipe avec « Nouveau groupe » (affiché sous les groupes fixes du menu).
+  perso?: boolean;
   items: SideItem[];
 };
 
@@ -77,13 +83,13 @@ export const DEFAULT_SIDEBAR: SideConfig = {
       id: "f_tableau",
       title: "Tableau IP5",
       color: "#579bfc",
-      items: [item("leads", "Pac Pac"), item("artisans", "Artisans")],
+      items: [item("leads", "Pac Pac"), item("pacarchive", "Les archives de Pac Pac"), item("artisans", "Artisans"), item("activite", "Activité de l'équipe"), item("parrainage", "Parrainage")],
     },
     {
       id: "f_crm",
       title: "CRM IP5",
       color: "#fb275d",
-      items: [item("planning", "Planning chantiers"), item("bets", "Dossiers BETS"), item("renta", "Rentabilité Meta"), item("actus", "Actualités aides"), item("documents", "Documents"), item("stats", "Statistiques"), item("bareme", "Barème"), item("corbeille", "Corbeille et doublons")],
+      items: [item("planning", "Planning chantiers"), item("bets", "Dossiers BETS"), item("loan", "Tournées Loan"), item("renta", "Pub Meta"), item("actus", "Actualités aides"), item("documents", "Documents"), item("stats", "Équipe & leads"), item("bareme", "Barème"), item("corbeille", "Corbeille et doublons")],
     },
     { id: "f_pac", title: "PRAIMY", color: "#fdab3d", items: [item("marges", "Marges PRAIMY"), item("praimy", "Dossiers PRAIMY")] },
     { id: "f_autres", title: "Autres métiers", color: "#9d50dd", items: [item("gonflage", "Station de gonflage")] },
@@ -151,6 +157,10 @@ export function normalizeConfig(c: Partial<SideConfig> | null | undefined): Side
     for (const i of f.items) {
       if (i.core && i.page === "praimy") i.title = "Dossiers PRAIMY";
       if (i.core && i.page === "marges") i.title = "Marges PRAIMY";
+      // Groupe « Rentabilité » : la page pub et les statistiques de l'équipe.
+      if (i.core && i.page === "renta" && i.title === "Rentabilité Meta") i.title = "Pub Meta";
+      if (i.core && i.page === "stats" && i.title === "Statistiques") i.title = "Équipe & leads";
+      if (i.core && i.page === "pacarchive" && i.title === "Pac Pac archivé") i.title = "Les archives de Pac Pac";
     }
   }
   return {
@@ -164,8 +174,17 @@ export const allItems = (c: SideConfig) => c.folders.flatMap((f) => f.items);
 
 // ── Hook : lecture en direct + enregistrement partagé ──────────────────────
 export function useSidebar(email: string) {
-  const [config, setConfig] = useState<SideConfig>(DEFAULT_SIDEBAR);
-  const [loaded, setLoaded] = useState(false);
+  // Copie locale du menu : les tableaux (ex. « Tableau pour Dépôt ») s'ouvrent sans attendre le serveur.
+  const [copie] = useState<SideConfig | null>(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem("crm-menu") ?? "null");
+      return c ? normalizeConfig(c) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [config, setConfig] = useState<SideConfig>(copie ?? DEFAULT_SIDEBAR);
+  const [loaded, setLoaded] = useState(!!copie);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -180,6 +199,11 @@ export function useSidebar(email: string) {
             if (cancelled) return;
             setConfig(normalizeConfig(snap.data()?.config as SideConfig | undefined));
             setLoaded(true);
+            try {
+              if (snap.data()?.config) localStorage.setItem("crm-menu", JSON.stringify(snap.data()?.config));
+            } catch {
+              /* stockage plein ou bloqué */
+            }
           },
           () => !cancelled && setLoaded(true),
         );

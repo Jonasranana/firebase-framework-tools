@@ -68,24 +68,57 @@ export function restoreColumn(cfg: ColumnsConfig, key: string): ColumnsConfig {
 
 // Suppression définitive : la colonne quitte la corbeille. Ses valeurs restent dans les fiches (invisibles).
 export const purgeColumn = (cfg: ColumnsConfig, key: string): ColumnsConfig => ({ ...cfg, colTrash: (cfg.colTrash ?? []).filter((e) => e.key !== key) });
-export const expiredColumns = (cfg: ColumnsConfig) => (cfg.colTrash ?? []).filter((e) => colDaysLeft(e) <= 0);
+export const expiredColumns = (cfg: ColumnsConfig) => (cfg.colTrash ?? []).filter((e) => e.kind === "delete" && colDaysLeft(e) <= 0);
 
 export function useColumnsConfig(email: string, boardId = "leads") {
-  const [config, setConfig] = useState<ColumnsConfig>({});
-  const [version, setVersion] = useState(0);
-  const [error, setError] = useState("");
-  // Vrai dès que la configuration des colonnes de ce tableau est lue (ou illisible) : évite d'afficher le tableau
-  // avec les colonnes d'origine puis de le redessiner une seconde plus tard.
-  const [ready, setReady] = useState(false);
-  const ref = useRef<ColumnsConfig>({});
-  ref.current = config;
   // Les colonnes d'argent ne sont montrées qu'aux administrateurs ; un autre compte qui enregistre l'ordre des colonnes
   // ne doit pas les faire sortir de leur place pour les administrateurs.
   const canSeeMoney = TOTALS_VIEWERS.includes(email.toLowerCase());
+  // Copie locale lue dès le premier affichage (pas d'attente, pas de second dessin) ; la vraie version arrive ensuite.
+  const [copieInit] = useState<ColumnsConfig | null>(() => {
+    try {
+      const s = localStorage.getItem(`crm-colonnes-${boardId}`);
+      if (!s) return null;
+      const c = JSON.parse(s) as ColumnsConfig;
+      applyColumnsConfig(c, boardId, canSeeMoney);
+      return c;
+    } catch {
+      return null;
+    }
+  });
+  const initBoard = useRef<string | null>(copieInit ? boardId : null);
+  const [config, setConfig] = useState<ColumnsConfig>(copieInit ?? {});
+  const [version, setVersion] = useState(copieInit ? 1 : 0);
+  const [error, setError] = useState("");
+  // Vrai dès que la configuration des colonnes de ce tableau est lue (ou illisible) : évite d'afficher le tableau
+  // avec les colonnes d'origine puis de le redessiner une seconde plus tard.
+  const [ready, setReady] = useState(!!copieInit);
+  const ref = useRef<ColumnsConfig>({});
+  ref.current = config;
 
   useEffect(() => {
     let unsub: (() => void) | undefined;
     let cancelled = false;
+    // Copie locale de la dernière configuration : le tableau s'affiche tout de suite, sans attendre
+    // que le serveur réponde (sa réponse passe derrière les 2 500 fiches) ; la vraie arrive ensuite.
+    const cleLocale = `crm-colonnes-${boardId}`;
+    try {
+      const copie = initBoard.current === boardId ? null : localStorage.getItem(cleLocale);
+      if (initBoard.current === boardId) {
+        initBoard.current = null;
+        if (boardId === "leads") import("@/lib/chrono").then(({ chrono }) => chrono.depuisOuverture("colonnes-pretes", "copie"));
+      }
+      if (copie) {
+        const c = JSON.parse(copie) as ColumnsConfig;
+        applyColumnsConfig(c, boardId, canSeeMoney);
+        setConfig(c);
+        setVersion((v) => v + 1);
+        setReady(true);
+        if (boardId === "leads") import("@/lib/chrono").then(({ chrono }) => chrono.depuisOuverture("colonnes-pretes", "copie"));
+      }
+    } catch {
+      /* pas de copie */
+    }
     (async () => {
       try {
         const { m, db } = await crmFirestore();
@@ -104,6 +137,12 @@ export function useColumnsConfig(email: string, boardId = "leads") {
             setConfig(c);
             setVersion((v) => v + 1);
             setReady(true);
+            if (boardId === "leads") import("@/lib/chrono").then(({ chrono }) => chrono.depuisOuverture("colonnes-pretes", snap.metadata.fromCache ? "memoire" : "serveur"));
+            try {
+              localStorage.setItem(cleLocale, JSON.stringify(c));
+            } catch {
+              /* stockage plein ou bloqué */
+            }
           },
           () => !cancelled && setReady(true),
         );
@@ -220,7 +259,7 @@ export function useColumnsConfig(email: string, boardId = "leads") {
           : { ...ref.current, options: { ...(ref.current.options ?? {}), [key]: options } },
       );
     },
-    // Supprimer (30 jours en corbeille) ou archiver (60 jours) : la colonne est masquée, pas détruite.
+    // Supprimer (30 jours en corbeille) ou archiver (gardée sans limite, page « Les archives de Pac Pac ») : la colonne est masquée, pas détruite.
     remove(key: string, kind: ColTrashEntry["kind"] = "delete") {
       const col = LEAD_COLUMNS.find((c) => c.key === key);
       if (!col || key === "name") return;

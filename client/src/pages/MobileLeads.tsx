@@ -1,9 +1,11 @@
+import { noteLead } from "@/lib/noteLead";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BellRing, ChevronRight, FileText, MessageCircle, MessagesSquare, Phone, Search, Send, X } from "lucide-react";
+import { AlarmClock, ArrowLeft, Bell, BellRing, ChevronRight, FileText, MessageCircle, MessagesSquare, Newspaper, Phone, Plus, Search, Send, Users, X } from "lucide-react";
 import { etapeOptions, type DossierMove } from "./DossiersBoard";
 import { authorName, dayLabel, hhmm, isChat, isMailReceived, movementText } from "./LeadChat";
 import { RappelPicker } from "@/components/RappelCell";
+import LienSuivi from "@/components/LienSuivi";
 import { NEWS_VIEWERS, LEAD_STATUSES, formatPhone, isClosedStatus, statusInfo, telHref, whatsappHref, type Lead, type LeadStatus } from "@/lib/crm";
 import { ATTRIBUE, ATTRIBUE_KEY, revenuADemander, type LeadColumn } from "@/lib/crmColumns";
 import { RAPPEL_HEURE_KEY, rappelEnRetard, rappelShort } from "@/lib/rappel";
@@ -13,7 +15,7 @@ import { useUnreadNews } from "./ActusCRM";
 import NotifsFeed from "@/components/NotifsFeed";
 import { openNotifTarget, useNotifs } from "@/lib/crmNotifs";
 const ActusCRM = lazy(() => import("./ActusCRM"));
-import { IaAnalyseButton, IaBubble, canUseIa, isIaNote } from "@/components/RelanceIA";
+import { IaAnalyseButton, IaBubble, canUseIa, isIaNote, useIaFiches } from "@/components/RelanceIA";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Version simple du CRM pour le téléphone : une liste de cartes au lieu du tableau,
@@ -63,11 +65,40 @@ const readCallApp = (): CallApp => {
     return "phone";
   }
 };
-const CallCtx = createContext<{ app: CallApp; copy: (phone: string, name: string) => void }>({ app: "phone", copy: () => {} });
+const CallCtx = createContext<{ app: CallApp; copy: (phone: string, name: string) => void; setApp: (a: CallApp) => void }>({ app: "phone", copy: () => {}, setApp: () => {} });
+
+// Choix « Appeler avec » : dans la fiche du client, sous les boutons (mémorisé sur l'appareil).
+const ChoixAppel = () => {
+  const { app, setApp } = useContext(CallCtx);
+  return (
+    <div className="flex items-center justify-center gap-2">
+      <span className="text-[11px] font-semibold text-gray-500">Appeler avec</span>
+      <div className="flex rounded-full bg-gray-200/70 p-0.5">
+        {([["phone", "📞 Téléphone"], ["onoff", "🟣 OnOff Business"]] as const).map(([k, label]) => (
+          <button key={k} onClick={() => setApp(k)} className={`text-[12px] font-bold px-3 py-1 rounded-full ${app === k ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
 const nationalPhone = (raw: string) => {
   let d = String(raw ?? "").replace(/\D/g, "");
   if (d.startsWith("33") && d.length === 11) d = "0" + d.slice(2);
   return d;
+};
+
+// Petite note du lead (sur 99) dans la liste : qui appeler en premier.
+const NoteBadge = ({ lead }: { lead: Lead }) => {
+  const x = noteLead(lead);
+  if (!x) return null;
+  const cls = x.n >= 70 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : x.n >= 45 ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-gray-50 text-gray-500 border-gray-200";
+  return (
+    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[11px] font-extrabold ${cls}`} title={x.raisons.join(" · ")}>
+      ⭐ {x.n}
+    </span>
+  );
 };
 
 const CallLabel = () => {
@@ -91,7 +122,14 @@ const CallAction = ({ phone, name, className, children, style }: { phone: string
   );
 };
 
-const GRAD = "linear-gradient(90deg,#ff8a00,#ff4d4d 55%,#e0218a)";
+const GRAD = "var(--brand-grad)";
+const initiales = (nom: string) =>
+  (nom || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((m) => m[0]?.toUpperCase())
+    .join("") || "?";
 const DAY = 86400000;
 
 type Props = {
@@ -135,7 +173,7 @@ const StatusPill = ({ status }: { status: LeadStatus }) => {
   const s = statusInfo(status);
   const o = LEAD_STATUSES.find((x) => x.key === status);
   return (
-    <span className="inline-flex items-center text-[11px] font-bold text-white px-2.5 py-1 rounded-full" style={{ background: o?.hex ?? "#9ca3af" }}>
+    <span data-pill="" data-pill-key={status} className="inline-flex items-center text-[11px] font-bold text-white px-2.5 py-1 rounded-full" style={{ background: o?.hex ?? "#9ca3af", ["--pill" as any]: o?.hex ?? "#9ca3af" }}>
       {s.label || "Sans statut"}
     </span>
   );
@@ -181,7 +219,7 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
   </label>
 );
 
-const inputCls = "w-full text-base bg-gray-50 border-2 border-gray-200 rounded-xl px-3 py-2.5 outline-none focus:border-orange-400";
+const inputCls = "w-full text-base bg-gray-50 border-2 border-gray-200 rounded-xl px-3 py-2.5 outline-none focus:border-[#1f4b7f]";
 
 // Champ texte enregistré quand on quitte la case.
 const TextRow = ({ label, value, onSave, type = "text", inputMode }: { label: string; value: string; onSave: (v: string) => void; type?: string; inputMode?: "numeric" | "text" }) => {
@@ -233,10 +271,13 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
   const tel = telHref(lead.phone);
   const time = f[RAPPEL_HEURE_KEY] ?? "";
   const late = !!lead.rappelLe && rappelEnRetard(lead.rappelLe, time);
+  const iaFiches = useIaFiches();
   const thread = (lead.notes ?? []).slice(-30);
   const endRef = useRef<HTMLDivElement>(null);
+  // La fiche s'ouvre en haut (carte du client) ; seule la discussion défile jusqu'au dernier message.
+  const filRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "nearest" });
+    if (filRef.current) filRef.current.scrollTop = filRef.current.scrollHeight;
   }, [lead.id, thread.length]);
   const save = (key: string, v: string) => onPatch(lead.id, { [`fields.${key}`]: v });
 
@@ -254,29 +295,61 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
 
   return (
     <div className="fixed inset-0 z-50 bg-gray-50 overflow-y-auto" dir="ltr" style={{ touchAction: "pan-y" }}>
-      <div className="sticky top-0 z-10 bg-white border-b border-gray-100 px-3 py-2.5 flex items-center gap-2">
-        <button onClick={onClose} aria-label="Retour" className="w-10 h-10 -ml-1 inline-flex items-center justify-center rounded-full active:bg-gray-100">
+      <div className="sticky top-0 z-10 bg-gray-50/95 backdrop-blur px-2 py-1.5 flex items-center">
+        <button onClick={onClose} aria-label="Retour" className="w-10 h-10 inline-flex items-center justify-center rounded-full active:bg-gray-200">
           <ArrowLeft size={22} />
         </button>
-        <div className="min-w-0 flex-1">
-          <p className="font-extrabold text-gray-900 truncate leading-tight">{lead.name || "Sans nom"}</p>
-          <p className="text-xs text-gray-500 truncate">{[lead.phone && formatPhone(lead.phone), lead.postalCode].filter(Boolean).join(" · ")}</p>
-          {revenuADemander(lead) && <p className="text-[11px] font-semibold text-[#1a56b8]">💰 Revenu à demander (prospect Facebook)</p>}
-        </div>
-        <StatusPill status={lead.status} />
+        <span className="text-sm font-bold text-gray-500">Fiche client</span>
       </div>
 
-      <div className="p-3 space-y-3 pb-24">
-        <div className="flex gap-2">
-          {tel && (
-            <CallAction phone={lead.phone} name={lead.name} className="flex-1 flex flex-col items-center justify-center gap-1 rounded-2xl py-3 text-white text-[12px] font-bold active:scale-95 transition" style={{ background: "#2b5a8f" }}>
-              <Phone size={22} />
+      <div className="px-3 space-y-3 pb-24">
+        <div className="rounded-3xl bg-gradient-to-br from-[#173a5e] to-[#2b5a8f] text-white p-4 shadow-md">
+          <div className="flex items-center gap-3">
+            <span className="w-14 h-14 shrink-0 rounded-2xl bg-white/15 text-xl font-extrabold flex items-center justify-center">{initiales(lead.name)}</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xl font-extrabold leading-tight truncate">{lead.name || "Sans nom"}</p>
+              {lead.phone && <p className="text-sm text-white/85">{formatPhone(lead.phone)}</p>}
+              {(lead.city || lead.postalCode) && <p className="text-xs text-white/70 truncate">📍 {[lead.city, lead.postalCode].filter(Boolean).join(" · ")}</p>}
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <StatusPill status={lead.status} />
+            {(() => {
+              const x = noteLead(lead);
+              return x ? (
+                <span className="text-[11px] font-semibold rounded-full bg-white/15 px-2 py-1" title={x.raisons.join(" · ")}>
+                  ⭐ Note {x.n} {x.n >= 70 ? "🔥" : x.n >= 45 ? "🙂" : "❄️"}
+                </span>
+              ) : null;
+            })()}
+            {revenuADemander(lead) && <span className="text-[11px] font-semibold rounded-full bg-white/15 px-2 py-1">💰 Revenu à demander</span>}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {tel ? (
+            <CallAction phone={lead.phone} name={lead.name} className="aspect-square flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-white border border-gray-100 shadow-sm text-[#1f4b7f] text-[12px] font-bold active:scale-95 transition">
+              <Phone size={24} />
               <CallLabel />
             </CallAction>
+          ) : (
+            <div />
           )}
-          {tel && <BigBtn href={whatsappHref(lead.phone)} icon={<MessageCircle size={22} />} label="WhatsApp" color="#22c55e" />}
-          <BigBtn onClick={() => onChat(lead.id)} icon={<MessagesSquare size={22} />} label="Discussion" color="#ff7a1a" />
+          {tel ? (
+            <a href={whatsappHref(lead.phone)} target="_blank" rel="noreferrer" className="aspect-square flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-white border border-gray-100 shadow-sm text-[#16a34a] text-[12px] font-bold active:scale-95 transition">
+              <MessageCircle size={24} />
+              WhatsApp
+            </a>
+          ) : (
+            <div />
+          )}
+          <button onClick={() => onChat(lead.id)} className="aspect-square flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-white border border-gray-100 shadow-sm text-[#1f4b7f] text-[12px] font-bold active:scale-95 transition">
+            <MessagesSquare size={24} />
+            Mail / SMS
+          </button>
         </div>
+        {tel && <ChoixAppel />}
+        <LienSuivi lead={lead} email={email} />
 
         {lead.rappelLe && (
           <div className={`rounded-2xl px-4 py-3 flex items-center gap-2 text-sm font-semibold ${late ? "bg-red-50 text-red-700" : "bg-orange-50 text-orange-800"}`}>
@@ -334,7 +407,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
         </Section>
 
         <Section title="Discussion">
-          <div className="rounded-2xl bg-[#efeae2] p-2 max-h-[55vh] overflow-y-auto space-y-1.5">
+          <div ref={filRef} className="rounded-2xl bg-[#efeae2] p-2 max-h-[55vh] overflow-y-auto space-y-1.5">
             {thread.length === 0 && <p className="text-center text-xs text-gray-500 py-6">Aucun message pour l'instant.</p>}
             {(() => {
               let lastDay = "";
@@ -374,7 +447,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
                           )}
                           <p className="text-sm whitespace-pre-wrap break-words">{client ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : <MentionText text={n.text} light={mine} />}</p>
                           <TaggedLine note={n} light={mine} />
-                          {isChat(n) && canUseIa(email) && <IaAnalyseButton lead={lead} note={n} etapeCol={etapeCol} light={mine} />}
+                          {isChat(n) && canUseIa(email) && iaFiches && <IaAnalyseButton lead={lead} note={n} etapeCol={etapeCol} light={mine} />}
                           <p className={`text-[10px] mt-0.5 text-right ${mine ? "text-white/70" : "text-gray-400"}`}>{hhmm(n.at)}</p>
                         </div>
                       </div>
@@ -414,21 +487,23 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
             </button>
           </div>
           <p className="text-[10px] text-gray-400 mt-1">L'équipe est prévenue par e-mail. Tapez @ pour taguer quelqu'un : il le reçoit aussi sur son mail perso.</p>
-          <button onClick={() => onChat(lead.id)} className="mt-2 w-full text-sm font-bold text-orange-600 py-2">
+          <button onClick={() => onChat(lead.id)} className="mt-2 w-full text-sm font-bold text-[#1f4b7f] py-2">
             Ouvrir la discussion complète (mail, SMS, WhatsApp)
           </button>
         </Section>
 
-        <Section title="Informations du client">
+        <Section title="Le client">
           <div className="flex items-center gap-3 mb-3 text-sm text-gray-600">
             <span className="font-semibold text-gray-500 text-xs">Tranche de revenus</span>
             <TrancheDot value={f.tranche ?? ""} />
             {!trancheInfo(f.tranche ?? "") && <span className="text-gray-300">—</span>}
           </div>
-          <TextRow label="Code postal" value={lead.postalCode} inputMode="numeric" onSave={(v) => onPatch(lead.id, { postalCode: v })} />
-          <TextRow label="Chauffage actuel" value={f.chauffageSite ?? ""} onSave={(v) => save("chauffageSite", v)} />
-          <TextRow label="Surface (m²)" value={f.surface ?? ""} inputMode="numeric" onSave={(v) => save("surface", v)} />
-          <TextRow label="Personnes au foyer" value={f.foyerSite ?? ""} inputMode="numeric" onSave={(v) => save("foyerSite", v)} />
+          <div className="grid grid-cols-2 gap-x-2">
+            <TextRow label="Code postal" value={lead.postalCode} inputMode="numeric" onSave={(v) => onPatch(lead.id, { postalCode: v })} />
+            <TextRow label="Surface (m²)" value={f.surface ?? ""} inputMode="numeric" onSave={(v) => save("surface", v)} />
+            <TextRow label="Chauffage" value={f.chauffageSite ?? ""} onSave={(v) => save("chauffageSite", v)} />
+            <TextRow label="Foyer (pers.)" value={f.foyerSite ?? ""} inputMode="numeric" onSave={(v) => save("foyerSite", v)} />
+          </div>
         </Section>
 
         <button onClick={() => onFull(lead.id)} className="w-full inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-gray-200 bg-white py-3.5 font-bold text-gray-700 active:bg-gray-50">
@@ -578,6 +653,7 @@ const AgendaView = ({
                       <p className="text-xs text-gray-500 truncate">{[l.phone && formatPhone(l.phone), l.postalCode].filter(Boolean).join(" · ")}</p>
                       <div className="mt-1">
                         <StatusPill status={l.status} />
+                        <NoteBadge lead={l} />
                       </div>
                     </div>
                     {!late && <ChevronRight size={18} className="text-gray-300 shrink-0" />}
@@ -633,13 +709,13 @@ export default function MobileLeads(props: Props) {
   useLockZoom();
   const { leads, all, total, query, onQuery, rappelsOnly, onRappelsOnly, lateCount } = props;
   const [openId, setOpenId] = useState<string | null>(null);
-  const [limit, setLimit] = useState(30);
   const [tab, setTab] = useState<"liste" | "agenda" | "notifs" | "actus">("liste");
   const { unread: unreadNotifs } = useNotifs();
   // Onglet « Actus » (veille aides) : seulement pour la famille et le compte contact.
   const canNews = NEWS_VIEWERS.includes(props.email.toLowerCase());
   const unreadNews = useUnreadNews(canNews);
-  const [groupFilter, setGroupFilter] = useState("");
+  // Liste rangée par groupe : 10 clients par groupe au départ, « Voir les autres » en ajoute 20.
+  const [parGroupe, setParGroupe] = useState<Record<string, number>>({});
   const [callApp, setCallAppState] = useState<CallApp>(readCallApp);
   const [toast, setToast] = useState("");
   const setCallApp = (a: CallApp) => {
@@ -675,7 +751,7 @@ export default function MobileLeads(props: Props) {
   };
   const topRef = useRef<HTMLDivElement>(null);
   const openLead = useMemo(() => (openId ? all.find((l) => l.id === openId) ?? null : null), [all, openId]);
-  useEffect(() => setLimit(30), [query, rappelsOnly, groupFilter]);
+  useEffect(() => setParGroupe({}), [query]);
   // Les rappels ont leur propre onglet « À rappeler » : la liste Clients n'est plus filtrée par rappel.
   useEffect(() => {
     if (rappelsOnly) onRappelsOnly(false);
@@ -687,48 +763,24 @@ export default function MobileLeads(props: Props) {
     for (const l of leads) m.set(groupIdOf(l), (m.get(groupIdOf(l)) ?? 0) + 1);
     return m;
   }, [leads, groupIdOf]);
-  const shown = useMemo(() => (groupFilter ? leads.filter((l) => groupIdOf(l) === groupFilter) : leads), [leads, groupFilter, groupIdOf]);
-
-  // Pastilles sobres : la pastille choisie est pleine (couleur du groupe), les autres sont blanches.
-  const chip = (active: boolean) =>
-    `shrink-0 whitespace-nowrap text-[13px] font-semibold px-3.5 py-2 rounded-full border ${active ? "text-white border-transparent shadow-sm" : "bg-white text-gray-700 border-gray-200"}`;
-  const noFilter = !rappelsOnly && groupFilter === "";
+  const shown = leads;
+  // Clients de chaque groupe, dans l'ordre des groupes du tableau (groupes vides masqués).
+  const parGroupeListe = useMemo(() => {
+    const m = new Map<string, Lead[]>();
+    for (const l of leads) {
+      const g = groupIdOf(l);
+      if (!m.has(g)) m.set(g, []);
+      m.get(g)!.push(l);
+    }
+    return groups.filter((g) => (m.get(g.id)?.length ?? 0) > 0).map((g) => ({ g, rows: m.get(g.id)! }));
+  }, [leads, groups, groupIdOf]);
 
   return (
-    <CallCtx.Provider value={{ app: callApp, copy: copyNumber }}>
-    <div ref={topRef} style={{ touchAction: "pan-x pan-y" }}>
-      <div className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-2 bg-gray-50/95 backdrop-blur">
-        <div className="flex rounded-2xl bg-gray-200/70 p-1 mb-2">
-          {([["liste", "📋 Clients"], ["agenda", "⏰ Rappels"], ["notifs", "🔔 Notifs"], ...(canNews ? [["actus", "📰 Actus"]] : [])] as [typeof tab, string][]).map(([k, label]) => (
-            <button
-              key={k}
-              onClick={() => setTab(k)}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 text-[13px] font-bold py-2 rounded-xl ${tab === k ? "bg-white text-[#c2410c] shadow-sm" : "text-gray-500"}`}
-            >
-              {label}
-              {k === "notifs" && unreadNotifs > 0 && (
-                <span className="min-w-[20px] rounded-full bg-red-500 text-white text-[11px] font-black px-1.5 leading-5">{unreadNotifs}</span>
-              )}
-              {k === "actus" && unreadNews > 0 && (
-                <span className="min-w-[20px] rounded-full bg-red-500 text-white text-[11px] font-black px-1.5 leading-5">{unreadNews}</span>
-              )}
-              {k === "agenda" && lateCount > 0 && (
-                <span className="min-w-[20px] rounded-full bg-red-500 text-white text-[11px] font-black px-1.5 leading-5">{lateCount}</span>
-              )}
-            </button>
-          ))}
-        </div>
+    <CallCtx.Provider value={{ app: callApp, copy: copyNumber, setApp: setCallApp }}>
+    <div ref={topRef} className="pb-28" style={{ touchAction: "pan-x pan-y" }}>
+      <div className="pt-1 pb-2">
         {tab === "liste" && (
           <>
-            {props.onAddLead && (
-              <button
-                onClick={props.onAddLead}
-                className="w-full mb-2 inline-flex items-center justify-center gap-1.5 text-[15px] font-bold text-white rounded-2xl py-2.5 shadow-sm"
-                style={{ background: "linear-gradient(90deg,#ff8a00,#e0218a)" }}
-              >
-                ➕ Nouveau client
-              </button>
-            )}
             <div className="relative">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -743,24 +795,6 @@ export default function MobileLeads(props: Props) {
                 </button>
               )}
             </div>
-            {tab === "liste" && (
-              <div className="flex gap-2 mt-2 overflow-x-auto no-scrollbar -mx-4 px-4">
-                <button onClick={() => { onRappelsOnly(false); setGroupFilter(""); }} className={chip(noFilter)} style={noFilter ? { background: "#374151" } : undefined}>
-                  Tous
-                </button>
-                {groups.map((g) => {
-                  const n = groupCounts.get(g.id) ?? 0;
-                  if (!n && groupFilter !== g.id) return null;
-                  const on = groupFilter === g.id;
-                  return (
-                    <button key={g.id} onClick={() => setGroupFilter(on ? "" : g.id)} className={chip(on)} style={on ? { background: g.color } : undefined}>
-                      {!on && <span className="inline-block w-2.5 h-2.5 rounded-full mr-1.5 align-middle" style={{ background: g.color }} />}
-                      {g.title} ({n})
-                    </button>
-                  );
-                })}
-              </div>
-            )}
             <div className="flex items-center justify-between mt-1.5">
               <p className="text-[11px] text-gray-400">
                 {tab === "liste" ? shown.length : leads.length} sur {total} client{total > 1 ? "s" : ""}
@@ -768,16 +802,6 @@ export default function MobileLeads(props: Props) {
               <button onClick={props.onToTable} className="text-[11px] font-semibold text-gray-500 underline">
                 Voir en tableau
               </button>
-            </div>
-            <div className="flex items-center gap-2 mt-1.5">
-              <span className="text-[11px] font-semibold text-gray-500">Appeler avec</span>
-              <div className="flex rounded-full bg-gray-200/70 p-0.5">
-                {([["phone", "📞 Téléphone"], ["onoff", "🟣 OnOff Business"]] as const).map(([k, label]) => (
-                  <button key={k} onClick={() => setCallApp(k)} className={`text-[12px] font-bold px-3 py-1 rounded-full ${callApp === k ? "bg-white text-[#c2410c] shadow-sm" : "text-gray-500"}`}>
-                    {label}
-                  </button>
-                ))}
-              </div>
             </div>
           </>
         )}
@@ -797,7 +821,7 @@ export default function MobileLeads(props: Props) {
         </div>
       )}
       {tab === "actus" && (
-        <div className="-mx-4">
+        <div className="-mx-2 sm:-mx-4">
           <Suspense fallback={<p className="text-sm text-gray-400 py-10 text-center">Chargement…</p>}>
             <ActusCRM />
           </Suspense>
@@ -806,74 +830,57 @@ export default function MobileLeads(props: Props) {
       {tab === "agenda" && <AgendaView all={all} email={props.email} onOpen={setOpenId} onStatus={props.onStatus} onPatch={props.onPatch} />}
 
       {tab === "liste" && (
-      <div className="space-y-2.5 mt-1">
-        {shown.slice(0, limit).map((l) => {
+      <>
+      {parGroupeListe.map(({ g, rows }) => {
+        const n = parGroupe[g.id] ?? 10;
+        return (
+          <section key={g.id} className="mt-4 first:mt-1">
+            <h2 className="mb-1.5 flex items-center gap-2 px-1">
+              <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} />
+              <span className="text-[15px] font-extrabold text-gray-900 truncate">{g.title}</span>
+              <span className="ml-auto shrink-0 rounded-full bg-gray-200/70 px-2 py-0.5 text-[12px] font-bold text-gray-600">{rows.length}</span>
+            </h2>
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100 overflow-hidden" style={{ borderLeft: `4px solid ${g.color}` }}>
+              {rows.slice(0, n).map((l) => {
           const tel = telHref(l.phone);
-          const time = l.fields[RAPPEL_HEURE_KEY] ?? "";
-          const late = !!l.rappelLe && rappelEnRetard(l.rappelLe, time);
-          const ec = props.etapeCol;
-          const etape = ec ? etapeOptions(ec).find((p) => p.key === l.fields[ec.key]) : undefined;
-          return (
-            <div key={l.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-              <button onClick={() => setOpenId(l.id)} className="w-full text-left p-3.5 active:bg-orange-50/60">
-                <div className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-extrabold text-gray-900 truncate">{l.name || "Sans nom"}</p>
-                    <p className="text-xs text-gray-500 truncate">{[l.phone && formatPhone(l.phone), l.postalCode].filter(Boolean).join(" · ")}</p>
-                  </div>
-                  <ChevronRight size={18} className="text-gray-300 mt-1 shrink-0" />
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                  <StatusPill status={l.status} />
-                  {revenuADemander(l) && <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-[#e8f0fe] text-[#1a56b8]">💰 Revenu à demander</span>}
-                  {etape && (
-                    <span className="text-[11px] font-semibold px-2 py-1 rounded-full text-white" style={{ background: etape.hex }}>
-                      {etape.label}
+              const time = l.fields[RAPPEL_HEURE_KEY] ?? "";
+              const late = !!l.rappelLe && rappelEnRetard(l.rappelLe, time);
+              return (
+                <div key={l.id} className="flex items-center gap-2.5 pl-3 pr-2 py-2">
+                  <button onClick={() => setOpenId(l.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left active:opacity-70">
+                    <span className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-[#2b5a8f] to-[#173a5e] text-white text-[13px] font-bold flex items-center justify-center">
+                      {initiales(l.name)}
                     </span>
-                  )}
-                  <TrancheDot value={l.fields.tranche ?? ""} />
-                  {(() => {
-                    const g = groups.find((x) => x.id === groupIdOf(l));
-                    return g ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-gray-500">
-                        <span className="w-2 h-2 rounded-full" style={{ background: g.color }} />
-                        {g.title}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold text-[15px] leading-tight text-gray-900 truncate">{l.name || "Sans nom"}</span>
+                      <span className="mt-1 flex items-center gap-1.5">
+                        <StatusPill status={l.status} />
+                        <NoteBadge lead={l} />
+                        {l.rappelLe && <BellRing size={13} className={late ? "text-[#dc2626]" : "text-[#d97706]"} />}
                       </span>
-                    ) : null;
-                  })()}
-                  {l.rappelLe && (
-                    <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full ${late ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-800"}`}>
-                      <BellRing size={10} /> {rappelShort(l.rappelLe, time)}
                     </span>
-                  )}
-                  <span className="ml-auto text-[11px] text-gray-400">{ago(l.createdAt)}</span>
-                </div>
-              </button>
-              {tel && (
-                <div className="flex border-t border-gray-100">
-                  <CallAction phone={l.phone} name={l.name} className="flex-1 inline-flex items-center justify-center gap-2 py-3 text-sm font-bold text-[#2b5a8f] active:bg-gray-50">
-                    <Phone size={16} /> <CallLabel />
-                  </CallAction>
-                  <a href={whatsappHref(l.phone)} target="_blank" rel="noreferrer" className="flex-1 inline-flex items-center justify-center gap-2 py-3 text-sm font-bold text-green-600 border-l border-gray-100 active:bg-gray-50">
-                    <MessageCircle size={16} /> WhatsApp
-                  </a>
-                  {l.rappelLe && (
-                    <button onClick={() => props.onPatch(l.id, { __rappelFait: true })} className="flex-1 inline-flex items-center justify-center gap-1.5 py-3 text-sm font-bold text-green-700 border-l border-gray-100 active:bg-gray-50" title="Rappel fait : l'enlever des rappels">
-                      ✅ Rappel fait
-                    </button>
+                  </button>
+                  {tel && (
+                    <CallAction phone={l.phone} name={l.name} className="w-10 h-10 shrink-0 rounded-full bg-[#edf2f8] text-[#1f4b7f] inline-flex items-center justify-center active:scale-95 transition">
+                      <Phone size={18} />
+                    </CallAction>
                   )}
                 </div>
-              )}
+              );
+              })}
             </div>
-          );
-        })}
+            {rows.length > n && (
+              <button onClick={() => setParGroupe((m) => ({ ...m, [g.id]: n + 20 }))} className="mt-1 w-full text-sm font-bold text-[#1f4b7f] py-2">
+                Voir les {rows.length - n} autres de « {g.title} »
+              </button>
+            )}
+          </section>
+        );
+      })}
+      <div>
         {shown.length === 0 && <p className="text-center text-gray-400 text-sm py-10">Aucun client ne correspond.</p>}
-        {shown.length > limit && (
-          <button onClick={() => setLimit((n) => n + 30)} className="w-full text-sm font-bold text-orange-600 py-3">
-            Afficher plus ({shown.length - limit} restants)
-          </button>
-        )}
       </div>
+      </>
       )}
 
       {openLead && (
@@ -894,8 +901,57 @@ export default function MobileLeads(props: Props) {
         />
       )}
 
+      {/* Barre d'onglets en bas, comme une appli : Clients, Rappels, + Nouveau, Notifs, Actus */}
+      {!openLead && (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-4px_16px_rgba(16,24,40,0.06)]"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          <div className="flex items-end justify-around px-1 h-16">
+            {(
+              [
+                ["liste", "Clients", Users, 0],
+                ["agenda", "Rappels", AlarmClock, lateCount],
+                ["+", "", Plus, 0],
+                ["notifs", "Notifs", Bell, unreadNotifs],
+                ...(canNews ? [["actus", "Actus", Newspaper, unreadNews]] : []),
+              ] as [typeof tab | "+", string, typeof Users, number][]
+            ).map(([k, label, Icon, badge]) =>
+              k === "+" ? (
+                props.onAddLead ? (
+                  <button
+                    key="+"
+                    onClick={props.onAddLead}
+                    aria-label="Nouveau client"
+                    className="-mt-6 mb-2 w-14 h-14 rounded-full inline-flex items-center justify-center text-white shadow-lg active:scale-95 transition"
+                    style={{ background: "var(--brand-grad-2)" }}
+                  >
+                    <Plus size={28} strokeWidth={3} />
+                  </button>
+                ) : null
+              ) : (
+                <button
+                  key={k}
+                  onClick={() => {
+                    setTab(k as typeof tab);
+                    window.scrollTo({ top: 0 });
+                  }}
+                  className={`relative flex-1 h-full inline-flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${tab === k ? "text-[#1f4b7f]" : "text-gray-400"}`}
+                >
+                  <Icon size={22} strokeWidth={tab === k ? 2.5 : 2} />
+                  {label}
+                  {badge > 0 && (
+                    <span className="absolute top-1.5 left-1/2 ml-2 min-w-[18px] rounded-full bg-[#dc2626] text-white text-[10px] font-black px-1 leading-[18px] text-center">{badge}</span>
+                  )}
+                </button>
+              ),
+            )}
+          </div>
+        </nav>
+      )}
+
       {toast && (
-        <div className="fixed left-3 right-3 bottom-4 z-[60] rounded-2xl bg-gray-900 text-white text-sm font-semibold px-4 py-3 shadow-2xl" role="status" onClick={() => setToast("")}>
+        <div className="fixed left-3 right-3 bottom-20 z-[60] rounded-2xl bg-gray-900 text-white text-sm font-semibold px-4 py-3 shadow-2xl" role="status" onClick={() => setToast("")}>
           {toast}
         </div>
       )}

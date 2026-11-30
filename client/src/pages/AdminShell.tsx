@@ -1,4 +1,4 @@
-import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS } from "@/lib/crm";
+import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/lib/crm";
 import { useEffect, useState } from "react";
 import {
   Archive,
@@ -41,6 +41,7 @@ import { useTeam } from "@/lib/crmTeam";
 import Avatar from "@/components/Avatar";
 import ProfileDialog from "./ProfileDialog";
 import AdminSidebar from "./AdminSidebar";
+import AideRubrique from "@/components/AideRubrique";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAdminTheme } from "@/lib/crmTheme";
 import { allItems, useSidebar, type SideConfig, type SideItem } from "@/lib/crmSidebar";
@@ -69,12 +70,16 @@ export type AdminPage =
   | "actus"
   | "renta"
   | "planning"
-  | "bets";
+  | "bets"
+  | "loan"
+  | "pacarchive"
+  | "activite"
+  | "parrainage";
 
 export const PAGE_TITLES: Record<AdminPage, string> = {
   leads: "Pac Pac",
   artisans: "Artisans",
-  stats: "Statistiques",
+  stats: "Équipe & leads",
   documents: "Documents",
   corbeille: "Corbeille et doublons",
   bareme: "Barème",
@@ -86,9 +91,13 @@ export const PAGE_TITLES: Record<AdminPage, string> = {
   praimy: "Dossiers PRAIMY",
   archives: "Archives Monday",
   actus: "Actualités aides",
-  renta: "Rentabilité Meta",
+  renta: "Pub Meta",
   planning: "Planning chantiers",
   bets: "Dossiers BETS",
+  loan: "Tournées Loan",
+  pacarchive: "Les archives de Pac Pac",
+  activite: "Activité de l'équipe",
+  parrainage: "Parrainage",
 };
 
 const PAGES = Object.keys(PAGE_TITLES) as AdminPage[];
@@ -203,7 +212,7 @@ const SidebarBody = ({
 }) => (
   <div className="flex flex-col h-full">
     <div className="flex-1 min-h-0">
-      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={[...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"])]} />
+      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={[...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges", "loan"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite"])]} />
     </div>
     {error && !compact && <p className="px-3 py-1 text-[11px] text-red-600">{error}</p>}
     <div className="border-t border-gray-100 p-2 space-y-0.5">
@@ -292,7 +301,59 @@ export default function AdminShell({
     window.addEventListener("pointerup", up);
   };
   useAdminTheme();
+  // Design du CRM (pour tout le monde) : classe .crm-v2 sur la page, styles dans index.css.
+  useEffect(() => {
+    document.documentElement.classList.add("crm-v2");
+    return () => document.documentElement.classList.remove("crm-v2");
+  }, []);
   const [drawer, setDrawer] = useState(false);
+  // Activité de l'équipe : on note la page affichée (temps passé par page).
+  useEffect(() => {
+    import("@/lib/activite").then(({ activitePage }) => activitePage(activeItem?.kind === "view" ? "tableau" : page)).catch(() => {});
+  }, [page, activeItem?.id]);
+  // La bulle « menu » devient plus transparente dès qu'on descend dans la page.
+  const [defile, setDefile] = useState(false);
+  useEffect(() => {
+    const f = () => setDefile(window.scrollY > 30);
+    f();
+    addEventListener("scroll", f, { passive: true });
+    return () => removeEventListener("scroll", f);
+  }, []);
+  // Téléphone, comme une appli : le menu s'ouvre tout seul à l'arrivée (une fois par visite, sauf lien direct
+  // vers une page), et un glissement du doigt depuis le bord gauche l'ouvre à tout moment.
+  useEffect(() => {
+    if (window.innerWidth >= 768) return;
+    try {
+      const h = window.location.hash.replace("#", "");
+      if (!sessionStorage.getItem("crm-menu-auto") && (!h || h === "leads")) {
+        sessionStorage.setItem("crm-menu-auto", "1");
+        setDrawer(true);
+      }
+    } catch {
+      /* non essentiel */
+    }
+    let x0 = -1;
+    let y0 = 0;
+    const debut = (e: TouchEvent) => {
+      const t = e.touches[0];
+      x0 = t && t.clientX < 22 ? t.clientX : -1;
+      y0 = t?.clientY ?? 0;
+    };
+    const glisse = (e: TouchEvent) => {
+      if (x0 < 0) return;
+      const t = e.touches[0];
+      if (t && t.clientX - x0 > 55 && Math.abs(t.clientY - y0) < 45) {
+        x0 = -1;
+        setDrawer(true);
+      }
+    };
+    addEventListener("touchstart", debut, { passive: true });
+    addEventListener("touchmove", glisse, { passive: true });
+    return () => {
+      removeEventListener("touchstart", debut);
+      removeEventListener("touchmove", glisse);
+    };
+  }, []);
   const [overlay, setOverlay] = useState<SideItem | null>(null);
   const { config, save, loaded, error } = useSidebar(email);
   // Tableau à rouvrir : celui du lien (#view-…), sinon le dernier tableau visité. On attend que le menu soit chargé
@@ -336,6 +397,7 @@ export default function AdminShell({
   }, [loaded]);
 
   const select = (it: SideItem) => {
+    import("@/lib/chrono").then(({ chrono }) => chrono.debut("changement-page"));
     setDrawer(false);
     onNavigate(it.page, it);
   };
@@ -361,7 +423,7 @@ export default function AdminShell({
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 flex" dir="ltr">
+    <div className={`min-h-screen flex bg-[#f6f7fb]`} dir="ltr">
       {/* Menu fixe (ordinateur) */}
       <aside
         className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen bg-white border-r border-gray-100 ${resizing ? "" : "transition-[width]"} ${
@@ -386,9 +448,10 @@ export default function AdminShell({
           />
         )}
         {/* En-tête de marque : logo IP5 Énergie en blanc sur un bandeau dégradé (comme Monday). */}
+        {/* En-tête de marque orange (gardé aussi avec le nouveau design, à la demande d'Alexis). */}
         <div
           className={`relative flex items-center h-20 text-white overflow-hidden ${compact ? "justify-center" : "pl-5 pr-2 justify-between"}`}
-          style={{ background: "linear-gradient(120deg,#ff8a00 0%,#ff4d4d 45%,#e0218a 100%)" }}
+          style={{ background: "linear-gradient(120deg,#173a5e 0%,#2b5a8f 100%)" }}
         >
           <span className="pointer-events-none absolute -right-8 -top-10 w-32 h-32 rounded-full bg-white/10" />
           <span className="pointer-events-none absolute right-10 -bottom-12 w-24 h-24 rounded-full bg-white/[0.07]" />
@@ -409,12 +472,12 @@ export default function AdminShell({
           onClick={() => setCompact((v) => !v)}
           aria-label={compact ? "Agrandir le menu" : "Réduire le menu"}
           title={compact ? "Agrandir le menu" : "Réduire le menu"}
-          className={`shrink-0 flex items-center gap-2 border-b border-gray-100 text-[#d6246e] font-bold text-xs hover:bg-pink-50 transition-colors ${
+          className={`shrink-0 flex items-center gap-2 border-b border-gray-100 font-bold text-xs transition-colors text-gray-500 hover:bg-gray-50 ${
             compact ? "justify-center h-11" : "px-4 h-10"
           }`}
         >
           {compact ? (
-            <span className="w-8 h-8 rounded-lg bg-[#e0218a] text-white flex items-center justify-center shadow-sm">
+            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shadow-sm bg-[#edf2f8] text-[#1f4b7f]`}>
               <ChevronsRight size={18} strokeWidth={2.5} />
             </span>
           ) : (
@@ -430,7 +493,7 @@ export default function AdminShell({
       <Sheet open={drawer} onOpenChange={setDrawer}>
         <SheetContent side="left" className="w-72 p-0" dir="ltr">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          <div className="relative h-20 flex items-center gap-2.5 px-5 text-white overflow-hidden" style={{ background: "linear-gradient(120deg,#ff8a00 0%,#ff4d4d 45%,#e0218a 100%)" }}>
+          <div className="relative h-20 flex items-center gap-2.5 px-5 text-white overflow-hidden" style={{ background: "linear-gradient(120deg,#173a5e 0%,#2b5a8f 100%)" }}>
             <LogoIP5 className="!h-12 !text-white" />
             <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/90 bg-white/15 rounded-full px-2 py-0.5">CRM</span>
             <span className="absolute inset-x-0 bottom-0 h-1" style={{ background: "linear-gradient(90deg,#ffd166,#ffffff80,#ffd166)" }} />
@@ -438,6 +501,18 @@ export default function AdminShell({
           <div className="h-[calc(100%-5rem)]">{body(false)}</div>
         </SheetContent>
       </Sheet>
+
+      {/* Téléphone : bulle ronde « menu » en haut à gauche, toujours là ; plus transparente quand on descend. */}
+      {!drawer && (
+        <button
+          onClick={() => setDrawer(true)}
+          aria-label="Ouvrir le menu"
+          className="md:hidden fixed left-2.5 top-2 z-[45] w-10 h-10 rounded-full text-white flex items-center justify-center backdrop-blur-sm shadow-md transition-[background-color,box-shadow] duration-300 active:scale-95"
+          style={{ background: defile ? "rgba(23,58,94,0.32)" : "rgba(23,58,94,0.72)", boxShadow: defile ? "0 1px 4px rgba(0,0,0,0.08)" : undefined }}
+        >
+          <Menu size={20} />
+        </button>
+      )}
 
       {/* Ouverture « en superposition » d'un tableau */}
       <Dialog open={!!overlay} onOpenChange={(o) => !o && setOverlay(null)}>
@@ -450,29 +525,25 @@ export default function AdminShell({
       </Dialog>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 h-14 bg-white border-b-[3px] border-b-[#ff5a4d] flex items-center gap-2 sm:gap-3 px-2.5 sm:px-4">
-          <button
-            onClick={() => setDrawer(true)}
-            aria-label="Ouvrir le menu"
-            className="md:hidden p-1.5 -ml-1 text-gray-500"
-          >
-            <Menu size={22} />
-          </button>
-          <span aria-hidden className="hidden sm:block w-1.5 h-7 rounded-full shrink-0" style={{ background: "linear-gradient(180deg,#ff8a00,#e0218a)" }} />
-          <h1
-            className="text-lg sm:text-2xl font-extrabold tracking-tight truncate bg-clip-text text-transparent"
-            style={{ backgroundImage: "linear-gradient(100deg,#ff8a00 0%,#ff4d4d 55%,#e0218a 100%)", WebkitBackgroundClip: "text" }}
-          >
-            {title}
-          </h1>
+        <header className={`sticky top-0 z-20 h-14 bg-white flex items-center gap-2 sm:gap-3 px-2.5 sm:px-4 border-b border-[#eceef3]`}>
+          {/* Téléphone : place de la bulle « menu » (fixe, en haut à gauche). */}
+          <span aria-hidden className="md:hidden w-10 shrink-0" />
+          <h1 className="text-lg sm:text-xl font-extrabold tracking-tight truncate text-[#1f2430]">{title}</h1>
           <div className="ml-auto flex items-center gap-2">
             {headerExtra}
+            <AideRubrique page={activeItem?.kind === "view" ? "view" : page} />
             <MailSyncStatus email={email} />
-            <PushBell onNavigate={(p) => onNavigate(p as AdminPage)} />
+            <PushBell email={email} onNavigate={(p) => onNavigate(p as AdminPage)} />
             <UserChip name={userName || email} email={email} onNavigate={onNavigate} onSignOut={onSignOut} />
           </div>
         </header>
-        <main className="flex-1 min-w-0 p-2 sm:p-4 md:p-6">{waitingView ? <BrandLoader /> : renderPage(page, activeItem, tools)}</main>
+        <main className={`flex-1 min-w-0 p-2 sm:p-4 ${page === "leads" ? "md:px-5 md:pt-3 md:pb-5" : "md:p-6"}`}>{waitingView ? (
+            <BrandLoader />
+          ) : (
+            <>
+              {renderPage(page, activeItem, tools)}
+            </>
+          )}</main>
       </div>
     </div>
   );

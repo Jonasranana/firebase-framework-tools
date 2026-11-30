@@ -3,6 +3,9 @@ import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { statusInfo, type Lead } from "@/lib/crm";
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
+import { lireExportMeta, idMetaJour, type MetaJour } from "@/lib/metaExport";
+import { RAISONS, RAISON_KEY, estPerdu } from "@/lib/raisonPerte";
+import { DEPARTEMENTS } from "@/lib/departements";
 import { MARGE_MIN, num, ceeIp5, mprOf, poseOf, fraisOf, mprRecue, ceeSeule, margeOf, isSigne, moisSigne } from "@/lib/chantiers";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -19,7 +22,8 @@ const CANAUX = {
 type Canal = keyof typeof CANAUX;
 // « Site (incomplet) : … » = demande commencée sur la landing des pubs Meta.
 const canalOf = (l: Lead): Canal | null =>
-  /^site \(incomplet\)/i.test(l.source ?? "") && !/whatsapp|reactivation/i.test(l.source ?? "") ? "site" : (Object.keys(CANAUX) as Canal[]).find((c) => (CANAUX[c].sources as readonly string[]).includes(l.source)) ?? null;
+  String(l.fields?.pubSource ?? "").toLowerCase() === "parrainage" ? null :
+  /^site \(incomplet\)/i.test(l.source ?? "") && !/whatsapp|reactivation/i.test(l.source ?? "") ? "site" : /^landing-pac-meta-dep-/.test(l.source ?? "") ? "site" : (Object.keys(CANAUX) as Canal[]).find((c) => (CANAUX[c].sources as readonly string[]).includes(l.source)) ?? null;
 
 // Fines lignes verticales entre les colonnes des tableaux (pas avant la 1re colonne).
 const lignesCol = "[&_th]:border-l [&_td]:border-l [&_th:first-child]:border-l-0 [&_td:first-child]:border-l-0 [&_th]:border-gray-200 [&_td]:border-gray-200";
@@ -56,10 +60,127 @@ const PERIODES: [string, () => [string, string]][] = [
 
 function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "good" | "bad" }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4">
+    <div className="rounded-2xl border border-[#e6eaf2] bg-white px-4 py-3 shadow-sm">
       <p className="text-xs font-semibold text-gray-500">{label}</p>
-      <p className={`mt-1 text-2xl font-black ${tone === "good" ? "text-emerald-600" : tone === "bad" ? "text-red-600" : "text-gray-900"}`}>{value}</p>
+      <p className={`mt-0.5 text-2xl font-black ${tone === "good" ? "text-emerald-600" : tone === "bad" ? "text-red-600" : "text-gray-900"}`}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-gray-400">{hint}</p>}
+    </div>
+  );
+}
+
+// Réglages de l'API Conversions de Meta (Jonas seulement) : jeton, pixels, mode test, journal des envois.
+function MetaCapiReglages() {
+  const [cfg, setCfg] = useState<{ actif?: boolean; token?: string; pixels?: string; ensembleFormulaire?: string; testCode?: string } | null>(null);
+  const [jeton, setJeton] = useState("");
+  const [pixels, setPixels] = useState("");
+  const [ensemble, setEnsemble] = useState("");
+  const [test, setTest] = useState("");
+  const [msg, setMsg] = useState("");
+  const [log, setLog] = useState<{ id: string; at?: { toDate?: () => Date }; nom?: string; etape?: string; evenement?: string; pixel?: string; ok?: boolean; reponse?: string; test?: boolean; formulaire?: boolean }[]>([]);
+  useEffect(() => {
+    const uns: (() => void)[] = [];
+    (async () => {
+      try {
+        const { m, db } = await crmFirestore();
+        uns.push(m.onSnapshot(m.doc(db, "crm_meta_capi_config", "reglages"), (d: any) => {
+          const c = d.data() ?? {};
+          setCfg(c);
+          setPixels((p) => p || c.pixels || "1241790268079116");
+          setEnsemble((p) => p || c.ensembleFormulaire || "2351411198939956");
+          setTest((t) => t || c.testCode || "");
+        }, () => setMsg("Lecture refusée.")));
+        uns.push(m.onSnapshot(m.query(m.collection(db, "crm_meta_capi_log"), m.orderBy("at", "desc"), m.limit(15)), (q: any) => setLog(q.docs.map((d: any) => ({ id: d.id, ...d.data() }))), () => {}));
+      } catch {
+        setMsg("Lecture impossible.");
+      }
+    })();
+    return () => uns.forEach((u) => u());
+  }, []);
+  const enregistrer = async (patch: Record<string, unknown>) => {
+    try {
+      const { m, db } = await crmFirestore();
+      await m.setDoc(m.doc(db, "crm_meta_capi_config", "reglages"), { ...patch, majLe: m.serverTimestamp() }, { merge: true });
+      setMsg("✅ Enregistré.");
+      setJeton("");
+    } catch {
+      setMsg("❌ Enregistrement refusé.");
+    }
+  };
+  const actif = cfg?.actif === true && !!cfg?.token;
+  const champ = "rounded-lg border border-gray-300 bg-white text-gray-900 px-2.5 py-1.5 text-sm";
+  return (
+    <div className="rounded-2xl border-2 border-[#dde6f1] bg-white p-4 md:p-5">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="mr-auto">
+          <h2 className="text-lg font-black text-gray-900">🎯 Dire à Meta qui sont les bons clients</h2>
+          <p className="text-sm text-gray-600 max-w-3xl">
+            Quand un lead venu des pubs devient intéressé (propal, RDV…) puis signé, le CRM le dit à Meta. Les leads du formulaire Facebook sont reconnus exactement (ensemble « IP5 CRM »). Meta apprend à chercher des gens qui ressemblent aux clients qui signent, pas aux NRP. Les données partent chiffrées. Visible seulement par vous.
+          </p>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-sm font-extrabold ${actif ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"}`}>{actif ? (cfg?.testCode ? "Activé · mode test" : "Activé") : "Pas activé"}</span>
+      </div>
+      <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_1fr_160px_auto] items-end">
+        <label className="text-xs font-bold text-gray-600">
+          Jeton d'accès Meta {cfg?.token ? <span className="font-normal text-gray-400">(enregistré, se termine par …{cfg.token.slice(-4)})</span> : null}
+          <input type="password" autoComplete="off" value={jeton} onChange={(e) => setJeton(e.target.value)} placeholder={cfg?.token ? "Coller un nouveau jeton pour le remplacer" : "Coller le jeton ici"} className={`${champ} mt-1 w-full`} />
+        </label>
+        <label className="text-xs font-bold text-gray-600">
+          Pixels (séparés par une virgule)
+          <input value={pixels} onChange={(e) => setPixels(e.target.value)} className={`${champ} mt-1 w-full`} />
+        </label>
+        <label className="text-xs font-bold text-gray-600">
+          Ensemble « IP5 CRM » (formulaire Facebook)
+          <input value={ensemble} onChange={(e) => setEnsemble(e.target.value)} className={`${champ} mt-1 w-full`} />
+        </label>
+        <label className="text-xs font-bold text-gray-600">
+          Code de test (facultatif)
+          <input value={test} onChange={(e) => setTest(e.target.value)} placeholder="ex. TEST12345" className={`${champ} mt-1 w-full`} />
+        </label>
+        <button
+          onClick={() => enregistrer({ ...(jeton.trim() ? { token: jeton.trim() } : {}), pixels: pixels.trim(), ensembleFormulaire: ensemble.trim(), testCode: test.trim() })}
+          className="rounded-lg px-4 py-2 text-sm font-extrabold text-white"
+          style={{ background: "linear-gradient(120deg,#173a5e,#2b5a8f)" }}
+        >
+          Enregistrer
+        </button>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button
+          disabled={!cfg?.token}
+          onClick={() => enregistrer({ actif: !actif })}
+          className={`rounded-lg px-4 py-2 text-sm font-extrabold disabled:opacity-40 ${actif ? "bg-gray-100 text-gray-700" : "bg-emerald-600 text-white"}`}
+        >
+          {actif ? "Mettre en pause" : "Activer l'envoi à Meta"}
+        </button>
+        {msg && <span className="text-sm font-semibold text-[#1f4b7f]">{msg}</span>}
+      </div>
+      <details className="mt-3 text-sm text-gray-600">
+        <summary className="cursor-pointer font-bold text-[#1f4b7f]">Comment obtenir le jeton (2 minutes)</summary>
+        <ol className="mt-1 list-decimal pl-5 space-y-0.5">
+          <li>Meta Business → Gestionnaire d'événements → choisir le pixel du site.</li>
+          <li>Onglet « Paramètres » → « API Conversions » → « Générer un jeton d'accès ».</li>
+          <li>Copier le jeton et le coller ici, puis « Enregistrer ».</li>
+          <li>Pour vérifier : onglet « Tester les événements » → copier le code (ex. TEST12345) dans « Code de test », activer, passer un lead des pubs en « Propal envoyée ». Il apparaît dans Meta. Ensuite, vider le code de test.</li>
+        </ol>
+      </details>
+      {log.length > 0 && (
+        <div className="mt-3 overflow-x-auto">
+          <p className="mb-1 text-sm font-black text-gray-900">Derniers envois</p>
+          <table className="w-full text-xs">
+            <tbody>
+              {log.map((l) => (
+                <tr key={l.id} className="border-t border-gray-100">
+                  <td className="py-1 pr-2 text-gray-500 whitespace-nowrap">{l.at?.toDate?.().toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) ?? ""}</td>
+                  <td className="pr-2 font-semibold">{l.nom}</td>
+                  <td className="pr-2">{l.etape === "signe" ? "Signé" : l.etape === "lead" ? "Nouveau lead" : "Lead qualifié"}{l.formulaire ? " · formulaire FB" : ""}{l.test ? " (test)" : ""}</td>
+                  <td className="pr-2 text-gray-400">pixel …{String(l.pixel ?? "").slice(-4)}</td>
+                  <td className={l.ok ? "text-emerald-700 font-bold" : "text-red-600 font-bold"} title={l.reponse}>{l.ok ? "✓ reçu par Meta" : "✗ refusé"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
@@ -71,7 +192,69 @@ export default function RentaMeta({ email }: { email: string }) {
   const [[du, au], setPeriode] = useState<[string, string]>(PERIODES[4][1]());
   const [depenses, setDepenses] = useState<Depense[]>([]);
   const [erreur, setErreur] = useState("");
+  // Compteur anonyme du formulaire du site (site_entonnoir/<jour>) : combien de visiteurs voient chaque étape.
+  const [entonnoir, setEntonnoir] = useState<{ id: string; data: Record<string, Record<string, number>> }[]>([]);
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    (async () => {
+      try {
+        const { m, db } = await crmFirestore();
+        unsub = m.onSnapshot(
+          m.collection(db, "site_entonnoir"),
+          (snap: any) => setEntonnoir(snap.docs.map((d: any) => ({ id: d.id, data: d.data() }))),
+          () => {},
+        );
+      } catch {
+        /* pas encore de compteur */
+      }
+    })();
+    return () => unsub?.();
+  }, []);
   const [form, setForm] = useState({ du: "", au: "", canal: "site" as Canal, campagne: "", montant: "", leadsMeta: "" });
+  // Export Meta jour par jour (crm_meta_jours) : prioritaire sur les dépenses saisies à la main.
+  const [jours, setJours] = useState<MetaJour[]>([]);
+  const [importMsg, setImportMsg] = useState("");
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    (async () => {
+      try {
+        const { m, db } = await crmFirestore();
+        unsub = m.onSnapshot(
+          m.collection(db, "crm_meta_jours"),
+          (snap: any) => setJours(snap.docs.map((d: any) => d.data() as MetaJour)),
+          () => {},
+        );
+      } catch {
+        /* pas encore d'export importé */
+      }
+    })();
+    return () => unsub?.();
+  }, []);
+  const dernierJour = jours.reduce((x, j) => (j.jour > x ? j.jour : x), "");
+  // Dépense pub entre deux instants : export Meta jusqu'au dernier jour importé, saisies à la main après.
+  const pubEntre = (a: number, b: number, canal?: Canal) => {
+    const exp = jours.filter((j) => j.canal !== "autre" && (!canal || j.canal === canal) && dayMs(j.jour) >= a && dayMs(j.jour) < b).reduce((x, j) => x + j.depense, 0);
+    const apres = dernierJour ? Math.max(a, dayMs(dernierJour) + DAY) : a;
+    const main = apres < b ? depenses.filter((d) => !canal || d.canal === canal).reduce((x, d) => x + partDans(d, apres, b), 0) : 0;
+    return exp + main;
+  };
+  const importer = async (f: File) => {
+    setImportMsg("Lecture du fichier…");
+    try {
+      const lignes = lireExportMeta(await f.text());
+      if (!lignes.length) return setImportMsg("Aucune ligne jour par jour trouvée. Dans Meta : Exporter avec la répartition « Jour ».");
+      const { m, db } = await crmFirestore();
+      for (let i = 0; i < lignes.length; i += 400) {
+        const b = m.writeBatch(db);
+        for (const l of lignes.slice(i, i + 400)) b.set(m.doc(db, "crm_meta_jours", idMetaJour(l)), { ...l, importePar: email, importeLe: m.serverTimestamp() });
+        await b.commit();
+      }
+      const fin = lignes.reduce((x, l) => (l.jour > x ? l.jour : x), "");
+      setImportMsg(`✅ ${lignes.length} lignes importées, jusqu'au ${new Date(`${fin}T12:00:00`).toLocaleDateString("fr-FR")}.`);
+    } catch (e: any) {
+      setImportMsg(`❌ ${e?.message || "Import impossible."}`);
+    }
+  };
 
   useEffect(() => {
     let unsub: (() => void) | undefined;
@@ -98,7 +281,7 @@ export default function RentaMeta({ email }: { email: string }) {
   const parCanal = (c: Canal) => {
     const ls = leads.filter((l) => canalOf(l) === c);
     const signes = ls.filter(isSigne);
-    const depense = depenses.filter((d) => d.canal === c).reduce((s, d) => s + partDans(d, from, to), 0);
+    const depense = pubEntre(from, to, c);
     const marges = signes.map(margeOf);
     const marge = marges.reduce((s, x) => s + (x.marge ?? 0), 0);
     return { ls, signes, depense, marge, aCompleter: marges.filter((x) => x.marge === null).length };
@@ -126,6 +309,63 @@ export default function RentaMeta({ email }: { email: string }) {
     mpr: signesMeta.reduce((x, l) => x + (mprOf(l) ?? 0), 0),
   };
   const benef = tot.marge - tot.depense;
+  // Entonnoir du formulaire sur la période (toutes sources du site, hors réactivation).
+  const ETAPES_FORM: [string, string][] = [["arrivee", "Arrivent sur le simulateur"], ["q1", "Maison ou appartement"], ["q2", "Propriétaire"], ["q3", "Surface"], ["coordonnees", "Coordonnées"], ["q4", "Chauffage"], ["q5", "Département / adresse"], ["q6", "Foyer"], ["q7", "Revenus"], ["q8", "Échéance"], ["resultat", "Voient leur résultat"]];
+  const vus = (() => {
+    const t: Record<string, number> = {};
+    for (const j of entonnoir) {
+      if (j.id < du || j.id > au) continue;
+      for (const [src, c] of Object.entries(j.data)) {
+        if (src.startsWith("reactivation") || src.startsWith("ab_")) continue;
+        for (const [k, n] of Object.entries(c ?? {})) t[k] = (t[k] ?? 0) + (Number(n) || 0);
+      }
+    }
+    return t;
+  })();
+  // Test des deux titres de /pac sur la période : visites et demandes envoyées par titre.
+  const abTitre = (() => {
+    const t: Record<"A" | "B", { page: number; lead: number }> = { A: { page: 0, lead: 0 }, B: { page: 0, lead: 0 } };
+    for (const j of entonnoir) {
+      if (j.id < du || j.id > au) continue;
+      const ab = (j.data as any).ab_titre ?? {};
+      for (const v of ["A", "B"] as const) {
+        t[v].page += Number(ab[v]?.page) || 0;
+        t[v].lead += Number(ab[v]?.lead) || 0;
+      }
+    }
+    return t;
+  })();
+  // Pages par département (/pac/<département>) : demandes de la période, venues d'une pub Meta ou d'ailleurs (Google…).
+  const parDep = useMemo(() => {
+    const m = new Map<string, { meta: number; autre: number; avancent: number; signes: number }>();
+    for (const l of allLeads ?? []) {
+      const t = Date.parse(l.createdAt);
+      if (!(t >= from && t < to) || (l.board || "leads") !== "leads") continue;
+      const x = /landing-pac(-meta)?-dep-(\w+)/.exec(l.source ?? "");
+      if (!x) continue;
+      const e = m.get(x[2]) ?? { meta: 0, autre: 0, avancent: 0, signes: 0 };
+      if (x[1]) e.meta++;
+      else e.autre++;
+      if (isSigne(l)) e.signes++;
+      else if (/interesse|rdv|propal|proposition|qualifi|docs|vt|en_cours|traitement/.test(String(l.status))) e.avancent++;
+      m.set(x[2], e);
+    }
+    return Array.from(m.entries()).sort((a, b) => b[1].meta + b[1].autre - (a[1].meta + a[1].autre));
+  }, [allLeads, from, to]);
+  // Quelle annonce amène des clients : leads du site rangés par pub d'origine (paramètres utm du lien Meta).
+  const parPub = useMemo(() => {
+    const m = new Map<string, { leads: number; avancent: number; signes: number; campagne: string }>();
+    for (const l of leads) {
+      if (canalOf(l) !== "site") continue;
+      const k = l.fields.pubAnnonce || "";
+      const e = m.get(k) ?? { leads: 0, avancent: 0, signes: 0, campagne: l.fields.pubCampagne || "" };
+      e.leads++;
+      if (isSigne(l)) e.signes++;
+      else if (/interesse|rdv|propal|proposition|qualifi|docs|vt|en_cours|traitement/.test(String(l.status))) e.avancent++;
+      m.set(k, e);
+    }
+    return Array.from(m.entries()).sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || b[1].signes - a[1].signes || b[1].leads - a[1].leads);
+  }, [leads]);
 
   const ajouter = async () => {
     const montant = num(form.montant);
@@ -181,15 +421,72 @@ export default function RentaMeta({ email }: { email: string }) {
       out.push({
         key: `${y}-${m}`,
         label: new Date(y, m, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }),
-        pub: depenses.reduce((x, d) => x + partDans(d, a, b), 0),
-        leadsMeta: depenses.filter((d) => inM(dayMs(d.du))).reduce((x, d) => x + (d.leadsMeta ?? 0), 0),
+        pub: pubEntre(a, b),
+        leadsMeta: jours.length ? jours.filter((j) => j.canal !== "autre" && inM(dayMs(j.jour))).reduce((x, j) => x + j.leads, 0) : depenses.filter((d) => inM(dayMs(d.du))).reduce((x, d) => x + (d.leadsMeta ?? 0), 0),
         leadsCrm: (allLeads ?? []).filter((l) => (l.board || "leads") === "leads" && canalOf(l) && inM(Date.parse(l.createdAt))).length,
         signes: sg.length,
         marge: sg.reduce((x, l) => x + (margeOf(l).marge ?? 0), 0),
       });
     }
     return out.reverse();
-  }, [allLeads, depenses, from, to, colsVersion]);
+  }, [allLeads, depenses, jours, from, to, colsVersion]);
+
+  // Semaine par semaine (export Meta) : dépensé, leads comptés par Meta, coût par lead, leads arrivés dans le CRM.
+  const semaines = useMemo(() => {
+    const lundi = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+    const m = new Map<number, { dep: number; leads: number; imp: number; crm: number; signes: number }>();
+    const get = (k: number) => m.get(k) ?? (m.set(k, { dep: 0, leads: 0, imp: 0, crm: 0, signes: 0 }), m.get(k)!);
+    for (const j of jours) if (j.canal !== "autre") { const e = get(lundi(dayMs(j.jour))); e.dep += j.depense; e.leads += j.leads; e.imp += j.impressions; }
+    if (!m.size) return [];
+    const debut = Math.min(...Array.from(m.keys()));
+    for (const l of allLeads ?? []) {
+      if ((l.board || "leads") !== "leads" || !canalOf(l)) continue;
+      const t = Date.parse(l.createdAt);
+      if (t < debut) continue;
+      const e = get(lundi(t)); e.crm++; if (isSigne(l)) e.signes++;
+    }
+    return Array.from(m.entries()).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([k, e]) => ({ k, ...e, cpl: e.leads ? e.dep / e.leads : null }));
+  }, [jours, allLeads, colsVersion]);
+  // Alerte : coût par lead de la dernière semaine complète comparé aux 4 semaines d'avant.
+  const alerte = (() => {
+    const pleines = semaines.filter((w) => w.k + 7 * DAY <= Date.now() && w.dep > 0);
+    const [der, ...avant] = pleines;
+    const ref = avant.slice(0, 4);
+    if (!der || ref.length < 2) return null;
+    const refCpl = ref.reduce((x, w) => x + w.dep, 0) / Math.max(1, ref.reduce((x, w) => x + w.leads, 0));
+    const cpl = der.leads ? der.dep / der.leads : Infinity;
+    return cpl >= refCpl * 1.5 ? { cpl, refCpl, der } : null;
+  })();
+  const parCampagne = useMemo(() => {
+    const m = new Map<string, { dep: number; leads: number; imp: number; dernier: string; budget: number }>();
+    for (const j of jours) {
+      if (dayMs(j.jour) < from || dayMs(j.jour) >= to) continue;
+      const e = m.get(j.campagne) ?? { dep: 0, leads: 0, imp: 0, dernier: "", budget: 0 };
+      e.dep += j.depense; e.leads += j.leads; e.imp += j.impressions;
+      if (j.jour > e.dernier) { e.dernier = j.jour; e.budget = j.budget; }
+      m.set(j.campagne, e);
+    }
+    return Array.from(m.entries()).sort((a, b) => b[1].dep - a[1].dep);
+  }, [jours, from, to]);
+  const couleurCpl = (c: number | null) => (c === null ? "text-red-600" : c <= 22 ? "text-emerald-700" : c <= 35 ? "text-amber-600" : "text-red-600");
+  const jourFr = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+
+  // Pourquoi on perd des leads : raisons notées (fenêtre « Pourquoi ce lead est perdu ? ») sur la période.
+  const pertes = useMemo(() => {
+    const dans = (allLeads ?? []).filter((l) => (l.board || "leads") === "leads" && !l.deletedAt && estPerdu(l.status) && Date.parse(l.createdAt) >= from && Date.parse(l.createdAt) < to);
+    const compte = (ls: Lead[]) => {
+      const m = new Map<string, number>();
+      for (const l of ls) {
+        const r = String(l.fields?.[RAISON_KEY] ?? "").trim();
+        if (!r) continue;
+        const k = r.startsWith("Autre") ? "Autre" : r;
+        m.set(k, (m.get(k) ?? 0) + 1);
+      }
+      return m;
+    };
+    const meta = dans.filter((l) => canalOf(l));
+    return { tous: dans.length, meta: meta.length, sansRaison: dans.filter((l) => !String(l.fields?.[RAISON_KEY] ?? "").trim()).length, cTous: compte(dans), cMeta: compte(meta) };
+  }, [allLeads, from, to, colsVersion]);
 
   const [voirDepenses, setVoirDepenses] = useState(false);
   const champ = "rounded-lg border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 [color-scheme:light] px-2 py-1.5 text-sm";
@@ -260,33 +557,47 @@ export default function RentaMeta({ email }: { email: string }) {
   return (
     <div className="w-full space-y-4 pb-10">
       {/* Période */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-gray-900 px-4 py-3.5 shadow-md">
-        <span className="text-base font-black text-white mr-2">📆 Période</span>
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3 shadow-md" style={{ background: "linear-gradient(120deg,#173a5e,#2b5a8f)" }}>
+        <span className="text-base font-black text-white mr-2">Période</span>
         {PERIODES.map(([label, f]) => {
           const [a, b] = f();
           return (
-            <button key={label} onClick={() => setPeriode([a, b])} className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition ${a === du && b === au ? "bg-orange-500 text-white border-orange-500 shadow" : "bg-white/10 text-white border-white/25 hover:bg-white/20"}`}>
+            <button key={label} onClick={() => setPeriode([a, b])} className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition ${a === du && b === au ? "bg-white text-[#173a5e] border-white shadow" : "bg-white/10 text-white border-white/25 hover:bg-white/20"}`}>
               {label}
             </button>
           );
         })}
-        <span className="ml-auto flex items-center gap-2 text-sm font-semibold text-gray-300">
+        <span className="ml-auto flex items-center gap-2 text-sm font-semibold text-white/80">
           du <input type="date" value={du} onChange={(e) => e.target.value && setPeriode([e.target.value, au])} className={champ} />
           au <input type="date" value={au} onChange={(e) => e.target.value && setPeriode([du, e.target.value])} className={champ} />
         </span>
       </div>
 
-      {/* Résultat + chiffres clés sur une ligne */}
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-        <div className={`col-span-2 rounded-2xl p-5 text-white ${benef >= 0 ? "bg-gradient-to-br from-emerald-600 to-emerald-700" : "bg-gradient-to-br from-red-600 to-red-700"}`}>
-          <p className="text-sm font-semibold opacity-90">Bénéfice net après pub</p>
-          <p className="text-4xl font-black mt-1">{eur(benef)}</p>
-          <p className="text-xs mt-2 opacity-90">{eur(tot.marge)} touchés − {eur(tot.depense)} de pub</p>
+      {/* Les chiffres qui comptent : l'argent, puis l'efficacité de la pub */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="rounded-2xl border border-[#e6eaf2] bg-white px-5 py-4 shadow-sm">
+          <p className="text-sm font-semibold text-gray-500">Pub dépensée</p>
+          <p className="text-3xl font-black text-gray-900 mt-0.5">{eur(tot.depense)}</p>
         </div>
-        <Kpi label="💸 Pub dépensée" value={eur(tot.depense)} />
-        <Kpi label="📥 Leads Meta" value={String(tot.leads)} hint={tot.leads ? `${eur(tot.depense / tot.leads)} par lead` : undefined} />
-        <Kpi label="✅ Clients signés" value={String(tot.signes)} hint={tot.leads ? `${Math.round((tot.signes / tot.leads) * 100)} % des leads` : undefined} />
-        <Kpi label="💶 On touche" value={eur(tot.marge)} hint={`dont ${eur(tot.ceeSeule)} vite (CEE seule)`} tone="good" />
+        <div className="rounded-2xl border border-[#e6eaf2] bg-white px-5 py-4 shadow-sm">
+          <p className="text-sm font-semibold text-gray-500">On touche sur ces clients</p>
+          <p className="text-3xl font-black text-[#1f4b7f] mt-0.5">{eur(tot.marge)}</p>
+          <p className="text-xs text-gray-500">dont {eur(tot.ceeSeule)} vite (CEE), le reste avec MaPrimeRénov'</p>
+        </div>
+        <div className={`rounded-2xl px-5 py-4 text-white shadow-md ${benef >= 0 ? "bg-gradient-to-br from-emerald-600 to-emerald-700" : "bg-gradient-to-br from-red-600 to-red-700"}`}>
+          <p className="text-sm font-semibold text-white/90">Bénéfice net après pub</p>
+          <p className="text-4xl font-black mt-0.5">{eur(benef)}</p>
+          <p className="text-xs text-white/85">
+            {tot.depense > 0 ? `1 € de pub rapporte ${(tot.marge / tot.depense).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} €` : "aucune pub enregistrée sur la période"}
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <Kpi label="Leads Meta" value={String(tot.leads)} />
+        <Kpi label="Coût par lead" value={tot.leads ? eur(tot.depense / tot.leads) : "—"} />
+        <Kpi label="Clients signés" value={String(tot.signes)} tone={tot.signes ? "good" : undefined} />
+        <Kpi label="Taux de signature" value={tot.leads ? `${((tot.signes / tot.leads) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "—"} hint="clients signés / leads" />
+        <Kpi label="Coût par client signé" value={tot.signes ? eur(tot.depense / tot.signes) : "—"} hint="pub dépensée / clients signés" />
       </div>
       {tot.aCompleter > 0 && (
         <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">
@@ -294,11 +605,217 @@ export default function RentaMeta({ email }: { email: string }) {
         </p>
       )}
 
+      {/* Export Meta : semaine par semaine, alerte, campagnes, import */}
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+        <div className="flex flex-wrap items-start gap-3 mb-3">
+          <div className="mr-auto">
+            <h2 className="text-lg font-black text-gray-900">Ce que dit Meta, semaine par semaine</h2>
+            <p className="text-sm text-gray-600">
+              {dernierJour ? `Export Meta importé jusqu'au ${jourFr(dernierJour)}` : "Aucun export Meta importé pour l'instant"} · Renvoyez l'export depuis le début : tout est remplacé, rien n'est compté deux fois.
+            </p>
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold text-white shadow-md hover:brightness-110" style={{ background: "linear-gradient(120deg,#173a5e,#2b5a8f)" }}>
+            📥 Importer l'export Meta
+            <input type="file" accept=".xls,.xml,.csv,text/csv,application/vnd.ms-excel" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importer(f); e.target.value = ""; }} />
+          </label>
+        </div>
+        {importMsg && <p className="mb-3 rounded-lg bg-[#edf2f8] px-3 py-2 text-sm font-semibold text-[#1f4b7f]">{importMsg}</p>}
+        {alerte && (
+          <div className="mb-3 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <b>🚨 Le coût par lead a explosé :</b> {alerte.cpl === Infinity ? "aucun lead" : eur(alerte.cpl)} la semaine du {new Date(alerte.der.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, contre {eur(alerte.refCpl)} les semaines d'avant.
+            <span className="block mt-0.5 text-red-700">Pistes : changer les pubs (les mêmes depuis longtemps fatiguent), baisser le budget de la campagne en cause, relancer le formulaire Facebook.</span>
+          </div>
+        )}
+        {semaines.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className={`w-full text-sm ${lignesCol}`}>
+              <thead className="bg-gray-50 text-[12px] font-bold text-gray-700">
+                <tr>
+                  <th className="text-left py-2 px-3">Semaine du</th>
+                  <th className="text-right px-3">Dépensé</th>
+                  <th className="text-right px-3">Leads selon Meta</th>
+                  <th className="text-right px-3">Coût par lead</th>
+                  <th className="text-right px-3">Leads arrivés dans le CRM</th>
+                  <th className="text-right px-3">Signés</th>
+                  <th className="text-right px-3">Affichages de la pub</th>
+                </tr>
+              </thead>
+              <tbody>
+                {semaines.map((w) => (
+                  <tr key={w.k} className="border-t border-gray-100">
+                    <td className="py-1.5 px-3 font-semibold text-gray-800">{new Date(w.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{w.k + 7 * DAY > Date.now() ? " (en cours)" : ""}</td>
+                    <td className="text-right px-3">{eur(w.dep)}</td>
+                    <td className="text-right px-3">{w.leads}</td>
+                    <td className={`text-right px-3 font-black ${couleurCpl(w.cpl)}`}>{w.cpl === null ? "aucun" : eur(w.cpl)}</td>
+                    <td className="text-right px-3">{w.crm}</td>
+                    <td className={`text-right px-3 ${w.signes ? "font-bold text-emerald-700" : "text-gray-400"}`}>{w.signes || "—"}</td>
+                    <td className="text-right px-3 text-gray-500">{Math.round(w.imp).toLocaleString("fr-FR")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-1.5 text-xs text-gray-500">Coût par lead : vert jusqu'à 22 €, orange jusqu'à 35 €, rouge au-delà.</p>
+          </div>
+        )}
+        {parCampagne.length > 0 && (
+          <div className="mt-4 overflow-x-auto">
+            <p className="mb-1 text-sm font-black text-gray-900">Par campagne, sur la période choisie</p>
+            <table className={`w-full text-sm ${lignesCol}`}>
+              <thead className="bg-gray-50 text-[12px] font-bold text-gray-700">
+                <tr>
+                  <th className="text-left py-2 px-3">Campagne</th>
+                  <th className="text-right px-3">Dépensé</th>
+                  <th className="text-right px-3">Leads selon Meta</th>
+                  <th className="text-right px-3">Coût par lead</th>
+                  <th className="text-right px-3">Budget / jour</th>
+                  <th className="text-right px-3">Dernier jour actif</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parCampagne.map(([c, e]) => (
+                  <tr key={c} className="border-t border-gray-100">
+                    <td className="py-1.5 px-3 font-semibold text-gray-800">{c}</td>
+                    <td className="text-right px-3">{eur(e.dep)}</td>
+                    <td className="text-right px-3">{e.leads}</td>
+                    <td className={`text-right px-3 font-black ${couleurCpl(e.leads ? e.dep / e.leads : null)}`}>{e.leads ? eur(e.dep / e.leads) : "aucun"}</td>
+                    <td className="text-right px-3 text-gray-600">{e.budget ? eur(e.budget) : "—"}</td>
+                    <td className="text-right px-3 text-gray-600">{e.dernier ? jourFr(e.dernier) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {email.toLowerCase() === "jonassitbon8@gmail.com" && <MetaCapiReglages />}
+
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+        <h2 className="text-lg font-black text-gray-900">Pourquoi on perd des leads</h2>
+        <p className="text-sm text-gray-600 mb-3">
+          Raison choisie quand un lead passe en « perdu » (leads arrivés sur la période). {pertes.sansRaison > 0 && `${pertes.sansRaison} lead${pertes.sansRaison > 1 ? "s" : ""} perdu${pertes.sansRaison > 1 ? "s" : ""} sans raison (avant la mise en place, ou « plus tard »).`}
+        </p>
+        {pertes.cTous.size === 0 ? (
+          <p className="text-sm text-gray-500">Pas encore de raison notée sur cette période : les chiffres arrivent au fil des appels.</p>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-4">
+            {([["Leads des pubs Meta", pertes.cMeta], ["Tous les leads", pertes.cTous]] as [string, Map<string, number>][]).map(([t, c]) => {
+              const total = Array.from(c.values()).reduce((x, n) => x + n, 0);
+              return (
+                <div key={t}>
+                  <p className="mb-1.5 text-sm font-bold text-gray-800">{t} <span className="font-normal text-gray-400">· {total}</span></p>
+                  {total === 0 ? (
+                    <p className="text-sm text-gray-400">—</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {Array.from(c.entries()).sort((a, b) => b[1] - a[1]).map(([r, n]) => (
+                        <div key={r} className="flex items-center gap-2 text-sm">
+                          <span className="w-52 shrink-0 truncate text-gray-700">{RAISONS.find((x) => x.label === r)?.emoji ?? "✏️"} {r}</span>
+                          <span className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+                            <span className="block h-full rounded-full" style={{ width: `${Math.max(4, (n / total) * 100)}%`, background: "linear-gradient(90deg,#173a5e,#2b5a8f)" }} />
+                          </span>
+                          <span className="w-16 text-right font-bold text-gray-900">{n} <span className="text-xs font-semibold text-gray-400">{Math.round((n / total) * 100)} %</span></span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+        <h2 className="text-lg font-black text-gray-900">Quelle pub marche ?</h2>
+        <p className="text-sm text-gray-600 mb-3">Les demandes du site sur la période, rangées par annonce Meta : combien de leads, combien avancent, combien signent.</p>
+        {parPub.length === 0 ? (
+          <p className="text-sm text-gray-500">Aucune demande du site sur cette période.</p>
+        ) : (
+          <div className="overflow-x-auto -mx-2">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-gray-500">
+                  <th className="py-2 px-2">Annonce</th>
+                  <th className="px-2 text-right">Leads</th>
+                  <th className="px-2 text-right">Avancent</th>
+                  <th className="px-2 text-right">Signés</th>
+                  <th className="px-2 text-right">Taux</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parPub.map(([annonce, e]) => (
+                  <tr key={annonce || "-"} className="border-t border-gray-100">
+                    <td className="py-2 px-2">
+                      {annonce ? (
+                        <>
+                          <span className="font-bold text-gray-900">{annonce}</span>
+                          {e.campagne && <span className="block text-[11px] text-gray-500">{e.campagne}</span>}
+                        </>
+                      ) : (
+                        <span className="text-gray-500 italic">Pub non notée (avant le suivi, ou lien sans paramètres)</span>
+                      )}
+                    </td>
+                    <td className="px-2 text-right font-semibold">{e.leads}</td>
+                    <td className="px-2 text-right text-[#d97706] font-semibold">{e.avancent}</td>
+                    <td className="px-2 text-right text-[#059669] font-black">{e.signes}</td>
+                    <td className="px-2 text-right text-gray-600">{e.leads ? Math.round(((e.signes + e.avancent) / e.leads) * 100) : 0} %</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-3 text-[11px] text-gray-500">
+          À mettre une fois dans Meta (Gestionnaire de publicités → chaque pub → Paramètres d'URL) :{" "}
+          <code className="break-all bg-gray-100 rounded px-1">utm_source=facebook&utm_medium=paid&utm_campaign={"{{campaign.name}}"}&utm_content={"{{ad.name}}"}&utm_term={"{{adset.name}}"}</code>
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+        <h2 className="text-lg font-black text-gray-900">📍 Pages par département</h2>
+        <p className="text-sm text-gray-600 mb-3">
+          Une page par département éligible ({DEPARTEMENTS.length} pages), par exemple <code className="bg-gray-100 rounded px-1">ip5energie.fr/pac/essonne</code> ou{" "}
+          <code className="bg-gray-100 rounded px-1">ip5energie.fr/pac/91</code>. Pour une pub Meta ciblée sur un département, mettre ce lien dans la pub. Demandes de la période :
+        </p>
+        {parDep.length === 0 ? (
+          <p className="text-sm text-gray-500">Pas encore de demande venue d'une page département sur cette période.</p>
+        ) : (
+          <div className="overflow-x-auto -mx-2">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-gray-500">
+                  <th className="py-2 px-2">Département</th>
+                  <th className="px-2 text-right">Pub Meta</th>
+                  <th className="px-2 text-right">Google / autre</th>
+                  <th className="px-2 text-right">Avancent</th>
+                  <th className="px-2 text-right">Signés</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parDep.map(([code, e]) => {
+                  const d = DEPARTEMENTS.find((x) => x.code === code);
+                  return (
+                    <tr key={code} className="border-t border-gray-100">
+                      <td className="py-2 px-2 font-bold text-gray-900">{d ? `${d.nom} (${code})` : code}</td>
+                      <td className="px-2 text-right font-semibold">{e.meta}</td>
+                      <td className="px-2 text-right font-semibold">{e.autre}</td>
+                      <td className="px-2 text-right text-[#d97706] font-semibold">{e.avancent}</td>
+                      <td className="px-2 text-right text-[#059669] font-black">{e.signes}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       <div className="grid lg:grid-cols-3 gap-4 items-start">
         {/* Gauche : 1) clients venus de la pub (comptés), 2) les autres signés (pas comptés) */}
         <div className="lg:col-span-2 space-y-4">
           <div className="rounded-2xl border-2 border-emerald-300 bg-white p-4 md:p-5">
-            <h2 className="text-lg font-black text-emerald-800">📣 Clients venus des pubs Meta</h2>
+            <h2 className="text-lg font-black text-emerald-800">Clients venus des pubs Meta</h2>
             <p className="text-sm text-gray-600 mb-3">Ces clients sont arrivés grâce à la pub : <b>ils comptent dans le bénéfice</b>.</p>
             {signesMeta.length === 0 ? (
               <p className="text-sm text-gray-500">Aucun client venu de la pub sur cette période.</p>
@@ -426,6 +943,89 @@ export default function RentaMeta({ email }: { email: string }) {
       </div>
         </div>
       </div>
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+        <h2 className="text-base font-black text-gray-900">🧪 Test des deux titres de /pac</h2>
+        <p className="text-sm text-gray-600 mb-3">Chaque visiteur voit l'un des deux titres, au hasard. On garde celui qui donne le plus de demandes (attendre au moins 300 visites par titre avant de décider).</p>
+        <div className="grid gap-2 md:grid-cols-2">
+          {(
+            [
+              ["A", "Jusqu'à 100 % d'aides pour votre pompe à chaleur"],
+              ["B", "Remplacez votre chaudière fioul ou gaz, sans avancer d'argent"],
+            ] as const
+          ).map(([v, titre]) => {
+            const x = abTitre[v];
+            const autre = abTitre[v === "A" ? "B" : "A"];
+            const taux = x.page ? (x.lead / x.page) * 100 : 0;
+            const tauxAutre = autre.page ? (autre.lead / autre.page) * 100 : 0;
+            const devant = x.page >= 300 && autre.page >= 300 && taux > tauxAutre;
+            return (
+              <div key={v} className={`rounded-xl border px-3 py-2 ${devant ? "border-emerald-400 bg-emerald-50" : "border-[#e6eaf2] bg-[#f7f9fc]"}`}>
+                <p className="text-xs font-bold text-gray-600">Titre {v}{v === "A" ? " (actuel)" : " (nouveau)"}{devant ? " · 🏆 devant" : ""}</p>
+                <p className="text-sm font-semibold text-gray-900">« {titre} »</p>
+                <p className="mt-1 text-sm text-gray-700">
+                  {x.page} visites · {x.lead} demandes · <b className="text-[#1f4b7f]">{x.page ? `${taux.toFixed(1).replace(".", ",")} %` : "—"}</b>
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+        <h2 className="text-base font-black text-gray-900">Ce que font les visiteurs de la page /pac</h2>
+        <p className="text-sm text-gray-600 mb-3">Compteur anonyme, une fois par visite. Le pourcentage est calculé sur les visiteurs arrivés sur la page.</p>
+        {!vus.page ? (
+          <p className="text-sm text-gray-500">Pas encore de chiffres sur cette période (le compteur de la page démarre avec la mise à jour du 27 novembre).</p>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            {(
+              [
+                ["page", "Arrivent sur /pac"],
+                ["chauffage", "Choisissent leur chauffage"],
+                ["choix_rappel", "Veulent être rappelés"],
+                ["rappel_envoye", "Envoient la demande de rappel"],
+                ["choix_simulation", "Lancent la simulation"],
+                ["resultat", "Voient leur résultat"],
+                ["appel", "Appellent directement"],
+              ] as [string, string][]
+            ).map(([k, label]) => (
+              <div key={k} className="rounded-xl border border-[#e6eaf2] bg-[#f7f9fc] px-3 py-2">
+                <p className="text-xs text-gray-600">{label}</p>
+                <p className="text-xl font-black text-gray-900">
+                  {vus[k] ?? 0}
+                  {k !== "page" && <span className="ml-1.5 text-xs font-bold text-[#1f4b7f]">{Math.round(((vus[k] ?? 0) / vus.page) * 100)} %</span>}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+        <h2 className="text-base font-black text-gray-900">Où les visiteurs quittent le formulaire du site</h2>
+        <p className="text-sm text-gray-600 mb-3">Nombre de visiteurs qui voient chaque étape du simulateur du site (compteur anonyme, une fois par visite).</p>
+        {!vus.arrivee ? (
+          <p className="text-sm text-gray-500">Pas encore de chiffres sur cette période (le compteur démarre avec cette mise à jour).</p>
+        ) : (
+          <div className="space-y-1.5">
+            {ETAPES_FORM.map(([k, label], i) => {
+              const n = vus[k] ?? 0;
+              const pct = Math.round((n / vus.arrivee) * 100);
+              const avant = i > 0 ? vus[ETAPES_FORM[i - 1][0]] ?? 0 : n;
+              const perte = avant > 0 && i > 0 ? Math.round(((avant - n) / avant) * 100) : 0;
+              return (
+                <div key={k} className="flex items-center gap-2 text-sm">
+                  <span className="w-44 shrink-0 truncate text-gray-700">{label}</span>
+                  <span className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+                    <span className="block h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%`, background: "linear-gradient(90deg,#173a5e,#2b5a8f)" }} />
+                  </span>
+                  <span className="w-12 text-right font-bold text-gray-900">{n}</span>
+                  <span className={`w-14 text-right text-xs font-semibold ${perte >= 25 ? "text-[#dc2626]" : perte >= 10 ? "text-[#d97706]" : "text-gray-400"}`}>{i > 0 ? `−${perte} %` : ""}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
     </div>
   );
 }

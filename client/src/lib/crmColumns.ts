@@ -1,3 +1,4 @@
+import { noteTexte } from "@/lib/noteLead";
 import { LEAD_STATUSES, LEAD_TYPES, type Lead, type Opt } from "@/lib/crm";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -158,6 +159,8 @@ export const BASE_LEAD_COLUMNS: LeadColumn[] = [
   { key: "source", title: "Source", type: "text", width: 150, core: "source" },
   { key: "docs", title: "📄 Documents", type: "files", width: 110 },
   { key: "opportunite", title: "🎯 Opportunité", type: "formula", width: 140 },
+  // Note sur 99 d'après les réponses au formulaire : qui appeler en premier (voir lib/noteLead.ts).
+  { key: "noteLead", title: "⭐ Note", type: "formula", width: 90 },
   { key: "maj", title: "Dernière mise à jour", type: "autodate", width: 140 },
   { key: "creation", title: "Journal de création", type: "autodate", width: 140 },
   { key: "typeDemande", title: "📥 Type de demande", type: "status", width: 160, options: TYPE_DEMANDE },
@@ -204,9 +207,10 @@ export type ColTrashEntry = {
   after?: string;
 };
 
-export const COL_TRASH_DAYS = { archive: 60, delete: 30 } as const;
+// Colonne supprimée : 30 jours en corbeille. Colonne archivée : gardée sans limite (page « Les archives de Pac Pac »).
+export const COL_TRASH_DAYS = { archive: Infinity, delete: 30 } as const;
 export const colDaysLeft = (e: ColTrashEntry, now = Date.now()) =>
-  Math.max(0, COL_TRASH_DAYS[e.kind] - Math.floor((now - new Date(e.at).getTime()) / 86400000));
+  e.kind === "archive" ? Infinity : Math.max(0, COL_TRASH_DAYS[e.kind] - Math.floor((now - new Date(e.at).getTime()) / 86400000));
 
 export type ColumnsConfig = {
   custom?: LeadColumn[];
@@ -245,7 +249,7 @@ export function applyColumnsConfig(cfg: ColumnsConfig | null | undefined, boardI
   if (missing.length) st.splice(vide >= 0 ? vide : st.length, 0, ...missing);
   if (!st.some((x) => x.key === "vide")) st.push({ key: "vide", label: "", hex: "#c4c4c4" });
   const deleted = new Set(c.deleted ?? []);
-  const all: LeadColumn[] = [...BASE_LEAD_COLUMNS.filter((x) => !deleted.has(x.key) && (!c.baseOnly || c.baseOnly.includes(x.key) || ((x.key === ATTRIBUE_KEY || ["zoneProfil", "primeCee", "mprPraimy", "refPraimy", "margeNette", "heureVt", "heurePose", "dateDepotMpr", "mprRecue"].includes(x.key)) && boardId === "leads"))), ...(c.custom ?? []).map((x) => ({ ...x, custom: true }))];
+  const all: LeadColumn[] = [...BASE_LEAD_COLUMNS.filter((x) => !deleted.has(x.key) && (!c.baseOnly || c.baseOnly.includes(x.key) || ((x.key === ATTRIBUE_KEY || ["zoneProfil", "primeCee", "mprPraimy", "refPraimy", "margeNette", "heureVt", "heurePose", "dateDepotMpr", "mprRecue", "noteLead"].includes(x.key)) && boardId === "leads"))), ...(c.custom ?? []).map((x) => ({ ...x, custom: true }))];
   const byKey = new Map(all.map((x) => [x.key, x]));
   const ordered: LeadColumn[] = [];
   for (const k of c.order ?? []) {
@@ -265,12 +269,18 @@ export function applyColumnsConfig(cfg: ColumnsConfig | null | undefined, boardI
   // Colonne « Zone + Profil » ajoutée après coup : placée juste après « Statut Appel » (ou « Rappel ») dans les ordres déjà enregistrés.
   // Montants Praimy : juste après « Zone + Profil ».
   // Colonnes du planning (heures, dépôt MPR, MPR reçue) : juste après « Date Pose ».
-  for (const k of ["zoneProfil", "primeCee", "mprPraimy", "refPraimy", "margeNette", "heureVt", "heurePose", "dateDepotMpr", "mprRecue"]) {
+  for (const k of ["noteLead", "zoneProfil", "primeCee", "mprPraimy", "refPraimy", "margeNette", "heureVt", "heurePose", "dateDepotMpr", "mprRecue"]) {
     const col = byKey.get(k);
     if (!col || !(c.order ?? []).length) continue;
     byKey.delete(k);
-    const prev = { zoneProfil: "", primeCee: "zoneProfil", mprPraimy: "primeCee", refPraimy: "mprPraimy", margeNette: "refPraimy", heureVt: "dateVt", heurePose: "datePose", dateDepotMpr: "heurePose", mprRecue: "dateDepotMpr" }[k] ?? "";
+    const prev = { noteLead: "", zoneProfil: "", primeCee: "zoneProfil", mprPraimy: "primeCee", refPraimy: "mprPraimy", margeNette: "refPraimy", heureVt: "dateVt", heurePose: "datePose", dateDepotMpr: "heurePose", mprRecue: "dateDepotMpr" }[k] ?? "";
     let at = prev ? ordered.findIndex((x) => x.key === prev) : -1;
+    // Colonnes du planning (heures, MPR) : si « Date VT » / « Date Pose » ne sont pas dans le tableau,
+    // elles vont à la fin (elles se règlent dans le Planning chantiers), jamais au début.
+    if (at < 0 && ["heureVt", "heurePose", "dateDepotMpr", "mprRecue"].includes(k)) {
+      ordered.push(col);
+      continue;
+    }
     if (at < 0) at = ordered.findIndex((x) => x.key === "rappelRdv");
     if (at < 0) at = ordered.findIndex((x) => x.key === "status");
     ordered.splice(at >= 0 ? at + 1 : ordered.length, 0, col);
@@ -406,6 +416,8 @@ export function formulaValue(l: Lead, c: LeadColumn): string {
       return opportunite(l);
     case "montantPondere":
       return montantPondere(l);
+    case "noteLead":
+      return noteTexte(l);
     default:
       return "";
   }
