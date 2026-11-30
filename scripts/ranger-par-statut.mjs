@@ -35,10 +35,13 @@ const stats = {};
 for (const d of snap.docs) {
   const x = d.data();
   if (x.deletedAt || (x.board ?? "leads") !== "leads") continue;
-  const to = TARGET[x.status];
+  // FROM_GROUP / FROM_GROUPS : ne ranger que les fiches de ces groupes (ex. « nouveaux,mebarek,contacts »).
+  const depuis = (process.env.FROM_GROUPS || process.env.FROM_GROUP || "").split(",").filter(Boolean);
+  if (depuis.length && !depuis.includes(x.group ?? "")) continue;
+  // Étiquette d'abord (NRP, pas bon, propal) ; sinon MEBAREK_HORS_NOUVEAUX : une fiche de Mebarek ne reste pas dans « Nouveaux leads ».
+  let to = TARGET[x.status];
+  if (!to && process.env.MEBAREK_HORS_NOUVEAUX === "true" && x.group === "nouveaux" && x.fields?.attribue === "Mebarek") to = "mebarek";
   if (!to || x.group === to) continue;
-  // FROM_GROUP : ne ranger que les fiches d'un groupe (ex. « mebarek »).
-  if (process.env.FROM_GROUP && x.group !== process.env.FROM_GROUP) continue;
   moves.push({ ref: d.ref, from: x.group, to, status: x.status, who: x.fields?.attribue ?? "" });
   const k = `${x.status} : ${title(x.group)} → ${title(to)}`;
   stats[k] = (stats[k] ?? 0) + 1;
