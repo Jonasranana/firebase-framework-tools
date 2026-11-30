@@ -1,0 +1,39 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { priorites, render } = require("./prioritesJour");
+const now = Date.parse("2026-11-30T09:30:00Z");
+const labels = { o_yt99h: "Signé en novembre", nrp: "NRP", a_appeler: "À appeler", rappel_demande: "Rappel demandé", e_mandat: "Mandat MPR à signer", e_propal: "Proposition envoyée", o_ef1qw: "Prospe pas bon", interesse: "Intéressé" };
+const st = (txt, by, at) => ({ text: txt, by, at, kind: "statut" });
+
+test("classement du brief : sections, responsables, dernier appel, relances inutiles écartées", () => {
+  const L = [
+    { id: "nrp1", name: "N", status: "nrp", fields: { attribue: "Mebarek" }, notes: [st("À appeler → NRP", "meba@x.fr", "2026-11-28T10:00:00Z")], createdAt: "2026-11-20" },
+    { id: "sig", name: "S", status: "o_yt99h", fields: { attribue: "Mebarek", c_sxgefs: "e_mandat" }, notes: [], createdAt: "2026-10-01" },
+    { id: "prop", name: "P", status: "interesse", fields: { c_sxgefs: "e_propal" }, notes: [st("Intéressé → Proposition", "carol@x.fr", "2026-11-20T10:00:00Z")] },
+    { id: "neuf", name: "D", status: "a_appeler", group: "nouveaux", createdAt: "2026-11-29T10:00:00Z", details: { Propriétaire: "Propriétaire", Logement: "Maison" }, notes: [] },
+    { id: "stop", name: "E", status: "nrp", notes: [{ text: "Il ne veut plus qu'on l'appelle, ne plus appeler", by: "carol@x.fr", at: "2026-11-25T10:00:00Z", kind: "note" }] },
+    { id: "jour", name: "F", status: "rappel_demande", rappelLe: "2026-11-30", fields: { rappelHeure: "14:00" }, notes: [] },
+    { id: "futur", name: "G", status: "rappel_demande", rappelLe: "2026-12-03", notes: [] },
+    { id: "perdu", name: "H", status: "o_ef1qw", notes: [] },
+    { id: "recent", name: "I", status: "nrp", notes: [st("À appeler → NRP", "meba@x.fr", "2026-11-30T08:00:00Z")] },
+    { id: "vieux", name: "J", status: "a_appeler", createdAt: "2025-01-01", notes: [] },
+    { id: "corbeille", name: "K", status: "nrp", deletedAt: "2026-11-01", notes: [] },
+  ];
+  const r = priorites(L, labels, now);
+  const ids = (k) => r.sections[k].map((x) => x.id);
+  assert.deepEqual(ids("creneaux"), ["jour"]);
+  assert.deepEqual(ids("dossiers"), ["sig"]);
+  assert.deepEqual(ids("propals"), ["prop"]);
+  assert.deepEqual(ids("nouveaux"), ["neuf"]);
+  assert.deepEqual(ids("nrp"), ["nrp1"]);
+  assert.equal(r.sections.dossiers[0].qui, "Carole / Alexis"); // plus Mebarek une fois signé
+  assert.equal(r.sections.dossiers[0].dernierAppel, "dernier appel non renseigné");
+  assert.match(r.sections.nrp[0].dernierAppel, /il y a 2 j \(28\/11, Mebarek\)/);
+  assert.match(r.sections.dossiers[0].quoi, /mandat MaPrimeRénov'/);
+  assert.equal(r.ecartes.consigne, 1);
+  assert.equal(r.ecartes.rappelFutur, 1);
+  assert.ok(r.ecartes.recents >= 1);
+  const html = render(r, (s) => String(s), "IP5PRIO20261130");
+  assert.match(html, /Les priorités du 30\/11/);
+  assert.match(html, /IP5PRIO20261130/);
+});

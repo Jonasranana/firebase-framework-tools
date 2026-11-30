@@ -16,6 +16,8 @@ const J = 86400000;
 const H = 3600000;
 const dateParis = (t) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(t);
 const ms = (v) => v?.toMillis?.() || Date.parse(v || "") || 0;
+// Jours du calendrier (heure de Paris) entre une date et maintenant : « avant-hier » = 2 j.
+const joursCal = (t, now) => Math.max(0, Math.round((Date.parse(dateParis(now)) - Date.parse(dateParis(t))) / J));
 const jj = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
 
 // Barème de client/src/lib/noteLead.ts.
@@ -153,7 +155,7 @@ function priorites(leads, labels, now, optouts = new Set()) {
       if (a.relanceRecente || depuis < (second ? 24 * H : 4 * H)) { ecartes.recents++; continue; }
       if (depuis > 14 * J) continue;
       section = "nrp";
-      pourquoi = `${second ? "Deuxième" : "Première"} tentative sans réponse, il y a ${Math.floor(depuis / J) || 1} j.`;
+      pourquoi = `${second ? "Deuxième" : "Première"} tentative sans réponse, il y a ${joursCal(a.derniereAction, now) || 1} j.`;
       quoi = second ? "Dernier essai : appeler à une autre heure, sinon envoyer le SMS de relance depuis Pac Pac." : "Rappeler à une autre heure que la première fois.";
     } else if (/nouveau lead|a appeler|rappel demande|a relancer|me rappel|a rap|client a rap/.test(a.tag) || interesse || l.group === "nouveaux") {
       if (depuis < 24 * H) { ecartes.recents++; continue; }
@@ -175,7 +177,7 @@ function priorites(leads, labels, now, optouts = new Set()) {
     else qui = attribue || "Mebarek (pas encore attribué)";
     sections[section].push({
       id: l.id, nom: l.name || "Fiche sans nom", tel: l.phone || "", qui, statut: a.label || "sans étiquette", etape: a.etape, score: a.score,
-      dernierAppel: a.appel ? `il y a ${Math.max(0, Math.floor((now - ms(a.appel.at)) / J))} j (${jj(new Date(ms(a.appel.at)).toISOString())}, ${nomEquipe(a.appel.by)})` : "dernier appel non renseigné",
+      dernierAppel: a.appel ? `${joursCal(ms(a.appel.at), now) ? `il y a ${joursCal(ms(a.appel.at), now)} j` : "aujourd'hui"} (${jj(dateParis(ms(a.appel.at)))}, ${nomEquipe(a.appel.by)})` : "dernier appel non renseigné",
       appels: a.appels, pourquoi, quoi, commentaire: String(a.commentaire || "").replace(/\s+/g, " ").slice(0, 180),
       tri: section === "creneaux" ? String(a.f.rappelHeure || "99") : section === "nouveaux" || section === "nrp" ? -(a.score ?? 0) * 1e13 - depuis : section === "retard" ? rappel : section === "dossiers" ? poids * 1e13 - Math.min(depuis, 365 * J) : -depuis,
     });
