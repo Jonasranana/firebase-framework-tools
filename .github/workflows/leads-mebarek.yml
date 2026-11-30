@@ -1,0 +1,38 @@
+name: 50 leads pour Mebarek (attribuer puis ranger dans Nouveaux leads)
+on:
+  push:
+    branches: [claude/optimistic-lamport-tc88wi]
+    paths: [.github/workflows/leads-mebarek.yml]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix functions
+      - name: Prepare service account credentials
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SA" | LC_ALL=C tr -cd '\11\12\15\40-\176' > "$RUNNER_TEMP/sa.json"
+      - name: Attribuer 50 fiches « À appeler » (Contacts) à Mebarek
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GCLOUD_PROJECT: kachoto-7554c
+          WHO: Mebarek
+          COUNT: "50"
+          DRY_RUN: "false"
+        run: node scripts/attribuer-leads.mjs
+      - name: Les ranger dans « Nouveaux leads »
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GCLOUD_PROJECT: kachoto-7554c
+          WHO: Mebarek
+          SINCE: "2026-11-30T09:07:34Z"
+          TO_GROUP: nouveaux
+          FROM_GROUPS: contacts
+          DRY_RUN: "false"
+        run: node scripts/deplacer-attribuees.mjs

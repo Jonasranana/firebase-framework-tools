@@ -38,7 +38,9 @@ console.log("Types de notes des fiches sans statut :", JSON.stringify(kinds));
 ok.sort((a, b) => b.at - a.at);
 const pick = ok.slice(0, N);
 console.log(`Fiches jamais appelées et non attribuées : ${ok.length}. Retenues (les plus récentes) : ${pick.length}. Mode : ${dry ? "ESSAI À BLANC" : "ÉCRITURE"}`);
-for (const p of pick) console.log(`- ${p.name} | ${p.phone} | groupe ${p.group}${p.deja ? ` | DÉJÀ attribuée à ${p.deja}` : ""} | ${new Date(p.at).toISOString().slice(0, 10)}`);
+// Pas de nom ni de téléphone dans les journaux : seulement des nombres et des dates.
+const jours = pick.map((p) => new Date(p.at).toISOString().slice(0, 10)).sort();
+console.log(`Créées du ${jours[0] ?? "-"} au ${jours.at(-1) ?? "-"} · déjà attribuées : ${pick.filter((p) => p.deja).length}`);
 if (!dry) {
   const w = db.bulkWriter();
   for (const p of pick) {
