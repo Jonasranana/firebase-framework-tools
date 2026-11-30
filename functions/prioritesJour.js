@@ -175,7 +175,44 @@ function priorites(leads, labels, now, optouts = new Set()) {
     else if (/alex/.test(a.tag)) qui = "Alexis";
     else if (section === "dossiers" || section === "propals" || interesse || avance) qui = /alex/i.test(attribue) ? "Alexis" : "Carole"; // Carole fait avancer la plupart des dossiers (Jonas, 30/11) ; Alexis s'il est attribué
     else qui = attribue || "Mebarek (pas encore attribué)";
+    // Une phrase simple pour le mail : ce qui se passe → ce qu'il faut faire.
+    const h = a.f.rappelHeure ? ` à ${a.f.rappelHeure}` : "";
+    const ilya = (t) => (t ? ` (rien de noté depuis ${Math.floor((now - t) / J)} j)` : " (rien de noté sur le dossier)");
+    let constat, action;
+    if (section === "creneaux") [constat, action] = [`il attend notre appel aujourd'hui${h}`, "l'appeler à l'heure prévue"];
+    else if (section === "retard") {
+      const ctx = /sign/.test(a.tag) ? "client signé, " : /propal|proposition/.test(a.tag + " " + sans(a.etape)) ? "proposition en cours, " : interesse ? "client intéressé, " : /rappel demande|me rappel|a rap/.test(a.tag) ? "il avait demandé qu'on le rappelle, " : "";
+      [constat, action] = [`${ctx}on devait le rappeler le ${jj(rappel)}${h}`, "le rappeler aujourd'hui"];
+    }
+    else if (section === "propals") [constat, action] = [`proposition envoyée il y a ${Math.floor(depuis / J)} j, toujours pas de réponse`, "l'appeler pour avoir sa décision"];
+    else if (section === "nrp") [constat, action] = [`n'a pas répondu il y a ${joursCal(a.derniereAction, now) || 1} j`, "réessayer à une autre heure"];
+    else if (section === "nouveaux") {
+      if (/rappel demande|me rappel|a rap/.test(a.tag)) [constat, action] = ["il a demandé qu'on le rappelle", "l'appeler"];
+      else if (interesse) [constat, action] = ["il est intéressé", "l'appeler pour compléter ses infos et préparer la proposition"];
+      else [constat, action] = [`nouveau lead (arrivé il y a ${Math.max(0, Math.floor((now - ms(l.createdAt)) / J))} j), pas encore traité`, "l'appeler et vérifier s'il est éligible"];
+    } else {
+      const sig = /sign/.test(a.tag) ? "signé, " : "";
+      const q = sans(quoi);
+      if (/mandat/.test(q)) [constat, action] = [`${sig}le mandat MaPrimeRénov' n'est pas encore signé`, "le lui faire signer"];
+      else if (/signature du devis/.test(q)) [constat, action] = ["le devis n'est pas encore signé", "le relancer pour la signature"];
+      else if (/audit valide/.test(q)) [constat, action] = [`${sig}l'audit est validé`, "programmer la pré-visite et la pose"];
+      else if (/audit/.test(q)) [constat, action] = [`${sig}l'audit est en cours`, "vérifier dans Praimy s'il est validé"];
+      else if (/bloque/.test(q)) [constat, action] = [`${sig}le dossier est bloqué`, "l'appeler pour débloquer (voir la dernière note)"];
+      else if (/complique/.test(q)) [constat, action] = ["dossier compliqué", "décider de la suite avec l'équipe"];
+      else if (/date de pose/.test(q)) [constat, action] = ["pose à caler", "confirmer la date avec lui et l'installateur"];
+      else if (/visite technique/.test(q)) [constat, action] = ["visite technique à caler", "confirmer la date avec lui"];
+      else if (/informations qui manquent/.test(q)) [constat, action] = ["il manque des infos (revenus, foyer, chauffage)", "l'appeler pour les avoir"];
+      else if (/avis d'imposition/.test(q)) [constat, action] = ["il manque son avis d'imposition", "le lui demander"];
+      else if (/documents manquants/.test(q)) [constat, action] = [`il manque des documents${a.pieces.length ? ` (${a.pieces.join(", ").toLowerCase()})` : ""}`, "les lui redemander"];
+      else if (/documents recus/.test(q)) [constat, action] = ["documents reçus", "les vérifier et lancer le dossier"];
+      else if (/proposition praimy/.test(q)) [constat, action] = ["la proposition Praimy n'est pas encore faite", "la préparer et l'envoyer"];
+      else if (/personne qu'on attend/.test(q)) [constat, action] = ["on attend une réponse", "relancer"];
+      else if (/signe/.test(q)) [constat, action] = ["client signé", "vérifier dans Praimy où en est le dossier et noter la suite"];
+      else [constat, action] = [`dossier « ${a.etape || a.label} »`, "le faire avancer et noter la suite"];
+      constat += ilya(a.derniereAction);
+    }
     sections[section].push({
+      constat, action, poids,
       id: l.id, nom: l.name || "Fiche sans nom", tel: l.phone || "", qui, statut: a.label || "sans étiquette", etape: a.etape, score: a.score,
       dernierAppel: a.appel ? `${joursCal(ms(a.appel.at), now) ? `il y a ${joursCal(ms(a.appel.at), now)} j` : "aujourd'hui"} (${jj(dateParis(ms(a.appel.at)))}, ${nomEquipe(a.appel.by)})` : "dernier appel non renseigné",
       appels: a.appels, pourquoi, quoi, commentaire: String(a.commentaire || "").replace(/\s+/g, " ").slice(0, 180),
@@ -186,45 +223,33 @@ function priorites(leads, labels, now, optouts = new Set()) {
   return { today, sections, ecartes };
 }
 
-const TITRES = {
-  creneaux: ["📅 Rappels promis pour aujourd'hui", 50],
-  retard: ["⏰ Rappels en retard", 15],
-  dossiers: ["📁 Dossiers à faire avancer", 15],
-  propals: ["📨 Propositions à relancer", 10],
-  nouveaux: ["🆕 Leads à appeler", 15],
-  nrp: ["📞 NRP à retenter", 10],
-};
+// Mail simple : pour chaque personne, ses 5 clients les plus importants, une phrase chacun.
+const ORDRE = ["creneaux", "retard", "dossiers", "propals", "nouveaux", "nrp"];
+const PAR_PERSONNE = 5;
+const quiMail = (q) => (/^mebarek/i.test(q) ? "Mebarek" : q);
 
-function render({ today, sections, ecartes }, esc, ref = "") {
-  const total = Object.values(sections).reduce((x, s) => x + s.length, 0);
-  const carte = (r) => `
-    <div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin:0 0 8px 0;">
-      <p style="margin:0;font-size:15px;"><b>${esc(r.nom)}</b>${r.tel ? ` · <a href="tel:${esc(r.tel.replace(/\s/g, ""))}" style="color:#173a5e;">${esc(r.tel)}</a>` : ""}${r.score != null ? ` · ⭐ ${r.score}` : ""}</p>
-      <p style="margin:2px 0 0 0;font-size:13px;color:#6b7280;">👤 ${esc(r.qui)} · ${esc(r.statut)}${r.etape ? ` · ${esc(r.etape)}` : ""}</p>
-      <p style="margin:4px 0 0 0;font-size:13px;">📞 Dernier appel : ${esc(r.dernierAppel)}${r.appels ? ` · appels : ${esc(r.appels)}` : ""}</p>
-      <p style="margin:2px 0 0 0;font-size:13px;">❓ Pourquoi aujourd'hui : ${esc(r.pourquoi)}</p>
-      <p style="margin:2px 0 0 0;font-size:13px;"><b>✅ À faire :</b> ${esc(r.quoi)}</p>
-      ${r.commentaire ? `<p style="margin:2px 0 0 0;font-size:12px;color:#6b7280;">💬 ${esc(r.commentaire)}</p>` : ""}
-      <p style="margin:4px 0 0 0;font-size:12px;"><a href="https://ip5energie.fr/admin?lead=${encodeURIComponent(r.id)}" style="color:#1f4b7f;">Ouvrir la fiche</a></p>
-    </div>`;
-  // Résumé par personne : combien de clients chacun a dans le brief.
+function render({ today, sections }, esc, ref = "") {
   const parQui = {};
-  for (const [k, l] of Object.entries(sections)) for (const r of l) { const q = (parQui[r.qui] ??= {}); q[k] = (q[k] ?? 0) + 1; }
-  const court = { creneaux: ["rappel du jour", "rappels du jour"], retard: ["rappel en retard", "rappels en retard"], dossiers: ["dossier", "dossiers"], propals: ["propal", "propals"], nouveaux: ["lead", "leads"], nrp: ["NRP", "NRP"] };
-  const resume = Object.entries(parQui).sort((x, y) => Object.values(y[1]).reduce((a, b) => a + b, 0) - Object.values(x[1]).reduce((a, b) => a + b, 0))
-    .map(([q, c]) => `<li style="margin:0 0 2px 0;"><b>${esc(q)}</b> : ${Object.entries(c).map(([k, n]) => `${n} ${court[k][n > 1 ? 1 : 0]}`).join(", ")}</li>`).join("");
-  const blocs = Object.entries(TITRES).map(([k, [titre, max]]) => {
-    const s = sections[k];
-    if (!s.length) return "";
-    return `<h3 style="margin:18px 0 8px 0;font-size:16px;color:#173a5e;">${titre} (${s.length})</h3>${s.slice(0, max).map(carte).join("")}${s.length > max ? `<p style="margin:0 0 8px 0;font-size:13px;color:#6b7280;">+ ${s.length - max} autre${s.length - max > 1 ? "s" : ""} dans Pac Pac.</p>` : ""}`;
+  for (const k of ORDRE) for (const r of sections[k]) (parQui[quiMail(r.qui)] ??= []).push({ ...r, k });
+  const nrpMebarek = (parQui.Mebarek ?? []).filter((r) => r.k === "nrp").length;
+  const ordreQui = ["Carole", "Alexis", "Mebarek"].filter((q) => parQui[q]).concat(Object.keys(parQui).filter((q) => !["Carole", "Alexis", "Mebarek"].includes(q)));
+  const blocs = ordreQui.map((q) => {
+    const tout = parQui[q];
+    // Ordre dans la liste de chacun : rendez-vous du jour, dossiers signés, propositions, rappels en retard,
+    // autres dossiers, leads, NRP.
+    const rang = (r) => (r.k === "creneaux" ? 0 : r.k === "dossiers" && r.poids <= 1 ? 1 : r.k === "propals" ? 2 : r.k === "retard" ? 3 : r.k === "dossiers" ? 4 : r.k === "nouveaux" ? 5 : 6);
+    const liste = tout.map((r, i) => [r, i]).sort((x, y) => rang(x[0]) - rang(y[0]) || x[1] - y[1]).map(([r]) => r);
+    const top = liste.slice(0, PAR_PERSONNE);
+    const reste = liste.length - top.length;
+    return `<h3 style="margin:20px 0 6px 0;font-size:17px;color:#173a5e;">${esc(q)}</h3>
+      <ol style="margin:0;padding-left:20px;font-size:15px;line-height:1.5;">${top.map((r) => `<li style="margin:0 0 8px 0;"><a href="https://ip5energie.fr/admin?lead=${encodeURIComponent(r.id)}" style="color:#122f4d;font-weight:bold;">${esc(r.nom)}</a>${r.tel ? ` · ${esc(r.tel)}` : ""}<br>${esc(r.constat)} → <b>${esc(r.action)}</b>.</li>`).join("")}</ol>
+      ${reste > 0 ? `<p style="margin:2px 0 0 0;font-size:13px;color:#6b7280;">Ensuite : ${q === "Mebarek" && nrpMebarek ? `${nrpMebarek} NRP à retenter (groupe NRP dans Pac Pac)` : `${reste} autre${reste > 1 ? "s" : ""} dans Pac Pac`}.</p>` : ""}`;
   }).join("");
-  return `<div style="font-family:Arial,Helvetica,sans-serif;color:#122f4d;max-width:640px;">
-    <h2 style="margin:0 0 4px 0;font-size:20px;">Les priorités du ${jj(today)}</h2>
-    <p style="margin:0 0 6px 0;font-size:14px;color:#374151;">${total} client${total > 1 ? "s" : ""} à traiter aujourd'hui, du plus urgent au moins urgent.</p>
-    <p style="margin:0 0 4px 0;font-size:12px;color:#6b7280;">Pas dans la liste : ${ecartes.recents} déjà traité${ecartes.recents > 1 ? "s" : ""} ces dernières 24–48 h, ${ecartes.rappelFutur} avec un rappel prévu plus tard, ${ecartes.consigne} avec une consigne « ne plus appeler »${ecartes.vieuxRappels ? `, ${ecartes.vieuxRappels} rappel${ecartes.vieuxRappels > 1 ? "s" : ""} de plus de 14 jours à nettoyer` : ""}.</p>
-    ${resume ? `<ul style="margin:8px 0 4px 18px;padding:0;font-size:14px;">${resume}</ul>` : ""}
+  return `<div style="font-family:Arial,Helvetica,sans-serif;color:#122f4d;max-width:600px;">
+    <p style="margin:0 0 6px 0;font-size:16px;">Bonjour à tous ☀️</p>
+    <p style="margin:0 0 4px 0;font-size:15px;">Voici les appels les plus importants aujourd'hui (${today.slice(8, 10)}/${today.slice(5, 7)}). Commencez par le n° 1 de votre liste.</p>
     ${blocs || "<p>Rien d'urgent aujourd'hui.</p>"}
-    ${ref ? `<p style="color:#9ca3af;font-size:11px;margin:16px 0 0 0;">Réf. ${esc(ref)}</p>` : ""}
+    ${ref ? `<p style="color:#9ca3af;font-size:11px;margin:18px 0 0 0;">Réf. ${esc(ref)}</p>` : ""}
   </div>`;
 }
 
