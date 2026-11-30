@@ -228,9 +228,9 @@ export default function AdminSidebar({
           <section key={g.id}>
             <div className="group/head flex items-center gap-1 px-1.5">
               <button onClick={() => basculer(g.id)} className="flex-1 min-w-0 flex items-center gap-2 py-1 text-left">
-                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: g.couleur }} />
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 truncate">{g.titre}</span>
-                <ChevronDown size={13} className={`shrink-0 text-gray-400 transition-transform ${ferme[g.id] ? "-rotate-90" : ""}`} />
+                {/* Titre du groupe : plus gros, dans la couleur du groupe (foncée pour rester lisible), sans pastille. */}
+                <span className="text-[14px] font-black tracking-wide truncate" style={{ color: `color-mix(in srgb, ${g.couleur} 78%, #000)` }}>{g.titre}</span>
+                <ChevronDown size={14} className={`shrink-0 transition-transform ${ferme[g.id] ? "-rotate-90" : ""}`} style={{ color: g.couleur }} />
               </button>
               {g.perso && (
                 <MenuPerso

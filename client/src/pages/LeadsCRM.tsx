@@ -50,7 +50,7 @@ import { ATTRIBUE_KEY, LEAD_COLUMNS, cellValue, formulaValue, type ColType, type
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 import ColumnMenu from "./ColumnMenu";
 import { PersonBar } from "./LeadsFilter";
-import { AddSplit, GroupByMenu, MoreMenu, QuickFilter, SearchToggle, SortMenu } from "./LeadsToolbar";
+import { AddSplit, GroupByMenu, GroupesMenu, MoreMenu, QuickFilter, SearchToggle, SortMenu } from "./LeadsToolbar";
 import { applyFilters, groupByColumn, leadMatchesPerson, leadsToCsv, downloadCsvFile, sortLeads, type LeadFilter, type LeadSort, type Person } from "@/lib/crmFilters";
 import { ROOT_ADMINS, memberName } from "@/lib/crmTeam";
 import LeadsTable, { ColumnsMenu, StatusEditContext, useVisibleColumns } from "./LeadsTable";
@@ -1947,15 +1947,67 @@ export default function LeadsCRM({
     }
   };
 
+  // Groupes « à moi » : 4 premières lettres du prénom (ou de l'adresse : « mebarouk2012 » → « meba » retrouve « 1/Leads Mebarek »).
+  const mesGroupes = useMemo(() => {
+    const sans = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const racine = sans(memberName(email, email.split("@")[0]).split(/\s+/)[0] ?? "").replace(/[^a-z]/g, "").slice(0, 4);
+    return racine.length === 4 ? groups.filter((g) => sans(g.title).includes(racine) || sans(g.id).includes(racine)).map((g) => g.id) : [];
+  }, [groups, email]);
   // Mode léger (petit ordinateur) : au départ, seuls « Nouveaux leads » et les groupes à son nom sont ouverts.
   const groupesOuvertsLeger = useMemo(() => {
     if (!appareilLeger || grouping) return undefined;
-    const sans = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    // 4 premières lettres du prénom (ou de l'adresse : « mebarouk2012 » → « meba » retrouve « 1/Leads Mebarek »).
-    const racine = sans(memberName(email, email.split("@")[0]).split(/\s+/)[0] ?? "").replace(/[^a-z]/g, "").slice(0, 4);
-    return groups.filter((g) => g.id === "nouveaux" || (racine.length === 4 && (sans(g.title).includes(racine) || sans(g.id).includes(racine)))).map((g) => g.id);
+    return groups.filter((g) => g.id === "nouveaux" || mesGroupes.includes(g.id)).map((g) => g.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupsReady]);
+  // Bouton « Groupes » : groupes affichés dans le tableau (vide = tous), gardé sur l'appareil.
+  const cleGroupesChoisis = `crm-groupes-choisis-${boardId}`;
+  const [groupesChoisis, setGroupesChoisisEtat] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(cleGroupesChoisis) || "[]");
+      return Array.isArray(v) ? v.map(String) : [];
+    } catch {
+      return [];
+    }
+  });
+  const setGroupesChoisis = (ids: string[]) => {
+    setGroupesChoisisEtat(ids);
+    try {
+      localStorage.setItem(cleGroupesChoisis, JSON.stringify(ids));
+    } catch {
+      /* stockage bloqué : le choix vaut pour cette visite */
+    }
+  };
+  const choixGroupes = useMemo(() => {
+    if (grouping) return null;
+    const ids = new Set(groupesChoisis.filter((id) => groups.some((g) => g.id === id && !g.archived)));
+    if (!ids.size) return null;
+    for (const g of groups) if (g.archived) ids.add(g.id);
+    return ids;
+  }, [groupesChoisis, groups, grouping]);
+  const comptesGroupes = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const l of filtered) {
+      const id = groupOf(l, groups).id;
+      c[id] = (c[id] ?? 0) + 1;
+    }
+    return c;
+  }, [filtered, groups]);
+  const leadsTableau = useMemo(() => (choixGroupes ? filtered.filter((l) => choixGroupes.has(groupOf(l, groups).id)) : filtered), [filtered, choixGroupes, groups]);
+  const groupesTableau = choixGroupes ? groups.filter((g) => choixGroupes.has(g.id)) : groups;
+  // Modification des groupes (renommer, déplacer, ajouter…) faite sur la liste réduite : remise dans la liste complète.
+  const saveGroupesTableau = (part: LeadGroup[]) => {
+    if (!choixGroupes) return saveGroups(part);
+    const fullIds = new Set(groups.map((g) => g.id));
+    const queue = part.filter((g) => choixGroupes.has(g.id) || !fullIds.has(g.id));
+    const merged: LeadGroup[] = [];
+    let i = 0;
+    for (const g of groups) {
+      if (!choixGroupes.has(g.id)) merged.push(g);
+      else if (i < queue.length) merged.push(queue[i++]);
+    }
+    while (i < queue.length) merged.push(queue[i++]);
+    saveGroups(merged);
+  };
   // Chaque modification d'une cellule laisse une petite ligne dans la bulle de commentaires.
   // Chronomètre invisible : tableau affiché, recherche, ouverture d'une fiche.
   const pret = !!leads && columnsReady && groupsReady;
@@ -2181,6 +2233,9 @@ export default function LeadsCRM({
         <SortMenu sorts={sorts} onChange={setSorts} />
         {view === "tableau" && <ColumnsMenu visible={visibleCols} onChange={setVisibleCols} />}
         <GroupByMenu value={groupBy} onChange={setGroupBy} />
+        {view === "tableau" && !grouping && (
+          <GroupesMenu groups={groups} counts={comptesGroupes} choisis={groupesChoisis} onChange={setGroupesChoisis} mesGroupes={mesGroupes} />
+        )}
         <span aria-hidden className="hidden sm:block w-px h-5 bg-gray-200 mx-1 shrink-0" />
         <button
           type="button"
@@ -2271,8 +2326,8 @@ export default function LeadsCRM({
         <LeadsTable
           showTotals={TOTALS_VIEWERS.includes(email.toLowerCase())}
           ouverts={groupesOuvertsLeger}
-          leads={filtered}
-          groups={grouping ? grouping.groups : groups}
+          leads={leadsTableau}
+          groups={grouping ? grouping.groups : groupesTableau}
           groupKeyOf={grouping?.keyOf}
           readOnlyGroups={!!grouping}
           columnsVersion={columnsVersion}
@@ -2296,7 +2351,7 @@ export default function LeadsCRM({
           }}
           visible={visibleCols}
           setVisible={setVisibleCols}
-          onGroupsChange={saveGroups}
+          onGroupsChange={saveGroupesTableau}
           onGroup={moveToGroup}
           onDuplicateLeads={duplicateLeads}
           onExportGroup={onExportGroup}
