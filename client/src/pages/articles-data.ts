@@ -49,6 +49,51 @@ const img = (slug: string) => `/images/articles/${slug}.jpg`;
 
 export const ARTICLES: Article[] = [
   {
+    slug: "maprimerenov-pompe-a-chaleur-2027-ce-qui-change",
+    title: "MaPrimeRénov' et pompe à chaleur en 2027 : ce qui est annoncé, ce qui est déjà sûr",
+    excerpt:
+      "Le gouvernement a annoncé que les pompes à chaleur ne seraient plus aidées par MaPrimeRénov' à partir du 1er janvier 2027, mais seulement par la prime CEE. Où en est-on vraiment, et que faire si vous avez un projet ? Le point, sans affolement.",
+    category: "Actualités",
+    date: "2026-11-30",
+    readMinutes: 5,
+    image: img("maprimerenov-pompe-a-chaleur-2027-ce-qui-change"),
+    imageAlt: "Unité extérieure d'une pompe à chaleur air/eau posée sur une dalle au pied d'une maison",
+    imageCredit: "Photo IP5 Énergie",
+    keyPoints: [
+      "Le gouvernement a annoncé en octobre 2026 que les pompes à chaleur air/eau et géothermiques seraient financées uniquement par la prime CEE à partir du 1er janvier 2027.",
+      "À la date de cet article, le décret qui mettrait fin au forfait MaPrimeRénov' pour les pompes à chaleur n'est pas encore publié, et le budget 2027 est toujours en discussion au Parlement.",
+      "En 2026, le forfait MaPrimeRénov' pour une pompe à chaleur reste ouvert, et il se cumule toujours avec la prime CEE.",
+    ],
+    content: [
+      { type: "p", text: "C'est l'une des annonces les plus commentées de l'automne : à partir de 2027, les pompes à chaleur ne seraient plus financées par MaPrimeRénov', mais seulement par la prime des certificats d'économies d'énergie (CEE). Pour les ménages qui envisagent de remplacer leur chaudière au fioul ou au gaz, la question est simple : faut-il se dépêcher, ou attendre ? Voici ce qui est annoncé, ce qui est déjà acté et ce qui reste à confirmer." },
+      { type: "h2", text: "Ce qui a été annoncé" },
+      { type: "p", text: "Le gouvernement a annoncé à la mi-octobre 2026 que les pompes à chaleur air/eau et géothermiques ne seraient plus aidées par MaPrimeRénov' à partir du 1er janvier 2027. Elles seraient alors soutenues uniquement par la prime CEE, versée par les fournisseurs d'énergie. Cette orientation figure dans le projet de loi de finances pour 2027." },
+      { type: "box", title: "Où en est-on fin novembre 2026 ?", items: [
+        "Le projet de budget 2027 a été rejeté par l'Assemblée nationale le 4 novembre, puis transmis au Sénat, qui l'examine jusqu'à début décembre.",
+        "La fin du forfait MaPrimeRénov' pour les pompes à chaleur passe par un décret : le gouvernement peut le prendre indépendamment du vote du budget.",
+        "À la date de cet article, ce décret n'est pas publié au Journal officiel. Le montant de la future aide CEE seule n'est pas non plus officiellement fixé.",
+      ] },
+      { type: "h2", text: "Ce qui ne change pas, et ce qui a déjà changé" },
+      { type: "p", text: "Jusqu'au 31 décembre 2026, le forfait MaPrimeRénov' par geste reste ouvert pour l'installation d'une pompe à chaleur, avec un montant qui dépend des revenus du foyer. Il se cumule toujours avec la prime CEE et, le cas échéant, avec l'éco-prêt à taux zéro." },
+      { type: "p", text: "Côté CEE, deux textes publiés au Journal officiel du 10 novembre 2026 sont entrés en vigueur mi-novembre. L'un élargit la définition de la « précarité énergétique », ce qui permet à davantage de ménages de bénéficier des primes les plus élevées. L'autre crée une « offre intégrée » proposée par quelques groupements sélectionnés par l'État, qui n'est pas cumulable avec MaPrimeRénov'." },
+      { type: "tip", title: "Bon à savoir", text: "Pour la prime CEE comme pour MaPrimeRénov', l'ordre des étapes compte : la demande d'aide doit être faite avant de signer le devis ou de commencer les travaux. Un projet lancé trop vite peut perdre ses aides." },
+      { type: "h2", text: "Faut-il se décider avant la fin de l'année ?" },
+      { type: "p", text: "Tant que le décret n'est pas publié et que la future aide n'est pas chiffrée officiellement, personne ne peut dire avec certitude si attendre 2027 serait plus ou moins avantageux. Ce qui est sûr, en revanche, c'est le cadre de 2026 : le cumul MaPrimeRénov' + prime CEE, avec des règles connues." },
+      { type: "list", items: [
+        "Si votre projet est prêt (devis, avis d'imposition, logement éligible), le cadre 2026 offre de la visibilité.",
+        "Un dossier MaPrimeRénov' doit être déposé avant le début des travaux : les délais de fin d'année peuvent être serrés.",
+        "Si votre projet n'est pas mûr, mieux vaut ne rien précipiter et suivre les annonces officielles de janvier.",
+      ] },
+      { type: "faq", items: [
+        { q: "MaPrimeRénov' est-elle supprimée en 2027 ?", a: "Non. Le projet annoncé concerne le forfait MaPrimeRénov' pour les pompes à chaleur. D'autres travaux et la rénovation d'ampleur restent concernés par MaPrimeRénov', selon les règles qui seront fixées pour 2027." },
+        { q: "La prime CEE va-t-elle augmenter en 2027 ?", a: "Le gouvernement a indiqué que les pompes à chaleur seraient soutenues par les CEE seules, mais le montant n'est pas officiellement fixé à la date de cet article. Méfiez-vous des chiffres présentés comme définitifs." },
+        { q: "Mon dossier MaPrimeRénov' déposé en 2026 reste-t-il valable ?", a: "Les annonces portent sur 2027. Un dossier déposé et accordé selon les règles de 2026 relève des règles de 2026." },
+      ] },
+      { type: "p", text: "Vous avez un projet de pompe à chaleur ? Estimez en 2 minutes les aides auxquelles vous avez droit aujourd'hui avec notre simulateur, ou appelez un conseiller IP5 Énergie au 07 49 52 52 67. L'étude est gratuite et sans engagement." },
+      { type: "p", text: "Sources : annonce gouvernementale du 15 octobre 2026 et projet de loi de finances pour 2027 ; arrêtés du 5 et du 6 novembre 2026 (Journal officiel du 10 novembre 2026), Légifrance." },
+    ],
+  },
+  {
     slug: "pompe-a-chaleur-radiateurs-existants-temperature",
     title: "Pompe à chaleur et radiateurs : faut-il tout changer ?",
     excerpt:
