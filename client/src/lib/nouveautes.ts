@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-30-landing-ou-formulaire",
+    date: "2026-11-30",
+    emoji: "📞",
+    titre: "Pub Meta : landing ou formulaire, qui décroche ?",
+    points: [
+      "Nouveau tableau dans Pub Meta : pour les leads de la landing du site et du formulaire Facebook, combien ont décroché, combien sont pas bons, combien vont jusqu'à la proposition et à la signature, sur la période choisie.",
+    ],
+    pour: RENTA_VIEWERS,
+  },
+  {
     id: "2026-11-30-nrp-a-rappeler",
     date: "2026-11-30",
     emoji: "🔁",
