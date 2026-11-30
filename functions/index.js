@@ -3303,6 +3303,9 @@ Object.assign(
   }),
 );
 
+// ── NRP remis à rappeler pour Mebarek (chaque matin à 9 h) : voir functions/recyclerNrp.js ──
+Object.assign(exports, require("./recyclerNrp")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onSchedule: require("firebase-functions/v2/scheduler").onSchedule }));
+
 // ── Lien de suivi du client (ip5energie.fr/suivi/<jeton>) : voir functions/suiviClient.js ──
 Object.assign(
   exports,
