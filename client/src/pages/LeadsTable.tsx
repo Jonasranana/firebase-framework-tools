@@ -1,4 +1,5 @@
 import FileColCell from "./FileColCell";
+import ArriveeBadge from "@/components/ArriveeBadge";
 import { type ReactNode, createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import StatusLabelEditor, { ChoixCouleurSens } from "./StatusLabelEditor";
 import { couleursPour, familleDuNom } from "@/lib/codeCouleur";
@@ -1011,6 +1012,7 @@ const LeadRow = memo(function LeadRow({
             <div className="flex-1 min-w-0 h-full overflow-hidden">
               <EditableCell value={l.name} placeholder="Sans nom" onSave={(v) => onPatch(l.id, { name: v })} />
             </div>
+            <ArriveeBadge createdAt={l.createdAt} />
             {revenuADemander(l) && (
               <span
                 title="Prospect Facebook : demandez son revenu fiscal au téléphone et tapez-le dans « 💰 Revenu fiscal (Calcul) »"

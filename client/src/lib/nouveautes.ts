@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-30-date-arrivee",
+    date: "2026-11-30",
+    emoji: "📥",
+    titre: "On voit quand chaque lead est arrivé",
+    points: [
+      "À côté du nom de chaque client (tableau et téléphone), une petite pastille donne la date d'arrivée du lead : vert = aujourd'hui ou hier, bleu = cette semaine, orange = ce mois-ci, gris = plus ancien.",
+      "Dans chaque groupe, les leads les plus récents sont toujours en haut (sauf si vous choisissez un autre tri avec « Trier »). Pratique dans le groupe NRP.",
+    ],
+  },
+  {
     id: "2026-11-30-landing-ou-formulaire",
     date: "2026-11-30",
     emoji: "📞",
