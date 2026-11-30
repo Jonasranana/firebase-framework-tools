@@ -165,7 +165,9 @@ function priorites(leads, labels, now, optouts = new Set()) {
       quoi = interesse ? "Rappeler pour compléter les infos (revenus, chauffage, surface) et préparer la proposition." : "Appeler, vérifier l'éligibilité (propriétaire, maison, chauffage, revenus) et mettre l'étiquette.";
     } else continue;
     // Qui s'en occupe : Mebarek seulement pour les premiers appels ; dès que le client avance, Carole / Alexis.
-    const attribue = String(labels[a.f.attribue] ?? a.f.attribue ?? labels[a.f.commercial] ?? a.f.commercial ?? "");
+    // Code d'une étiquette « Attribué à » supprimée (o_xxxxx sans nom) : traité comme non attribué.
+    const nomAttribue = (v) => { const t = String(labels[v] ?? v ?? ""); return /^o_[a-z0-9]{4,}$/i.test(t) ? "" : t; };
+    const attribue = nomAttribue(a.f.attribue) || nomAttribue(a.f.commercial);
     let qui;
     if (/caro/.test(a.tag)) qui = "Carole";
     else if (/alex/.test(a.tag)) qui = "Alexis";
