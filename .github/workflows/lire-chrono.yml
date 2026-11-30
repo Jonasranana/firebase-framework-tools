@@ -1,8 +1,8 @@
-name: Lire les règles Firestore (lecture seule)
+name: Lire le chrono (lecture seule)
 on:
   push:
     branches: [claude/optimistic-lamport-tc88wi]
-    paths: [.github/workflows/lire-regles.yml]
+    paths: [.github/workflows/lire-chrono.yml]
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -22,4 +22,4 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
-        run: node scripts/lire-regles.mjs
+        run: node scripts/lire-chrono.mjs
