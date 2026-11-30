@@ -52,7 +52,7 @@ test("valorisation des signatures selon la marge saisie", async t => {
         after: { data: () => ({ status: "signé", fields: { vientDeMeta: "oui", margeNette } }) } },
     });
   }
-  assert.deepEqual(purchases, [0, 0, 1234.5, 1000, 1000]);
+  assert.deepEqual(purchases, [0, 0, 1234.5, 2500, 2500]);
 });
 
 test("refus définitif : pas de relance en boucle, fiche non marquée ; erreur passagère : relance", async (t) => {
@@ -99,5 +99,5 @@ test("montants : formats français, zéro, négatif", async (t) => {
   for (const margeNette of ["1.234,50", "2 500", "2500.75", "-300", "abc"]) {
     await metaCapiEtapeLead({ time: new Date().toISOString(), params: { leadId: "m" }, data: { before: { data: () => ({ status: "nrp" }) }, after: { data: () => ({ status: "signé", fields: { vientDeMeta: "oui", margeNette } }) } } });
   }
-  assert.deepEqual(values, [1234.5, 2500, 2500.75, 0, 1000]);
+  assert.deepEqual(values, [1234.5, 2500, 2500.75, 0, 2500]);
 });

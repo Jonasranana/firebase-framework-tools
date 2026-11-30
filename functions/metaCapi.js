@@ -115,9 +115,9 @@ module.exports = ({ db, logger, FieldValue, onDocumentUpdated, onDocumentCreated
     const pixels = liste.split(/[,\s]+/).filter((p) => /^\d{6,20}$/.test(p));
     const version = /^v\d+\.\d+$/.test(cfg.version ?? "") ? cfg.version : "v23.0";
     const nom = quoi === "signe" ? "Purchase" : quoi === "lead" ? "Lead" : "QualifiedLead";
-    // Marge saisie : 0 reste 0 ; inconnue → forfait historique de 1 000 € (convention à confirmer par Jonas).
+    // Marge saisie : 0 reste 0 ; inconnue → 2 500 €, la marge minimale comptée dans la page Pub Meta (MARGE_MIN, décision de Jonas le 30/11/2026).
     const marge = lireMontant(x.fields?.margeNette);
-    const valeur = marge !== null ? marge : (quoi === "signe" ? 1000 : undefined);
+    const valeur = marge !== null ? marge : (quoi === "signe" ? 2500 : undefined);
     const evt = {
       event_name: nom,
       event_time: quoi === "lead" ? Math.floor((x.createdAt?.toMillis?.() || Date.parse(x.createdAt ?? "") || Date.now()) / 1000) : eventTime,
