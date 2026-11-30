@@ -129,8 +129,8 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
   // ── Brief commercial du jour (functions/prioritesJour.js) : contact@ip5energie.com, chaque jour à 10 h (Paris). ──
   // Un seul mail par jour : crm_priorites_jour/<date> sert de verrou ; si un envoi a été interrompu juste après
   // l'acceptation par Gmail, la reprise cherche la référence du jour dans Gmail avant de renvoyer.
-  // BRIEF_ACTIF = false : rien n'est envoyé (accord de Jonas requis pour l'activer).
-  const BRIEF_ACTIF = false;
+  // BRIEF_ACTIF = false pour couper l'envoi.
+  const BRIEF_ACTIF = true; // activé le 30/11/2026 par Jonas (« go brief »)
   const BRIEF_A = "contact@ip5energie.com";
   const { priorites, render, dateParis } = require("./prioritesJour");
   async function envoyerBrief(now = Date.now()) {
