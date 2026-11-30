@@ -34,6 +34,9 @@ test("classement du brief : sections, responsables, dernier appel, relances inut
   assert.equal(r.ecartes.rappelFutur, 1);
   assert.ok(r.ecartes.recents >= 1);
   const html = render(r, (s) => String(s), "IP5PRIO20261130");
-  assert.match(html, /Les priorités du 30\/11/);
+  assert.match(html, /Bonjour à tous/);
+  assert.match(html, /<h3[^>]*>Carole<\/h3>/);
+  assert.match(html, /mandat MaPrimeRénov' n'est pas encore signé.*→ <b>le lui faire signer<\/b>/s);
+  assert.doesNotMatch(html, /Mebarek \(pas encore attribué\)/);
   assert.match(html, /IP5PRIO20261130/);
 });
