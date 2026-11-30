@@ -92,7 +92,7 @@ const ok = (nom, cond, detail = "") => { res.push(`${cond ? "✅" : "❌"} ${nom
     await nouveau.metaCapiEtapeLead(evtMaj(`sig${i}`, { ...l, status: "nrp" }, l));
     vals.push(meta.appels.slice(n).find((a) => a.event_name === "Purchase")?.value);
   }
-  ok("F1 valeurs Purchase : 0 · 0 · 1234,5 · 1234,5 · 1000 (inconnue) · 1000 (absente) · 0 (négative)", JSON.stringify(vals) === JSON.stringify([0, 0, 1234.5, 1234.5, 1000, 1000, 0]), JSON.stringify(vals));
+  ok("F1 valeurs Purchase : 0 · 0 · 1234,5 · 1234,5 · 2500 (inconnue) · 2500 (absente) · 0 (négative)", JSON.stringify(vals) === JSON.stringify([0, 0, 1234.5, 1234.5, 2500, 2500, 0]), JSON.stringify(vals));
   console.log(res.join("\n"));
   process.exit();
 })().catch((e) => { console.error(e); process.exit(1); });

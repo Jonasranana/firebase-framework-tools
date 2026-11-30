@@ -66,3 +66,10 @@
   - Forfait de 1 000 € : aucune trace interne ne l'explique. Il vient du commit `f27f685` (27/11, Claude), sans décision de Jonas, alors que la page Pub Meta compte une marge minimale de 2 500 € (`MARGE_MIN`). Convention inchangée en attendant la décision de Jonas.
   - Ouverture et recherche « après » sur les vrais appareils : mesurables seulement après la mise en ligne.
 - **Statut** : branche de revue `codex/ip5-fiabilite-meta`, hors production. Fusion et déploiement uniquement après le « go » de Jonas.
+
+### 2026-11-30 — Étape 7 · Mise en ligne et décisions de Jonas
+
+- PR 432 fusionnée et déployée : version `8ff6962`, déploiement n° 552 réussi. Les 7 tests de reprise ont tourné avant le déploiement, 7 réussis. `notifyMetaFacebookLead` a été créée ; `metaCapiEtapeLead` et `metaCapiLeadFormulaire` ont été mises à jour avec relance automatique.
+- PR 433 (bouton « Groupes » dans Pac Pac, titres du menu en couleur) déployée : version `564da7a`.
+- Valeur d'un signé Meta sans marge saisie : **2 500 €**, décision de Jonas, alignée sur `MARGE_MIN` de la page Pub Meta. L'ancien forfait était de 1 000 €. Fichiers : `functions/metaCapi.js`, `functions/metaCapi.test.js`, `functions/test-emulateur/test-capi.cjs`.
+- Reste à vérifier en conditions réelles : une seule alerte Gmail au prochain lead Facebook, et les chronomètres « après » sur les appareils de l'équipe.
