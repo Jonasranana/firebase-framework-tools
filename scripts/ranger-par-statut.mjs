@@ -23,6 +23,9 @@ const TARGET = {
   o_ef1qw: find(/[ée]ligible/i), // « Ne donne pas suite »
   nrp: find(/^nrp\b/i),
   nrp2: find(/^nrp\b/i),
+  o_5pmg9: find(/^nrp\b/i), // « Lead NRP »
+  o_e4hsn: find(/[ée]ligible/i), // « Lead pas bon »
+  proposition_envoyee: find(/propal/i), // « 4/Propal envoyer » → « 4/ Propal Envoyé »
 };
 console.log("Cibles : " + Object.entries(TARGET).map(([s, g]) => `${s} → ${g ? title(g) : "AUCUN GROUPE TROUVÉ"}`).join(" · "));
 
