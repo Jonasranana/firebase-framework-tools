@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-30-article-mpr-2027",
+    date: "2026-11-30",
+    emoji: "📰",
+    titre: "Nouvel article sur le site : MaPrimeRénov' et pompe à chaleur en 2027",
+    points: [
+      "Dans « Conseils & actus » : ce qui est annoncé pour 2027 (pompe à chaleur aidée seulement par la prime CEE) et ce qui est déjà sûr (MaPrimeRénov' + CEE jusqu'au 31 décembre).",
+      "Utile à envoyer à un client qui hésite à signer avant la fin de l'année.",
+    ],
+  },
+  {
     id: "2026-11-30-ligne-groupes",
     date: "2026-11-30",
     emoji: "🗂️",
