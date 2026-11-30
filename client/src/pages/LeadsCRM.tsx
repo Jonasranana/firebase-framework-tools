@@ -1524,19 +1524,18 @@ export default function LeadsCRM({
   const baseFiltered = useMemo(() => {
     if (!leads) return [];
     const q = normalize(searchQuery.trim());
+    const qDigits = phoneDigitsOf(q);
+    const person = personKey ? people.find((x) => x.key === personKey) : undefined;
     return leads.filter((l) => {
       if (filters.length && !applyFilters(l, filters)) return false;
       if (attribTab && l.fields[ATTRIBUE_KEY] !== attribTab) return false;
-      if (personKey) {
-        const p = people.find((x) => x.key === personKey);
-        if (p && !leadMatchesPerson(l, p)) return false;
-      }
+      if (person && !leadMatchesPerson(l, person)) return false;
       if (rappelsOnly && !isOverdue(l)) return false;
       if (!q) return true;
-      const qDigits = phoneDigitsOf(q);
-      if (qDigits.length >= 3 && phoneDigitsOf(l.phone).includes(qDigits)) return true;
+      const phoneDigits = phoneDigitsOf(l.phone);
+      if (qDigits.length >= 3 && phoneDigits.includes(qDigits)) return true;
       const hay = normalize(
-        [l.name, l.phone, phoneDigitsOf(l.phone), l.email, l.postalCode, l.city, l.projet, l.source]
+        [l.name, l.phone, phoneDigits, l.email, l.postalCode, l.city, l.projet, l.source]
           .join(" "),
       );
       return hay.includes(q);
