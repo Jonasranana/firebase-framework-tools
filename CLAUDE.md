@@ -91,3 +91,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
   6. Jamais dans la liste : la corbeille, les perdus, les pas éligibles, les pas bons, les mauvais numéros, les chantiers posés ou terminés, les « À appeler » de plus de 21 jours (file « 0/ Contacts »).
   7. Détail limité à 10–15 fiches par partie, avec un résumé par personne en haut du mail.
 - **Aperçu du 30/11 sur les vraies fiches**, chiffré, sans nom dans les journaux : 265 clients (15 rappels en retard, 71 dossiers, 4 propals, 30 leads, 145 NRP). 36 rappels de plus de 14 jours sont à nettoyer.
+- **Premier envoi confirmé : lundi 30/11/2026 à 10 h 58 (heure de Paris)** vers contact@ip5energie.com, envoyé à la demande de Jonas en déclenchant la tâche programmée : 265 clients, 1 tentative, message accepté par Gmail (`crm_priorites_jour/2026-11-30` : `envoye`). Ensuite, envoi automatique chaque jour à 10 h. PR 436 et 437, version `cfac4e4`.
