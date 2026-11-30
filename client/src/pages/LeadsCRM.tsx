@@ -2166,6 +2166,31 @@ export default function LeadsCRM({
           </div>
         </div>
       )}
+      {/* Ligne des groupes, même style que la ligne des personnes : un clic n'affiche que ce groupe, « Tous les groupes » remet tout. */}
+      {view === "tableau" && !grouping && groups.some((g) => !g.archived) && (
+        <div className="mb-2 overflow-x-auto no-scrollbar">
+          <div className="inline-flex items-center gap-1 rounded-2xl bg-white/85 backdrop-blur border border-[#e6eaf2] p-1 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+            {[{ id: "", title: "Tous les groupes", color: "" }, ...groups.filter((g) => !g.archived)].map((g) => {
+              const actif = g.id ? groupesChoisis.length === 1 && groupesChoisis[0] === g.id : !choixGroupes;
+              return (
+                <button
+                  key={g.id || "tous"}
+                  onClick={() => setGroupesChoisis(!g.id || actif ? [] : [g.id])}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-all ${actif ? "text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
+                  style={actif ? { background: "var(--brand-grad-120)" } : undefined}
+                  title={g.id ? `N'afficher que le groupe « ${g.title} »` : "Afficher tous les groupes"}
+                >
+                  {g.color && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: g.color, boxShadow: actif ? "0 0 0 2px rgba(255,255,255,0.6)" : undefined }} />}
+                  {g.title}
+                  {g.id ? (
+                    <span className={`text-[11px] font-bold rounded-full px-1.5 py-px ${actif ? "bg-white/20 text-white" : "bg-gray-100 text-gray-500"}`}>{comptesGroupes[g.id] ?? 0}</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {/* Haut compact (sur une seule ligne) : Tableau / Suivi, chiffres clés, nombre de fiches et légende des couleurs. */}
       {!isMobile && (view === "tableau" || view === "dossiers") && (
         <div className="flex items-center gap-2 mb-1.5 overflow-x-auto no-scrollbar text-[12px]">
