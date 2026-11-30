@@ -1,4 +1,5 @@
 import { noteLead } from "@/lib/noteLead";
+import ArriveeBadge from "@/components/ArriveeBadge";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AlarmClock, ArrowLeft, Bell, BellRing, ChevronRight, FileText, MessageCircle, MessagesSquare, Newspaper, Phone, Plus, Search, Send, Users, X } from "lucide-react";
@@ -856,6 +857,7 @@ export default function MobileLeads(props: Props) {
                       <span className="mt-1 flex items-center gap-1.5">
                         <StatusPill status={l.status} />
                         <NoteBadge lead={l} />
+                        <ArriveeBadge createdAt={l.createdAt} />
                         {l.rappelLe && <BellRing size={13} className={late ? "text-[#dc2626]" : "text-[#d97706]"} />}
                       </span>
                     </span>
