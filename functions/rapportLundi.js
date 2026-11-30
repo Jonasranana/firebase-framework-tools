@@ -126,7 +126,28 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
       await envoyer();
     },
   );
-  const out = { rapportLundi };
+  const { priorites, render, dateParis } = require("./prioritesJour");
+  const prioritesCommerciales = onSchedule(
+    { schedule: "0 10 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 120,
+      secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL] },
+    async () => {
+      const now = Date.now();
+      const date = dateParis(now);
+      const [snap, labels] = await Promise.all([db.collection("crm_leads").get(), libelles()]);
+      const rows = priorites(snap.docs.map(d => ({ ...d.data(), id: d.id })), labels, now);
+      const raw = buildRawMessage({ to: "contact@ip5energie.com", from: GMAIL_SENDER_EMAIL.value(),
+        subject: "IP5 · Priorités commerciales du " + date, html: render(rows, escapeHtmlText) });
+      const client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
+      client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
+      const ref = db.doc("crm_priorites_jour/" + date);
+      try { await ref.create({ etat: "envoi", date }); }
+      catch (err) { if (err.code === 6) return; throw err; }
+      const gmail = google.gmail({ version: "v1", auth: client });
+      const result = await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
+      await ref.update({ etat: "envoye", messageId: result.data.id, dossiers: rows.length });
+    },
+  );
+  const out = { rapportLundi, prioritesCommerciales };
   // Outils de test (non exportés vers Firebase : propriété non énumérable).
   Object.defineProperty(out, "_rapport", { value: { calculer, html, semainePassee }, enumerable: false });
   return out;

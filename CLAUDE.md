@@ -73,3 +73,7 @@
 - PR 433 (bouton « Groupes » dans Pac Pac, titres du menu en couleur) déployée : version `564da7a`.
 - Valeur d'un signé Meta sans marge saisie : **2 500 €**, décision de Jonas, alignée sur `MARGE_MIN` de la page Pub Meta. L'ancien forfait était de 1 000 €. Fichiers : `functions/metaCapi.js`, `functions/metaCapi.test.js`, `functions/test-emulateur/test-capi.cjs`.
 - Reste à vérifier en conditions réelles : une seule alerte Gmail au prochain lead Facebook, et les chronomètres « après » sur les appareils de l'équipe.
+
+### 2026-11-30 — Projet de brief quotidien IP5
+
+Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les rappels, dossiers à avancer, propositions, leads et NRP. functions/rapportLundi.js ajoute un déclencheur distinct à 10 h Paris vers contact@ip5energie.com. Aperçu du jour à réaliser avec accès autorisé au CRM. Essai local sur fiches fictives : ordre, exclusion des dossiers fermés et rappels futurs, date d’appel inconnue. Avant déploiement, vérifier les vrais champs d’appel, étapes personnalisées, oppositions et notes, comparer la sélection à la file des commerciaux, contrôler les doublons avec les mails existants. Suivre les traces envoi sans confirmation Gmail avant toute reprise manuelle. Aucun mail réel envoyé par Codex.
