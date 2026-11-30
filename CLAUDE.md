@@ -32,3 +32,8 @@
 
 - `functions/metaCapi.js` transmet une valeur de 0 EUR pour une signature avec marge explicitement nulle. Le forfait existant de 1 000 EUR continue de servir quand la marge est inconnue, en attendant la décision métier.
 - `functions/metaCapi.test.js` vérifie les charges utiles pour zéro numérique, zéro en euros, montant français, champ vide et absent. Suite locale : trois tests réussis. PR 432 en revue, hors production.
+
+### 2026-11-30 — Étape 5 · Recherche dans le tableau commercial
+
+- `client/src/pages/LeadsCRM.tsx` prépare les chiffres de la recherche et la personne sélectionnée une fois par filtrage. Le numéro normalisé de chaque fiche est réutilisé.
+- Comparaison avant/après sur 96 combinaisons de recherche et filtres avec données simulées : résultats identiques. Mesure de latence sur appareil et validation de la compilation à effectuer. PR 432 en revue, hors production.
