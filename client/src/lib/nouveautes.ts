@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-30-nrp-a-rappeler",
+    date: "2026-11-30",
+    emoji: "🔁",
+    titre: "Les NRP reviennent tout seuls à rappeler",
+    points: [
+      "Chaque matin à 9 h, jusqu'à 30 clients « NRP » (pas de réponse il y a au moins 2 jours) reviennent dans « 1/ Leads Mebarek » avec l'étiquette « 🔁 À rappeler (NRP) ».",
+      "Mebarek les rappelle ; s'il n'y a toujours pas de réponse, il remet « NRP ». Après 3 essais sans réponse, la fiche reste dans « NRP ». Aucun SMS ni mail n'est envoyé au client.",
+    ],
+  },
+  {
     id: "2026-11-30-bouton-groupes",
     date: "2026-11-30",
     emoji: "📂",

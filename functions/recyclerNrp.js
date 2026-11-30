@@ -13,7 +13,7 @@
 // Les écritures sont signées « automation » : elles ne déclenchent aucune autre automatisation (aucun envoi).
 // ACTIF = false pour couper.
 // ─────────────────────────────────────────────────────────────────────────
-const ACTIF = false;
+const ACTIF = true; // activé le 30/11/2026 par Jonas (« active NRP »)
 const MAX_PAR_JOUR = 30;
 const MAX_ESSAIS = 3;
 const STATUT = { key: "o_rappel_nrp", label: "🔁 À rappeler (NRP)", hex: "#f59e0b" };
