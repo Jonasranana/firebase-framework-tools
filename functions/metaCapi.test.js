@@ -28,3 +28,29 @@ test("reprend uniquement la destination refusée", async (t) => {
   assert.deepEqual(calls[1], calls[2]);
   assert.notEqual(calls[0][0], calls[2][0]);
 });
+
+test("valorisation des signatures selon la marge saisie", async t => {
+  const purchases = [];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    const event = JSON.parse(options.body).data[0];
+    if (event.event_name === "Purchase") purchases.push(event.custom_data.value);
+    return { ok: true, text: async () => '{"events_received":1}' };
+  });
+  const db = {
+    doc: () => ({
+      get: async () => ({ exists: false, data: () => ({ actif: true, token: "test", pixels: "123456" }) }),
+      set: async () => {}, update: async () => {},
+    }),
+    collection: () => ({ add: async () => {} }),
+  };
+  const trigger = (_, handler) => handler;
+  const { metaCapiEtapeLead } = factory({ db, logger: {}, FieldValue: { serverTimestamp: Date.now }, onDocumentCreated: trigger, onDocumentUpdated: trigger });
+  for (const margeNette of [0, "0,00 €", "1 234,50 €", "", undefined]) {
+    await metaCapiEtapeLead({
+      time: "2026-11-30T08:00:00Z", params: { leadId: "test" },
+      data: { before: { data: () => ({ status: "nouveau" }) },
+        after: { data: () => ({ status: "signé", fields: { vientDeMeta: "oui", margeNette } }) } },
+    });
+  }
+  assert.deepEqual(purchases, [0, 0, 1234.5, 1000, 1000]);
+});
