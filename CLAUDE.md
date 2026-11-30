@@ -27,3 +27,8 @@
 - Dans `.github/workflows/deploy-hosting.yml`, les tests de reprise des conversions Meta et des alertes Gmail précèdent la compilation et le déploiement Firebase. Un échec interrompt ce workflow.
 - Commande vérifiée localement : `node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js`. Deux tests réussis, services simulés. Le workflow GitHub n’a pas été déclenché pour cette vérification.
 - Branche de revue de la PR 432. Avant la mise en production, valider les déclencheurs et les droits Firebase dans un environnement de test. La valeur métier des signatures Meta reste à décider avec Jonas.
+
+### 2026-11-30 — Étape 4 · Marge nulle sur une signature Meta
+
+- `functions/metaCapi.js` transmet une valeur de 0 EUR pour une signature avec marge explicitement nulle. Le forfait existant de 1 000 EUR continue de servir quand la marge est inconnue, en attendant la décision métier.
+- `functions/metaCapi.test.js` vérifie les charges utiles pour zéro numérique, zéro en euros, montant français, champ vide et absent. Suite locale : trois tests réussis. PR 432 en revue, hors production.
