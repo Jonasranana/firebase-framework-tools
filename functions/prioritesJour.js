@@ -187,10 +187,10 @@ function priorites(leads, labels, now, optouts = new Set()) {
 const TITRES = {
   creneaux: ["📅 Rappels promis pour aujourd'hui", 50],
   retard: ["⏰ Rappels en retard", 15],
-  dossiers: ["📁 Dossiers à faire avancer", 20],
-  propals: ["📨 Propositions à relancer", 15],
-  nouveaux: ["🆕 Leads à appeler", 20],
-  nrp: ["📞 NRP à retenter", 15],
+  dossiers: ["📁 Dossiers à faire avancer", 15],
+  propals: ["📨 Propositions à relancer", 10],
+  nouveaux: ["🆕 Leads à appeler", 15],
+  nrp: ["📞 NRP à retenter", 10],
 };
 
 function render({ today, sections, ecartes }, esc, ref = "") {
@@ -205,6 +205,12 @@ function render({ today, sections, ecartes }, esc, ref = "") {
       ${r.commentaire ? `<p style="margin:2px 0 0 0;font-size:12px;color:#6b7280;">💬 ${esc(r.commentaire)}</p>` : ""}
       <p style="margin:4px 0 0 0;font-size:12px;"><a href="https://ip5energie.fr/admin?lead=${encodeURIComponent(r.id)}" style="color:#1f4b7f;">Ouvrir la fiche</a></p>
     </div>`;
+  // Résumé par personne : combien de clients chacun a dans le brief.
+  const parQui = {};
+  for (const [k, l] of Object.entries(sections)) for (const r of l) { const q = (parQui[r.qui] ??= {}); q[k] = (q[k] ?? 0) + 1; }
+  const court = { creneaux: ["rappel du jour", "rappels du jour"], retard: ["rappel en retard", "rappels en retard"], dossiers: ["dossier", "dossiers"], propals: ["propal", "propals"], nouveaux: ["lead", "leads"], nrp: ["NRP", "NRP"] };
+  const resume = Object.entries(parQui).sort((x, y) => Object.values(y[1]).reduce((a, b) => a + b, 0) - Object.values(x[1]).reduce((a, b) => a + b, 0))
+    .map(([q, c]) => `<li style="margin:0 0 2px 0;"><b>${esc(q)}</b> : ${Object.entries(c).map(([k, n]) => `${n} ${court[k][n > 1 ? 1 : 0]}`).join(", ")}</li>`).join("");
   const blocs = Object.entries(TITRES).map(([k, [titre, max]]) => {
     const s = sections[k];
     if (!s.length) return "";
@@ -214,6 +220,7 @@ function render({ today, sections, ecartes }, esc, ref = "") {
     <h2 style="margin:0 0 4px 0;font-size:20px;">Les priorités du ${jj(today)}</h2>
     <p style="margin:0 0 6px 0;font-size:14px;color:#374151;">${total} client${total > 1 ? "s" : ""} à traiter aujourd'hui, du plus urgent au moins urgent.</p>
     <p style="margin:0 0 4px 0;font-size:12px;color:#6b7280;">Pas dans la liste : ${ecartes.recents} déjà traité${ecartes.recents > 1 ? "s" : ""} ces dernières 24–48 h, ${ecartes.rappelFutur} avec un rappel prévu plus tard, ${ecartes.consigne} avec une consigne « ne plus appeler »${ecartes.vieuxRappels ? `, ${ecartes.vieuxRappels} rappel${ecartes.vieuxRappels > 1 ? "s" : ""} de plus de 14 jours à nettoyer` : ""}.</p>
+    ${resume ? `<ul style="margin:8px 0 4px 18px;padding:0;font-size:14px;">${resume}</ul>` : ""}
     ${blocs || "<p>Rien d'urgent aujourd'hui.</p>"}
     ${ref ? `<p style="color:#9ca3af;font-size:11px;margin:16px 0 0 0;">Réf. ${esc(ref)}</p>` : ""}
   </div>`;
