@@ -26,7 +26,7 @@ test("classement du brief : sections, responsables, dernier appel, relances inut
   assert.deepEqual(ids("propals"), ["prop"]);
   assert.deepEqual(ids("nouveaux"), ["neuf"]);
   assert.deepEqual(ids("nrp"), ["nrp1"]);
-  assert.equal(r.sections.dossiers[0].qui, "Carole / Alexis"); // plus Mebarek une fois signé
+  assert.equal(r.sections.dossiers[0].qui, "Carole"); // plus Mebarek une fois signé : Carole
   assert.equal(r.sections.dossiers[0].dernierAppel, "dernier appel non renseigné");
   assert.match(r.sections.nrp[0].dernierAppel, /il y a 2 j \(28\/11, Mebarek\)/);
   assert.match(r.sections.dossiers[0].quoi, /mandat MaPrimeRénov'/);

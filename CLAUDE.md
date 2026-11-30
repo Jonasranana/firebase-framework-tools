@@ -85,7 +85,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Règles retenues** :
   1. Ordre : rappels promis pour aujourd'hui → rappels en retard (14 jours maximum) → dossiers à faire avancer (signés d'abord) → propositions à relancer (3 à 30 jours sans réponse) → leads à appeler (meilleure note d'abord) → NRP à retenter (NRP après 4 h, NRP 2 après 24 h, 14 jours maximum).
   2. Dernier appel : le dernier changement d'étiquette fait par une personne, ou une relance d'appel tracée ; sinon « dernier appel non renseigné ».
-  3. Mebarek seulement pour les premiers appels : un client intéressé, avec une proposition, un dossier ou une signature va à Carole / Alexis, sauf s'il est attribué à l'un d'eux. « 3/ Client a rappeler Caro » va à Carole, « 3 bis/ … Alex » à Alexis.
+  3. Mebarek seulement pour les premiers appels : un client intéressé, avec une proposition, un dossier ou une signature va à **Carole** (règle de Jonas du 30/11 : Carole fait avancer la plupart des dossiers), ou à Alexis si la fiche lui est attribuée. « 3/ Client a rappeler Caro » va à Carole, « 3 bis/ … Alex » à Alexis.
   4. L'étape « 🧭 Étape » décide de l'action, puis le pipeline, puis l'étiquette.
   5. Pas de relance inutile. Ne sont pas dans la liste : les fiches traitées depuis moins de 24 h (48 h pour un dossier avancé), les rappels prévus plus tard, les consignes « ne plus appeler / stop » dans les notes, les relances déjà tracées ces 3 derniers jours.
   6. Jamais dans la liste : la corbeille, les perdus, les pas éligibles, les pas bons, les mauvais numéros, les chantiers posés ou terminés, les « À appeler » de plus de 21 jours (file « 0/ Contacts »).
