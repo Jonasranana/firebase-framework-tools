@@ -48,6 +48,9 @@ function noteLead(l) {
   return Math.max(1, Math.min(99, n));
 }
 
+// Libellés d'origine des étiquettes (client/src/lib/crm.ts) : complétés par ceux du tableau (étiquettes ajoutées).
+const BASE = { a_appeler: "À appeler", rappel_demande: "Rappel demandé", interesse: "Intéressé", rdv_pris: "RDV pris", vt_faite_bets: "VT faite par bets", en_cours_bets: "En cours chez BETS", en_cours: "en cours", attente_docs: "Attente docs", docs_recu: "Docs recu", a_relancer: "A Relancer", manque_revenu: "Manque les Revenu", manque_info: "Manque les info", nrp: "NRP", nrp2: "NRP 2", mauvais_numero: "Mauvais numéro", pas_interesse: "Pas intéressé", pas_eligible_revenu: "Pas éligible revenu", pas_eligible_pac: "Pas eligible a la Pac", panneau_solaire: "Panneau solaire", proposition_envoyee: "Proposition envoyer", me_rappelle: "ME RAPELLE", instal_prevu: "Instal Prevu", propal_praimy: "PROPAL PRAIMY A FAIRE", nouveau_lead: "🆕 Nouveau lead", complique: "Compliqué", pas_adapte: "Pas adapté", propal_recu: "PROPAL RECU", installer_bets: "installer bets", pas_bon: "PAS BON", whatsapp_envoye: "whattapp envoyé", attente_revenus: "Attente revenus", vt_praimy: "VT PRAIMY", a_rap_carole: "A RAP CAROLE" };
+
 const PIECES = ["Avis d'imposition", "Pièce d'identité", "Facture énergie"];
 const SLOTS = [["premierAppel", "1er"], ["deuxiemeAppel", "2e"], ["troisiemeAppel", "3e"], ["quatriemeAppel", "4e"], ["cinquiemeAppel", "5e"]];
 // Traces automatiques qui ne sont pas des actions commerciales.
@@ -66,7 +69,7 @@ function nomEquipe(v) {
 
 function analyser(l, labels, now) {
   const f = l.fields ?? {};
-  const label = String(labels[l.status] ?? l.status ?? "").trim();
+  const label = String(labels[l.status] ?? BASE[l.status] ?? l.status ?? "").trim();
   const tag = sans(label);
   const etape = String(labels[f.c_sxgefs] ?? f.c_sxgefs ?? "").trim();
   const notes = (l.notes ?? []).filter((n) => n && ms(n.at)).sort((a, b) => ms(b.at) - ms(a.at));
@@ -99,60 +102,77 @@ function priorites(leads, labels, now, optouts = new Set()) {
     const rappel = String(l.rappelLe || "").slice(0, 10);
     if (rappel && rappel > today) { ecartes.rappelFutur++; continue; }
     const depuis = a.derniereAction ? now - a.derniereAction : Infinity;
-    const avance = AVANCE.test(a.tag) || /installe|pose programmee|mandat|devis en signature|audit/.test(sans(a.f.pipeline)) || ["docs_demandes", "docs_recus", "previsite", "installation"].includes(l.group);
-    let section, pourquoi, quoi;
+    const et = sans(a.etape);
     const pipe = sans(a.f.pipeline);
+    if (/^(pose|termine|installe)/.test(et) || /installe$/.test(pipe)) continue; // chantier terminé
+    // Dossier avancé : étape « 🧭 Étape » renseignée (hors tout début), étiquette ou pipeline d'un dossier en cours.
+    const avance = (et && !/^(rdv|nouveau|a appeler)/.test(et)) || /sign|attente docs|docs? recu|manque|installer|instal prevu|en cours chez bets|propal praimy|vt |en traitement|attente retour|attente d'un tiers|attente info/.test(a.tag) || /pose programmee|mandat|devis en signature|audit/.test(pipe);
+    const interesse = /interesse|client qualifie|rdv pris/.test(a.tag);
+    let section, pourquoi, quoi;
     if (rappel === today) {
       section = "creneaux";
       pourquoi = `Rappel promis pour aujourd'hui${a.f.rappelHeure ? ` à ${a.f.rappelHeure}` : ""}${a.f.creneauAppel ? ` (créneau choisi par le client : ${a.f.creneauAppel})` : ""}.`;
       quoi = "Appeler à l'heure promise, puis mettre à jour l'étiquette.";
     } else if (rappel && rappel < today) {
       if (now - Date.parse(`${rappel}T12:00:00Z`) > 14 * J) { ecartes.vieuxRappels++; continue; }
+      if (depuis < 24 * H) { ecartes.recents++; continue; }
       section = "retard";
       pourquoi = `Rappel prévu le ${jj(rappel)}${a.f.rappelHeure ? ` à ${a.f.rappelHeure}` : ""}, pas encore fait.`;
-      quoi = "Rappeler aujourd'hui ; si le client ne répond pas, reprogrammer un rappel dans la fiche.";
-    } else if (avance) {
-      if (depuis < 2 * J) { ecartes.recents++; continue; }
-      section = "dossiers";
-      if (/mandat/.test(pipe)) quoi = "Faire signer le mandat MaPrimeRénov' au client.";
-      else if (/devis en signature/.test(pipe)) quoi = "Relancer le client pour la signature du devis.";
-      else if (/audit|valide/.test(pipe)) quoi = "Programmer la pré-visite puis la pose avec l'installateur.";
-      else if (/pose programmee|installer|instal prevu/.test(pipe + " " + a.tag)) quoi = `Confirmer la date de pose${a.f.datePose ? ` (${jj(String(a.f.datePose))})` : ""} avec le client et l'installateur.`;
-      else if (/attente docs|manque|docs demandes/.test(a.tag + " " + sans(l.group))) quoi = a.pieces.length ? `Relancer pour les documents manquants : ${a.pieces.join(", ")}.` : "Relancer pour les documents manquants et les ranger dans la fiche.";
-      else if (/docs? recu/.test(a.tag)) quoi = "Vérifier les documents reçus et lancer le dossier (Praimy / BETS).";
-      else if (/propal praimy/.test(a.tag)) quoi = "Préparer et envoyer la proposition Praimy.";
-      else if (/sign/.test(a.tag)) quoi = "Vérifier où en est le dossier dans Praimy et écrire la prochaine étape dans la fiche.";
-      else quoi = `Faire avancer le dossier (étape « ${a.etape || a.label} ») et noter la prochaine action.`;
-      pourquoi = a.derniereAction ? `Aucune action notée depuis ${Math.floor(depuis / J)} j.` : "Aucune action notée sur ce dossier.";
-    } else if (/propal|proposition/.test(a.tag) || /propal|proposition|devis/.test(sans(a.etape))) {
+      quoi = "Rappeler aujourd'hui ; si le client ne répond pas, reprogrammer le rappel dans la fiche (sinon il reste en retard).";
+    } else if (/propal|proposition/.test(et) && !/a faire/.test(et) || (/propal|proposition/.test(a.tag) && !/praimy|a faire/.test(a.tag) && !et)) {
       if (depuis < 3 * J || a.relanceRecente) { ecartes.recents++; continue; }
       if (depuis > 30 * J) continue;
       section = "propals";
-      pourquoi = `Proposition sans réponse depuis ${Math.floor(depuis / J)} j.`;
+      pourquoi = `Proposition envoyée, sans réponse depuis ${Math.floor(depuis / J)} j.`;
       quoi = "Appeler pour savoir si le client a bien reçu la proposition et ce qu'il décide ; répondre à ses questions sur le reste à charge.";
+    } else if (avance) {
+      if (depuis < 2 * J) { ecartes.recents++; continue; }
+      section = "dossiers";
+      const tout = `${et} ${pipe} ${a.tag}`;
+      if (/mandat/.test(tout)) quoi = "Faire signer le mandat MaPrimeRénov' au client.";
+      else if (/devis en signature|signature/.test(et + " " + pipe)) quoi = "Relancer le client pour la signature du devis.";
+      else if (/audit valide|audit \/ valide/.test(tout)) quoi = "Audit validé : programmer la pré-visite puis la pose avec l'installateur.";
+      else if (/audit en cours|audit/.test(tout)) quoi = "Vérifier dans Praimy si l'audit est validé ; sinon relancer l'auditeur et prévenir le client.";
+      else if (/bloque/.test(et)) quoi = "Dossier bloqué : relire la dernière note, appeler le client (ou le partenaire) pour lever le blocage et noter la suite.";
+      else if (/pose programmee|installer|instal prevu/.test(tout)) quoi = `Confirmer la date de pose${a.f.datePose ? ` (${jj(String(a.f.datePose))})` : ""} avec le client et l'installateur.`;
+      else if (/visite technique|vt /.test(tout)) quoi = "Confirmer la visite technique (date, heure) avec le client.";
+      else if (/manque.*info|attente info|manque les info/.test(tout)) quoi = "Rappeler le client pour obtenir les informations qui manquent (revenus, foyer, chauffage) et compléter la fiche.";
+      else if (/manque.*revenu|attente revenus/.test(tout)) quoi = "Récupérer l'avis d'imposition (revenus) pour calculer les aides.";
+      else if (/attente docs|docs demandes/.test(tout)) quoi = a.pieces.length ? `Relancer pour les documents manquants : ${a.pieces.join(", ")}.` : "Relancer pour les documents manquants et les ranger dans la fiche.";
+      else if (/docs? recus?/.test(tout)) quoi = "Vérifier les documents reçus et lancer le dossier (Praimy / BETS).";
+      else if (/propal praimy|propal.*a faire/.test(tout)) quoi = "Préparer et envoyer la proposition Praimy.";
+      else if (/attente retour|attente d'un tiers/.test(tout)) quoi = "Relancer la personne qu'on attend (client ou partenaire) et noter la réponse.";
+      else if (/sign/.test(tout)) quoi = "Client signé : vérifier où en est le dossier dans Praimy et écrire la prochaine étape dans la fiche.";
+      else quoi = `Faire avancer le dossier (étape « ${a.etape || a.label} ») et noter la prochaine action.`;
+      pourquoi = a.derniereAction ? `Aucune action notée depuis ${Math.floor(depuis / J)} j.` : "Aucune action notée sur ce dossier.";
     } else if (/nrp/.test(a.tag)) {
       const second = /2|deux/.test(a.tag);
-      if (depuis < (second ? 24 * H : 4 * H) || depuis > 14 * J || a.relanceRecente) { if (depuis < 24 * H || a.relanceRecente) ecartes.recents++; continue; }
+      if (a.relanceRecente || depuis < (second ? 24 * H : 4 * H)) { ecartes.recents++; continue; }
+      if (depuis > 14 * J) continue;
       section = "nrp";
       pourquoi = `${second ? "Deuxième" : "Première"} tentative sans réponse, il y a ${Math.floor(depuis / J) || 1} j.`;
       quoi = second ? "Dernier essai : appeler à une autre heure, sinon envoyer le SMS de relance depuis Pac Pac." : "Rappeler à une autre heure que la première fois.";
-    } else if (/nouveau lead|a appeler|rappel demande|interesse|a relancer|me rappel|client qualifie|rdv pris|a rap/.test(a.tag) || l.group === "nouveaux") {
+    } else if (/nouveau lead|a appeler|rappel demande|a relancer|me rappel|a rap|client a rap/.test(a.tag) || interesse || l.group === "nouveaux") {
       if (depuis < 24 * H) { ecartes.recents++; continue; }
       const age = now - ms(l.createdAt);
-      if (!a.appel && age > 21 * J && !/rappel demande|me rappel|interesse|client qualifie|rdv pris|a relancer|a rap/.test(a.tag)) continue; // vieux contacts jamais appelés : file « 0/ Contacts »
+      // Vieux contacts « À appeler » / nouveaux sans suite : file « 0/ Contacts », pas le brief du jour.
+      if (age > 21 * J && /nouveau lead|a appeler/.test(a.tag)) continue;
       section = "nouveaux";
-      pourquoi = /rappel demande|me rappel/.test(a.tag) ? "Le client a demandé qu'on le rappelle." : /interesse|client qualifie|rdv pris/.test(a.tag) ? "Client intéressé : à faire avancer vers la proposition." : `Nouveau lead${age < 2 * J ? " du jour" : ` arrivé il y a ${Math.floor(age / J)} j`}, pas encore traité.`;
-      quoi = /interesse|client qualifie|rdv pris/.test(a.tag) ? "Rappeler pour compléter les infos (revenus, chauffage) et préparer la proposition." : "Appeler, vérifier l'éligibilité (propriétaire, maison, chauffage, revenus) et mettre l'étiquette.";
+      pourquoi = /rappel demande|me rappel|a rap/.test(a.tag) ? "Le client a demandé qu'on le rappelle." : interesse ? "Client intéressé : à faire avancer vers la proposition." : /a relancer/.test(a.tag) ? "Client à relancer." : `Nouveau lead${age < 2 * J ? " du jour" : ` arrivé il y a ${Math.floor(age / J)} j`}, pas encore traité.`;
+      quoi = interesse ? "Rappeler pour compléter les infos (revenus, chauffage, surface) et préparer la proposition." : "Appeler, vérifier l'éligibilité (propriétaire, maison, chauffage, revenus) et mettre l'étiquette.";
     } else continue;
-    // Qui s'en occupe : Mebarek seulement pour les premiers appels.
-    let qui = a.f.attribue || a.f.commercial || "";
-    if (section === "dossiers" || section === "propals") qui = qui && !/meba/i.test(qui) ? qui : "Carole / Alexis";
-    if (!qui) qui = l.group === "mebarek" ? "Mebarek" : "à attribuer";
+    // Qui s'en occupe : Mebarek seulement pour les premiers appels ; dès que le client avance, Carole / Alexis.
+    const attribue = String(a.f.attribue || a.f.commercial || "");
+    let qui;
+    if (/caro/.test(a.tag)) qui = "Carole";
+    else if (/alex/.test(a.tag)) qui = "Alexis";
+    else if (section === "dossiers" || section === "propals" || interesse || avance) qui = attribue && !/meba/i.test(attribue) ? attribue : "Carole / Alexis";
+    else qui = attribue || "Mebarek (pas encore attribué)";
     sections[section].push({
       id: l.id, nom: l.name || "Fiche sans nom", tel: l.phone || "", qui, statut: a.label || "sans étiquette", etape: a.etape, score: a.score,
       dernierAppel: a.appel ? `il y a ${Math.max(0, Math.floor((now - ms(a.appel.at)) / J))} j (${jj(new Date(ms(a.appel.at)).toISOString())}, ${nomEquipe(a.appel.by)})` : "dernier appel non renseigné",
       appels: a.appels, pourquoi, quoi, commentaire: String(a.commentaire || "").replace(/\s+/g, " ").slice(0, 180),
-      tri: section === "creneaux" ? String(a.f.rappelHeure || "99") : section === "nouveaux" ? -(a.score ?? 0) * 1e13 + ms(l.createdAt) : section === "retard" ? rappel : -depuis,
+      tri: section === "creneaux" ? String(a.f.rappelHeure || "99") : section === "nouveaux" || section === "nrp" ? -(a.score ?? 0) * 1e13 - depuis : section === "retard" ? rappel : -depuis,
     });
   }
   for (const k of Object.keys(sections)) sections[k].sort((x, y) => (x.tri < y.tri ? -1 : x.tri > y.tri ? 1 : 0));
