@@ -21,3 +21,9 @@
 - Test local simulé réussi : node --test functions/metaAlertDelivery.test.js. Syntaxe de metaLeads.js vérifiée. Aucun mail réel envoyé. À valider en environnement de test avec le déclencheur Firestore et Gmail avant mise en ligne.
 - Limite : une interruption après acceptation par Gmail et avant confirmation dans Firestore peut produire un doublon. Configuration à vérifier : accès en écriture à crm_meta_alertes réservé au serveur.
 - Statut : branche de revue, hors production.
+
+### 2026-11-30 — Étape 3 · Tests avant déploiement
+
+- Dans `.github/workflows/deploy-hosting.yml`, les tests de reprise des conversions Meta et des alertes Gmail précèdent la compilation et le déploiement Firebase. Un échec interrompt ce workflow.
+- Commande vérifiée localement : `node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js`. Deux tests réussis, services simulés. Le workflow GitHub n’a pas été déclenché pour cette vérification.
+- Branche de revue de la PR 432. Avant la mise en production, valider les déclencheurs et les droits Firebase dans un environnement de test. La valeur métier des signatures Meta reste à décider avec Jonas.
