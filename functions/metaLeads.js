@@ -45,6 +45,8 @@ const STANDARD = {
 };
 
 module.exports = function buildMetaLeads({
+  db,
+  onDocumentCreated,
   createCrmFacebookLead,
   buildLeadNotificationEmailHtml,
   buildRawMessage,
@@ -78,7 +80,7 @@ module.exports = function buildMetaLeads({
     }
     const name = f.name || `${f.firstName ?? ""} ${f.lastName ?? ""}`.trim() || "Lead Facebook";
     if (body.form_id) details["Formulaire Meta"] = String(body.form_id);
-    const created = await createCrmFacebookLead({
+    await createCrmFacebookLead({
       docId: `fb_${leadgenId}`,
       name,
       phone: f.phone,
@@ -86,8 +88,12 @@ module.exports = function buildMetaLeads({
       postalCode: f.postalCode,
       city: f.city,
       details,
+      notifyMeta: true,
     });
-    if (!created) return;
+  }
+
+  async function sendAlert(f) {
+    const name = f.name;
 
     const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
     oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
@@ -170,5 +176,17 @@ module.exports = function buildMetaLeads({
     },
   );
 
-  return { metaLeadWebhook };
+  const notifyMetaFacebookLead = onDocumentCreated({
+    document: "crm_meta_alertes/{id}", region: "europe-west9", retry: true, timeoutSeconds: 60,
+    secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL],
+  }, async event => {
+    const ref = event.data.ref;
+    await require("./metaAlertDelivery")(db, ref, async () => {
+      const lead = await db.doc(`crm_leads/${event.params.id}`).get();
+      if (!lead.exists || lead.get("deletedAt")) return "cancelled";
+      await sendAlert(lead.data());
+      return "sent";
+    });
+  });
+  return { metaLeadWebhook, notifyMetaFacebookLead };
 };
