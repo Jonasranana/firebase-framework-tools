@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-30-bouton-groupes",
+    date: "2026-11-30",
+    emoji: "📂",
+    titre: "Pac Pac : choisir les groupes affichés",
+    points: [
+      "Nouveau bouton « 📂 Groupes » en haut de Pac Pac : cochez les groupes à voir (ex. seulement « Nouveaux leads » et « 1/ Leads Mebarek »), « Seulement les miens », ou « seul » pour n'en garder qu'un. Le choix reste sur votre appareil.",
+      "Dans le menu de gauche, les titres (Tableau, BETS, PRAIMY…) sont plus gros et en couleur.",
+    ],
+  },
+  {
     id: "2026-11-29-lien-suivi",
     date: "2026-11-29",
     emoji: "📲",

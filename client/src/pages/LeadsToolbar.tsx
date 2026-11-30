@@ -422,7 +422,7 @@ export function GroupesMenu({
           <span className={`rounded-full px-1.5 text-[11px] font-bold ${tous ? "bg-gray-100 text-gray-600" : "bg-white text-[#c2410c]"}`}>{tous ? "tous" : `${actifs.length} / ${vis.length}`}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className={`w-80 p-2 ${POP}`}>
+      <PopoverContent align="start" dir="ltr" className={`w-80 p-2 text-left ${POP}`}>
         <p className="px-1.5 pb-1.5 text-sm font-black text-gray-900">Quels groupes afficher ?</p>
         <div className="flex flex-wrap gap-1.5 px-1 pb-2">
           <button onClick={() => onChange([])} className={`rounded-full px-3 py-1 text-xs font-bold ${tous ? "bg-[#173a5e] text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
