@@ -19,6 +19,15 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-30-ligne-groupes",
+    date: "2026-11-30",
+    emoji: "🗂️",
+    titre: "Pac Pac : une ligne pour choisir le groupe",
+    points: [
+      "Sous la ligne des personnes (Tout le tableau · Mebarek · Carole · Alexis), une ligne avec tous les groupes et leur nombre de clients : un clic sur « NRP » (par exemple) n'affiche que ce groupe ; « Tous les groupes » remet tout.",
+    ],
+  },
+  {
     id: "2026-11-30-date-arrivee",
     date: "2026-11-30",
     emoji: "📥",
