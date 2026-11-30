@@ -6,6 +6,8 @@ import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 import { lireExportMeta, idMetaJour, type MetaJour } from "@/lib/metaExport";
 import { RAISONS, RAISON_KEY, estPerdu } from "@/lib/raisonPerte";
 import { DEPARTEMENTS } from "@/lib/departements";
+import { statsCanaux } from "@/lib/statsCanaux";
+import { LEAD_COLUMNS } from "@/lib/crmColumns";
 import { MARGE_MIN, num, ceeIp5, mprOf, poseOf, fraisOf, mprRecue, ceeSeule, margeOf, isSigne, moisSigne } from "@/lib/chantiers";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -336,6 +338,12 @@ export default function RentaMeta({ email }: { email: string }) {
     return t;
   })();
   // Pages par département (/pac/<département>) : demandes de la période, venues d'une pub Meta ou d'ailleurs (Google…).
+  // Landing ou formulaire : qui décroche, qui va jusqu'au devis (leads arrivés sur la période).
+  const qualite = useMemo(() => {
+    const opts = LEAD_COLUMNS.find((c) => c.key === "c_sxgefs")?.options ?? [];
+    return statsCanaux(allLeads ?? [], from, to, (v) => opts.find((o) => o.key === v)?.label ?? v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allLeads, from, to, colsVersion]);
   const parDep = useMemo(() => {
     const m = new Map<string, { meta: number; autre: number; avancent: number; signes: number }>();
     for (const l of allLeads ?? []) {
@@ -770,6 +778,51 @@ export default function RentaMeta({ email }: { email: string }) {
           À mettre une fois dans Meta (Gestionnaire de publicités → chaque pub → Paramètres d'URL) :{" "}
           <code className="break-all bg-gray-100 rounded px-1">utm_source=facebook&utm_medium=paid&utm_campaign={"{{campaign.name}}"}&utm_content={"{{ad.name}}"}&utm_term={"{{adset.name}}"}</code>
         </p>
+      </div>
+
+      <div className="rounded-2xl border-2 border-[#dde6f1] bg-white p-4 md:p-5">
+        <h2 className="text-lg font-black text-gray-900">📞 Landing ou formulaire : qui décroche, qui va jusqu'au devis</h2>
+        <p className="text-sm text-gray-600 mb-3">Leads arrivés sur la période choisie en haut. « A décroché » = on a pu parler au client (étiquette autre que NRP / À appeler / Mauvais numéro).</p>
+        {qualite.length === 0 ? (
+          <p className="text-sm text-gray-500">Aucun lead de la landing ou du formulaire sur cette période.</p>
+        ) : (
+          <div className="overflow-x-auto -mx-2">
+            <table className={`w-full text-sm ${lignesCol}`}>
+              <thead>
+                <tr className="text-left text-xs text-gray-500">
+                  <th className="py-2 px-2">Canal</th>
+                  <th className="px-2 text-right">Leads</th>
+                  <th className="px-2 text-right">Pas encore appelés</th>
+                  <th className="px-2 text-right">Ont décroché</th>
+                  <th className="px-2 text-right">NRP seulement</th>
+                  <th className="px-2 text-right">Pas bons / pas éligibles</th>
+                  <th className="px-2 text-right">Intéressés</th>
+                  <th className="px-2 text-right">Propositions</th>
+                  <th className="px-2 text-right">Signés</th>
+                </tr>
+              </thead>
+              <tbody>
+                {qualite.map((r) => {
+                  const pc = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : "—");
+                  return (
+                    <tr key={r.canal} className="border-t border-gray-100">
+                      <td className="py-2 px-2 font-bold text-gray-900">{r.canal}</td>
+                      <td className="px-2 text-right font-semibold">{r.leads}</td>
+                      <td className="px-2 text-right text-gray-500">{r.jamaisAppeles}</td>
+                      <td className="px-2 text-right font-black text-[#1f4b7f]">{r.repondu} <span className="text-xs font-bold text-gray-500">({pc(r.repondu, r.appeles)})</span></td>
+                      <td className="px-2 text-right text-[#b45309]">{r.nrpSeulement}</td>
+                      <td className="px-2 text-right text-red-600">{r.pasBons} <span className="text-xs text-gray-500">({pc(r.pasBons, r.leads)})</span></td>
+                      <td className="px-2 text-right">{r.interesses}</td>
+                      <td className="px-2 text-right font-black text-[#d97706]">{r.propals} <span className="text-xs font-bold text-gray-500">({pc(r.propals, r.leads)})</span></td>
+                      <td className="px-2 text-right font-black text-[#059669]">{r.signes}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-2 text-[11px] text-gray-500">« Ont décroché » en % des leads appelés ; « pas bons » et « propositions » en % des leads. Propositions = à faire, envoyées ou à signer.</p>
       </div>
 
       <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">

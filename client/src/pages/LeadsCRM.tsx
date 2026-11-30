@@ -50,7 +50,7 @@ import { ATTRIBUE_KEY, LEAD_COLUMNS, cellValue, formulaValue, type ColType, type
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 import ColumnMenu from "./ColumnMenu";
 import { PersonBar } from "./LeadsFilter";
-import { AddSplit, GroupByMenu, MoreMenu, QuickFilter, SearchToggle, SortMenu } from "./LeadsToolbar";
+import { AddSplit, GroupByMenu, GroupesMenu, MoreMenu, QuickFilter, SearchToggle, SortMenu } from "./LeadsToolbar";
 import { applyFilters, groupByColumn, leadMatchesPerson, leadsToCsv, downloadCsvFile, sortLeads, type LeadFilter, type LeadSort, type Person } from "@/lib/crmFilters";
 import { ROOT_ADMINS, memberName } from "@/lib/crmTeam";
 import LeadsTable, { ColumnsMenu, StatusEditContext, useVisibleColumns } from "./LeadsTable";
@@ -1524,19 +1524,18 @@ export default function LeadsCRM({
   const baseFiltered = useMemo(() => {
     if (!leads) return [];
     const q = normalize(searchQuery.trim());
+    const qDigits = phoneDigitsOf(q);
+    const person = personKey ? people.find((x) => x.key === personKey) : undefined;
     return leads.filter((l) => {
       if (filters.length && !applyFilters(l, filters)) return false;
       if (attribTab && l.fields[ATTRIBUE_KEY] !== attribTab) return false;
-      if (personKey) {
-        const p = people.find((x) => x.key === personKey);
-        if (p && !leadMatchesPerson(l, p)) return false;
-      }
+      if (person && !leadMatchesPerson(l, person)) return false;
       if (rappelsOnly && !isOverdue(l)) return false;
       if (!q) return true;
-      const qDigits = phoneDigitsOf(q);
-      if (qDigits.length >= 3 && phoneDigitsOf(l.phone).includes(qDigits)) return true;
+      const phoneDigits = phoneDigitsOf(l.phone);
+      if (qDigits.length >= 3 && phoneDigits.includes(qDigits)) return true;
       const hay = normalize(
-        [l.name, l.phone, phoneDigitsOf(l.phone), l.email, l.postalCode, l.city, l.projet, l.source]
+        [l.name, l.phone, phoneDigits, l.email, l.postalCode, l.city, l.projet, l.source]
           .join(" "),
       );
       return hay.includes(q);
@@ -1549,10 +1548,13 @@ export default function LeadsCRM({
     return c;
   }, [baseFiltered]);
 
-  const filtered = useMemo(
-    () => sortLeads(statusFilter ? baseFiltered.filter((l) => l.status === statusFilter) : baseFiltered, sorts),
-    [baseFiltered, statusFilter, sorts],
-  );
+  // Sans tri choisi : toujours les leads les plus récents en haut (date d'arrivée), dans chaque groupe,
+  // sur l'ordinateur comme sur le téléphone (demande de Jonas, 30/11).
+  const filtered = useMemo(() => {
+    const base = statusFilter ? baseFiltered.filter((l) => l.status === statusFilter) : baseFiltered;
+    if (sorts.length) return sortLeads(base, sorts);
+    return [...base].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  }, [baseFiltered, statusFilter, sorts]);
 
   // Groupement automatique par une colonne (sinon : groupes personnalisés).
   // (une colonne archivée ne sert plus à grouper : on retombe sur les groupes du tableau)
@@ -1948,15 +1950,67 @@ export default function LeadsCRM({
     }
   };
 
+  // Groupes « à moi » : 4 premières lettres du prénom (ou de l'adresse : « mebarouk2012 » → « meba » retrouve « 1/Leads Mebarek »).
+  const mesGroupes = useMemo(() => {
+    const sans = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const racine = sans(memberName(email, email.split("@")[0]).split(/\s+/)[0] ?? "").replace(/[^a-z]/g, "").slice(0, 4);
+    return racine.length === 4 ? groups.filter((g) => sans(g.title).includes(racine) || sans(g.id).includes(racine)).map((g) => g.id) : [];
+  }, [groups, email]);
   // Mode léger (petit ordinateur) : au départ, seuls « Nouveaux leads » et les groupes à son nom sont ouverts.
   const groupesOuvertsLeger = useMemo(() => {
     if (!appareilLeger || grouping) return undefined;
-    const sans = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    // 4 premières lettres du prénom (ou de l'adresse : « mebarouk2012 » → « meba » retrouve « 1/Leads Mebarek »).
-    const racine = sans(memberName(email, email.split("@")[0]).split(/\s+/)[0] ?? "").replace(/[^a-z]/g, "").slice(0, 4);
-    return groups.filter((g) => g.id === "nouveaux" || (racine.length === 4 && (sans(g.title).includes(racine) || sans(g.id).includes(racine)))).map((g) => g.id);
+    return groups.filter((g) => g.id === "nouveaux" || mesGroupes.includes(g.id)).map((g) => g.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupsReady]);
+  // Bouton « Groupes » : groupes affichés dans le tableau (vide = tous), gardé sur l'appareil.
+  const cleGroupesChoisis = `crm-groupes-choisis-${boardId}`;
+  const [groupesChoisis, setGroupesChoisisEtat] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(cleGroupesChoisis) || "[]");
+      return Array.isArray(v) ? v.map(String) : [];
+    } catch {
+      return [];
+    }
+  });
+  const setGroupesChoisis = (ids: string[]) => {
+    setGroupesChoisisEtat(ids);
+    try {
+      localStorage.setItem(cleGroupesChoisis, JSON.stringify(ids));
+    } catch {
+      /* stockage bloqué : le choix vaut pour cette visite */
+    }
+  };
+  const choixGroupes = useMemo(() => {
+    if (grouping) return null;
+    const ids = new Set(groupesChoisis.filter((id) => groups.some((g) => g.id === id && !g.archived)));
+    if (!ids.size) return null;
+    for (const g of groups) if (g.archived) ids.add(g.id);
+    return ids;
+  }, [groupesChoisis, groups, grouping]);
+  const comptesGroupes = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const l of filtered) {
+      const id = groupOf(l, groups).id;
+      c[id] = (c[id] ?? 0) + 1;
+    }
+    return c;
+  }, [filtered, groups]);
+  const leadsTableau = useMemo(() => (choixGroupes ? filtered.filter((l) => choixGroupes.has(groupOf(l, groups).id)) : filtered), [filtered, choixGroupes, groups]);
+  const groupesTableau = choixGroupes ? groups.filter((g) => choixGroupes.has(g.id)) : groups;
+  // Modification des groupes (renommer, déplacer, ajouter…) faite sur la liste réduite : remise dans la liste complète.
+  const saveGroupesTableau = (part: LeadGroup[]) => {
+    if (!choixGroupes) return saveGroups(part);
+    const fullIds = new Set(groups.map((g) => g.id));
+    const queue = part.filter((g) => choixGroupes.has(g.id) || !fullIds.has(g.id));
+    const merged: LeadGroup[] = [];
+    let i = 0;
+    for (const g of groups) {
+      if (!choixGroupes.has(g.id)) merged.push(g);
+      else if (i < queue.length) merged.push(queue[i++]);
+    }
+    while (i < queue.length) merged.push(queue[i++]);
+    saveGroups(merged);
+  };
   // Chaque modification d'une cellule laisse une petite ligne dans la bulle de commentaires.
   // Chronomètre invisible : tableau affiché, recherche, ouverture d'une fiche.
   const pret = !!leads && columnsReady && groupsReady;
@@ -2112,6 +2166,31 @@ export default function LeadsCRM({
           </div>
         </div>
       )}
+      {/* Ligne des groupes, même style que la ligne des personnes : un clic n'affiche que ce groupe, « Tous les groupes » remet tout. */}
+      {view === "tableau" && !grouping && groups.some((g) => !g.archived) && (
+        <div className="mb-2 overflow-x-auto no-scrollbar">
+          <div className="inline-flex items-center gap-1 rounded-2xl bg-white/85 backdrop-blur border border-[#e6eaf2] p-1 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+            {[{ id: "", title: "Tous les groupes", color: "" }, ...groups.filter((g) => !g.archived)].map((g) => {
+              const actif = g.id ? groupesChoisis.length === 1 && groupesChoisis[0] === g.id : !choixGroupes;
+              return (
+                <button
+                  key={g.id || "tous"}
+                  onClick={() => setGroupesChoisis(!g.id || actif ? [] : [g.id])}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-all ${actif ? "text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
+                  style={actif ? { background: "var(--brand-grad-120)" } : undefined}
+                  title={g.id ? `N'afficher que le groupe « ${g.title} »` : "Afficher tous les groupes"}
+                >
+                  {g.color && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: g.color, boxShadow: actif ? "0 0 0 2px rgba(255,255,255,0.6)" : undefined }} />}
+                  {g.title}
+                  {g.id ? (
+                    <span className={`text-[11px] font-bold rounded-full px-1.5 py-px ${actif ? "bg-white/20 text-white" : "bg-gray-100 text-gray-500"}`}>{comptesGroupes[g.id] ?? 0}</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {/* Haut compact (sur une seule ligne) : Tableau / Suivi, chiffres clés, nombre de fiches et légende des couleurs. */}
       {!isMobile && (view === "tableau" || view === "dossiers") && (
         <div className="flex items-center gap-2 mb-1.5 overflow-x-auto no-scrollbar text-[12px]">
@@ -2182,6 +2261,9 @@ export default function LeadsCRM({
         <SortMenu sorts={sorts} onChange={setSorts} />
         {view === "tableau" && <ColumnsMenu visible={visibleCols} onChange={setVisibleCols} />}
         <GroupByMenu value={groupBy} onChange={setGroupBy} />
+        {view === "tableau" && !grouping && (
+          <GroupesMenu groups={groups} counts={comptesGroupes} choisis={groupesChoisis} onChange={setGroupesChoisis} mesGroupes={mesGroupes} />
+        )}
         <span aria-hidden className="hidden sm:block w-px h-5 bg-gray-200 mx-1 shrink-0" />
         <button
           type="button"
@@ -2272,8 +2354,8 @@ export default function LeadsCRM({
         <LeadsTable
           showTotals={TOTALS_VIEWERS.includes(email.toLowerCase())}
           ouverts={groupesOuvertsLeger}
-          leads={filtered}
-          groups={grouping ? grouping.groups : groups}
+          leads={leadsTableau}
+          groups={grouping ? grouping.groups : groupesTableau}
           groupKeyOf={grouping?.keyOf}
           readOnlyGroups={!!grouping}
           columnsVersion={columnsVersion}
@@ -2297,7 +2379,7 @@ export default function LeadsCRM({
           }}
           visible={visibleCols}
           setVisible={setVisibleCols}
-          onGroupsChange={saveGroups}
+          onGroupsChange={saveGroupesTableau}
           onGroup={moveToGroup}
           onDuplicateLeads={duplicateLeads}
           onExportGroup={onExportGroup}

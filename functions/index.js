@@ -2275,7 +2275,7 @@ const crmFacebookFields = (details, createdAt) => {
   }
   return out;
 };
-async function createCrmFacebookLead({ docId, name, phone, email, postalCode, city, details, createdAt }) {
+async function createCrmFacebookLead({ docId, name, phone, email, postalCode, city, details, createdAt, notifyMeta = false }) {
   try {
     const phoneKey = phoneKeyOf(phone);
     if (phoneKey) {
@@ -2287,7 +2287,8 @@ async function createCrmFacebookLead({ docId, name, phone, email, postalCode, ci
         .get();
       if (!dup.empty) return false;
     }
-    await db.doc(`crm_leads/${docId}`).create({
+    const batch = db.batch();
+    batch.create(db.doc(`crm_leads/${docId}`), {
       name: String(name ?? "").trim(),
       phone: String(phone ?? "").trim(),
       phoneKey,
@@ -2307,9 +2308,14 @@ async function createCrmFacebookLead({ docId, name, phone, email, postalCode, ci
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: "",
     });
+    if (notifyMeta) {
+      batch.create(db.doc(`crm_meta_alertes/${docId}`), { status: "pending", leadId: docId });
+    }
+    await batch.commit();
     return true;
   } catch (err) {
     if (err.code !== 6) logger.error("Lead Facebook : copie CRM échouée", { docId, error: err.message });
+    if (notifyMeta && err.code !== 6) throw err;
     return false;
   }
 }
@@ -3173,6 +3179,7 @@ exports.submitArtisanGrid = onRequest(
 Object.assign(
   exports,
   require("./metaLeads")({
+    db, onDocumentCreated,
     createCrmFacebookLead,
     buildLeadNotificationEmailHtml,
     buildRawMessage,
@@ -3295,6 +3302,9 @@ Object.assign(
     onDocumentCreated,
   }),
 );
+
+// ── NRP remis à rappeler pour Mebarek (chaque matin à 9 h) : voir functions/recyclerNrp.js ──
+Object.assign(exports, require("./recyclerNrp")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onSchedule: require("firebase-functions/v2/scheduler").onSchedule }));
 
 // ── Lien de suivi du client (ip5energie.fr/suivi/<jeton>) : voir functions/suiviClient.js ──
 Object.assign(

@@ -45,6 +45,8 @@ const STANDARD = {
 };
 
 module.exports = function buildMetaLeads({
+  db,
+  onDocumentCreated,
   createCrmFacebookLead,
   buildLeadNotificationEmailHtml,
   buildRawMessage,
@@ -78,7 +80,7 @@ module.exports = function buildMetaLeads({
     }
     const name = f.name || `${f.firstName ?? ""} ${f.lastName ?? ""}`.trim() || "Lead Facebook";
     if (body.form_id) details["Formulaire Meta"] = String(body.form_id);
-    const created = await createCrmFacebookLead({
+    await createCrmFacebookLead({
       docId: `fb_${leadgenId}`,
       name,
       phone: f.phone,
@@ -86,12 +88,25 @@ module.exports = function buildMetaLeads({
       postalCode: f.postalCode,
       city: f.city,
       details,
+      notifyMeta: true,
     });
-    if (!created) return;
+  }
 
+  // Référence unique écrite dans le mail : permet de retrouver le mail dans Gmail après une coupure.
+  const refAlerte = (id) => `IP5ALERTE${String(id).replace(/[^A-Za-z0-9]/g, "")}`;
+  const gmailClient = () => {
     const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
     oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
-    const gmail = google.gmail({ version: "v1", auth: oauth2Client });
+    return google.gmail({ version: "v1", auth: oauth2Client });
+  };
+  async function alerteDejaDansGmail(id) {
+    const r = await gmailClient().users.messages.list({ userId: "me", q: `"${refAlerte(id)}" newer_than:7d`, maxResults: 1, includeSpamTrash: true });
+    return (r.data?.messages ?? []).length > 0;
+  }
+
+  async function sendAlert(f, id) {
+    const name = f.name;
+    const gmail = gmailClient();
     const to = GMAIL_SENDER_EMAIL.value();
     await gmail.users.messages.send({
       userId: "me",
@@ -108,7 +123,7 @@ module.exports = function buildMetaLeads({
             postalCode: escapeHtmlText(f.postalCode),
             source: "formulaire-facebook",
             via: "le formulaire Facebook",
-          }),
+          }).replace(/(<\/body>|$)/i, `<p style="color:#9ca3af;font-size:11px;margin:12px 0 0 0;">Réf. ${refAlerte(id)}</p>$1`),
         }),
       },
     });
@@ -170,5 +185,24 @@ module.exports = function buildMetaLeads({
     },
   );
 
-  return { metaLeadWebhook };
+  const notifyMetaFacebookLead = onDocumentCreated({
+    document: "crm_meta_alertes/{id}", region: "europe-west9", retry: true, timeoutSeconds: 60,
+    secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL],
+  }, async event => {
+    const ref = event.data.ref;
+    const id = event.params.id;
+    await require("./metaAlertDelivery")(
+      db,
+      ref,
+      async () => {
+        const lead = await db.doc(`crm_leads/${id}`).get();
+        if (!lead.exists || lead.get("deletedAt")) return "cancelled";
+        await sendAlert(lead.data(), id);
+        return "sent";
+      },
+      () => alerteDejaDansGmail(id),
+      Date.parse(event.time) || 0,
+    );
+  });
+  return { metaLeadWebhook, notifyMetaFacebookLead };
 };

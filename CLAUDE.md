@@ -2,3 +2,102 @@
 
 - À chaque mise en ligne qui change le CRM ou le site de façon visible pour l'équipe, ajouter une entrée EN HAUT de `client/src/lib/nouveautes.ts` (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes). Elle s'affiche une fois à chaque personne dans la fenêtre « ✨ Quoi de neuf dans le CRM ? ».
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
+
+## Journal de reprise Codex et Claude
+
+À chaque mise à jour, ajouter une entrée datée ici avec les fichiers modifiés, les vérifications et le statut de mise en ligne.
+
+### 2026-11-30 — Étape 1 · Conversions Meta
+
+- Branche `codex/ip5-fiabilite-meta`. Correctif préparé pour revue. Aucun déploiement effectué par Codex.
+- `functions/metaCapi.js` conserve un reçu par destination après confirmation par Meta. Les fonctions peuvent reprendre les erreurs avec le même identifiant. Les anciens marqueurs demandent un rapprochement avant toute reprise historique.
+- `node --test functions/metaCapi.test.js` réussi localement avec deux destinations simulées, un refus puis une reprise. Aucun trafic réel vers Meta.
+- Suite prévue : notification Gmail des leads Facebook. La règle de valorisation des signatures attend la décision de Jonas.
+
+### 2026-11-30 — Étape 2 · Alerte Gmail des formulaires Facebook
+
+- PR 432. Dans functions/index.js, création atomique de la fiche et de la demande d’alerte pour le webhook Meta. Les autres sources conservent leur circuit.
+- functions/metaLeads.js et functions/metaAlertDelivery.js traitent la demande séparément, avec reprise Firebase, verrou temporaire et état final. Les anciennes fiches ne sont pas reprises.
+- Test local simulé réussi : node --test functions/metaAlertDelivery.test.js. Syntaxe de metaLeads.js vérifiée. Aucun mail réel envoyé. À valider en environnement de test avec le déclencheur Firestore et Gmail avant mise en ligne.
+- Limite : une interruption après acceptation par Gmail et avant confirmation dans Firestore peut produire un doublon. Configuration à vérifier : accès en écriture à crm_meta_alertes réservé au serveur.
+- Statut : branche de revue, hors production.
+
+### 2026-11-30 — Étape 3 · Tests avant déploiement
+
+- Dans `.github/workflows/deploy-hosting.yml`, les tests de reprise des conversions Meta et des alertes Gmail précèdent la compilation et le déploiement Firebase. Un échec interrompt ce workflow.
+- Commande vérifiée localement : `node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js`. Deux tests réussis, services simulés. Le workflow GitHub n’a pas été déclenché pour cette vérification.
+- Branche de revue de la PR 432. Avant la mise en production, valider les déclencheurs et les droits Firebase dans un environnement de test. La valeur métier des signatures Meta reste à décider avec Jonas.
+
+### 2026-11-30 — Étape 4 · Marge nulle sur une signature Meta
+
+- `functions/metaCapi.js` transmet une valeur de 0 EUR pour une signature avec marge explicitement nulle. Le forfait existant de 1 000 EUR continue de servir quand la marge est inconnue, en attendant la décision métier.
+- `functions/metaCapi.test.js` vérifie les charges utiles pour zéro numérique, zéro en euros, montant français, champ vide et absent. Suite locale : trois tests réussis. PR 432 en revue, hors production.
+
+### 2026-11-30 — Étape 5 · Recherche dans le tableau commercial
+
+- `client/src/pages/LeadsCRM.tsx` prépare les chiffres de la recherche et la personne sélectionnée une fois par filtrage. Le numéro normalisé de chaque fiche est réutilisé.
+- Comparaison avant/après sur 96 combinaisons de recherche et filtres avec données simulées : résultats identiques. Mesure de latence sur appareil et validation de la compilation à effectuer. PR 432 en revue, hors production.
+
+### 2026-11-30 — Étape 6 · Reprise par Claude : vérifications et corrections
+
+- Base : PR 432 rebasée sur `main` au commit `b30e2bb` (production, déploiement n° 551). Aucun travail de `main` perdu : vitesse (copie locale des colonnes, mode léger), rangement de Pac Pac (dans Firestore, non touché), attribution Meta (pages par département, lien de suivi), tout reste identique.
+- **Fichiers modifiés** : `functions/metaCapi.js`, `functions/metaLeads.js`, `functions/metaAlertDelivery.js`, `functions/metaCapi.test.js`, `functions/metaAlertDelivery.test.js`, nouveau dossier `functions/test-emulateur/` (essais sur émulateur + LISEZMOI).
+- **Corrections** :
+  1. Conversions Meta : un refus définitif (jeton invalide, paramètre refusé, code 4xx hors 429) ne fait plus échouer la fonction, ce qui évite des relances en boucle pendant 7 jours. Il est journalisé, et la fiche n'est pas marquée « envoyée ». Les erreurs passagères (réseau, 5xx, 429, `is_transient`) sont relancées, au plus 24 h après l'événement. Une configuration sans destination ne lève plus d'erreur.
+  2. Marge : lecture des formats « 1.234,50 », « 2 500 », « 2500.75 ». Négatif → 0. Une marge explicitement nulle envoie 0. Une marge inconnue envoie toujours le forfait de 1 000 € (voir la limite plus bas).
+  3. Alerte Gmail : la tentative est notée avant l'envoi. Après une coupure juste après l'acceptation par Gmail, la reprise cherche la référence unique du mail (`IP5ALERTEfb…`) dans Gmail et ne le renvoie pas. Une panne de plus de 24 h donne le statut `echec`, sans relance infinie.
+- **Tests réellement exécutés** :
+  - `npx vite build` puis sitemap et aperçus : réussi. `npx tsc --noEmit` : 16 erreurs, toutes déjà présentes sur `main` (anciennes pages voitures), aucune nouvelle. Chargement de `functions/index.js` : 52 fonctions exportées.
+  - `node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js` : 7 réussis sur 7 (3 de Codex + 4 nouveaux).
+  - Émulateur Firestore avec les **règles de production** (lues le 30/11, ensemble de règles du 27/11), Meta et Gmail simulés, aucun appel réel :
+    - `test-capi.cjs` : 19/19, dont la comparaison avec la version d'origine de la PR. Une destination acceptée et l'autre en erreur 500 : seule celle en erreur est retentée, avec le même `event_id` et le même `event_time`. Refus 400 et jeton 190 : pas de relance. 429 : relance. Anciens marqueurs : rien n'est renvoyé et ils restent intacts. Version d'origine : un refus définitif faisait échouer la fonction.
+    - `test-alerte.cjs` : 16/16. Lead Facebook fictif reçu 2 fois, puis 3 webhooks simultanés : une seule fiche, une seule demande d'alerte. Panne Gmail : reprise, 1 mail. Deux traitements simultanés : 1 mail. Coupure après acceptation par Gmail : pas de doublon, alors que la version d'origine en faisait un. Fiche à la corbeille : alerte annulée. Panne de plus de 24 h : statut `echec`.
+    - `test-parcours.cjs` : 14/14. Demande de rappel fictive sur /pac/essonne venue d'une pub Meta : fiche CRM unique (y compris si l'événement est rejoué), source `landing-pac-meta-dep-91-rappel` et pub d'origine reprises, comptée Meta et département 91, « Intéressé » envoie QualifiedLead, lien de suivi créé par l'équipe et refusé aux autres, aucun prénom de l'équipe côté client, faux lien en 404.
+    - `test-regles.cjs` : 10/10. `crm_meta_alertes`, les reçus `crm_meta_capi_envoyes/…/destinations` et `crm_suivi` sont refusés en lecture et en écriture à l'équipe, aux inconnus et aux visiteurs non connectés (règle générale `if false`). Seul le serveur y accède.
+  - Chronomètre du CRM, banc identique (2 500 fiches fictives, deux séries de 7 ouvertures et 91 recherches) :
+    - `main` : ouverture 421 / 422 ms, recherche médiane 43 / 37 ms ;
+    - PR : ouverture 471 / 410 ms, recherche médiane 37 / 39 ms.
+    - Pas d'écart mesurable : la PR n'est ni plus lente ni nettement plus rapide.
+    - Référence production (`crm_perf`, depuis le 27/11) : recherche chez Mebarek médiane 99 ms (90 % sous 279 ms) ; ouverture du tableau médiane de 2,8 à 5,9 s selon l'appareil.
+- **Limites restantes** :
+  - Pas de vrai Gmail ni de boîte de test réelle : envoyer un mail demande l'accord de Jonas, et aucun compte de test n'est configuré. La recherche dans Gmail (`messages.list`) n'est vérifiée qu'en simulation. À contrôler une fois en production avec un lead de test.
+  - Pas de projet Firebase de test : les relances réelles (`retry: true`) de Cloud Functions n'ont pas été exécutées. Les reprises ont été simulées en rappelant la fonction.
+  - La documentation officielle de Meta (`developers.facebook.com`) est bloquée par le réseau de cette session. Le classement passager ou définitif repose sur le statut HTTP et le champ `is_transient` de la réponse Meta, à confirmer avec la doc. Deux traitements simultanés de la même étape peuvent envoyer deux fois à la même destination ; Meta est censé dédoublonner par `event_id` + `event_name`, ce qui reste aussi à confirmer avec la doc.
+  - Forfait de 1 000 € : aucune trace interne ne l'explique. Il vient du commit `f27f685` (27/11, Claude), sans décision de Jonas, alors que la page Pub Meta compte une marge minimale de 2 500 € (`MARGE_MIN`). Convention inchangée en attendant la décision de Jonas.
+  - Ouverture et recherche « après » sur les vrais appareils : mesurables seulement après la mise en ligne.
+- **Statut** : branche de revue `codex/ip5-fiabilite-meta`, hors production. Fusion et déploiement uniquement après le « go » de Jonas.
+
+### 2026-11-30 — Étape 7 · Mise en ligne et décisions de Jonas
+
+- PR 432 fusionnée et déployée : version `8ff6962`, déploiement n° 552 réussi. Les 7 tests de reprise ont tourné avant le déploiement, 7 réussis. `notifyMetaFacebookLead` a été créée ; `metaCapiEtapeLead` et `metaCapiLeadFormulaire` ont été mises à jour avec relance automatique.
+- PR 433 (bouton « Groupes » dans Pac Pac, titres du menu en couleur) déployée : version `564da7a`.
+- Valeur d'un signé Meta sans marge saisie : **2 500 €**, décision de Jonas, alignée sur `MARGE_MIN` de la page Pub Meta. L'ancien forfait était de 1 000 €. Fichiers : `functions/metaCapi.js`, `functions/metaCapi.test.js`, `functions/test-emulateur/test-capi.cjs`.
+- Reste à vérifier en conditions réelles : une seule alerte Gmail au prochain lead Facebook, et les chronomètres « après » sur les appareils de l'équipe.
+
+### 2026-11-30 — Projet de brief quotidien IP5
+
+Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les rappels, dossiers à avancer, propositions, leads et NRP. functions/rapportLundi.js ajoute un déclencheur distinct à 10 h Paris vers contact@ip5energie.com. Aperçu du jour à réaliser avec accès autorisé au CRM. Essai local sur fiches fictives : ordre, exclusion des dossiers fermés et rappels futurs, date d’appel inconnue. Avant déploiement, vérifier les vrais champs d’appel, étapes personnalisées, oppositions et notes, comparer la sélection à la file des commerciaux, contrôler les doublons avec les mails existants. Suivre les traces envoi sans confirmation Gmail avant toute reprise manuelle. Aucun mail réel envoyé par Codex.
+
+### 2026-11-30 — Brief commercial du jour (PR 435 reprise par Claude)
+
+- **Fichiers** : `functions/prioritesJour.js` (classement, fonctions pures), `functions/rapportLundi.js` (envoi `prioritesCommerciales`), `functions/prioritesJour.test.js` (lancé avant chaque déploiement).
+- **Envoi** : un mail par jour à **contact@ip5energie.com**, à **10 h heure de Paris** (`0 10 * * *`, `Europe/Paris`). Un seul rapport par jour : le verrou est `crm_priorites_jour/<date>`. Si un envoi s'est interrompu, la reprise cherche la référence `IP5PRIO<date>` dans Gmail avant de renvoyer. Activé par Jonas le 30/11/2026 (« go brief ») ; `BRIEF_ACTIF = false` pour couper.
+- **Règles retenues** :
+  1. Ordre : rappels promis pour aujourd'hui → rappels en retard (14 jours maximum) → dossiers à faire avancer (signés d'abord) → propositions à relancer (3 à 30 jours sans réponse) → leads à appeler (meilleure note d'abord) → NRP à retenter (NRP après 4 h, NRP 2 après 24 h, 14 jours maximum).
+  2. Dernier appel : le dernier changement d'étiquette fait par une personne, ou une relance d'appel tracée ; sinon « dernier appel non renseigné ».
+  3. Mebarek seulement pour les premiers appels : un client intéressé, avec une proposition, un dossier ou une signature va à **Carole** (règle de Jonas du 30/11 : Carole fait avancer la plupart des dossiers), ou à Alexis si la fiche lui est attribuée. « 3/ Client a rappeler Caro » va à Carole, « 3 bis/ … Alex » à Alexis.
+  4. L'étape « 🧭 Étape » décide de l'action, puis le pipeline, puis l'étiquette.
+  5. Pas de relance inutile. Ne sont pas dans la liste : les fiches traitées depuis moins de 24 h (48 h pour un dossier avancé), les rappels prévus plus tard, les consignes « ne plus appeler / stop » dans les notes, les relances déjà tracées ces 3 derniers jours.
+  6. Jamais dans la liste : la corbeille, les perdus, les pas éligibles, les pas bons, les mauvais numéros, les chantiers posés ou terminés, les « À appeler » de plus de 21 jours (file « 0/ Contacts »).
+  7. Détail limité à 10–15 fiches par partie, avec un résumé par personne en haut du mail.
+- **Aperçu du 30/11 sur les vraies fiches**, chiffré, sans nom dans les journaux : 265 clients (15 rappels en retard, 71 dossiers, 4 propals, 30 leads, 145 NRP). 36 rappels de plus de 14 jours sont à nettoyer.
+- **Premier envoi confirmé : lundi 30/11/2026 à 10 h 58 (heure de Paris)** vers contact@ip5energie.com, envoyé à la demande de Jonas en déclenchant la tâche programmée : 265 clients, 1 tentative, message accepté par Gmail (`crm_priorites_jour/2026-11-30` : `envoye`). Ensuite, envoi automatique chaque jour à 10 h. PR 436 et 437, version `cfac4e4`.
+- **30/11/2026, nouveau format demandé par Jonas** (le premier mail était trop compliqué) : « Bonjour à tous », puis une liste par personne (Carole, Alexis, Mebarek), **5 clients maximum chacun**, une phrase par client : « ce qui se passe → ce qu'il faut faire ». Ordre dans chaque liste : rendez-vous du jour, dossiers signés, propositions, rappels en retard, autres dossiers, leads, NRP. En bas, une ligne « Ensuite : N autres dans Pac Pac » (pour Mebarek : les NRP à retenter). Objet : « ☀️ IP5 · Les appels du jour (JJ/MM) ».
+- **Renvoi le même jour** : seulement sur demande de Jonas. Poser `etat: "a_renvoyer"` sur `crm_priorites_jour/<date>`, puis déclencher la tâche programmée. Le mail repart avec une nouvelle référence (`IP5PRIO<date>V2`…).
+
+### 2026-11-30 — NRP remis à rappeler pour Mebarek
+
+- `functions/recyclerNrp.js` (+ `recyclerNrp.test.js`, lancé avant chaque déploiement) : chaque jour à 9 h (Paris), jusqu'à 30 fiches NRP / NRP 2 / Lead NRP passent dans « 1/ Leads Mebarek » avec l'étiquette « 🔁 À rappeler (NRP) » (`o_rappel_nrp`, ajoutée aux étiquettes de Pac Pac), attribuées à Mebarek, avec une ligne d'historique. Raison : Mebarek ne lit pas les mails (demande de Jonas).
+- Règles : dernier essai il y a 2 à 30 jours ; 3 essais au plus ; seulement les groupes NRP, 1/ Leads Mebarek, Nouveaux leads, 0/ Contacts (jamais « Pas éligibles ») ; pas de rappel prévu plus tard ; pas de consigne « ne plus appeler » ; pas de dossier avancé ; meilleures notes d'abord. Écritures signées « automation » : aucune autre automatisation, aucun envoi.
+- Essai à blanc du 30/11 : 30 remises pour le 1/12 (70 possibles, toutes au 2e essai). Activé par Jonas le 30/11 (« active NRP ») ; `ACTIF = false` pour couper.
+- Ajouté le 30/11 à la demande de Jonas : dans la même automatisation de 9 h, **30 contacts jamais appelés** (« À appeler », « 0/ Contacts », non attribués, avec téléphone, plus récents d'abord) sont attribués à Mebarek et rangés dans « 1/ Leads Mebarek ». Cela remplace les « 50 leads comme d'hab » faits à la main.

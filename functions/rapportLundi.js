@@ -126,7 +126,60 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
       await envoyer();
     },
   );
-  const out = { rapportLundi };
+  // ── Brief commercial du jour (functions/prioritesJour.js) : contact@ip5energie.com, chaque jour à 10 h (Paris). ──
+  // Un seul mail par jour : crm_priorites_jour/<date> sert de verrou ; si un envoi a été interrompu juste après
+  // l'acceptation par Gmail, la reprise cherche la référence du jour dans Gmail avant de renvoyer.
+  // BRIEF_ACTIF = false pour couper l'envoi.
+  const BRIEF_ACTIF = true; // activé le 30/11/2026 par Jonas (« go brief »)
+  const BRIEF_A = "contact@ip5energie.com";
+  const { priorites, render, dateParis } = require("./prioritesJour");
+  async function envoyerBrief(now = Date.now()) {
+    const date = dateParis(now);
+    const ref = db.doc(`crm_priorites_jour/${date}`);
+    let refMail = `IP5PRIO${date.replace(/-/g, "")}`;
+    const etat = await db.runTransaction(async (tx) => {
+      const s = (await tx.get(ref)).data();
+      if (s?.etat === "envoye") return null;
+      if (s?.etat === "envoi" && now - (s.debut ?? 0) < 10 * 60000) return null; // un autre envoi est en cours
+      // « a_renvoyer » (posé à la main, sur demande de Jonas) : nouvel envoi du jour, avec une nouvelle référence.
+      const version = (s?.version ?? 1) + (s?.etat === "a_renvoyer" ? 1 : 0);
+      tx.set(ref, { etat: "envoi", date, debut: now, version, tentatives: (s?.tentatives ?? 0) + 1 }, { merge: true });
+      return { reprise: !!s && s.etat !== "a_renvoyer", version };
+    });
+    if (!etat) return;
+    if (etat.version > 1) refMail += `V${etat.version}`;
+    const o = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
+    o.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
+    const gmail = google.gmail({ version: "v1", auth: o });
+    if (etat.reprise) {
+      const deja = await gmail.users.messages.list({ userId: "me", q: `"${refMail}" newer_than:2d`, maxResults: 1, includeSpamTrash: true });
+      if ((deja.data?.messages ?? []).length) {
+        await ref.update({ etat: "envoye", retrouveDansGmail: true });
+        return;
+      }
+    }
+    const [snap, noms, optSnap] = await Promise.all([db.collection("crm_leads").get(), libelles(), db.collection("email_optouts").select().get()]);
+    const res = priorites(snap.docs.map((d) => ({ ...d.data(), id: d.id })), noms, now, new Set(optSnap.docs.map((d) => d.id)));
+    const total = Object.values(res.sections).reduce((x, l) => x + l.length, 0);
+    const raw = buildRawMessage({ to: BRIEF_A, from: GMAIL_SENDER_EMAIL.value(), subject: `☀️ IP5 · Les appels du jour (${date.slice(8, 10)}/${date.slice(5, 7)})`, html: render(res, escapeHtmlText, refMail) });
+    try {
+      const r = await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
+      await ref.update({ etat: "envoye", messageId: r.data?.id ?? "", clients: total, envoyeLe: new Date().toISOString() });
+      logger.info("Brief du jour envoyé", { date, clients: total });
+    } catch (e) {
+      await ref.update({ etat: "echec", erreur: String(e?.message ?? e).slice(0, 300) });
+      throw e;
+    }
+  }
+  const prioritesCommerciales = onSchedule(
+    { schedule: "0 10 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 180, retryCount: 2,
+      secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL] },
+    async () => {
+      if (!BRIEF_ACTIF) return;
+      await envoyerBrief();
+    },
+  );
+  const out = { rapportLundi, prioritesCommerciales };
   // Outils de test (non exportés vers Firebase : propriété non énumérable).
   Object.defineProperty(out, "_rapport", { value: { calculer, html, semainePassee }, enumerable: false });
   return out;

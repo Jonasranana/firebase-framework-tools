@@ -19,6 +19,55 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-11-30-ligne-groupes",
+    date: "2026-11-30",
+    emoji: "🗂️",
+    titre: "Pac Pac : une ligne pour choisir le groupe",
+    points: [
+      "Sous la ligne des personnes (Tout le tableau · Mebarek · Carole · Alexis), une ligne avec tous les groupes et leur nombre de clients : un clic sur « NRP » (par exemple) n'affiche que ce groupe ; « Tous les groupes » remet tout.",
+    ],
+  },
+  {
+    id: "2026-11-30-date-arrivee",
+    date: "2026-11-30",
+    emoji: "📥",
+    titre: "On voit quand chaque lead est arrivé",
+    points: [
+      "À côté du nom de chaque client (tableau et téléphone), une petite pastille donne la date d'arrivée du lead : vert = aujourd'hui ou hier, bleu = cette semaine, orange = ce mois-ci, gris = plus ancien.",
+      "Dans chaque groupe, les leads les plus récents sont toujours en haut (sauf si vous choisissez un autre tri avec « Trier »). Pratique dans le groupe NRP.",
+    ],
+  },
+  {
+    id: "2026-11-30-landing-ou-formulaire",
+    date: "2026-11-30",
+    emoji: "📞",
+    titre: "Pub Meta : landing ou formulaire, qui décroche ?",
+    points: [
+      "Nouveau tableau dans Pub Meta : pour les leads de la landing du site et du formulaire Facebook, combien ont décroché, combien sont pas bons, combien vont jusqu'à la proposition et à la signature, sur la période choisie.",
+    ],
+    pour: RENTA_VIEWERS,
+  },
+  {
+    id: "2026-11-30-nrp-a-rappeler",
+    date: "2026-11-30",
+    emoji: "🔁",
+    titre: "Les NRP reviennent tout seuls à rappeler",
+    points: [
+      "Chaque matin à 9 h, jusqu'à 30 clients « NRP » (pas de réponse il y a au moins 2 jours) reviennent dans « 1/ Leads Mebarek » avec l'étiquette « 🔁 À rappeler (NRP) », et 30 nouveaux contacts « À appeler » sont donnés à Mebarek.",
+      "Mebarek les rappelle ; s'il n'y a toujours pas de réponse, il remet « NRP ». Après 3 essais sans réponse, la fiche reste dans « NRP ». Aucun SMS ni mail n'est envoyé au client.",
+    ],
+  },
+  {
+    id: "2026-11-30-bouton-groupes",
+    date: "2026-11-30",
+    emoji: "📂",
+    titre: "Pac Pac : choisir les groupes affichés",
+    points: [
+      "Nouveau bouton « 📂 Groupes » en haut de Pac Pac : cochez les groupes à voir (ex. seulement « Nouveaux leads » et « 1/ Leads Mebarek »), « Seulement les miens », ou « seul » pour n'en garder qu'un. Le choix reste sur votre appareil.",
+      "Dans le menu de gauche, les titres (Tableau, BETS, PRAIMY…) sont plus gros et en couleur.",
+    ],
+  },
+  {
     id: "2026-11-29-lien-suivi",
     date: "2026-11-29",
     emoji: "📲",

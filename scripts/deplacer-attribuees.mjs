@@ -31,7 +31,8 @@ for (const d of snap.docs) {
   pick.push({ id: d.id, name: x.name, from: x.group });
 }
 console.log(`Fiches attribuées à ${WHO} depuis ${SINCE} : ${pick.length}. Déplacement vers « ${title(TO)} ». Mode : ${dry ? "ESSAI À BLANC" : "ÉCRITURE"}`);
-for (const p of pick) console.log(`- ${p.name} | ${title(p.from)} → ${title(TO)}`);
+// Pas de nom dans les journaux : seulement les nombres par groupe de départ.
+console.log("Groupes de départ :", JSON.stringify(pick.reduce((a, p) => ((a[title(p.from)] = (a[title(p.from)] ?? 0) + 1), a), {})));
 if (!dry) {
   const w = db.bulkWriter();
   for (const p of pick) {
