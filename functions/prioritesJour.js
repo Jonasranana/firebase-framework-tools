@@ -180,7 +180,10 @@ function priorites(leads, labels, now, optouts = new Set()) {
     const ilya = (t) => (t ? ` (rien de noté depuis ${Math.floor((now - t) / J)} j)` : " (rien de noté sur le dossier)");
     let constat, action;
     if (section === "creneaux") [constat, action] = [`il attend notre appel aujourd'hui${h}`, "l'appeler à l'heure prévue"];
-    else if (section === "retard") [constat, action] = [`on devait le rappeler le ${jj(rappel)}${h}`, "le rappeler aujourd'hui"];
+    else if (section === "retard") {
+      const ctx = /sign/.test(a.tag) ? "client signé, " : /propal|proposition/.test(a.tag + " " + sans(a.etape)) ? "proposition en cours, " : interesse ? "client intéressé, " : /rappel demande|me rappel|a rap/.test(a.tag) ? "il avait demandé qu'on le rappelle, " : "";
+      [constat, action] = [`${ctx}on devait le rappeler le ${jj(rappel)}${h}`, "le rappeler aujourd'hui"];
+    }
     else if (section === "propals") [constat, action] = [`proposition envoyée il y a ${Math.floor(depuis / J)} j, toujours pas de réponse`, "l'appeler pour avoir sa décision"];
     else if (section === "nrp") [constat, action] = [`n'a pas répondu il y a ${joursCal(a.derniereAction, now) || 1} j`, "réessayer à une autre heure"];
     else if (section === "nouveaux") {
@@ -209,7 +212,7 @@ function priorites(leads, labels, now, optouts = new Set()) {
       constat += ilya(a.derniereAction);
     }
     sections[section].push({
-      constat, action,
+      constat, action, poids,
       id: l.id, nom: l.name || "Fiche sans nom", tel: l.phone || "", qui, statut: a.label || "sans étiquette", etape: a.etape, score: a.score,
       dernierAppel: a.appel ? `${joursCal(ms(a.appel.at), now) ? `il y a ${joursCal(ms(a.appel.at), now)} j` : "aujourd'hui"} (${jj(dateParis(ms(a.appel.at)))}, ${nomEquipe(a.appel.by)})` : "dernier appel non renseigné",
       appels: a.appels, pourquoi, quoi, commentaire: String(a.commentaire || "").replace(/\s+/g, " ").slice(0, 180),
@@ -232,7 +235,10 @@ function render({ today, sections }, esc, ref = "") {
   const ordreQui = ["Carole", "Alexis", "Mebarek"].filter((q) => parQui[q]).concat(Object.keys(parQui).filter((q) => !["Carole", "Alexis", "Mebarek"].includes(q)));
   const blocs = ordreQui.map((q) => {
     const tout = parQui[q];
-    const liste = q === "Mebarek" ? tout.filter((r) => r.k !== "nrp").concat(tout.filter((r) => r.k === "nrp")) : tout;
+    // Ordre dans la liste de chacun : rendez-vous du jour, dossiers signés, propositions, rappels en retard,
+    // autres dossiers, leads, NRP.
+    const rang = (r) => (r.k === "creneaux" ? 0 : r.k === "dossiers" && r.poids <= 1 ? 1 : r.k === "propals" ? 2 : r.k === "retard" ? 3 : r.k === "dossiers" ? 4 : r.k === "nouveaux" ? 5 : 6);
+    const liste = tout.map((r, i) => [r, i]).sort((x, y) => rang(x[0]) - rang(y[0]) || x[1] - y[1]).map(([r]) => r);
     const top = liste.slice(0, PAR_PERSONNE);
     const reste = liste.length - top.length;
     return `<h3 style="margin:20px 0 6px 0;font-size:17px;color:#173a5e;">${esc(q)}</h3>
