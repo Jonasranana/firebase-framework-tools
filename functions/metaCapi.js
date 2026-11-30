@@ -91,14 +91,16 @@ module.exports = ({ db, logger, FieldValue, onDocumentUpdated, onDocumentCreated
     const pixels = liste.split(/[,\s]+/).filter((p) => /^\d{6,20}$/.test(p));
     const version = /^v\d+\.\d+$/.test(cfg.version ?? "") ? cfg.version : "v23.0";
     const nom = quoi === "signe" ? "Purchase" : quoi === "lead" ? "Lead" : "QualifiedLead";
-    const valeur = Number(String(x.fields?.margeNette ?? "").replace(/[^\d.,-]/g, "").replace(",", ".")) || (quoi === "signe" ? 1000 : 0);
+    const montant = String(x.fields?.margeNette ?? "").replace(/[^\d.,-]/g, "").replace(",", ".");
+    const marge = montant ? Number(montant) : NaN;
+    const valeur = Number.isFinite(marge) ? marge : (quoi === "signe" ? 1000 : undefined);
     const evt = {
       event_name: nom,
       event_time: quoi === "lead" ? Math.floor((x.createdAt?.toMillis?.() || Date.parse(x.createdAt ?? "") || Date.now()) / 1000) : eventTime,
       action_source: "system_generated",
       event_id: `${id}_${quoi}`,
       user_data: userData(id, x),
-      custom_data: { event_source: "crm", lead_event_source: "CRM IP5 Energie", ...(valeur ? { value: valeur, currency: "EUR" } : {}) },
+      custom_data: { event_source: "crm", lead_event_source: "CRM IP5 Energie", ...(valeur !== undefined && (valeur !== 0 || quoi === "signe") ? { value: valeur, currency: "EUR" } : {}) },
     };
     if (!pixels.length) throw new Error("Aucune destination Meta valide");
     const echecs = [];
