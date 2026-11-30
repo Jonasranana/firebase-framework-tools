@@ -6,6 +6,7 @@ import {
   Download,
   EyeOff,
   Filter,
+  FolderOpen,
   Layers,
   MoreHorizontal,
   Plus,
@@ -27,7 +28,7 @@ import {
   type LeadSort,
 } from "@/lib/crmFilters";
 import { AdvancedFilters } from "./LeadsFilter";
-import type { Lead } from "@/lib/crm";
+import type { Lead, LeadGroup } from "@/lib/crm";
 
 // Barre d'outils façon Monday : Ajouter ▾ · Rechercher · Personne · Filtre ▾ ·
 // Trier · Masquer · Grouper par · « … ». Le panneau « Filtre » reprend les
@@ -383,6 +384,79 @@ export function GroupByMenu({ value, onChange }: { value: string; onChange: (v: 
         <p className="text-[11px] text-gray-400 px-2.5 pt-2">
           Groupé par une colonne, les groupes sont automatiques (pas de glisser-déposer).
         </p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ── « Groupes » : choisir les groupes affichés (vide = tous). Choix gardé sur l'appareil. ──
+export function GroupesMenu({
+  groups,
+  counts,
+  choisis,
+  onChange,
+  mesGroupes,
+}: {
+  groups: LeadGroup[];
+  counts: Record<string, number>;
+  choisis: string[];
+  onChange: (ids: string[]) => void;
+  mesGroupes: string[];
+}) {
+  const vis = groups.filter((g) => !g.archived);
+  const actifs = choisis.filter((id) => vis.some((g) => g.id === id));
+  const tous = actifs.length === 0;
+  const coche = (id: string) => tous || actifs.includes(id);
+  const basculer = (id: string) => {
+    const base = tous ? vis.map((g) => g.id) : actifs;
+    const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
+    onChange(next.length === vis.length || next.length === 0 ? [] : next);
+  };
+  const seul = (id: string) => onChange([id]);
+  const miens = mesGroupes.filter((id) => vis.some((g) => g.id === id));
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button className={tous ? btn : btnOn}>
+          <FolderOpen size={15} /> Groupes
+          <span className={`rounded-full px-1.5 text-[11px] font-bold ${tous ? "bg-gray-100 text-gray-600" : "bg-white text-[#c2410c]"}`}>{tous ? "tous" : `${actifs.length} / ${vis.length}`}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className={`w-80 p-2 ${POP}`}>
+        <p className="px-1.5 pb-1.5 text-sm font-black text-gray-900">Quels groupes afficher ?</p>
+        <div className="flex flex-wrap gap-1.5 px-1 pb-2">
+          <button onClick={() => onChange([])} className={`rounded-full px-3 py-1 text-xs font-bold ${tous ? "bg-[#173a5e] text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
+            Tous
+          </button>
+          {miens.length > 0 && (
+            <button
+              onClick={() => onChange(miens)}
+              className={`rounded-full px-3 py-1 text-xs font-bold ${!tous && actifs.length === miens.length && miens.every((m) => actifs.includes(m)) ? "bg-[#173a5e] text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+            >
+              Seulement les miens
+            </button>
+          )}
+        </div>
+        <div className="max-h-80 overflow-y-auto border-t border-gray-100 pt-1">
+          {vis.map((g) => (
+            <div key={g.id} className="group/g flex items-center gap-1 rounded-lg hover:bg-gray-50">
+              <button onClick={() => basculer(g.id)} className="flex-1 min-w-0 flex items-center gap-2.5 px-2 py-1.5 text-left">
+                <span
+                  className="w-4 h-4 shrink-0 rounded flex items-center justify-center border-2"
+                  style={{ borderColor: g.color, background: coche(g.id) ? g.color : "transparent" }}
+                >
+                  {coche(g.id) && <Check size={11} className="text-white" strokeWidth={3.5} />}
+                </span>
+                <span className={`truncate text-sm ${coche(g.id) ? "font-semibold text-gray-900" : "text-gray-400"}`}>{g.title}</span>
+                <span className="ml-auto shrink-0 text-xs font-semibold text-gray-400">{counts[g.id] ?? 0}</span>
+              </button>
+              <button onClick={() => seul(g.id)} className="shrink-0 mr-1 rounded px-1.5 py-0.5 text-[11px] font-bold text-[#1f4b7f] opacity-0 group-hover/g:opacity-100 hover:bg-[#edf2f8]">
+                seul
+              </button>
+            </div>
+          ))}
+        </div>
+        <p className="px-1.5 pt-2 text-[11px] text-gray-400">Le choix reste sur cet appareil. Les fiches des groupes cachés ne sont pas touchées.</p>
       </PopoverContent>
     </Popover>
   );
