@@ -5,7 +5,7 @@
 //  - « Dernier appel » = dernier changement d'étiquette fait par une personne, ou relance d'appel
 //    tracée (🔁 Relance … : appel) ; sinon « dernier appel non renseigné ».
 //  - Mebarek ne fait que les premiers appels : un dossier avancé (docs, propal, signé, pose) va à
-//    Carole / Alexis, jamais à Mebarek.
+//    Carole (Alexis seulement si la fiche lui est attribuée), jamais à Mebarek.
 //  - Pas de relance inutile : fiche traitée par quelqu'un depuis moins de 24 h (48 h pour un dossier
 //    avancé), rappel prévu plus tard, consigne « ne plus appeler / stop » → pas dans la liste.
 //  - Perdus, pas éligibles, pas bons, mauvais numéros, corbeille : jamais.
@@ -166,14 +166,14 @@ function priorites(leads, labels, now, optouts = new Set()) {
       pourquoi = /rappel demande|me rappel|a rap/.test(a.tag) ? "Le client a demandé qu'on le rappelle." : interesse ? "Client intéressé : à faire avancer vers la proposition." : /a relancer/.test(a.tag) ? "Client à relancer." : `Nouveau lead${age < 2 * J ? " du jour" : ` arrivé il y a ${Math.floor(age / J)} j`}, pas encore traité.`;
       quoi = interesse ? "Rappeler pour compléter les infos (revenus, chauffage, surface) et préparer la proposition." : "Appeler, vérifier l'éligibilité (propriétaire, maison, chauffage, revenus) et mettre l'étiquette.";
     } else continue;
-    // Qui s'en occupe : Mebarek seulement pour les premiers appels ; dès que le client avance, Carole / Alexis.
+    // Qui s'en occupe : Mebarek seulement pour les premiers appels ; dès que le client avance, Carole (ou Alexis si attribué).
     // Code d'une étiquette « Attribué à » supprimée (o_xxxxx sans nom) : traité comme non attribué.
     const nomAttribue = (v) => { const t = String(labels[v] ?? v ?? ""); return /^o_[a-z0-9]{4,}$/i.test(t) ? "" : t; };
     const attribue = nomAttribue(a.f.attribue) || nomAttribue(a.f.commercial);
     let qui;
     if (/caro/.test(a.tag)) qui = "Carole";
     else if (/alex/.test(a.tag)) qui = "Alexis";
-    else if (section === "dossiers" || section === "propals" || interesse || avance) qui = attribue && !/meba/i.test(attribue) ? attribue : "Carole / Alexis";
+    else if (section === "dossiers" || section === "propals" || interesse || avance) qui = /alex/i.test(attribue) ? "Alexis" : "Carole"; // Carole fait avancer la plupart des dossiers (Jonas, 30/11) ; Alexis s'il est attribué
     else qui = attribue || "Mebarek (pas encore attribué)";
     sections[section].push({
       id: l.id, nom: l.name || "Fiche sans nom", tel: l.phone || "", qui, statut: a.label || "sans étiquette", etape: a.etape, score: a.score,
