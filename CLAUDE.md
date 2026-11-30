@@ -73,3 +73,21 @@
 - PR 433 (bouton « Groupes » dans Pac Pac, titres du menu en couleur) déployée : version `564da7a`.
 - Valeur d'un signé Meta sans marge saisie : **2 500 €**, décision de Jonas, alignée sur `MARGE_MIN` de la page Pub Meta. L'ancien forfait était de 1 000 €. Fichiers : `functions/metaCapi.js`, `functions/metaCapi.test.js`, `functions/test-emulateur/test-capi.cjs`.
 - Reste à vérifier en conditions réelles : une seule alerte Gmail au prochain lead Facebook, et les chronomètres « après » sur les appareils de l'équipe.
+
+### 2026-11-30 — Projet de brief quotidien IP5
+
+Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les rappels, dossiers à avancer, propositions, leads et NRP. functions/rapportLundi.js ajoute un déclencheur distinct à 10 h Paris vers contact@ip5energie.com. Aperçu du jour à réaliser avec accès autorisé au CRM. Essai local sur fiches fictives : ordre, exclusion des dossiers fermés et rappels futurs, date d’appel inconnue. Avant déploiement, vérifier les vrais champs d’appel, étapes personnalisées, oppositions et notes, comparer la sélection à la file des commerciaux, contrôler les doublons avec les mails existants. Suivre les traces envoi sans confirmation Gmail avant toute reprise manuelle. Aucun mail réel envoyé par Codex.
+
+### 2026-11-30 — Brief commercial du jour (PR 435 reprise par Claude)
+
+- **Fichiers** : `functions/prioritesJour.js` (classement, fonctions pures), `functions/rapportLundi.js` (envoi `prioritesCommerciales`), `functions/prioritesJour.test.js` (lancé avant chaque déploiement).
+- **Envoi** : un mail par jour à **contact@ip5energie.com**, à **10 h heure de Paris** (`0 10 * * *`, `Europe/Paris`). Un seul rapport par jour : le verrou est `crm_priorites_jour/<date>`. Si un envoi s'est interrompu, la reprise cherche la référence `IP5PRIO<date>` dans Gmail avant de renvoyer. Activé par Jonas le 30/11/2026 (« go brief ») ; `BRIEF_ACTIF = false` pour couper.
+- **Règles retenues** :
+  1. Ordre : rappels promis pour aujourd'hui → rappels en retard (14 jours maximum) → dossiers à faire avancer (signés d'abord) → propositions à relancer (3 à 30 jours sans réponse) → leads à appeler (meilleure note d'abord) → NRP à retenter (NRP après 4 h, NRP 2 après 24 h, 14 jours maximum).
+  2. Dernier appel : le dernier changement d'étiquette fait par une personne, ou une relance d'appel tracée ; sinon « dernier appel non renseigné ».
+  3. Mebarek seulement pour les premiers appels : un client intéressé, avec une proposition, un dossier ou une signature va à Carole / Alexis, sauf s'il est attribué à l'un d'eux. « 3/ Client a rappeler Caro » va à Carole, « 3 bis/ … Alex » à Alexis.
+  4. L'étape « 🧭 Étape » décide de l'action, puis le pipeline, puis l'étiquette.
+  5. Pas de relance inutile. Ne sont pas dans la liste : les fiches traitées depuis moins de 24 h (48 h pour un dossier avancé), les rappels prévus plus tard, les consignes « ne plus appeler / stop » dans les notes, les relances déjà tracées ces 3 derniers jours.
+  6. Jamais dans la liste : la corbeille, les perdus, les pas éligibles, les pas bons, les mauvais numéros, les chantiers posés ou terminés, les « À appeler » de plus de 21 jours (file « 0/ Contacts »).
+  7. Détail limité à 10–15 fiches par partie, avec un résumé par personne en haut du mail.
+- **Aperçu du 30/11 sur les vraies fiches**, chiffré, sans nom dans les journaux : 265 clients (15 rappels en retard, 71 dossiers, 4 propals, 30 leads, 145 NRP). 36 rappels de plus de 14 jours sont à nettoyer.
