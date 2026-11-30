@@ -13,3 +13,11 @@
 - `functions/metaCapi.js` conserve un reçu par destination après confirmation par Meta. Les fonctions peuvent reprendre les erreurs avec le même identifiant. Les anciens marqueurs demandent un rapprochement avant toute reprise historique.
 - `node --test functions/metaCapi.test.js` réussi localement avec deux destinations simulées, un refus puis une reprise. Aucun trafic réel vers Meta.
 - Suite prévue : notification Gmail des leads Facebook. La règle de valorisation des signatures attend la décision de Jonas.
+
+### 2026-11-30 — Étape 2 · Alerte Gmail des formulaires Facebook
+
+- PR 432. Dans functions/index.js, création atomique de la fiche et de la demande d’alerte pour le webhook Meta. Les autres sources conservent leur circuit.
+- functions/metaLeads.js et functions/metaAlertDelivery.js traitent la demande séparément, avec reprise Firebase, verrou temporaire et état final. Les anciennes fiches ne sont pas reprises.
+- Test local simulé réussi : node --test functions/metaAlertDelivery.test.js. Syntaxe de metaLeads.js vérifiée. Aucun mail réel envoyé. À valider en environnement de test avec le déclencheur Firestore et Gmail avant mise en ligne.
+- Limite : une interruption après acceptation par Gmail et avant confirmation dans Firestore peut produire un doublon. Configuration à vérifier : accès en écriture à crm_meta_alertes réservé au serveur.
+- Statut : branche de revue, hors production.
