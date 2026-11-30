@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { choisir } = require("./recyclerNrp");
+const { choisir, choisirNouveaux } = require("./recyclerNrp");
 const now = Date.parse("2026-11-30T08:00:00Z");
 const nrp = (at, by = "mebarouk2012@gmail.com") => ({ text: "À appeler → NRP", by, at, kind: "statut" });
 test("NRP remis à rappeler : délai de 2 jours, 3 essais au plus, exclusions", () => {
@@ -27,4 +27,18 @@ test("NRP remis à rappeler : délai de 2 jours, 3 essais au plus, exclusions", 
   assert.equal(r.ecartes.consigne, 1);
   assert.equal(r.ecartes.rappelFutur, 1);
   assert.equal(r.ecartes.dossierAvance, 1);
+});
+
+test("30 contacts jamais appelés pour Mebarek : À appeler, 0/ Contacts, non attribués, avec téléphone, plus récents d'abord", () => {
+  const L = [
+    ...Array.from({ length: 35 }, (_, i) => ({ id: `c${i}`, status: "a_appeler", group: "contacts", phone: "0600000000", createdAt: `2026-09-${String((i % 28) + 1).padStart(2, "0")}T10:00:00Z` })),
+    { id: "attribue", status: "a_appeler", group: "contacts", phone: "06", fields: { attribue: "Carole" } },
+    { id: "sansTel", status: "a_appeler", group: "contacts", phone: "" },
+    { id: "nrp", status: "nrp", group: "contacts", phone: "06" },
+    { id: "autreGroupe", status: "a_appeler", group: "nouveaux", phone: "06" },
+  ];
+  const r = choisirNouveaux(L);
+  assert.equal(r.choisies.length, 30);
+  assert.equal(r.disponibles, 35);
+  assert.ok(!r.choisies.some((id) => ["attribue", "sansTel", "nrp", "autreGroupe"].includes(id)));
 });
