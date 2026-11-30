@@ -21,7 +21,7 @@ const canal = (x) => {
   return null;
 };
 const PAS_REPONDU = /^(nrp|nrp 2|lead nrp|a appeler|🆕 nouveau lead|nouveau lead|mauvais numero|whattapp envoye|vide|)$/;
-const DEVIS = /propal|proposition|sign|devis|mandat|audit|pose/;
+const DEVIS = /propal envoy|proposition envoy|propal recu|propal reçu|sign|devis en signature|mandat|audit|pose programmee|^pose$/;
 const res = {};
 for (const d of snap.docs) {
   const x = d.data();
@@ -45,9 +45,10 @@ for (const d of snap.docs) {
     else r.nrpSeulement++;
     if (etat.some((e) => /pas bon|pas eligible|pas interesse|pas adapte|ne donne pas suite/.test(e))) r.pasBons++;
     if (etat.some((e) => /interesse|qualifie|rdv|rappel demande|me rappel/.test(e) && !/pas interesse/.test(e))) r.interesses++;
-    if (etat.some((e) => DEVIS.test(e)) || DEVIS.test(sans(labels[x.fields?.c_sxgefs] ?? x.fields?.c_sxgefs))) r.devis++;
+    const et = sans(labels[x.fields?.c_sxgefs] ?? x.fields?.c_sxgefs);
+    if (etat.some((e) => DEVIS.test(e)) || DEVIS.test(et)) { r.devis++; (r.devisPar ??= {})[[actuel, et].join(" / ")] = ((r.devisPar ?? {})[[actuel, et].join(" / ")] ?? 0) + 1; }
     if (etat.some((e) => /sign/.test(e))) r.signes++;
   }
 }
 const pc = (a, b) => (b ? `${Math.round((a / b) * 100)} %` : "—");
-for (const [k, r] of Object.entries(res).sort()) console.log(`STAT ${k} : ${r.leads} leads · jamais appelés ${r.jamaisAppeles} · appelés ${r.appeles} · ONT RÉPONDU ${r.repondu} (${pc(r.repondu, r.appeles)} des appelés) · NRP seulement ${r.nrpSeulement} · mauvais n° ${r.mauvaisNumero} · pas bons/pas éligibles/pas intéressés ${r.pasBons} · intéressés ${r.interesses} · DEVIS ${r.devis} · signés ${r.signes}`);
+for (const [k, r] of Object.entries(res).sort()) console.log(`STAT ${k} : ${r.leads} leads · jamais appelés ${r.jamaisAppeles} · appelés ${r.appeles} · ONT RÉPONDU ${r.repondu} (${pc(r.repondu, r.appeles)} des appelés) · NRP seulement ${r.nrpSeulement} · mauvais n° ${r.mauvaisNumero} · pas bons/pas éligibles/pas intéressés ${r.pasBons} · intéressés ${r.interesses} · DEVIS ${r.devis} · signés ${r.signes} · devis = ${JSON.stringify(r.devisPar ?? {})}`);
