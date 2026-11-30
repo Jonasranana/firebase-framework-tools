@@ -6,6 +6,7 @@
 // Règles :
 //  - dernier essai sans réponse il y a au moins 2 jours, et au plus 30 jours ;
 //  - au plus 3 essais : après le 3e « NRP », la fiche reste dans « NRP » (pas de boucle sans fin) ;
+//  - seulement les groupes NRP, 1/ Leads Mebarek, Nouveaux leads et 0/ Contacts (jamais « Pas éligibles ») ;
 //  - jamais : corbeille, autre tableau, rappel prévu plus tard, consigne « ne plus appeler / stop »,
 //    dossier déjà avancé (étape renseignée : c'est Carole qui s'en occupe) ;
 //  - meilleures notes ⭐ d'abord, puis les essais les plus récents.
@@ -27,10 +28,12 @@ const { noteLead } = require("./prioritesJour");
 function choisir(leads, now) {
   const today = dateParis(now);
   const out = [];
-  const ecartes = { essaisMax: 0, tropRecent: 0, tropVieux: 0, rappelFutur: 0, consigne: 0, dossierAvance: 0 };
+  const ecartes = { autreGroupe: 0, essaisMax: 0, tropRecent: 0, tropVieux: 0, rappelFutur: 0, consigne: 0, dossierAvance: 0 };
   for (const l of leads) {
     if (l.deletedAt || (l.board || "leads") !== "leads") continue;
     if (!["nrp", "nrp2", "o_5pmg9"].includes(l.status)) continue;
+    // Seulement les groupes d'appel : une fiche rangée dans « Pas éligibles » ou un groupe de dossier n'est jamais ressortie.
+    if (!["nrp", "mebarek", "nouveaux", "contacts"].includes(l.group ?? "")) { ecartes.autreGroupe++; continue; }
     const notes = (l.notes ?? []).filter((n) => n && ms(n.at));
     if (String(l.rappelLe || "").slice(0, 10) > today) { ecartes.rappelFutur++; continue; }
     const texteNotes = sans(notes.filter((n) => n.kind === "note").map((n) => n.text).join(" "));
