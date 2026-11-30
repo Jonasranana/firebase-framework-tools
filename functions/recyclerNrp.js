@@ -10,12 +10,16 @@
 //  - jamais : corbeille, autre tableau, rappel prévu plus tard, consigne « ne plus appeler / stop »,
 //    dossier déjà avancé (étape renseignée : c'est Carole qui s'en occupe) ;
 //  - meilleures notes ⭐ d'abord, puis les essais les plus récents.
+// En plus, chaque matin : 30 contacts jamais appelés (« À appeler », groupe « 0/ Contacts », non attribués,
+// avec téléphone, les plus récents d'abord) sont attribués à Mebarek et rangés dans « 1/ Leads Mebarek »
+// (demande de Jonas, 30/11 : « comme les 50 leads, mais 30 tous les matins »).
 // Les écritures sont signées « automation » : elles ne déclenchent aucune autre automatisation (aucun envoi).
 // ACTIF = false pour couper.
 // ─────────────────────────────────────────────────────────────────────────
 const ACTIF = true; // activé le 30/11/2026 par Jonas (« active NRP »)
 const MAX_PAR_JOUR = 30;
 const MAX_ESSAIS = 3;
+const NOUVEAUX_PAR_JOUR = 30;
 const STATUT = { key: "o_rappel_nrp", label: "🔁 À rappeler (NRP)", hex: "#f59e0b" };
 const J = 86400000;
 const sans = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -55,11 +59,20 @@ function choisir(leads, now) {
   return { choisies: out.slice(0, MAX_PAR_JOUR), disponibles: out.length, ecartes };
 }
 
+// Contacts jamais appelés à donner à Mebarek (fonction pure).
+function choisirNouveaux(leads, n = NOUVEAUX_PAR_JOUR) {
+  const ok = leads.filter((l) => !l.deletedAt && (l.board || "leads") === "leads" && l.status === "a_appeler" && l.group === "contacts" && !l.fields?.attribue && String(l.phone ?? "").replace(/\D/g, ""));
+  ok.sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+  return { choisies: ok.slice(0, n).map((l) => l.id), disponibles: ok.length };
+}
+
 module.exports = ({ db, logger, FieldValue, onSchedule }) => {
   async function lancer(now = Date.now(), ecrire = true) {
     const snap = await db.collection("crm_leads").get();
-    const res = choisir(snap.docs.map((d) => ({ ...d.data(), id: d.id })), now);
-    if (!ecrire) return res;
+    const leads = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+    const res = choisir(leads, now);
+    const nouveaux = choisirNouveaux(leads);
+    if (!ecrire) return { ...res, nouveaux };
     // L'étiquette « 🔁 À rappeler (NRP) » est ajoutée une fois à la liste des étiquettes de Pac Pac.
     const cfgRef = db.doc("crm_boards/leads_columns");
     await db.runTransaction(async (tx) => {
@@ -85,9 +98,21 @@ module.exports = ({ db, logger, FieldValue, onSchedule }) => {
         updatedBy: "automation",
       });
     }
+    for (const id of nouveaux.choisies) {
+      w.update(db.doc(`crm_leads/${id}`), {
+        group: "mebarek",
+        "fields.attribue": "Mebarek",
+        notes: FieldValue.arrayUnion(
+          { id: Math.random().toString(36).slice(2, 12), text: "Attribué à : → Mebarek", by: "automation", at, kind: "statut" },
+          { id: Math.random().toString(36).slice(2, 12), text: "Groupe : 0/ Contacts → 1/ Leads Mebarek", by: "automation", at, kind: "statut" },
+        ),
+        updatedAt: FieldValue.serverTimestamp(),
+        updatedBy: "automation",
+      });
+    }
     await w.close();
-    logger.info("NRP remis à rappeler", { remis: res.choisies.length, disponibles: res.disponibles, ecartes: res.ecartes });
-    return res;
+    logger.info("Matin de Mebarek", { nrpRemis: res.choisies.length, nrpPossibles: res.disponibles, nouveauxDonnes: nouveaux.choisies.length, nouveauxRestants: nouveaux.disponibles - nouveaux.choisies.length, ecartes: res.ecartes });
+    return { ...res, nouveaux };
   }
   const recyclerNrp = onSchedule({ schedule: "0 9 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 120 }, async () => {
     if (!ACTIF) return;
@@ -98,3 +123,4 @@ module.exports = ({ db, logger, FieldValue, onSchedule }) => {
   return out;
 };
 module.exports.choisir = choisir;
+module.exports.choisirNouveaux = choisirNouveaux;
