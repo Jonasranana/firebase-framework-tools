@@ -2,3 +2,14 @@
 
 - À chaque mise en ligne qui change le CRM ou le site de façon visible pour l'équipe, ajouter une entrée EN HAUT de `client/src/lib/nouveautes.ts` (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes). Elle s'affiche une fois à chaque personne dans la fenêtre « ✨ Quoi de neuf dans le CRM ? ».
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
+
+## Journal de reprise Codex et Claude
+
+À chaque mise à jour, ajouter une entrée datée ici avec les fichiers modifiés, les vérifications et le statut de mise en ligne.
+
+### 2026-11-30 — Étape 1 · Conversions Meta
+
+- Branche `codex/ip5-fiabilite-meta`. Correctif préparé pour revue. Aucun déploiement effectué par Codex.
+- `functions/metaCapi.js` conserve un reçu par destination après confirmation par Meta. Les fonctions peuvent reprendre les erreurs avec le même identifiant. Les anciens marqueurs demandent un rapprochement avant toute reprise historique.
+- `node --test functions/metaCapi.test.js` réussi localement avec deux destinations simulées, un refus puis une reprise. Aucun trafic réel vers Meta.
+- Suite prévue : notification Gmail des leads Facebook. La règle de valorisation des signatures attend la décision de Jonas.
