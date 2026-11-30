@@ -108,7 +108,7 @@ function priorites(leads, labels, now, optouts = new Set()) {
     // Dossier avancé : étape « 🧭 Étape » renseignée (hors tout début), étiquette ou pipeline d'un dossier en cours.
     const avance = (et && !/^(rdv|nouveau|a appeler)/.test(et)) || /sign|attente docs|docs? recu|manque|installer|instal prevu|en cours chez bets|propal praimy|vt |en traitement|attente retour|attente d'un tiers|attente info/.test(a.tag) || /pose programmee|mandat|devis en signature|audit/.test(pipe);
     const interesse = /interesse|client qualifie|rdv pris/.test(a.tag);
-    let section, pourquoi, quoi;
+    let section, pourquoi, quoi, poids = 0;
     if (rappel === today) {
       section = "creneaux";
       pourquoi = `Rappel promis pour aujourd'hui${a.f.rappelHeure ? ` à ${a.f.rappelHeure}` : ""}${a.f.creneauAppel ? ` (créneau choisi par le client : ${a.f.creneauAppel})` : ""}.`;
@@ -128,11 +128,13 @@ function priorites(leads, labels, now, optouts = new Set()) {
     } else if (avance) {
       if (depuis < 2 * J) { ecartes.recents++; continue; }
       section = "dossiers";
-      const tout = `${et} ${pipe} ${a.tag}`;
+      // L'étape « 🧭 Étape » prime ; sinon le pipeline ; sinon l'étiquette.
+      const tout = et || pipe || a.tag;
       if (/mandat/.test(tout)) quoi = "Faire signer le mandat MaPrimeRénov' au client.";
       else if (/devis en signature|signature/.test(et + " " + pipe)) quoi = "Relancer le client pour la signature du devis.";
       else if (/audit valide|audit \/ valide/.test(tout)) quoi = "Audit validé : programmer la pré-visite puis la pose avec l'installateur.";
       else if (/audit en cours|audit/.test(tout)) quoi = "Vérifier dans Praimy si l'audit est validé ; sinon relancer l'auditeur et prévenir le client.";
+      else if (/complique/.test(tout)) quoi = "Dossier compliqué : relire la dernière note et décider avec l'équipe (continuer, attendre ou classer).";
       else if (/bloque/.test(et)) quoi = "Dossier bloqué : relire la dernière note, appeler le client (ou le partenaire) pour lever le blocage et noter la suite.";
       else if (/pose programmee|installer|instal prevu/.test(tout)) quoi = `Confirmer la date de pose${a.f.datePose ? ` (${jj(String(a.f.datePose))})` : ""} avec le client et l'installateur.`;
       else if (/visite technique|vt /.test(tout)) quoi = "Confirmer la visite technique (date, heure) avec le client.";
@@ -145,6 +147,7 @@ function priorites(leads, labels, now, optouts = new Set()) {
       else if (/sign/.test(tout)) quoi = "Client signé : vérifier où en est le dossier dans Praimy et écrire la prochaine étape dans la fiche.";
       else quoi = `Faire avancer le dossier (étape « ${a.etape || a.label} ») et noter la prochaine action.`;
       pourquoi = a.derniereAction ? `Aucune action notée depuis ${Math.floor(depuis / J)} j.` : "Aucune action notée sur ce dossier.";
+      poids = /sign/.test(a.tag) ? 0 : /mandat|devis en signature|audit|pose|visite/.test(tout) ? 1 : /docs|info|revenu/.test(tout) ? 2 : /propal/.test(tout) ? 3 : 4;
     } else if (/nrp/.test(a.tag)) {
       const second = /2|deux/.test(a.tag);
       if (a.relanceRecente || depuis < (second ? 24 * H : 4 * H)) { ecartes.recents++; continue; }
@@ -162,7 +165,7 @@ function priorites(leads, labels, now, optouts = new Set()) {
       quoi = interesse ? "Rappeler pour compléter les infos (revenus, chauffage, surface) et préparer la proposition." : "Appeler, vérifier l'éligibilité (propriétaire, maison, chauffage, revenus) et mettre l'étiquette.";
     } else continue;
     // Qui s'en occupe : Mebarek seulement pour les premiers appels ; dès que le client avance, Carole / Alexis.
-    const attribue = String(a.f.attribue || a.f.commercial || "");
+    const attribue = String(labels[a.f.attribue] ?? a.f.attribue ?? labels[a.f.commercial] ?? a.f.commercial ?? "");
     let qui;
     if (/caro/.test(a.tag)) qui = "Carole";
     else if (/alex/.test(a.tag)) qui = "Alexis";
@@ -172,7 +175,7 @@ function priorites(leads, labels, now, optouts = new Set()) {
       id: l.id, nom: l.name || "Fiche sans nom", tel: l.phone || "", qui, statut: a.label || "sans étiquette", etape: a.etape, score: a.score,
       dernierAppel: a.appel ? `il y a ${Math.max(0, Math.floor((now - ms(a.appel.at)) / J))} j (${jj(new Date(ms(a.appel.at)).toISOString())}, ${nomEquipe(a.appel.by)})` : "dernier appel non renseigné",
       appels: a.appels, pourquoi, quoi, commentaire: String(a.commentaire || "").replace(/\s+/g, " ").slice(0, 180),
-      tri: section === "creneaux" ? String(a.f.rappelHeure || "99") : section === "nouveaux" || section === "nrp" ? -(a.score ?? 0) * 1e13 - depuis : section === "retard" ? rappel : -depuis,
+      tri: section === "creneaux" ? String(a.f.rappelHeure || "99") : section === "nouveaux" || section === "nrp" ? -(a.score ?? 0) * 1e13 - depuis : section === "retard" ? rappel : section === "dossiers" ? poids * 1e13 - Math.min(depuis, 365 * J) : -depuis,
     });
   }
   for (const k of Object.keys(sections)) sections[k].sort((x, y) => (x.tri < y.tri ? -1 : x.tri > y.tri ? 1 : 0));
