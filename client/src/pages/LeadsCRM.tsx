@@ -1548,10 +1548,13 @@ export default function LeadsCRM({
     return c;
   }, [baseFiltered]);
 
-  const filtered = useMemo(
-    () => sortLeads(statusFilter ? baseFiltered.filter((l) => l.status === statusFilter) : baseFiltered, sorts),
-    [baseFiltered, statusFilter, sorts],
-  );
+  // Sans tri choisi : toujours les leads les plus récents en haut (date d'arrivée), dans chaque groupe,
+  // sur l'ordinateur comme sur le téléphone (demande de Jonas, 30/11).
+  const filtered = useMemo(() => {
+    const base = statusFilter ? baseFiltered.filter((l) => l.status === statusFilter) : baseFiltered;
+    if (sorts.length) return sortLeads(base, sorts);
+    return [...base].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  }, [baseFiltered, statusFilter, sorts]);
 
   // Groupement automatique par une colonne (sinon : groupes personnalisés).
   // (une colonne archivée ne sert plus à grouper : on retombe sur les groupes du tableau)

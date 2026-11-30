@@ -25,7 +25,7 @@ export const NOUVEAUTES: Nouveaute[] = [
     titre: "On voit quand chaque lead est arrivé",
     points: [
       "À côté du nom de chaque client (tableau et téléphone), une petite pastille donne la date d'arrivée du lead : vert = aujourd'hui ou hier, bleu = cette semaine, orange = ce mois-ci, gris = plus ancien.",
-      "Pratique dans le groupe NRP : les leads les plus récents (en haut de la liste) se voient tout de suite.",
+      "Dans chaque groupe, les leads les plus récents sont toujours en haut (sauf si vous choisissez un autre tri avec « Trier »). Pratique dans le groupe NRP.",
     ],
   },
   {
