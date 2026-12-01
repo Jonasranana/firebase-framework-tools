@@ -84,3 +84,9 @@ for (const d of ent.docs.sort((a, b) => a.id.localeCompare(b.id))) {
 }
 for (const [k, n] of Object.entries(rep).sort((a, b) => b[1] - a[1]).slice(0, 60)) if (n >= 2) console.log(`REP ${k} : ${n}`);
 for (const [k, n] of Object.entries(qual).sort()) console.log(`QUAL ${k} : ${n}`);
+const ip5 = await db.collection("ip5_leads").where("createdAt", ">=", new Date("2026-11-20T00:00:00Z")).get();
+const parJour = {};
+for (const d of ip5.docs) { const x = d.data(); const j = new Date(ms(x.createdAt) + 3600000).toISOString().slice(0, 10); const k = `${j} ${String(x.source ?? "").slice(0, 22)} crm=${x.crmLeadId || x.crmId ? "oui" : "?"}`; parJour[k] = (parJour[k] ?? 0) + 1; }
+for (const [k, n] of Object.entries(parJour).sort()) console.log(`IP5 ${k} : ${n}`);
+const champs = new Set(); for (const d of ip5.docs.slice(0, 3)) for (const k of Object.keys(d.data())) if (!/name|phone|email|address|postal|city|nom/i.test(k)) champs.add(k);
+console.log("IP5CHAMPS", [...champs].join(","));
