@@ -15,6 +15,19 @@ type Fichier = { id: string; name: string; url: string; path: string; size?: num
 // Vérification par Claude : le bouton pose « demande » ; Claude (session Claude Code de Jonas) lit les fichiers
 // lors de ses passages programmés et écrit « ok » ou « probleme » avec un message.
 type Verif = { statut: "demande" | "ok" | "probleme"; message?: string; at?: string; par?: string };
+// Passages programmés de Claude (heure de Paris) : 8 h 31, 11 h 31, 14 h 31, 17 h 31, 20 h 31.
+const PASSAGES = [8 * 60 + 31, 11 * 60 + 31, 14 * 60 + 31, 17 * 60 + 31, 20 * 60 + 31];
+function prochainPassage(now = new Date()) {
+  const p = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const min = Number(p.find((x) => x.type === "hour")?.value) * 60 + Number(p.find((x) => x.type === "minute")?.value);
+  const suivant = PASSAGES.find((t) => t > min);
+  const cible = suivant ?? PASSAGES[0] + 24 * 60;
+  const dans = cible - min;
+  const h = Math.floor((cible % (24 * 60)) / 60), mn = cible % 60;
+  const heure = `${h} h ${String(mn).padStart(2, "0")}${suivant === undefined ? " demain" : ""}`;
+  const delai = dans < 60 ? `${dans} min` : `${Math.floor(dans / 60)} h${dans % 60 ? ` ${String(dans % 60).padStart(2, "0")}` : ""}`;
+  return { heure, delai };
+}
 const nomSur = (n: string) => n.replace(/[^\w.\- ()àâäçéèêëîïôöùûüÿ]/gi, "_").slice(0, 120);
 
 const PARTIES: Partie[] = [
@@ -157,7 +170,10 @@ export default function DossierRGE({ email }: { email: string }) {
       if (nouveaux.length) {
         const liste = [...(fichiers[e.id] ?? []), ...nouveaux];
         setFichiers((x) => ({ ...x, [e.id]: liste }));
-        await m.setDoc(m.doc(db, "crm_boards", "dossier_rge"), { fichiers: { [e.id]: liste } }, { merge: true });
+        // Un fichier ajouté part directement en vérification chez Claude.
+        const v: Verif = { statut: "demande", at: new Date().toISOString(), par: email };
+        setVerifs((x) => ({ ...x, [e.id]: v }));
+        await m.setDoc(m.doc(db, "crm_boards", "dossier_rge"), { fichiers: { [e.id]: liste }, verifs: { [e.id]: v } }, { merge: true });
       }
     } catch {
       setEtat("Le fichier n'a pas pu être envoyé. Réessaie.");
@@ -208,16 +224,32 @@ export default function DossierRGE({ email }: { email: string }) {
         )}
         <div className="flex flex-wrap items-center gap-2">
           <input ref={input} type="file" multiple className="hidden" onChange={(ev) => { ajouter(e, ev.currentTarget.files); ev.currentTarget.value = ""; }} />
-          <button type="button" onClick={() => input.current?.click()} disabled={envoi === e.id} className="inline-flex items-center gap-1 rounded-lg border border-dashed border-gray-300 px-2.5 py-1.5 text-[13px] font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-60">
-            {envoi === e.id ? "Envoi…" : "＋ Ajouter un fichier"}
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            disabled={envoi === e.id}
+            className="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#7c3aed] pl-2.5 pr-4 py-2 text-left text-white shadow-md shadow-indigo-500/25 hover:brightness-110 active:scale-[0.98] transition disabled:opacity-60"
+          >
+            <span className="w-8 h-8 shrink-0 rounded-lg bg-white/20 grid place-items-center text-lg">📎</span>
+            <span className="leading-tight">
+              <span className="block text-[14px] font-bold">{envoi === e.id ? "Envoi en cours…" : fs.length ? "Ajouter un autre fichier" : "Ajouter un fichier"}</span>
+              <span className="block text-[12px] font-medium text-indigo-100">pour vérification par Claude Code</span>
+            </span>
           </button>
           {fs.length > 0 && vf?.statut !== "demande" && (
-            <button type="button" onClick={() => demanderVerif(e)} className="inline-flex items-center gap-1 rounded-lg bg-[#1f4b7f] px-2.5 py-1.5 text-[13px] font-semibold text-white hover:bg-[#173a5e]">
+            <button type="button" onClick={() => demanderVerif(e)} className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#4f46e5] px-3 py-2 text-[13px] font-bold text-[#4f46e5] hover:bg-indigo-50">
               🔍 {vf ? "Refaire vérifier par Claude" : "Faire vérifier par Claude"}
             </button>
           )}
         </div>
-        {vf?.statut === "demande" && <p className="text-[13px] font-semibold text-amber-700">⏳ En attente de Claude : il vérifie à son prochain passage (plusieurs fois par jour).</p>}
+        {vf?.statut === "demande" && (() => {
+          const p = prochainPassage();
+          return (
+            <p className="text-[13px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+              ⏳ Envoyé à Claude : il vérifie dans <b>{p.delai}</b> (passage de {p.heure}).
+            </p>
+          );
+        })()}
         {vf?.statut === "ok" && <p className="text-[13px] font-semibold text-emerald-700">✅ Vérifié par Claude{vf.message ? ` : ${vf.message}` : ""}</p>}
         {vf?.statut === "probleme" && <p className="text-[13px] font-semibold text-[#b4321f]">⚠️ Claude : {vf.message || "à corriger"}</p>}
       </div>
