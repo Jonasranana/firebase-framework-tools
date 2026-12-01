@@ -28,6 +28,7 @@ console.log(`FICHES 30j : formulaire FB ${fb} (Lead envoyé ${fbMarques}) · ven
 // Étiquettes changées par l'équipe sur des fiches venues de Meta depuis l'activation (nombres seulement)
 const depuis = ms(cfgSnap.updateTime?.toDate?.());
 const vers = {};
-for (const d of snap.docs) { const x = d.data(); if (!(x.fields?.vientDeMeta || /meta|facebook/i.test(String(x.source ?? "")))) continue; for (const n of x.notes ?? []) { if (n?.kind !== "statut" || ms(n.at) < depuis - 7 * 86400000) continue; const k = String(n.text ?? "").split("→").pop().trim().slice(0, 30); vers[k] = (vers[k] ?? 0) + 1; } }
-for (const [k, n] of Object.entries(vers).sort((a, b) => b[1] - a[1])) console.log("ETIQ (7j avant activation → maintenant)", k, ":", n);
+const vdm = (x) => x.fields?.vientDeMeta === "oui" || (x.fields?.vientDeMeta !== "non" && (/^(landing-pac-meta|simulateur-landing|formulaire-facebook)/.test(String(x.source ?? "")) || (/^site \(incomplet\)/i.test(String(x.source ?? "")) && !/whatsapp|reactivation/i.test(String(x.source ?? "")))));
+for (const d of snap.docs) { const x = d.data(); if (!vdm(x)) continue; for (const n of x.notes ?? []) { if (n?.kind !== "statut" || ms(n.at) < depuis) continue; const k = String(n.text ?? "").split("→").pop().trim().slice(0, 30); vers[k] = (vers[k] ?? 0) + 1; } }
+for (const [k, n] of Object.entries(vers).sort((a, b) => b[1] - a[1])) console.log("ETIQ après activation (fiche Meta) →", k, ":", n);
 console.log("VIENTDEMETA", snap.docs.filter((d) => d.data().fields?.vientDeMeta).length);

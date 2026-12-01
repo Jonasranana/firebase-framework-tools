@@ -33,3 +33,4 @@ jobs:
             gcloud logging read "resource.labels.service_name=$f AND timestamp>=\"2026-11-27T00:00:00Z\" AND severity>=WARNING" --project kachoto-7554c --limit 15 --format='value(timestamp,severity,jsonPayload.message,textPayload)' | cut -c1-220 | sed "s/^/FNLOG $f /"
           done
           gcloud functions list --project kachoto-7554c --format='value(name,state,updateTime)' 2>/dev/null | grep -i capi | sed 's/^/FNLIST /'
+# r2
