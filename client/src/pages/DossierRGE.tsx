@@ -124,74 +124,98 @@ export default function DossierRGE({ email }: { email: string }) {
     }
   };
 
-  return (
-    <div dir="ltr" className="max-w-4xl mx-auto px-4 py-6 space-y-6 text-left">
-      <div className="rounded-2xl bg-[#00463c] text-white p-5 md:p-6">
-        <h1 className="text-2xl md:text-3xl font-black tracking-tight">Dossier RGE</h1>
-        <p className="text-sm text-emerald-100 mt-1 max-w-2xl">
-          Les démarches pour qu'IP5 CONSEILS (IP5 Énergie) soit RGE et puisse signer les devis avec aides au 1er janvier. Cochez une étape quand elle est faite : tout le monde le voit.
-        </p>
-        <div className="mt-4 flex items-center gap-4 flex-wrap">
-          <span className="text-4xl font-black">{Math.round((faites / toutes.length) * 100)} %</span>
-          <div className="flex gap-1 flex-wrap flex-1">
-            {toutes.map((e) => (
-              <span
-                key={e.id}
-                title={e.titre}
-                className={`w-4 h-4 rounded ${c(e.id).fait ? "bg-lime-200" : "bg-white/20"} ${e.prioritaire && !c(e.id).fait ? "ring-2 ring-[#ff6f59]" : ""}`}
-              />
-            ))}
-          </div>
-        </div>
-        <p className="mt-3 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold">
-          {prochaine ? (
-            <>Prochaine étape : <span className="text-lime-200">{prochaine.titre}</span> · {faites} sur {toutes.length} faites</>
+  const urgentes = toutes.filter((e) => e.prioritaire && !c(e.id).fait);
+  const pct = Math.round((faites / toutes.length) * 100);
+
+  const Ligne = ({ e }: { e: Etape }) => {
+    const v = c(e.id);
+    return (
+      <div className={`flex items-start gap-3 px-4 py-3 ${v.fait ? "bg-emerald-50/60" : ""}`}>
+        <button
+          type="button"
+          onClick={() => basculer(e)}
+          aria-pressed={v.fait}
+          aria-label={`${v.fait ? "Décocher" : "Cocher"} : ${e.titre}`}
+          className={`mt-0.5 w-9 h-9 shrink-0 rounded-xl border-2 grid place-items-center text-lg font-black text-white transition ${v.fait ? "bg-emerald-600 border-emerald-600" : "bg-white border-gray-300 hover:border-emerald-500"}`}
+        >
+          {v.fait ? "✓" : ""}
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className={`text-[15px] md:text-base font-semibold leading-snug ${v.fait ? "text-gray-500" : "text-gray-900"}`}>
+            {e.titre}
+            {e.prioritaire && !v.fait && <span className="ml-2 align-middle text-[11px] font-bold text-white bg-[#e5533d] rounded-full px-2 py-0.5">urgent</span>}
+          </p>
+          {v.fait ? (
+            <p className="text-xs font-semibold text-emerald-700 mt-0.5">
+              ✓ Fait le {v.quand}
+              {v.par ? ` · ${v.par.includes("@") ? v.par.split("@")[0] : v.par}` : ""}
+            </p>
           ) : (
-            "Tout est fait. Bravo !"
+            e.detail && <p className="text-sm md:text-[15px] text-gray-600 mt-1 leading-relaxed break-words">{e.detail}</p>
           )}
-        </p>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div dir="ltr" className="w-full px-3 md:px-8 py-5 md:py-8 space-y-6 text-left">
+      <div className="rounded-2xl bg-[#00463c] text-white p-5 md:p-8 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center">
+        <div>
+          <h1 className="text-3xl md:text-4xl font-black tracking-tight">Dossier RGE</h1>
+          <p className="text-[15px] md:text-lg text-emerald-100 mt-2 leading-snug">
+            Pour qu'IP5 puisse signer les devis avec aides au 1er janvier. Cochez une étape quand elle est faite : tout le monde le voit.
+          </p>
+        </div>
+        <div>
+          <div className="flex items-end justify-between gap-3">
+            <span className="text-5xl md:text-6xl font-black leading-none">{pct} %</span>
+            <span className="text-sm md:text-base font-semibold text-emerald-100">{faites} sur {toutes.length} faites</span>
+          </div>
+          <div className="mt-3 h-4 rounded-full bg-white/15 overflow-hidden">
+            <div className="h-full rounded-full bg-lime-300 transition-all" style={{ width: `${Math.max(pct, 3)}%` }} />
+          </div>
+          {prochaine && (
+            <p className="mt-3 text-[15px] md:text-base">
+              Prochaine étape : <b className="text-lime-200">{prochaine.titre}</b>
+            </p>
+          )}
+        </div>
       </div>
       {etat && <p className="text-sm text-gray-500">{etat}</p>}
-      {PARTIES.map((p) => (
-        <section key={p.titre}>
-          <h2 className="text-lg font-black text-gray-900">{p.titre}</h2>
-          <p className="text-sm text-gray-500 mb-2">{p.pourquoi}</p>
-          <div className="space-y-2">
-            {p.etapes.map((e) => {
-              const v = c(e.id);
-              return (
-                <div
-                  key={e.id}
-                  className={`flex gap-3 rounded-xl border p-3 ${v.fait ? "bg-lime-50 border-lime-200" : "bg-white border-gray-200"} ${e.prioritaire && !v.fait ? "border-l-4 border-l-[#ff6f59]" : ""}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => basculer(e)}
-                    aria-pressed={v.fait}
-                    aria-label={`${v.fait ? "Décocher" : "Cocher"} : ${e.titre}`}
-                    className={`w-8 h-8 shrink-0 rounded-lg border-2 grid place-items-center text-white font-black ${v.fait ? "bg-emerald-600 border-emerald-600" : "border-gray-400 bg-white"}`}
-                  >
-                    {v.fait ? "✓" : ""}
-                  </button>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-gray-900 leading-snug">
-                      {e.titre}
-                      {e.prioritaire && !v.fait && <span className="ml-2 text-xs font-bold text-[#e5533d] bg-red-50 rounded-full px-2 py-0.5">prioritaire</span>}
-                    </p>
-                    {e.detail && <p className="text-sm text-gray-600 mt-0.5 break-words">{e.detail}</p>}
-                    {v.fait && v.quand && (
-                      <p className="text-xs font-semibold text-emerald-700 mt-1">
-                        Fait le {v.quand}
-                        {v.par ? ` · ${v.par.includes("@") ? v.par.split("@")[0] : v.par}` : ""}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+      {urgentes.length > 0 && (
+        <section className="rounded-2xl border-2 border-[#ffb4a6] bg-[#fff6f4] overflow-hidden">
+          <h2 className="px-4 pt-4 pb-1 text-lg md:text-xl font-black text-[#b4321f]">🔥 À faire en priorité ({urgentes.length})</h2>
+          <div className="divide-y divide-[#ffd9d1]">
+            {urgentes.map((e) => (
+              <Ligne key={e.id} e={e} />
+            ))}
           </div>
         </section>
-      ))}
+      )}
+      <div className="grid gap-5 xl:grid-cols-2 items-start">
+        {PARTIES.map((p) => {
+          const nb = p.etapes.filter((e) => c(e.id).fait).length;
+          return (
+            <section key={p.titre} className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+              <div className="px-4 pt-4 pb-3 border-b border-gray-100 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-lg md:text-xl font-black text-gray-900 leading-tight">{p.titre}</h2>
+                  <p className="text-sm text-gray-500 mt-0.5">{p.pourquoi}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-sm font-bold ${nb === p.etapes.length ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-700"}`}>
+                  {nb}/{p.etapes.length}
+                </span>
+              </div>
+              <div className="divide-y divide-gray-100">
+                {p.etapes.map((e) => (
+                  <Ligne key={e.id} e={e} />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
