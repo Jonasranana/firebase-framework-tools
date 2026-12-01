@@ -133,4 +133,5 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Demande de Jonas : la date d'arrivée du lead dans une petite colonne en tout premier. `client/src/pages/LeadsTable.tsx` : case de 54 px en début de cellule du nom (ligne) et libellé « Arrivée » dans l'en-tête ; le badge après le nom est retiré. `client/src/components/ArriveeBadge.tsx` : option `compact` (« Auj. », « Hier », « 3 j », « 20/11 »). Téléphone inchangé (badge sous le nom). `nouveautes.ts` : entrée du 1/12.
 - Vérifié : `npx tsc --noEmit` (16 erreurs, toutes déjà sur main), aperçu du tableau avec fiches fictives. Statut : branche, en attente du go.
+- Même jour, demande de Jonas : page « Dossier RGE » refaite pour toute la largeur et plus lisible (bandeau avec barre d'avancement, bloc « À faire en priorité », parties en cartes sur 2 colonnes sur grand écran, détails cachés une fois l'étape faite). Aperçu téléphone et ordinateur vérifié. En attente du go avec la colonne « Arrivée ».
 
