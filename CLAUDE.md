@@ -138,3 +138,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Même jour : bouton « Ajouter un fichier — pour vérification par Claude Code » en couleur ; un fichier ajouté part directement en vérification ; message « Claude vérifie dans X (passage de HH h 31) ». En attente du go.
 - Même jour : une étape cochée qui a déjà son fichier n'affiche plus les boutons (fichiers toujours visibles). En attente du go.
+- Même jour : les 6 documents des 4 étapes déjà faites (décision, attestation de parution, attestation RNE + capture du guichet unique, 2 captures de la régularisation) déposés par Claude via `scripts/rge-depot.mjs` (clé RSA temporaire créée côté serveur dans `rge_depot_cle/k`, collection fermée aux navigateurs, effacée après dépôt ; aucun secret GitHub).
