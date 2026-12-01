@@ -122,3 +122,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - « go bandeau » de Jonas. `client/src/pages/CampagnePAC.tsx` : composant `Bandeau31` sous le titre (téléphone et ordinateur), masqué automatiquement à partir du 1/1/2027 (`FIN_AIDES_2026`) ; sur téléphone, le badge « Aides 2026 » est caché tant que le bandeau s'affiche. « 2 minutes » → « 1 minute » dans `CampagnePAC.tsx` et `ip5-sections.tsx` (en-tête du simulateur, étapes). `client/src/lib/nouveautes.ts` : entrée du 1/12.
 - Vérifié sur iPhone simulé (réseau coupé) : bandeau visible, rien de coupé. Build et tests : voir la PR.
 
+### 2026-12-01 — Page « Dossier RGE » dans Pac Pac (préparée, pas encore en ligne)
+
+- Contexte : à partir du 1/1/2027 l'entreprise qui signe le devis aidé doit être RGE (décret 2026-774). Suivi des démarches d'IP5 CONSEILS : Kbis (formalités J00299204487 validée à Aix le 26/11, J00298730235 en attente du greffe de Paris puis de la CMAR), assurance, référent Loan, dossier Qualit'EnR.
+- `client/src/pages/DossierRGE.tsx` (nouvelle page, groupe « Entreprise » du menu, réservée à NEWS_VIEWERS) ; cases partagées dans `crm_boards/dossier_rge` (`etapes.<id> = { fait, quand, par }`, règle existante `isTeam`, aucune règle Firestore à changer). Les 4 étapes déjà faites sont cochées par défaut (constante `DEJA`). Fichiers touchés aussi : `AdminShell.tsx`, `AdminSidebar.tsx`, `crmSidebar.ts`, `OutilDevis.tsx`, `nouveautes.ts`.
+- Vérifié : `npx tsc --noEmit` (16 erreurs, toutes déjà sur main), aperçu téléphone et ordinateur avec Firestore simulé (sens de lecture forcé en `ltr`).
+- Statut : branche, en attente du « go » de Jonas.
+

@@ -19,6 +19,17 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-01-dossier-rge",
+    date: "2026-12-01",
+    emoji: "✅",
+    titre: "Nouvelle page « Dossier RGE » (menu Entreprise)",
+    pour: ["jonassitbon8@gmail.com", "alexis.sitbon@gmail.com", "carol.sitbon05@gmail.com", "contact@ip5energie.com"],
+    points: [
+      "Toutes les démarches pour qu'IP5 soit RGE au 1er janvier : Kbis, assurance, référent, dossier Qualit'EnR.",
+      "Chaque étape dit où et comment la faire. Cochez quand c'est fait : tout le monde le voit.",
+    ],
+  },
+  {
     id: "2026-12-01-bandeau-31-decembre",
     date: "2026-12-01",
     emoji: "⏳",
