@@ -114,7 +114,8 @@ module.exports = ({ db, logger, FieldValue, onSchedule }) => {
     logger.info("Matin de Mebarek", { nrpRemis: res.choisies.length, nrpPossibles: res.disponibles, nouveauxDonnes: nouveaux.choisies.length, nouveauxRestants: nouveaux.disponibles - nouveaux.choisies.length, ecartes: res.ecartes });
     return { ...res, nouveaux };
   }
-  const recyclerNrp = onSchedule({ schedule: "0 9 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 120 }, async () => {
+  // 512 Mo : avec 256 Mo, la lecture des ~2 500 fiches dépassait la mémoire (1/12, après les écritures).
+  const recyclerNrp = onSchedule({ schedule: "0 9 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 120, memory: "512MiB" }, async () => {
     if (!ACTIF) return;
     await lancer();
   });
