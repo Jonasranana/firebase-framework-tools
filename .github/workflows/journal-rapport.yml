@@ -1,0 +1,19 @@
+name: Journal du rapport du lundi (lecture seule)
+on:
+  push:
+    branches: [claude/optimistic-lamport-tc88wi]
+    paths: [.github/workflows/journal-rapport.yml]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Prepare service account credentials
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SA" | LC_ALL=C tr -cd '\11\12\15\40-\176' > "$RUNNER_TEMP/sa.json"
+      - name: Lire les journaux (sans donnée client)
+        run: |
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet
+          gcloud logging read 'resource.labels.service_name="rapportlundi" AND timestamp>="2026-11-30T06:00:00Z" AND timestamp<="2026-11-30T08:00:00Z"' --project kachoto-7554c --limit 20 --format='value(timestamp,severity,textPayload,jsonPayload.message)' | cut -c1-200
