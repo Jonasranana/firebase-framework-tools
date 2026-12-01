@@ -101,3 +101,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Règles : dernier essai il y a 2 à 30 jours ; 3 essais au plus ; seulement les groupes NRP, 1/ Leads Mebarek, Nouveaux leads, 0/ Contacts (jamais « Pas éligibles ») ; pas de rappel prévu plus tard ; pas de consigne « ne plus appeler » ; pas de dossier avancé ; meilleures notes d'abord. Écritures signées « automation » : aucune autre automatisation, aucun envoi.
 - Essai à blanc du 30/11 : 30 remises pour le 1/12 (70 possibles, toutes au 2e essai). Activé par Jonas le 30/11 (« active NRP ») ; `ACTIF = false` pour couper.
 - Ajouté le 30/11 à la demande de Jonas : dans la même automatisation de 9 h, **30 contacts jamais appelés** (« À appeler », « 0/ Contacts », non attribués, avec téléphone, plus récents d'abord) sont attribués à Mebarek et rangés dans « 1/ Leads Mebarek ». Cela remplace les « 50 leads comme d'hab » faits à la main.
+
+### 2026-12-01 — Mémoire des automatisations du matin, notes partagées, pub Meta
+
+- `functions/recyclerNrp.js` et `functions/rapportLundi.js` (`prioritesCommerciales`) : `memory: "512MiB"`. Le matin de Mebarek du 1/12 avait fait son travail (30 NRP + 30 contacts) puis dépassé 256 Mo (261 Mo). « go mémoire » de Jonas.
+- `AGENTS.md` (consignes pour Codex) et `docs/IP5-ETAT-ET-SUITE.md` (état, règles de Jonas, pub Meta, suite) : « go notes » de Jonas.
+- Pub Meta refaite par Jonas avec l'extension Claude (rien dans le code) : visuels « Jusqu'au 31 décembre » (carré, vertical, horizontal), site 35 €/jour avec limite 1 070 €, formulaire 25 €/jour avec limite 1 393 €. Détail dans `docs/IP5-ETAT-ET-SUITE.md` §3.
+- `functions/metaCapi.test.js` : le premier test avait une date fixe (30/11 8 h). Passé 24 h, le code abandonne la reprise (voulu) et le test échouait, ce qui bloquait tout déploiement à partir du 1/12. La date est maintenant celle du jour.
+- Tests lancés : `node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js functions/prioritesJour.test.js functions/recyclerNrp.test.js` : 10 réussis sur 10 ; chargement de `functions/index.js` : OK. Statut : fusion et déploiement avec le go de Jonas du 1/12 (« go mémoire », « go notes »).

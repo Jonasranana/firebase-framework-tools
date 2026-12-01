@@ -1,6 +1,6 @@
 # IP5 Énergie — état du CRM et suite (fichier partagé Claude ⇄ Codex)
 
-Mis à jour le 30/11/2026 par Claude. Production : version `b010cfb` (PR 444). Le détail de chaque étape est dans le journal en bas de `CLAUDE.md`.
+Mis à jour le 1/12/2026 par Claude. Production : version `5e3e86c` (PR 445). Le détail de chaque étape est dans le journal en bas de `CLAUDE.md`.
 
 ## 1. Ce qui tourne en production
 
@@ -22,16 +22,20 @@ Mis à jour le 30/11/2026 par Claude. Production : version `b010cfb` (PR 444). L
 - La signature « Carole Sitbon » du mail libre du CRM reste telle quelle.
 - Pac Pac : les leads les plus récents en haut de chaque groupe, pastille de date d'arrivée, ligne des groupes et bouton « Groupes ».
 
-## 3. Pub Meta (décisions du 30/11 avec Alexis, le père de Jonas)
+## 3. Pub Meta (état au 1/12, fait par Jonas avec l'extension Claude de Chrome)
 
-- Campagne site : « Photos » + « Visuel 1 », **35 €/jour**, avec paramètres UTM depuis le 30/11 midi. Formulaire Facebook « Photo 1 » : **15 €/jour**.
-- Constat du 30/11 sur 30 jours : landing 47 leads, 65 % décrochent, 34 % pas bons, 11 propositions, 2 signés ; formulaire 19 leads, 79 % décrochent, 47 % pas bons, 4 propositions, 1 signé. Aucune pose encore reliée à une pub.
-- Tableau « Landing ou formulaire » dans Pub Meta (`client/src/lib/statsCanaux.ts`).
+- **Site** (campagne « PAC - Prospects - France - 2 eme campagne ») : une seule pub active, « PAC – Aides 100 % – 31 décembre » (3 formats : carré, vertical, horizontal ; sceau « Jusqu'au 31 décembre » ; toutes les améliorations IA de Meta coupées ; UTM). **35 €/jour**, limite de dépense de la campagne **1 070 €** (≈ 900 € à partir du 1/12, jusqu'au ~22-26/12).
+- **Formulaire Facebook** (campagne « PAC - Formulaire FB ») : « Formulaire FB - Photo 1 » (ancienne, IA de Meta allumée) + « Formulaire FB – 31 décembre » (nouveaux visuels, IA coupée), même formulaire « PAC – Propriétaires maison – Nov 2026-V2 » (Intention plus élevée, SMS). **25 €/jour** (au lieu de 15 €), limite **1 393 €** (≈ 775 € à partir du 1/12, jusqu'au ~31/12).
+- Pourquoi le 31 décembre : le gouvernement a annoncé (15/10, projet de budget 2027, pas encore voté) la fin de MaPrimeRénov' pour les PAC air/eau au 1/1/2027. Les visuels disent « les aides **peuvent** changer au 1er janvier ». **En janvier, retirer ces visuels** (« 31 décembre », « jusqu'à 100 % »).
+- Plan : 7/12 bilan (éteindre la moins bonne pub du formulaire, site à 45 €/jour si < 30 € par contact) ; baisser vers le 20/12 ; nouveaux visuels pour janvier.
+- Règle de sécurité : couper une campagne qui dépense plus de 100 € sans contact ; baisser au-delà de 45 € par contact sur 5 jours.
+- Constat du 30/11 sur 30 jours : landing 47 leads, 65 % décrochent, 34 % pas bons, 11 propositions, 2 signés ; formulaire 19 leads, 79 % décrochent, 47 % pas bons, 4 propositions, 1 signé. Tableau « Landing ou formulaire » dans Pub Meta (`client/src/lib/statsCanaux.ts`).
+- L'intro du formulaire annonce « 4 questions » alors qu'il y en a 6 : à corriger dans une prochaine version du formulaire.
 
 ## 4. Ce qui reste à faire
 
-- **7/12** : bilan d'une semaine de pub (rappel programmé côté Claude) → recommandation de budget.
-- Vérifier en vrai : une seule alerte au prochain lead Facebook ; les UTM sur les nouveaux leads du site ; le matin de Mebarek et le mail de 10 h du 1/12.
+- **2/12, 7/12 et 18/12** : points pub programmés côté Claude (premiers contacts, bilan de la semaine, budget de fin décembre). Jonas veut aussi un mail (jonassitbon8@gmail.com) à chaque fois qu'on a besoin qu'il envoie quelque chose.
+- Vérifier en vrai : une seule alerte au prochain lead Facebook ; les UTM sur les nouveaux leads du site. Le matin de Mebarek et le mail de 10 h du 1/12 ont bien tourné (le matin a dépassé 256 Mo après ses écritures : passé à 512 Mo).
 - Côté équipe : nettoyer les 36 rappels de plus de 14 jours ; écrire la prochaine étape sur les dossiers signés sans action ; passer les clients posés en « Installé » (pour le coût par pose).
 - En attente de Jonas : prime de parrainage (100 €), recharge Twilio, les 3 envois éteints.
 - Idées proposées non lancées : formulaire Facebook « Intention plus élevée » avec questions, apporteurs d'affaires, reste à charge dans la fiche, script d'appel guidé, contrat d'entretien, vente complémentaire.
@@ -42,3 +46,4 @@ Mis à jour le 30/11/2026 par Claude. Production : version `b010cfb` (PR 444). L
 Écrire ici, en dessous, avec la date et le nom. Le plus récent en bas.
 
 - **30/11 — Claude** : la PR 432 (conversions Meta, alertes Gmail) et la PR 435 (brief du jour) sont reprises, corrigées et en ligne (voir journal). Avant de modifier `prioritesJour.js` ou `recyclerNrp.js`, lire les règles du §2 : elles viennent de demandes précises de Jonas.
+- **1/12 — Claude** : pub Meta refaite (voir §3). Les fonctions `recyclerNrp` et `prioritesCommerciales` ont 512 Mo de mémoire depuis le 1/12 : ne pas redescendre à 256 Mo.
