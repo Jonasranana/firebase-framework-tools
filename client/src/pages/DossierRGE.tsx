@@ -202,142 +202,132 @@ export default function DossierRGE({ email }: { email: string }) {
   const urgentes = toutes.filter((e) => e.prioritaire && !c(e.id).fait);
   const pct = Math.round((faites / toutes.length) * 100);
 
-  const Pieces = ({ e }: { e: Etape }) => {
+  const nomCourt = (par?: string) => (par ? (par.includes("@") ? par.split("@")[0] : par) : "");
+
+  // Une étape = une ligne de tableau : case · étape · fichiers et avis de Claude · action.
+  const Ligne = ({ e }: { e: Etape }) => {
+    const v = c(e.id);
     const fs = fichiers[e.id] ?? [];
     const vf = verifs[e.id];
     const input = useRef<HTMLInputElement>(null);
+    const fini = v.fait && fs.length > 0;
     return (
-      <div className="mt-2 space-y-1.5">
-        {fs.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5">
-            {fs.map((f) => (
-              <li key={f.id} className="inline-flex items-center gap-1 rounded-lg bg-white border border-gray-200 pl-2 pr-1 py-1 text-[13px] max-w-full">
-                <a href={f.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#1f4b7f] hover:underline truncate max-w-[220px]" title={f.name}>
-                  📎 {f.name}
-                </a>
-                <button type="button" onClick={() => retirer(e, f)} className="text-gray-400 hover:text-red-600 px-1" aria-label={`Retirer ${f.name}`}>
-                  ✕
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <input ref={input} type="file" multiple className="hidden" onChange={(ev) => { ajouter(e, ev.currentTarget.files); ev.currentTarget.value = ""; }} />
-          {!(c(e.id).fait && fs.length > 0) && (
-          <button
-            type="button"
-            onClick={() => input.current?.click()}
-            disabled={envoi === e.id}
-            className="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#7c3aed] pl-2.5 pr-4 py-2 text-left text-white shadow-md shadow-indigo-500/25 hover:brightness-110 active:scale-[0.98] transition disabled:opacity-60"
-          >
-            <span className="w-8 h-8 shrink-0 rounded-lg bg-white/20 grid place-items-center text-lg">📎</span>
-            <span className="leading-tight">
-              <span className="block text-[14px] font-bold">{envoi === e.id ? "Envoi en cours…" : fs.length ? "Ajouter un autre fichier" : "Ajouter un fichier"}</span>
-              <span className="block text-[12px] font-medium text-indigo-100">pour vérification par Claude Code</span>
-            </span>
-          </button>
-          )}
-          {fs.length > 0 && vf?.statut !== "demande" && !c(e.id).fait && (
-            <button type="button" onClick={() => demanderVerif(e)} className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#4f46e5] px-3 py-2 text-[13px] font-bold text-[#4f46e5] hover:bg-indigo-50">
-              🔍 {vf ? "Refaire vérifier par Claude" : "Faire vérifier par Claude"}
-            </button>
-          )}
-        </div>
-        {vf?.statut === "demande" && (() => {
-          const p = prochainPassage();
-          return (
-            <p className="text-[13px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-              ⏳ Envoyé à Claude : il vérifie dans <b>{p.delai}</b> (passage de {p.heure}).
-            </p>
-          );
-        })()}
-        {vf?.statut === "ok" && <p className="text-[13px] font-semibold text-emerald-700">✅ Vérifié par Claude{vf.message ? ` : ${vf.message}` : ""}</p>}
-        {vf?.statut === "probleme" && <p className="text-[13px] font-semibold text-[#b4321f]">⚠️ Claude : {vf.message || "à corriger"}</p>}
-      </div>
-    );
-  };
-
-  const Ligne = ({ e }: { e: Etape }) => {
-    const v = c(e.id);
-    return (
-      <div className={`flex items-start gap-3 px-4 py-3 ${v.fait ? "bg-emerald-50/60" : ""}`}>
+      <div className={`grid grid-cols-[28px_minmax(0,1fr)] md:grid-cols-[28px_minmax(0,1fr)_minmax(0,300px)_150px] gap-x-3 gap-y-2 px-4 py-3 items-start ${v.fait ? "bg-[#f7fbf8]" : "bg-white"}`}>
         <button
           type="button"
           onClick={() => basculer(e)}
           aria-pressed={v.fait}
           aria-label={`${v.fait ? "Décocher" : "Cocher"} : ${e.titre}`}
-          className={`mt-0.5 w-9 h-9 shrink-0 rounded-xl border-2 grid place-items-center text-lg font-black text-white transition ${v.fait ? "bg-emerald-600 border-emerald-600" : "bg-white border-gray-300 hover:border-emerald-500"}`}
+          className={`mt-0.5 w-[22px] h-[22px] rounded-md border-2 grid place-items-center text-[13px] font-black text-white transition ${v.fait ? "bg-emerald-600 border-emerald-600" : "bg-white border-gray-300 hover:border-emerald-500"}`}
         >
           {v.fait ? "✓" : ""}
         </button>
-        <div className="min-w-0 flex-1">
-          <p className={`text-[15px] md:text-base font-semibold leading-snug ${v.fait ? "text-gray-500" : "text-gray-900"}`}>
+        <div className="min-w-0">
+          <p className={`text-[14px] font-semibold leading-snug ${v.fait ? "text-gray-500" : "text-gray-900"}`}>
             {e.titre}
-            {e.prioritaire && !v.fait && <span className="ml-2 align-middle text-[11px] font-bold text-white bg-[#e5533d] rounded-full px-2 py-0.5">urgent</span>}
+            {e.prioritaire && !v.fait && <span className="ml-2 align-[1px] text-[10px] font-bold uppercase tracking-wide text-[#c2410c] bg-orange-50 border border-orange-200 rounded px-1.5 py-px">urgent</span>}
           </p>
           {v.fait ? (
-            <p className="text-xs font-semibold text-emerald-700 mt-0.5">
-              ✓ Fait le {v.quand}
-              {v.par ? ` · ${v.par.includes("@") ? v.par.split("@")[0] : v.par}` : ""}
-            </p>
+            <p className="text-[12px] text-emerald-700 mt-0.5">Fait le {v.quand}{v.par ? ` · ${nomCourt(v.par)}` : ""}</p>
           ) : (
-            e.detail && <p className="text-sm md:text-[15px] text-gray-600 mt-1 leading-relaxed break-words">{e.detail}</p>
+            e.detail && <p className="text-[13px] text-gray-500 mt-0.5 leading-relaxed break-words">{e.detail}</p>
           )}
-          <Pieces e={e} />
+        </div>
+        <div className="col-start-2 md:col-start-auto min-w-0 space-y-1">
+          {fs.map((f) => (
+            <div key={f.id} className="flex items-center gap-1.5 rounded-md bg-emerald-50 border border-emerald-200 pl-1.5 pr-1 py-1 text-[12.5px] min-w-0">
+              <span className="shrink-0 text-emerald-600 font-bold">✓</span>
+              <span className={`shrink-0 rounded px-1 text-[9px] font-black text-white ${/\.pdf$/i.test(f.name) ? "bg-[#e2445c]" : "bg-[#579bfc]"}`}>{/\.pdf$/i.test(f.name) ? "PDF" : "IMG"}</span>
+              <a href={f.url} target="_blank" rel="noopener noreferrer" className="truncate font-semibold text-emerald-900 hover:underline" title={f.name}>{f.name}</a>
+              {!fini && (
+                <button type="button" onClick={() => retirer(e, f)} className="shrink-0 text-gray-300 hover:text-red-600" aria-label={`Retirer ${f.name}`}>✕</button>
+              )}
+            </div>
+          ))}
+          {vf?.statut === "demande" && (() => {
+            const p = prochainPassage();
+            return <p className="text-[12px] text-amber-700">⏳ Claude vérifie dans <b>{p.delai}</b> ({p.heure})</p>;
+          })()}
+          {vf?.statut === "ok" && <p className="text-[12px] text-emerald-700">✓ Vérifié par Claude{vf.message ? ` : ${vf.message}` : ""}</p>}
+          {vf?.statut === "probleme" && <p className="text-[12px] font-medium text-[#b4321f]">⚠ Claude : {vf.message || "à corriger"}</p>}
+          {fs.length === 0 && !v.fait && <p className="hidden md:block text-[12px] text-gray-400">Aucun fichier</p>}
+        </div>
+        <div className="col-start-2 md:col-start-auto flex md:flex-col md:items-end gap-1.5">
+          {!fini && (
+            <>
+              <input ref={input} type="file" multiple className="hidden" onChange={(ev) => { ajouter(e, ev.currentTarget.files); ev.currentTarget.value = ""; }} />
+              <button
+                type="button"
+                onClick={() => input.current?.click()}
+                disabled={envoi === e.id}
+                title="Le fichier est envoyé à Claude Code pour vérification"
+                className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[12px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
+              >
+                📎 {envoi === e.id ? "Envoi…" : "Ajouter un fichier"}
+              </button>
+              <span className="text-[10.5px] text-gray-400 self-center md:self-auto">vérifié par Claude Code</span>
+              {fs.length > 0 && vf?.statut !== "demande" && (
+                <button type="button" onClick={() => demanderVerif(e)} className="text-[12px] font-semibold text-[#4f46e5] hover:underline">
+                  Refaire vérifier
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
     );
   };
 
+  const EnTete = () => (
+    <div className="hidden md:grid grid-cols-[28px_minmax(0,1fr)_minmax(0,300px)_150px] gap-x-3 px-4 py-2 bg-white text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+      <span />
+      <span>Étape</span>
+      <span>Fichiers et avis de Claude</span>
+      <span className="text-right">Action</span>
+    </div>
+  );
+
   return (
-    <div dir="ltr" className="w-full px-3 md:px-8 py-5 md:py-8 space-y-6 text-left">
-      <div className="rounded-2xl bg-[#00463c] text-white p-5 md:p-8 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-black tracking-tight">Dossier RGE</h1>
-          <p className="text-[15px] md:text-lg text-emerald-100 mt-2 leading-snug">
-            Pour qu'IP5 puisse signer les devis avec aides au 1er janvier. Cochez une étape quand elle est faite : tout le monde le voit.
-          </p>
+    <div dir="ltr" className="w-full px-3 md:px-6 py-4 md:py-6 space-y-5 text-left">
+      <div className="rounded-xl border border-gray-200 bg-white p-4 md:p-5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-center">
+        <div className="min-w-0">
+          <h1 className="text-xl md:text-2xl font-extrabold tracking-tight text-gray-900">Dossier RGE</h1>
+          <p className="text-[13px] md:text-sm text-gray-500 mt-1">Les démarches pour qu'IP5 puisse signer les devis avec aides au 1er janvier. Cochez une étape quand elle est faite, ou ajoutez le document : Claude le vérifie.</p>
         </div>
-        <div>
-          <div className="flex items-end justify-between gap-3">
-            <span className="text-5xl md:text-6xl font-black leading-none">{pct} %</span>
-            <span className="text-sm md:text-base font-semibold text-emerald-100">{faites} sur {toutes.length} faites</span>
+        <div className="min-w-0">
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="font-bold text-gray-900"><span className="text-2xl font-extrabold text-emerald-700">{pct} %</span> terminé</span>
+            <span className="text-gray-500">{faites} / {toutes.length} étapes</span>
           </div>
-          <div className="mt-3 h-4 rounded-full bg-white/15 overflow-hidden">
-            <div className="h-full rounded-full bg-lime-300 transition-all" style={{ width: `${Math.max(pct, 3)}%` }} />
+          <div className="mt-2 h-2 rounded-full bg-gray-100 overflow-hidden">
+            <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(pct, 2)}%` }} />
           </div>
-          {prochaine && (
-            <p className="mt-3 text-[15px] md:text-base">
-              Prochaine étape : <b className="text-lime-200">{prochaine.titre}</b>
-            </p>
-          )}
+          {prochaine && <p className="mt-2 text-[13px] text-gray-600 truncate">Prochaine étape : <b className="text-gray-900">{prochaine.titre}</b></p>}
         </div>
       </div>
       {etat && <p className="text-sm text-gray-500">{etat}</p>}
-      {urgentes.length > 0 && (
-        <section className="rounded-2xl border-2 border-[#ffb4a6] bg-[#fff6f4] overflow-hidden">
-          <h2 className="px-4 pt-4 pb-1 text-lg md:text-xl font-black text-[#b4321f]">🔥 À faire en priorité ({urgentes.length})</h2>
-          <div className="divide-y divide-[#ffd9d1]">
-            {urgentes.map((e) => (
-              <Ligne key={e.id} e={e} />
-            ))}
-          </div>
-        </section>
-      )}
-      <div className="grid gap-5 xl:grid-cols-2 items-start">
+      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+        <EnTete />
+        {urgentes.length > 0 && (
+          <section>
+            <h2 className="px-4 py-2 bg-orange-50 border-y border-orange-100 text-[13px] font-bold text-[#c2410c]">À faire en priorité · {urgentes.length}</h2>
+            <div className="divide-y divide-gray-100">
+              {urgentes.map((e) => (
+                <Ligne key={e.id} e={e} />
+              ))}
+            </div>
+          </section>
+        )}
         {PARTIES.map((p) => {
           const nb = p.etapes.filter((e) => c(e.id).fait).length;
           return (
-            <section key={p.titre} className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-              <div className="px-4 pt-4 pb-3 border-b border-gray-100 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="text-lg md:text-xl font-black text-gray-900 leading-tight">{p.titre}</h2>
-                  <p className="text-sm text-gray-500 mt-0.5">{p.pourquoi}</p>
-                </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-sm font-bold ${nb === p.etapes.length ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-700"}`}>
-                  {nb}/{p.etapes.length}
-                </span>
+            <section key={p.titre}>
+              <div className="px-4 py-2 bg-gray-50 border-y border-gray-200 flex items-center justify-between gap-3">
+                <h2 className="text-[13px] font-bold text-gray-800 leading-tight min-w-0">
+                  {p.titre.replace(/^\d+\.\s*/, "")}
+                  <span className="ml-2 font-normal text-gray-500 hidden sm:inline">{p.pourquoi}</span>
+                </h2>
+                <span className={`shrink-0 text-[12px] font-semibold ${nb === p.etapes.length ? "text-emerald-700" : "text-gray-500"}`}>{nb} / {p.etapes.length}</span>
               </div>
               <div className="divide-y divide-gray-100">
                 {p.etapes.map((e) => (
