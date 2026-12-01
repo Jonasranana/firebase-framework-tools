@@ -109,3 +109,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Pub Meta refaite par Jonas avec l'extension Claude (rien dans le code) : visuels « Jusqu'au 31 décembre » (carré, vertical, horizontal), site 35 €/jour avec limite 1 070 €, formulaire 25 €/jour avec limite 1 393 €. Détail dans `docs/IP5-ETAT-ET-SUITE.md` §3.
 - `functions/metaCapi.test.js` : le premier test avait une date fixe (30/11 8 h). Passé 24 h, le code abandonne la reprise (voulu) et le test échouait, ce qui bloquait tout déploiement à partir du 1/12. La date est maintenant celle du jour.
 - Tests lancés : `node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js functions/prioritesJour.test.js functions/recyclerNrp.test.js` : 10 réussis sur 10 ; chargement de `functions/index.js` : OK. Statut : fusion et déploiement avec le go de Jonas du 1/12 (« go mémoire », « go notes »).
+
+### 2026-12-01 — Formulaire /pac : moins de clics, filtre des radiateurs
+
+- Analyse (lecture seule, nombres seulement, script retiré après usage) : aucun bug ; `ip5_leads` et `crm_leads` concordent (dernière demande du site le 27/11, la pub ne diffusait plus du 29/11 au 1/12). Depuis octobre, chauffage « Autre » : 1 devis pour 9 « pas bons » sur 17 ; zone H3 : 1 devis, 4 « pas bons » ; échéance et revenus ne trient pas. Le 27/11, 4 visiteurs sur 8 sont partis à l'écran « Comment souhaitez-vous avancer ? ».
+- `client/src/pages/CampagnePAC.tsx` (« go formulaire » de Jonas) : Fioul / Gaz → simulateur directement ; bouton « Électrique » ajouté ; Électrique / Autre → « Radiateurs à eau ou plancher chauffant ? » (Oui / Je ne sais pas → simulateur ; Non → message, pas de fiche, pas de prospect Meta ; compteurs `radiateurs_oui|non|nsp`) ; « Être rappelé(e) » et le numéro sous la première question. `client/src/lib/nouveautes.ts` : entrée du 1/12.
+- Vérifié sur iPhone simulé (réseau vers Firebase, Meta et Google coupé) : Fioul, Électrique → Non, Autre → Je ne sais pas → Maison → Propriétaire, Être rappelé → Retour ; aucune erreur. `npx tsc --noEmit` : rien de nouveau sur CampagnePAC.
+- Proposé, pas fait : exclure la zone H3 de la pub du site dans Meta (comme le formulaire Facebook).
+
