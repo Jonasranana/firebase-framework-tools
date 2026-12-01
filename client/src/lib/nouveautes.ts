@@ -19,6 +19,17 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-01-formulaire-pac-radiateurs",
+    date: "2026-12-01",
+    emoji: "🎯",
+    titre: "Formulaire du site /pac : moins de clics, moins de « pas bons »",
+    points: [
+      "Fioul ou gaz : les questions commencent tout de suite (l'écran « Comment souhaitez-vous avancer ? » est retiré ; « Être rappelé » et le numéro restent sous la première question).",
+      "Nouveau bouton « Électrique ». Pour électrique ou autre, une question en plus : radiateurs à eau ou plancher chauffant ? Sans circuit d'eau, la personne voit un message poli et aucune fiche n'est créée.",
+      "Pourquoi : depuis octobre, sur 17 demandes « Autre chauffage », une seule est allée jusqu'au devis.",
+    ],
+  },
+  {
     id: "2026-11-30-article-mpr-2027",
     date: "2026-11-30",
     emoji: "📰",
