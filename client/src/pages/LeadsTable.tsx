@@ -987,6 +987,10 @@ const LeadRow = memo(function LeadRow({
             className={`sticky left-0 z-10 group-hover:bg-gray-50 flex items-center gap-1 pr-1 border-r border-[#d0d4e4] ${selected ? "bg-blue-50" : "bg-white"} shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]`}
             style={{ borderLeft: `6px solid ${color}`, background: ageBg }}
           >
+            {/* Colonne « Arrivée » : date d'arrivée du lead, toute petite, en tout premier (demande de Jonas, 1/12). */}
+            <span className="w-[54px] shrink-0 self-stretch flex items-center justify-center border-r border-[#eceef5]">
+              <ArriveeBadge createdAt={l.createdAt} compact />
+            </span>
             {selectable && (
               <RowCheck
                 label="Sélectionner"
@@ -1012,7 +1016,6 @@ const LeadRow = memo(function LeadRow({
             <div className="flex-1 min-w-0 h-full overflow-hidden">
               <EditableCell value={l.name} placeholder="Sans nom" onSave={(v) => onPatch(l.id, { name: v })} />
             </div>
-            <ArriveeBadge createdAt={l.createdAt} />
             {revenuADemander(l) && (
               <span
                 title="Prospect Facebook : demandez son revenu fiscal au téléphone et tapez-le dans « 💰 Revenu fiscal (Calcul) »"
@@ -1871,6 +1874,11 @@ export default function LeadsTable({
                           }}
                           title={movable ? `${c.title} — glisser pour déplacer la colonne` : c.title}
                         >
+                          {i === 0 && (
+                            <span className="-ml-2 w-[54px] shrink-0 self-stretch flex items-center justify-center border-r border-[#eceef5] text-[11px] font-semibold text-gray-500" title="Date d'arrivée du lead">
+                              Arrivée
+                            </span>
+                          )}
                           {i === 0 && bulk && (
                             <RowCheck
                               label="Tout sélectionner dans ce groupe"

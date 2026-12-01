@@ -15,9 +15,16 @@ export function arrivee(createdAt: string, now = Date.now()) {
   return { texte, style, titre: `Lead arrivé le ${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` };
 }
 
-export default function ArriveeBadge({ createdAt, className = "" }: { createdAt: string; className?: string }) {
+export default function ArriveeBadge({ createdAt, className = "", compact = false }: { createdAt: string; className?: string; compact?: boolean }) {
   const a = arrivee(createdAt);
   if (!a) return null;
+  // Version courte pour la colonne « Arrivée » du tableau : « Auj. », « Hier », « 3 j », « 20/11 ».
+  if (compact)
+    return (
+      <span title={a.titre} className={`inline-flex items-center justify-center rounded-md px-1.5 py-0.5 text-[11px] font-bold leading-none whitespace-nowrap tabular-nums ${className}`} style={a.style}>
+        {a.texte === "Aujourd'hui" ? "Auj." : a.texte.replace("Il y a ", "")}
+      </span>
+    );
   return (
     <span title={a.titre} className={`shrink-0 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10.5px] font-bold leading-none whitespace-nowrap ${className}`} style={a.style}>
       📥 {a.texte}

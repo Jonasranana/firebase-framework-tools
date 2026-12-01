@@ -129,3 +129,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : `npx tsc --noEmit` (16 erreurs, toutes déjà sur main), aperçu téléphone et ordinateur avec Firestore simulé (sens de lecture forcé en `ltr`).
 - Statut : branche, en attente du « go » de Jonas.
 
+### 2026-12-01 — Colonne « Arrivée » dans le tableau Pac Pac
+
+- Demande de Jonas : la date d'arrivée du lead dans une petite colonne en tout premier. `client/src/pages/LeadsTable.tsx` : case de 54 px en début de cellule du nom (ligne) et libellé « Arrivée » dans l'en-tête ; le badge après le nom est retiré. `client/src/components/ArriveeBadge.tsx` : option `compact` (« Auj. », « Hier », « 3 j », « 20/11 »). Téléphone inchangé (badge sous le nom). `nouveautes.ts` : entrée du 1/12.
+- Vérifié : `npx tsc --noEmit` (16 erreurs, toutes déjà sur main), aperçu du tableau avec fiches fictives. Statut : branche, en attente du go.
+

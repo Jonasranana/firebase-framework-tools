@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-01-colonne-arrivee",
+    date: "2026-12-01",
+    emoji: "📥",
+    titre: "Pac Pac : colonne « Arrivée » en tout premier",
+    points: [
+      "La date d'arrivée de chaque lead est maintenant dans sa propre petite colonne, à gauche du nom : « Auj. », « Hier », « 3 j » ou la date.",
+      "Même couleurs qu'avant : vert pour aujourd'hui et hier, bleu pour la semaine, ambre pour le mois, gris au-delà.",
+    ],
+  },
+  {
     id: "2026-12-01-dossier-rge",
     date: "2026-12-01",
     emoji: "✅",
