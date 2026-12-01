@@ -32,3 +32,19 @@ const vdm = (x) => x.fields?.vientDeMeta === "oui" || (x.fields?.vientDeMeta !==
 for (const d of snap.docs) { const x = d.data(); if (!vdm(x)) continue; for (const n of x.notes ?? []) { if (n?.kind !== "statut" || ms(n.at) < depuis) continue; const k = String(n.text ?? "").split("→").pop().trim().slice(0, 30); vers[k] = (vers[k] ?? 0) + 1; } }
 for (const [k, n] of Object.entries(vers).sort((a, b) => b[1] - a[1])) console.log("ETIQ après activation (fiche Meta) →", k, ":", n);
 console.log("VIENTDEMETA", snap.docs.filter((d) => d.data().fields?.vientDeMeta).length);
+// Simulation de la décision de metaCapiEtapeLead sur les fiches Meta passées en propal / intéressé depuis l'activation.
+const lab = {}; const cfgCols = (await db.doc("crm_boards/leads_columns").get()).data()?.config ?? {};
+const vis = (v) => { if (Array.isArray(v)) for (const o of v) { if (o && typeof o === "object" && o.key && o.label) lab[o.key] = o.label; vis(o); } else if (v && typeof v === "object") for (const x of Object.values(v)) vis(x); };
+vis(cfgCols);
+const QUALIFIE = /^(interesse|rdv_pris|proposition_envoyee|propal_praimy|propal_recu|instal_prevu|vt_praimy|vt_faite_bets|en_cours_bets|installer_bets|attente_docs|docs_recu)$/;
+let i = 0;
+for (const d of snap.docs) {
+  const x = d.data(); if (!vdm(x)) continue;
+  const n = (x.notes ?? []).filter((n) => n?.kind === "statut" && ms(n.at) >= depuis && /propal|int[ée]ress|devis|sign|rdv|visite|docs/i.test(String(n.text ?? "").split("→").pop()));
+  if (!n.length) continue;
+  const s = String(x.status ?? ""); const l = String(lab[s] ?? s);
+  const et = s === "o_yt99h" || /^\s*sign/i.test(l) ? "signe" : (QUALIFIE.test(s) || /propal|int[ée]ress|rdv|devis|visite|vt\b|docs? re/i.test(l)) ? "qualifie" : null;
+  const marq = (await db.doc(`crm_meta_capi_envoyes/${d.id}_qualifie`).get()).exists;
+  const sub = (await db.collection(`crm_meta_capi_envoyes/${d.id}_qualifie/destinations`).get()).size;
+  console.log(`SIM fiche#${++i} board=${x.board ?? "leads"} supprimee=${!!x.deletedAt} statut=${s} libelle="${l}" etape=${et} metaCapi=${JSON.stringify(x.metaCapi ?? null)} ancienMarqueur=${marq} recus=${sub} changePar=${/@/.test(String(n[n.length-1].by ?? "")) ? "personne" : String(n[n.length-1].by ?? "").slice(0, 12)} quand=${new Date(ms(n[n.length-1].at)).toISOString()}`);
+}

@@ -34,3 +34,4 @@ jobs:
           done
           gcloud functions list --project kachoto-7554c --format='value(name,state,updateTime)' 2>/dev/null | grep -i capi | sed 's/^/FNLIST /'
 # r2
+# r3
