@@ -79,7 +79,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Suis-je éligible si je suis locataire ou en copropriété ?",
-    a: "Les aides s'adressent en priorité aux propriétaires occupants et bailleurs. En copropriété, des dispositifs existent aussi. Le plus simple : renseignez votre situation dans le simulateur, on vous dit en 2 minutes ce à quoi vous avez droit.",
+    a: "Les aides s'adressent en priorité aux propriétaires occupants et bailleurs. En copropriété, des dispositifs existent aussi. Le plus simple : renseignez votre situation dans le simulateur, on vous dit en 1 minute ce à quoi vous avez droit.",
   },
   {
     q: "Intervenez-vous dans mon département ?",
@@ -173,7 +173,7 @@ const QuickShell = ({
         </span>
       </div>
       <p className="mt-3 flex items-center gap-3 text-[11.5px] text-white/80">
-        <span className="flex items-center gap-1"><Clock size={12} /> 2 minutes</span>
+        <span className="flex items-center gap-1"><Clock size={12} /> 1 minute</span>
         <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Gratuit</span>
         <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
       </p>
@@ -201,6 +201,16 @@ const TitrePac = () => {
     </>
   );
 };
+
+// Bandeau « 31 décembre » (même message que les pubs Meta de décembre). Disparaît tout seul le 1er janvier 2027.
+const FIN_AIDES_2026 = Date.parse("2027-01-01T00:00:00+01:00");
+const Bandeau31 = ({ className = "" }: { className?: string }) =>
+  Date.now() < FIN_AIDES_2026 ? (
+    <p className={`inline-flex items-start gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-yellow-200 text-[#0b1a2c] font-bold shadow-lg shadow-amber-500/25 px-3.5 py-2 leading-snug ${className}`}>
+      <span aria-hidden="true">⏳</span>
+      <span>Les aides peuvent changer au 1er janvier : faites votre demande avant le 31 décembre</span>
+    </p>
+  ) : null;
 
 const QuickStart = ({ source }: { source: string }) => {
   const [heating, setHeating] = useState("");
@@ -556,7 +566,7 @@ const ChantierPreuve = () => (
 
 // Méthode en 4 étapes (frise), comme sur l'accueil.
 const METHODE = [
-  { title: "Simulation", text: "Vos aides estimées en 2 minutes." },
+  { title: "Simulation", text: "Vos aides estimées en 1 minute." },
   { title: "Visite technique", text: "Un conseiller valide votre projet." },
   { title: "Dossiers d'aides", text: "On monte MaPrimeRénov' et CEE." },
   { title: "Installation", text: "Pose par un artisan RGE QualiPAC." },
@@ -684,12 +694,13 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#0b1a2c]/30 via-[#0b1a2c]/50 to-[#0b1a2c]"></div>
           <div className="absolute inset-x-0 bottom-0 px-5 pb-14 text-white animate-in fade-in slide-in-from-bottom-3 duration-700">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3">
+            <span className={`${Date.now() < FIN_AIDES_2026 ? "hidden" : "inline-flex"} items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3`}>
               <ShieldCheck size={14} className="text-amber-200" /> {dep ? `${dep.nom} (${dep.code}) · Aides 2026` : "Aides 2026 : MaPrimeRénov' + CEE"}
             </span>
             <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
               {titre}
             </h1>
+            <Bandeau31 className="mt-3 text-[13.5px]" />
           </div>
         </div>
 
@@ -702,10 +713,11 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
               <h1 className="text-[3.4rem] xl:text-[3.9rem] 2xl:text-[4.6rem] min-[2200px]:text-[5.4rem] font-extrabold tracking-tight leading-[1.05] mb-6 text-white">
                 {titre}
               </h1>
+              <Bandeau31 className="mb-6 text-lg" />
               <p className="text-xl 2xl:text-2xl text-white/80 mb-9 max-w-xl 2xl:max-w-2xl leading-relaxed">
                 Remplacez votre ancienne chaudière et divisez votre facture de chauffage. Avec{" "}
                 <b className="font-semibold text-white">MaPrimeRénov'</b> et la{" "}
-                <b className="font-semibold text-white">prime CEE</b> cumulées, découvrez en 2 minutes vos aides.
+                <b className="font-semibold text-white">prime CEE</b> cumulées, découvrez en 1 minute vos aides.
               </p>
               <div className="flex flex-row gap-3">
                 <a
