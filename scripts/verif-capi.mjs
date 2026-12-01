@@ -5,7 +5,7 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 initializeApp();
 const db = getFirestore();
-const cfg = (await db.doc("crm_meta_capi_config/reglages").get()).data();
+const cfgSnap = await db.doc("crm_meta_capi_config/reglages").get(); const cfg = cfgSnap.data(); console.log("CFG modifié le", cfgSnap.updateTime?.toDate?.().toISOString(), "créé le", cfgSnap.createTime?.toDate?.().toISOString());
 console.log("CFG existe", !!cfg, "actif", cfg?.actif, "jeton", cfg?.token ? `présent (${String(cfg.token).length} car.)` : "ABSENT", "pixels", cfg?.pixels ?? "(défaut)", "ensembleFormulaire", cfg?.ensembleFormulaire ?? "(défaut)", "testCode", cfg?.testCode ? "PRÉSENT" : "non", "version", cfg?.version ?? "(défaut)");
 const ms = (v) => v?.toMillis?.() || Date.parse(v || "") || 0;
 const log = await db.collection("crm_meta_capi_log").get();
@@ -24,3 +24,10 @@ let fb = 0, fbMarques = 0, meta = 0, qual = 0, sig = 0;
 const now = Date.now();
 for (const d of snap.docs) { const x = d.data(); if (now - ms(x.createdAt) > 30 * 86400000) continue; if (d.id.startsWith("fb_")) { fb++; if (x.metaCapi?.lead) fbMarques++; } if (x.fields?.vientDeMeta || /meta|facebook/i.test(String(x.source ?? ""))) meta++; if (x.metaCapi?.qualifie) qual++; if (x.metaCapi?.signe) sig++; }
 console.log(`FICHES 30j : formulaire FB ${fb} (Lead envoyé ${fbMarques}) · venues de Meta ${meta} · QualifiedLead envoyés ${qual} · Purchase envoyés ${sig}`);
+
+// Étiquettes changées par l'équipe sur des fiches venues de Meta depuis l'activation (nombres seulement)
+const depuis = ms(cfgSnap.updateTime?.toDate?.());
+const vers = {};
+for (const d of snap.docs) { const x = d.data(); if (!(x.fields?.vientDeMeta || /meta|facebook/i.test(String(x.source ?? "")))) continue; for (const n of x.notes ?? []) { if (n?.kind !== "statut" || ms(n.at) < depuis - 7 * 86400000) continue; const k = String(n.text ?? "").split("→").pop().trim().slice(0, 30); vers[k] = (vers[k] ?? 0) + 1; } }
+for (const [k, n] of Object.entries(vers).sort((a, b) => b[1] - a[1])) console.log("ETIQ (7j avant activation → maintenant)", k, ":", n);
+console.log("VIENTDEMETA", snap.docs.filter((d) => d.data().fields?.vientDeMeta).length);

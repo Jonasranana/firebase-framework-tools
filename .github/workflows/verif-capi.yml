@@ -23,3 +23,13 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
         run: node scripts/verif-capi.mjs
+      - name: Journaux des fonctions (messages seulement)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" >/dev/null 2>&1
+          for f in metacapietapelead metacapileadformulaire; do
+            echo "FN $f : $(gcloud logging read "resource.labels.service_name=$f AND timestamp>=\"2026-11-27T00:00:00Z\"" --project kachoto-7554c --limit 500 --format='value(timestamp)' | wc -l) lignes"
+            gcloud logging read "resource.labels.service_name=$f AND timestamp>=\"2026-11-27T00:00:00Z\" AND severity>=WARNING" --project kachoto-7554c --limit 15 --format='value(timestamp,severity,jsonPayload.message,textPayload)' | cut -c1-220 | sed "s/^/FNLOG $f /"
+          done
+          gcloud functions list --project kachoto-7554c --format='value(name,state,updateTime)' 2>/dev/null | grep -i capi | sed 's/^/FNLIST /'
