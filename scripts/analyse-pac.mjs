@@ -68,5 +68,6 @@ for (const d of ent.docs.sort((a, b) => a.id.localeCompare(b.id))) {
   const o = ["page", "arrivee", "q1", "q2", "q3", "coordonnees", "q4", "q5", "q6", "q7", "q8", "resultat", "creneau", "rappel", "appel"].filter((k) => tot[k] != null).map((k) => `${k}=${tot[k]}`).join(" ");
   const autres = Object.keys(tot).filter((k) => !/^(page|arrivee|q\d|coordonnees|resultat|creneau|rappel|appel)$/.test(k)).map((k) => `${k}=${tot[k]}`).join(" ");
   console.log(`ENT ${d.id} ${o} | ${autres}`);
+  for (const [src, cnt] of Object.entries(d.data())) if (typeof cnt === "object") console.log(`ENTSRC ${d.id} ${src} ${Object.entries(cnt).map(([k, n]) => k + "=" + n).join(" ")}`); else console.log(`ENTSRC ${d.id} ${src}=${cnt}`);
 }
 for (const [k, n] of Object.entries(rep).sort((a, b) => b[1] - a[1]).slice(0, 60)) if (n >= 2) console.log(`REP ${k} : ${n}`);
