@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { crmFirestore } from "@/lib/crmDb";
+import { getEspaceProApp } from "@/lib/espacePro";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Dossier RGE : les démarches pour qu'IP5 CONSEILS (IP5 Énergie) soit RGE et
@@ -10,6 +11,11 @@ import { crmFirestore } from "@/lib/crmDb";
 type Etape = { id: string; titre: string; detail?: string; prioritaire?: boolean };
 type Partie = { titre: string; pourquoi: string; etapes: Etape[] };
 type Coche = { fait: boolean; quand?: string; par?: string };
+type Fichier = { id: string; name: string; url: string; path: string; size?: number; quand?: string; par?: string };
+// Vérification par Claude : le bouton pose « demande » ; Claude (session Claude Code de Jonas) lit les fichiers
+// lors de ses passages programmés et écrit « ok » ou « probleme » avec un message.
+type Verif = { statut: "demande" | "ok" | "probleme"; message?: string; at?: string; par?: string };
+const nomSur = (n: string) => n.replace(/[^\w.\- ()àâäçéèêëîïôöùûüÿ]/gi, "_").slice(0, 120);
 
 const PARTIES: Partie[] = [
   {
@@ -86,6 +92,9 @@ const DEJA: Record<string, Coche> = {
 
 export default function DossierRGE({ email }: { email: string }) {
   const [coches, setCoches] = useState<Record<string, Coche>>({});
+  const [fichiers, setFichiers] = useState<Record<string, Fichier[]>>({});
+  const [verifs, setVerifs] = useState<Record<string, Verif>>({});
+  const [envoi, setEnvoi] = useState("");
   const [etat, setEtat] = useState("Chargement…");
   useEffect(() => {
     let stop: (() => void) | undefined;
@@ -96,6 +105,8 @@ export default function DossierRGE({ email }: { email: string }) {
           m.doc(db, "crm_boards", "dossier_rge"),
           (snap: any) => {
             setCoches((snap.data()?.etapes as Record<string, Coche>) ?? {});
+            setFichiers((snap.data()?.fichiers as Record<string, Fichier[]>) ?? {});
+            setVerifs((snap.data()?.verifs as Record<string, Verif>) ?? {});
             setEtat("");
           },
           () => setEtat("Impossible de lire le dossier pour le moment."),
@@ -124,8 +135,94 @@ export default function DossierRGE({ email }: { email: string }) {
     }
   };
 
+  const ajouter = async (e: Etape, list: FileList | null) => {
+    if (!list || !list.length) return;
+    try {
+      const app = await getEspaceProApp();
+      const st = await import("firebase/storage");
+      const { m, db } = await crmFirestore();
+      const nouveaux: Fichier[] = [];
+      for (const file of Array.from(list)) {
+        if (file.size > 50 * 1024 * 1024) {
+          setEtat(`« ${file.name} » dépasse 50 Mo.`);
+          continue;
+        }
+        setEnvoi(e.id);
+        const path = `crm/rge/${e.id}/${Date.now()}_${nomSur(file.name)}`;
+        const ref = st.ref(st.getStorage(app), path);
+        await st.uploadBytes(ref, file, { contentType: file.type || undefined });
+        const url = await st.getDownloadURL(ref);
+        nouveaux.push({ id: `f${Date.now().toString(36)}`, name: file.name, url, path, size: file.size, quand: new Date().toLocaleDateString("fr-FR"), par: email });
+      }
+      if (nouveaux.length) {
+        const liste = [...(fichiers[e.id] ?? []), ...nouveaux];
+        setFichiers((x) => ({ ...x, [e.id]: liste }));
+        await m.setDoc(m.doc(db, "crm_boards", "dossier_rge"), { fichiers: { [e.id]: liste } }, { merge: true });
+      }
+    } catch {
+      setEtat("Le fichier n'a pas pu être envoyé. Réessaie.");
+    } finally {
+      setEnvoi("");
+    }
+  };
+  const retirer = async (e: Etape, f: Fichier) => {
+    if (!confirm(`Retirer « ${f.name} » de cette étape ?`)) return;
+    const liste = (fichiers[e.id] ?? []).filter((x) => x.id !== f.id);
+    setFichiers((x) => ({ ...x, [e.id]: liste }));
+    const { m, db } = await crmFirestore();
+    await m.setDoc(m.doc(db, "crm_boards", "dossier_rge"), { fichiers: { [e.id]: liste } }, { merge: true });
+  };
+  const demanderVerif = async (e: Etape) => {
+    const v: Verif = { statut: "demande", at: new Date().toISOString(), par: email };
+    setVerifs((x) => ({ ...x, [e.id]: v }));
+    try {
+      const { m, db } = await crmFirestore();
+      await m.setDoc(m.doc(db, "crm_boards", "dossier_rge"), { verifs: { [e.id]: v } }, { merge: true });
+    } catch {
+      setEtat("La demande n'a pas pu être enregistrée. Réessaie.");
+    }
+  };
+
   const urgentes = toutes.filter((e) => e.prioritaire && !c(e.id).fait);
   const pct = Math.round((faites / toutes.length) * 100);
+
+  const Pieces = ({ e }: { e: Etape }) => {
+    const fs = fichiers[e.id] ?? [];
+    const vf = verifs[e.id];
+    const input = useRef<HTMLInputElement>(null);
+    return (
+      <div className="mt-2 space-y-1.5">
+        {fs.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5">
+            {fs.map((f) => (
+              <li key={f.id} className="inline-flex items-center gap-1 rounded-lg bg-white border border-gray-200 pl-2 pr-1 py-1 text-[13px] max-w-full">
+                <a href={f.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#1f4b7f] hover:underline truncate max-w-[220px]" title={f.name}>
+                  📎 {f.name}
+                </a>
+                <button type="button" onClick={() => retirer(e, f)} className="text-gray-400 hover:text-red-600 px-1" aria-label={`Retirer ${f.name}`}>
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={input} type="file" multiple className="hidden" onChange={(ev) => { ajouter(e, ev.currentTarget.files); ev.currentTarget.value = ""; }} />
+          <button type="button" onClick={() => input.current?.click()} disabled={envoi === e.id} className="inline-flex items-center gap-1 rounded-lg border border-dashed border-gray-300 px-2.5 py-1.5 text-[13px] font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-60">
+            {envoi === e.id ? "Envoi…" : "＋ Ajouter un fichier"}
+          </button>
+          {fs.length > 0 && vf?.statut !== "demande" && (
+            <button type="button" onClick={() => demanderVerif(e)} className="inline-flex items-center gap-1 rounded-lg bg-[#1f4b7f] px-2.5 py-1.5 text-[13px] font-semibold text-white hover:bg-[#173a5e]">
+              🔍 {vf ? "Refaire vérifier par Claude" : "Faire vérifier par Claude"}
+            </button>
+          )}
+        </div>
+        {vf?.statut === "demande" && <p className="text-[13px] font-semibold text-amber-700">⏳ En attente de Claude : il vérifie à son prochain passage (plusieurs fois par jour).</p>}
+        {vf?.statut === "ok" && <p className="text-[13px] font-semibold text-emerald-700">✅ Vérifié par Claude{vf.message ? ` : ${vf.message}` : ""}</p>}
+        {vf?.statut === "probleme" && <p className="text-[13px] font-semibold text-[#b4321f]">⚠️ Claude : {vf.message || "à corriger"}</p>}
+      </div>
+    );
+  };
 
   const Ligne = ({ e }: { e: Etape }) => {
     const v = c(e.id);
@@ -153,6 +250,7 @@ export default function DossierRGE({ email }: { email: string }) {
           ) : (
             e.detail && <p className="text-sm md:text-[15px] text-gray-600 mt-1 leading-relaxed break-words">{e.detail}</p>
           )}
+          <Pieces e={e} />
         </div>
       </div>
     );
