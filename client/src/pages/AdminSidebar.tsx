@@ -22,6 +22,7 @@ import {
   UserPlus,
   Calculator,
   ExternalLink,
+  BadgeCheck,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { allItems, newId, type AdminPageKey, type SideConfig, type SideFolder, type SideItem } from "@/lib/crmSidebar";
@@ -56,6 +57,7 @@ const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
   pacarchive: Archive,
   activite: Activity,
   parrainage: Handshake,
+  rge: BadgeCheck,
 };
 
 // Groupes fixes du menu, dans l'ordre d'usage.
@@ -65,6 +67,7 @@ const GROUPES: { id: string; titre: string; couleur: string; pages: AdminPageKey
   { id: "g_praimy", titre: "PRAIMY", couleur: "#7c3aed", pages: ["praimy", "marges", "bareme"] },
   { id: "g_loan", titre: "Loan · Chantiers", couleur: "#0891b2", pages: ["planning", "loan"] },
   { id: "g_renta", titre: "Rentabilité", couleur: "#db2777", pages: ["renta", "stats"] },
+  { id: "g_entreprise", titre: "Entreprise", couleur: "#0e7490", pages: ["rge"] },
   // Tableaux de l'activité LED (ex. « Tableau pour Dépôt ») : les tableaux ajoutés avant le nouveau menu.
   { id: "g_led", titre: "LED", couleur: "#eab308", pages: [] },
 ];
