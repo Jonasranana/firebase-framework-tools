@@ -117,3 +117,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié sur iPhone simulé (réseau vers Firebase, Meta et Google coupé) : Fioul, Électrique → Non, Autre → Je ne sais pas → Maison → Propriétaire, Être rappelé → Retour ; aucune erreur. `npx tsc --noEmit` : rien de nouveau sur CampagnePAC.
 - Proposé, pas fait : exclure la zone H3 de la pub du site dans Meta (comme le formulaire Facebook).
 
+### 2026-12-01 — Bandeau « 31 décembre » sur /pac
+
+- « go bandeau » de Jonas. `client/src/pages/CampagnePAC.tsx` : composant `Bandeau31` sous le titre (téléphone et ordinateur), masqué automatiquement à partir du 1/1/2027 (`FIN_AIDES_2026`) ; sur téléphone, le badge « Aides 2026 » est caché tant que le bandeau s'affiche. « 2 minutes » → « 1 minute » dans `CampagnePAC.tsx` et `ip5-sections.tsx` (en-tête du simulateur, étapes). `client/src/lib/nouveautes.ts` : entrée du 1/12.
+- Vérifié sur iPhone simulé (réseau coupé) : bandeau visible, rien de coupé. Build et tests : voir la PR.
+

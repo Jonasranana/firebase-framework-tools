@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-01-bandeau-31-decembre",
+    date: "2026-12-01",
+    emoji: "⏳",
+    titre: "Site /pac : bandeau « avant le 31 décembre », comme les pubs",
+    points: [
+      "En haut de /pac (et des pages par département) : « Les aides peuvent changer au 1er janvier : faites votre demande avant le 31 décembre ». Il disparaît tout seul le 1er janvier.",
+      "Le simulateur annonce « 1 minute » au lieu de « 2 minutes ».",
+    ],
+  },
+  {
     id: "2026-12-01-formulaire-pac-radiateurs",
     date: "2026-12-01",
     emoji: "🎯",
