@@ -17,7 +17,7 @@ const PAS_REPONDU = /^(nrp|nrp 2|lead nrp|a appeler|nouveau lead|mauvais numero|
 const DEVIS = /propal|proposition|sign|devis|mandat|audit|pose/;
 const snap = await db.collection("crm_leads").get();
 const sem = {}; const jours = {}; let dernier = { site: 0, incomplet: 0, fb: 0 };
-const rep = {};
+const rep = {}; const qual = {};
 for (const d of snap.docs) {
   const x = d.data();
   if (x.deletedAt || (x.board ?? "leads") !== "leads") continue;
@@ -44,6 +44,18 @@ for (const d of snap.docs) {
   if (etat.some((e) => /interesse|qualifie|rdv|rappel demande|me rappel/.test(e) && !/pas interesse/.test(e))) r.interesses++;
   if (etat.some((e) => DEVIS.test(e)) || DEVIS.test(sans(labels[x.fields?.c_sxgefs] ?? x.fields?.c_sxgefs))) r.devis++;
   if (etat.some((e) => /sign/.test(e))) r.signes++;
+  if ((c === "complet" || c === "incomplet") && t >= Date.parse("2026-10-01")) {
+    const det = x.details ?? {};
+    const bad = etat.some((e) => /pas bon|pas eligible|pas interesse|pas adapte|ne donne pas suite/.test(e));
+    const good = etat.some((e) => DEVIS.test(e)) || DEVIS.test(sans(labels[x.fields?.c_sxgefs] ?? x.fields?.c_sxgefs));
+    const nrp = !etat.some((e) => !PAS_REPONDU.test(e));
+    const grp = good ? "BON" : bad ? "PASBON" : nrp ? "NRP" : "AUTRE";
+    const res = String(det["Résultat simulation"] ?? "").split("—")[0].trim().slice(0, 14);
+    for (const [q, v] of [["chauffage", det["Chauffage"]], ["echeance", det["Échéance"]], ["revenus", String(det["Revenus"] ?? "").split(" ")[0]], ["resultat", res], ["raison", x.fields?.raisonPerte], ["foyer", det["Foyer"]]]) {
+      const kk = `${grp} ${q}=${v ?? "—"}`; qual[kk] = (qual[kk] ?? 0) + 1;
+    }
+    qual[`${grp} TOTAL`] = (qual[`${grp} TOTAL`] ?? 0) + 1;
+  }
   // réponses du formulaire (site complet, 60 derniers jours) : répartition seulement
   if (c === "complet" && now - t < 60 * 86400000) {
     const det = x.details ?? {};
@@ -71,3 +83,4 @@ for (const d of ent.docs.sort((a, b) => a.id.localeCompare(b.id))) {
   for (const [src, cnt] of Object.entries(d.data())) if (typeof cnt === "object") console.log(`ENTSRC ${d.id} ${src} ${Object.entries(cnt).map(([k, n]) => k + "=" + n).join(" ")}`); else console.log(`ENTSRC ${d.id} ${src}=${cnt}`);
 }
 for (const [k, n] of Object.entries(rep).sort((a, b) => b[1] - a[1]).slice(0, 60)) if (n >= 2) console.log(`REP ${k} : ${n}`);
+for (const [k, n] of Object.entries(qual).sort()) console.log(`QUAL ${k} : ${n}`);
