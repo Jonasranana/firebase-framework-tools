@@ -212,7 +212,7 @@ export default function DossierRGE({ email }: { email: string }) {
     const input = useRef<HTMLInputElement>(null);
     const fini = v.fait && fs.length > 0;
     return (
-      <div className={`grid grid-cols-[28px_minmax(0,1fr)] md:grid-cols-[28px_minmax(0,1fr)_minmax(0,300px)_150px] gap-x-3 gap-y-2 px-4 py-3 items-start ${v.fait ? "bg-[#f7fbf8]" : "bg-white"}`}>
+      <div className={`grid grid-cols-[28px_minmax(0,1fr)] md:grid-cols-[28px_minmax(0,1fr)_minmax(0,300px)_150px] gap-x-3 gap-y-2 px-4 py-3 items-start border-b border-[#d9e0ec] last:border-b-0 ${v.fait ? "bg-[#f3faf5]" : "bg-white"} hover:bg-[#f8faff]`}>
         <button
           type="button"
           onClick={() => basculer(e)}
@@ -279,7 +279,7 @@ export default function DossierRGE({ email }: { email: string }) {
   };
 
   const EnTete = () => (
-    <div className="hidden md:grid grid-cols-[28px_minmax(0,1fr)_minmax(0,300px)_150px] gap-x-3 px-4 py-2 bg-white text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+    <div className="hidden md:grid grid-cols-[28px_minmax(0,1fr)_minmax(0,300px)_150px] gap-x-3 px-4 py-2.5 bg-[#1f3a5f] text-[11px] font-semibold uppercase tracking-wide text-white/85">
       <span />
       <span>Étape</span>
       <span>Fichiers et avis de Claude</span>
@@ -288,8 +288,8 @@ export default function DossierRGE({ email }: { email: string }) {
   );
 
   return (
-    <div dir="ltr" className="w-full px-3 md:px-6 py-4 md:py-6 space-y-5 text-left">
-      <div className="rounded-xl border border-gray-200 bg-white p-4 md:p-5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-center">
+    <div dir="ltr" className="w-full min-h-full px-3 md:px-6 py-4 md:py-6 space-y-5 text-left bg-[#eef2f8]">
+      <div className="rounded-xl border border-[#cfd8e6] bg-white shadow-sm p-4 md:p-5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-center">
         <div className="min-w-0">
           <h1 className="text-xl md:text-2xl font-extrabold tracking-tight text-gray-900">Dossier RGE</h1>
           <p className="text-[13px] md:text-sm text-gray-500 mt-1">Les démarches pour qu'IP5 puisse signer les devis avec aides au 1er janvier. Cochez une étape quand elle est faite, ou ajoutez le document : Claude le vérifie.</p>
@@ -306,30 +306,31 @@ export default function DossierRGE({ email }: { email: string }) {
         </div>
       </div>
       {etat && <p className="text-sm text-gray-500">{etat}</p>}
-      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+      <div className="rounded-xl border border-[#cfd8e6] bg-white overflow-hidden shadow-sm">
         <EnTete />
         {urgentes.length > 0 && (
           <section>
-            <h2 className="px-4 py-2 bg-orange-50 border-y border-orange-100 text-[13px] font-bold text-[#c2410c]">À faire en priorité · {urgentes.length}</h2>
-            <div className="divide-y divide-gray-100">
+            <h2 className="px-4 py-2.5 bg-[#fff1e8] border-b border-[#f6cdb3] border-l-4 border-l-[#ea580c] text-[13px] font-bold text-[#c2410c]">🔥 À faire en priorité · {urgentes.length}</h2>
+            <div>
               {urgentes.map((e) => (
                 <Ligne key={e.id} e={e} />
               ))}
             </div>
           </section>
         )}
-        {PARTIES.map((p) => {
+        {PARTIES.map((p, k) => {
           const nb = p.etapes.filter((e) => c(e.id).fait).length;
+          const coul = ["#2563eb", "#0891b2", "#7c3aed", "#db2777", "#4f46e5", "#059669"][k % 6];
           return (
             <section key={p.titre}>
-              <div className="px-4 py-2 bg-gray-50 border-y border-gray-200 flex items-center justify-between gap-3">
-                <h2 className="text-[13px] font-bold text-gray-800 leading-tight min-w-0">
+              <div className="px-4 py-2.5 border-y border-[#cfd8e6] border-l-4 flex items-center justify-between gap-3" style={{ borderLeftColor: coul, background: `color-mix(in srgb, ${coul} 9%, white)` }}>
+                <h2 className="text-[13.5px] font-bold text-gray-900 leading-tight min-w-0">
                   {p.titre.replace(/^\d+\.\s*/, "")}
                   <span className="ml-2 font-normal text-gray-500 hidden sm:inline">{p.pourquoi}</span>
                 </h2>
                 <span className={`shrink-0 text-[12px] font-semibold ${nb === p.etapes.length ? "text-emerald-700" : "text-gray-500"}`}>{nb} / {p.etapes.length}</span>
               </div>
-              <div className="divide-y divide-gray-100">
+              <div>
                 {p.etapes.map((e) => (
                   <Ligne key={e.id} e={e} />
                 ))}
