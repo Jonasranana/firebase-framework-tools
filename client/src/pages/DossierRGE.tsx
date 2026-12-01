@@ -224,6 +224,7 @@ export default function DossierRGE({ email }: { email: string }) {
         )}
         <div className="flex flex-wrap items-center gap-2">
           <input ref={input} type="file" multiple className="hidden" onChange={(ev) => { ajouter(e, ev.currentTarget.files); ev.currentTarget.value = ""; }} />
+          {!(c(e.id).fait && fs.length > 0) && (
           <button
             type="button"
             onClick={() => input.current?.click()}
@@ -236,7 +237,8 @@ export default function DossierRGE({ email }: { email: string }) {
               <span className="block text-[12px] font-medium text-indigo-100">pour vérification par Claude Code</span>
             </span>
           </button>
-          {fs.length > 0 && vf?.statut !== "demande" && (
+          )}
+          {fs.length > 0 && vf?.statut !== "demande" && !c(e.id).fait && (
             <button type="button" onClick={() => demanderVerif(e)} className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#4f46e5] px-3 py-2 text-[13px] font-bold text-[#4f46e5] hover:bg-indigo-50">
               🔍 {vf ? "Refaire vérifier par Claude" : "Faire vérifier par Claude"}
             </button>
