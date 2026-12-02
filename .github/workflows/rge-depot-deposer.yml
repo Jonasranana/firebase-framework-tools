@@ -23,4 +23,4 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
           MODE: deposer
-        run: node scripts/rge-depot.mjs
+        run: if [ "$MODE" = deposer ] && [ ! -f .github/rge/depot.chiffre ]; then echo "Rien à déposer"; else node scripts/rge-depot.mjs; fi
