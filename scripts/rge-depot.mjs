@@ -46,7 +46,13 @@ if (process.env.MODE === "cle") {
     liste.push({ id: `f${Date.now().toString(36)}${n}`, name: f.name, url, path, size: buf.length, quand, par: "déposé par Claude" });
     n++;
   }
-  await ref.set({ fichiers }, { merge: true });
+  // Avis de Claude joint au dépôt (facultatif) : { "<étape>": { statut, message } } ; « ok » coche l'étape.
+  const verifs = {}, etapes = {};
+  for (const f of lot) if (f.verif) {
+    verifs[f.id] = { statut: f.verif.statut === "ok" ? "ok" : "probleme", message: String(f.verif.message ?? "").slice(0, 400), at: new Date().toISOString(), par: "Claude" };
+    if (f.verif.statut === "ok") etapes[f.id] = { fait: true, quand, par: "vérifié par Claude" };
+  }
+  await ref.set({ fichiers, ...(Object.keys(verifs).length ? { verifs } : {}), ...(Object.keys(etapes).length ? { etapes } : {}) }, { merge: true });
   await cleRef.delete();
   console.log("DEPOSES", n, "fichier(s) ; clé temporaire effacée");
 }
