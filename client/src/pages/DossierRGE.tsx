@@ -8,7 +8,7 @@ import { getEspaceProApp } from "@/lib/espacePro";
 // Les cases cochées sont partagées : crm_boards/dossier_rge { etapes: { <id>: { fait, quand, par } } }.
 // Réservé à la famille (NEWS_VIEWERS). Claude coche aussi quand une preuve est reçue.
 // ─────────────────────────────────────────────────────────────────────────
-type Etape = { id: string; titre: string; detail?: string; prioritaire?: boolean; sansFichier?: boolean };
+type Etape = { id: string; titre: string; detail?: string; prioritaire?: boolean; sansFichier?: boolean; enCours?: string };
 type Partie = { titre: string; pourquoi: string; etapes: Etape[] };
 type Coche = { fait: boolean; quand?: string; par?: string };
 type Fichier = { id: string; name: string; url: string; path: string; size?: number; quand?: string; par?: string };
@@ -37,19 +37,26 @@ const PARTIES: Partie[] = [
     titre: "Documents de l'entreprise",
     pourquoi: "Au nom d'IP5 CONSEILS.",
     etapes: [
-      { id: "kbis-nouveau", titre: "Extrait Kbis de moins de 3 mois, avec l'activité « installation de pompes à chaleur »", detail: "Dès que le greffe de Paris a validé la formalité J00298730235 : infogreffe.fr → 890 293 277 → Extrait Kbis (format numérique).", prioritaire: true },
-      { id: "assu-decennale", titre: "Attestation d'assurance décennale en cours de validité", detail: "Doit mentionner l'installation de pompes à chaleur dans les activités couvertes. À demander à l'assureur.", prioritaire: true },
-      { id: "assu-rc", titre: "Attestation d'assurance responsabilité civile professionnelle", detail: "Même assureur, souvent sur le même document." },
-      { id: "doc-urssaf", titre: "Attestation de vigilance URSSAF (moins de 6 mois)", detail: "urssaf.fr (compte employeur) ou net-entreprises.fr → Attestations. Ou demander au comptable." },
-      { id: "doc-fiscal", titre: "Attestation de régularité fiscale", detail: "impots.gouv.fr, espace professionnel → Mes services. Ou demander au comptable." },
+      { id: "kbis-nouveau", titre: "Extrait Kbis de moins de 3 mois, avec l'activité « installation de pompes à chaleur »", detail: "Dès que le greffe de Paris a validé la formalité J00298730235 : infogreffe.fr → 890 293 277 → Extrait Kbis (format numérique).", prioritaire: true, enCours: "Formalité corrigée le 23/11, en attente du greffe de Paris puis de la Chambre de métiers. Si rien le 7/12 : appeler le greffe au 01 86 86 75 75." },
+      { id: "assu-decennale", titre: "Attestation d'assurance décennale en cours de validité", detail: "Doit mentionner l'installation de pompes à chaleur dans les activités couvertes.", prioritaire: true, enCours: "Contrat LUN2606864 (Leader / MIC Insurance) en vigueur depuis le 15/10/2026. Attestation demandée au courtier La Marseillaise des assurances le 2/12, avec l'accord pour la sous-traitance au-delà de 30 %." },
+      { id: "assu-rc", titre: "Attestation d'assurance responsabilité civile professionnelle", detail: "Même assureur, souvent sur le même document.", enCours: "Même contrat LUN2606864 : demandée au courtier le 2/12 avec la décennale." },
+      { id: "doc-urssaf", titre: "Attestation de vigilance URSSAF (moins de 6 mois)", detail: "IP5 n'ayant pas de salarié, le site URSSAF ne la délivre pas : il faut une « attestation d'entreprise sans salarié » (3957 ou urssaf.fr → « Je n'ai pas de compte »).", enCours: "Demandée le 2/12 à Emma (cabinet Audexo), qui l'a transmise à son pôle social." },
+      { id: "doc-fiscal", titre: "Attestation de régularité fiscale", detail: "impots.gouv.fr, espace professionnel → Mes services, ou le comptable." },
     ],
   },
   {
     titre: "Documents du référent technique (Loan)",
     pourquoi: "C'est lui qui apporte la qualification à l'entreprise.",
     etapes: [
-      { id: "loan-qualipac", titre: "Attestation de réussite à la formation QualiPAC (QCM + épreuve pratique)", detail: "Délivrée par son organisme de formation. Vérifier qu'elle est toujours valable.", prioritaire: true },
-      { id: "loan-contrat", titre: "Contrat de travail chez IP5 + déclaration d'embauche (DPAE)", detail: "Preuve que le référent est salarié de l'entreprise." },
+      { id: "loan-qualipac", titre: "Attestation de réussite à la formation QualiPAC (QCM + épreuve pratique)", detail: "Délivrée par son organisme de formation. Faire confirmer par Qualit'EnR qu'elle est encore acceptée (2021).", prioritaire: true },
+      { id: "loan-contrat", titre: "Contrat de travail en CDI de Loan + déclaration d'embauche (DPAE)", detail: "Le référent doit être salarié durablement : un CDD ne serait sans doute pas accepté (avis d'Enzo). CDI avec période d'essai, à voir avec le comptable." },
+    ],
+  },
+  {
+    titre: "Formation de Jonas",
+    pourquoi: "Pour devenir référent à son tour et ne pas dépendre de Loan.",
+    etapes: [
+      { id: "jonas-formation", titre: "Formation QualiPAC de Jonas chez Forma Play, du 14 au 18 décembre 2026", detail: "Une fois réussie, l'attestation se met ici : Jonas pourra être déclaré référent.", enCours: "Inscription reçue le 24/11. Pour la valider : signer la convention (e-signature), payer l'acompte de 30 % (facture F20261104627) et le solde avant le 4/12." },
     ],
   },
   {
@@ -201,7 +208,10 @@ export default function DossierRGE({ email }: { email: string }) {
           {v.fait ? (
             <p className="text-[12px] text-emerald-700 mt-0.5">Fait le {v.quand}{v.par ? ` · ${nomCourt(v.par)}` : ""}</p>
           ) : (
-            e.detail && <p className="text-[13px] text-gray-500 mt-0.5 leading-relaxed break-words">{e.detail}</p>
+            <>
+              {e.detail && <p className="text-[13px] text-gray-500 mt-0.5 leading-relaxed break-words">{e.detail}</p>}
+              {e.enCours && <p className="mt-1 inline-block rounded-md bg-amber-50 border border-amber-200 px-2 py-1 text-[12.5px] text-amber-900 leading-snug">⏳ <b>En cours :</b> {e.enCours}</p>}
+            </>
           )}
         </div>
         <div className="col-start-2 md:col-start-auto min-w-0 space-y-1">
