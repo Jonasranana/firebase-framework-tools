@@ -181,5 +181,5 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `functions/recyclerNrp.js` : le matin de 9 h ne remet plus à Mebarek les NRP du groupe « Nouveaux leads » ni les NRP frais (compteur `ecartes.frais`) ; les 30 contacts restent pris dans « 0/ Contacts » seulement.
 - Règle notée en haut de ce fichier et dans `docs/IP5-ETAT-ET-SUITE.md` §2.
 - Tests : `node --test` des 5 fichiers lancés avant déploiement : 15 réussis sur 15 (2 nouveaux) ; chargement de `functions/index.js` : OK.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go leads frais » de Jonas du 5/12, PR 461, version `de99d7e`, déploiement n° 580 réussi.
 
