@@ -18,6 +18,16 @@ const dateParis = (t) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Pa
 const ms = (v) => v?.toMillis?.() || Date.parse(v || "") || 0;
 // Jours du calendrier (heure de Paris) entre une date et maintenant : « avant-hier » = 2 j.
 const joursCal = (t, now) => Math.max(0, Math.round((Date.parse(dateParis(now)) - Date.parse(dateParis(t))) / J));
+// Lead frais (règle de Jonas du 5/12 : « Mebarek n'appelle pas les leads frais ») :
+// rangé dans « Nouveaux leads », ou arrivé depuis moins de 21 jours (hors « 0/ Contacts », la file des vieux contacts).
+// Un lead frais n'est jamais donné à Mebarek, ni par le brief ni par le matin de 9 h.
+const FRAIS_JOURS = 21;
+function estFrais(l, now) {
+  if (l.group === "contacts") return false;
+  if (l.group === "nouveaux") return true;
+  const c = ms(l.createdAt);
+  return !!c && now - c < FRAIS_JOURS * J;
+}
 const jj = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
 
 // Barème de client/src/lib/noteLead.ts.
@@ -166,7 +176,8 @@ function priorites(leads, labels, now, optouts = new Set()) {
       pourquoi = /rappel demande|me rappel|a rap/.test(a.tag) ? "Le client a demandé qu'on le rappelle." : interesse ? "Client intéressé : à faire avancer vers la proposition." : /a relancer/.test(a.tag) ? "Client à relancer." : `Nouveau lead${age < 2 * J ? " du jour" : ` arrivé il y a ${Math.floor(age / J)} j`}, pas encore traité.`;
       quoi = interesse ? "Rappeler pour compléter les infos (revenus, chauffage, surface) et préparer la proposition." : "Appeler, vérifier l'éligibilité (propriétaire, maison, chauffage, revenus) et mettre l'étiquette.";
     } else continue;
-    // Qui s'en occupe : Mebarek seulement pour les premiers appels ; dès que le client avance, Carole (ou Alexis si attribué).
+    // Qui s'en occupe : Mebarek seulement pour les premiers appels des vieux contacts et des NRP qui ne sont plus frais ;
+    // lead frais ou client qui avance : Carole (ou Alexis si attribué).
     // Code d'une étiquette « Attribué à » supprimée (o_xxxxx sans nom) : traité comme non attribué.
     const nomAttribue = (v) => { const t = String(labels[v] ?? v ?? ""); return /^o_[a-z0-9]{4,}$/i.test(t) ? "" : t; };
     const attribue = nomAttribue(a.f.attribue) || nomAttribue(a.f.commercial);
@@ -174,6 +185,7 @@ function priorites(leads, labels, now, optouts = new Set()) {
     if (/caro/.test(a.tag)) qui = "Carole";
     else if (/alex/.test(a.tag)) qui = "Alexis";
     else if (section === "dossiers" || section === "propals" || interesse || avance) qui = /alex/i.test(attribue) ? "Alexis" : "Carole"; // Carole fait avancer la plupart des dossiers (Jonas, 30/11) ; Alexis s'il est attribué
+    else if (estFrais(l, now)) qui = attribue && !/meba/i.test(attribue) ? attribue : "Carole"; // lead frais : jamais Mebarek (Jonas, 5/12)
     else qui = attribue || "Mebarek (pas encore attribué)";
     // Une phrase simple pour le mail : ce qui se passe → ce qu'il faut faire.
     const h = a.f.rappelHeure ? ` à ${a.f.rappelHeure}` : "";
@@ -253,4 +265,4 @@ function render({ today, sections }, esc, ref = "") {
   </div>`;
 }
 
-module.exports = { priorites, render, dateParis, noteLead };
+module.exports = { priorites, render, dateParis, noteLead, estFrais, FRAIS_JOURS };
