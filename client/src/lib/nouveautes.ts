@@ -19,6 +19,17 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-05-a-ranger",
+    date: "2026-12-05",
+    emoji: "🧹",
+    titre: "Pac Pac : compteur « À ranger » et CRM plus rapide",
+    points: [
+      "Nouveau compteur « 🧹 À ranger » à côté de « Rappels en retard » : cliquez dessus pour voir les fiches pas à jour (rappel oublié depuis plus de 14 jours, client posé pas encore en « Installé », dossier sans nouvelle depuis 14 jours).",
+      "Mettez-les à jour : les chiffres (coût par pose, dossiers en cours) seront justes.",
+      "Le CRM s'ouvre plus vite : moins de choses à charger au démarrage.",
+    ],
+  },
+  {
     id: "2026-12-01-colonne-arrivee",
     date: "2026-12-01",
     emoji: "📥",
