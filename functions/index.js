@@ -3240,6 +3240,22 @@ Object.assign(
   }),
 );
 
+// ── Alarme « pas de lead » (go de Jonas du 5/12) : voir functions/alarmeLeads.js ──
+Object.assign(
+  exports,
+  require("./alarmeLeads")({
+    db,
+    logger,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
+    google,
+    buildRawMessage,
+    buildBrandedEmailShell,
+    escapeHtmlText,
+    Timestamp,
+    secrets: { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL },
+  }),
+);
+
 // ── Créneau d'appel choisi par le client sur l'écran « Merci » de /pac ──
 // Voir functions/creneauAppel.js.
 Object.assign(

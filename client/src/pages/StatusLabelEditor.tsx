@@ -57,6 +57,8 @@ export const LABEL_COLORS = [
   "#5559df", "#a9bee8", "#7f5347", "#bca58a", "#c4c4c4", "#757575",
 ];
 
+import { ETIQUETTES_AUTO } from "@/lib/crmColumns";
+
 const newKey = () => `o_${Math.random().toString(36).slice(2, 7)}`;
 
 export default function StatusLabelEditor({
@@ -137,7 +139,21 @@ export default function StatusLabelEditor({
                     cachée
                   </button>
                 )}
-                <button onClick={() => setList(list.filter((_, k) => k !== i))} aria-label="Supprimer l'étiquette" className="text-gray-300 hover:text-red-600 shrink-0">
+                <button
+                  onClick={() => {
+                    // Une étiquette retirée ne vide plus les fiches qui la portent (5/12) : 1er clic = cachée de la
+                    // liste de choix (les fiches gardent leur étiquette à l'écran) ; suppression seulement ensuite.
+                    if (ETIQUETTES_AUTO.some((e) => e.key === o.key)) {
+                      window.alert("Cette étiquette est posée chaque matin par l'automatisation (NRP remis à rappeler pour Mebarek) : elle ne peut pas être supprimée.");
+                      return;
+                    }
+                    if (!o.off) return patch(i, { off: true });
+                    if (window.confirm(`Supprimer pour de bon « ${o.label} » ? Les fiches qui l'ont encore afficheront une case vide.`)) setList(list.filter((_, k) => k !== i));
+                  }}
+                  aria-label={o.off ? "Supprimer l'étiquette" : "Cacher l'étiquette"}
+                  title={o.off ? "Supprimer pour de bon" : "Cacher de la liste de choix (les fiches gardent leur étiquette)"}
+                  className="text-gray-300 hover:text-red-600 shrink-0"
+                >
                   <X size={14} />
                 </button>
               </div>

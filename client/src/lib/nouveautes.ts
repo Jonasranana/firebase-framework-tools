@@ -19,6 +19,17 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-05-alarme-creneaux",
+    date: "2026-12-05",
+    emoji: "🚨",
+    titre: "Alarme pub, créneaux précis et étiquette NRP protégée",
+    points: [
+      "Si aucun lead de la pub n'arrive pendant 24 h (ou si un paiement est refusé), un bandeau rouge s'affiche en haut de Pac Pac et Jonas reçoit un mail. Pub coupée exprès ? Cliquez « Pub coupée exprès » : plus d'alarme pendant 7 jours.",
+      "Sur le site, après sa demande, le client choisit maintenant une heure précise pour être rappelé (ex. « lundi à 10 h 30 »). Les heures où l'équipe a déjà 2 rappels ne sont plus proposées. Le rappel arrive tout seul dans la colonne Rappel.",
+      "L'étiquette « 🔁 À rappeler (NRP) » ne peut plus disparaître. Et quand on supprime une étiquette, elle est d'abord seulement cachée : les fiches la gardent.",
+    ],
+  },
+  {
     id: "2026-12-05-a-ranger",
     date: "2026-12-05",
     emoji: "🧹",

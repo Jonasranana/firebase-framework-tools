@@ -74,6 +74,7 @@ import {
   isClosedStatus,
   AGE_COLORS,
   TOTALS_VIEWERS,
+  STATS_VIEWERS,
   groupOf,
   telHref,
   todayYmd,
@@ -84,6 +85,7 @@ import {
   type LeadType,
 } from "@/lib/crm";
 import { raisonARanger } from "@/lib/aRanger";
+import AlarmePub from "@/components/AlarmePub";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Onglet Leads — CRM maison (étape 1 du remplacement de Monday).
@@ -2243,6 +2245,7 @@ export default function LeadsCRM({
         </div>
       )}
       {/* Raison de perte : fenêtre affichée partout (tableau, fiche, téléphone). */}
+      {boardId === LEADS_BOARD_ID && STATS_VIEWERS.includes(email.toLowerCase()) && <AlarmePub email={email} />}
       {boardId === LEADS_BOARD_ID && <RaisonPerteFenetre leads={leads ?? []} email={email} />}
       {/* Barre d'outils façon Monday */}
       <div className={`${view === "mobile" ? "hidden" : "flex"} items-center gap-1.5 mb-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm px-2 py-1`}>
