@@ -183,3 +183,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Tests : `node --test` des 5 fichiers lancés avant déploiement : 15 réussis sur 15 (2 nouveaux) ; chargement de `functions/index.js` : OK.
 - Statut : « go leads frais » de Jonas du 5/12, PR 461, version `de99d7e`, déploiement n° 580 réussi.
 
+- Même jour, « go Carole » de Jonas : les 7 fiches fraîches restées dans « 1/ Leads Mebarek » (leads de la pub du 15 au 23/11, étiquette « 🔁 À rappeler (NRP) ») passent dans « Nouveaux leads », attribuées à Carole, étiquette inchangée, 2 lignes d'historique signées « automation ». Script ponctuel par workflow, garde-fou « exactement 7 », relu après écriture : 7/7. Script retiré, aucun nom dans les journaux.
