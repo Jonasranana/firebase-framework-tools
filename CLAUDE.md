@@ -172,4 +172,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - `client/src/pages/LeadsCRM.tsx` : les 3 bandeaux (personnes, groupes, chiffres) deviennent un seul bloc blanc à 3 lignes titrées « Personne » / « Groupe » / « À traiter », onglets bleu nuit ; Tableau / Suivi des dossiers et le nombre de fiches à droite ; « Cette semaine : N nouveaux · N intéressés » en texte ; légende des couleurs au survol de « Couleurs ⓘ ». Barre d'outils inchangée. `nouveautes.ts` : entrée du 5/12.
 - Vérifié : `npx tsc --noEmit` 0 erreur, aperçu ordinateur 1680 et 1280 px avec 600 fiches fictives.
-- Statut : branche, en attente du « go » de Jonas.
+- Statut : « go » de Jonas du 5/12, PR 460, version `f46cee4`, déploiement n° 579 réussi.
