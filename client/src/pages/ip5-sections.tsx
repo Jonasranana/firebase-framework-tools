@@ -853,10 +853,39 @@ function creneaux(): [string, string, string][] {
     ["demain", `${lendemain} matin`, "9 h – 12 h"],
   ];
 }
+type JourDispo = { ymd: string; jour: string; heures: string[] };
+const heureTxt = (hm: string) => hm.replace(":00", " h").replace(":30", " h 30").replace(/^0/, "");
+const jourCourt = (j: JourDispo, i: number) => {
+  const d = new Date(`${j.ymd}T12:00:00Z`);
+  const auj = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  if (j.ymd === auj) return "Aujourd'hui";
+  if (i === 0 || i === 1) {
+    const demain = new Date(Date.now() + 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    if (j.ymd === demain) return "Demain";
+  }
+  const t = d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", timeZone: "Europe/Paris" });
+  return t[0].toUpperCase() + t.slice(1);
+};
+// Créneaux précis (5/12) : le client choisit un jour puis une heure (demi-heures libres,
+// calculées par le serveur d'après les rappels déjà programmés). Si la liste ne charge pas,
+// on garde les 4 choix d'avant (midi, soir…).
 export function CreneauAppel() {
   const [choisi, setChoisi] = useState("");
   const [libelle, setLibelle] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [jours, setJours] = useState<JourDispo[] | null>(null);
+  const [jourIdx, setJourIdx] = useState(0);
+  useEffect(() => {
+    if (!dernierLeadId) return;
+    let fini = false;
+    fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "dispos" }) })
+      .then((r) => r.json())
+      .then((j) => !fini && setJours(Array.isArray(j?.jours) && j.jours.length ? j.jours : []))
+      .catch(() => !fini && setJours([]));
+    return () => {
+      fini = true;
+    };
+  }, []);
   if (!dernierLeadId) return null;
   const choisir = async (k: string, label: string) => {
     setEnvoi(true);
@@ -874,27 +903,59 @@ export function CreneauAppel() {
   if (choisi && !envoi)
     return (
       <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
-        <p className="font-bold text-emerald-800">📅 C'est noté : votre conseiller vous appelle {libelle.toLowerCase()}.</p>
+        <p className="font-bold text-emerald-800">📅 C'est noté : votre conseiller vous appelle {libelle.charAt(0).toLowerCase() + libelle.slice(1)}.</p>
         <p className="mt-0.5 text-xs text-emerald-700">Pensez à décrocher : l'appel peut venir d'un numéro inconnu.</p>
       </div>
     );
+  const bouton = "rounded-xl border-2 border-slate-300 bg-slate-100 px-2 py-2.5 text-sm font-bold text-[#173a5e] hover:border-amber-300 active:scale-[0.98] transition disabled:opacity-60";
+  const precis = jours && jours.length > 0;
+  const jour = precis ? jours[Math.min(jourIdx, jours.length - 1)] : null;
   return (
     <div className="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-3">
       <p className="text-center font-bold text-[#0f2a47]">Quand préférez-vous être appelé ?</p>
-      <div className="mt-2.5 grid grid-cols-2 gap-2">
-        {creneaux().map(([k, label, heures]) => (
-          <button
-            key={k}
-            type="button"
-            disabled={envoi}
-            onClick={() => choisir(k, heures ? `${label} (${heures})` : label)}
-            className="rounded-xl border-2 border-slate-300 bg-slate-100 px-2 py-2.5 text-sm font-bold text-[#173a5e] hover:border-amber-300 active:scale-[0.98] transition"
-          >
-            {label}
-            {heures && <span className="block text-[11px] font-semibold text-slate-500">{heures}</span>}
+      {jours === null ? (
+        <p className="mt-2 text-center text-xs text-slate-400">Chargement des créneaux…</p>
+      ) : precis && jour ? (
+        <>
+          <button type="button" disabled={envoi} onClick={() => choisir("asap", "Dès que possible")} className={`${bouton} mt-2.5 w-full`}>
+            Dès que possible
           </button>
-        ))}
-      </div>
+          <div className="mt-2.5 flex gap-1.5 overflow-x-auto no-scrollbar">
+            {jours.map((j, i) => (
+              <button
+                key={j.ymd}
+                type="button"
+                onClick={() => setJourIdx(i)}
+                className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold border ${i === jourIdx ? "bg-[#173a5e] text-white border-[#173a5e]" : "bg-white text-[#173a5e] border-slate-300"}`}
+              >
+                {jourCourt(j, i)}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 grid grid-cols-4 gap-1.5">
+            {jour.heures.map((h) => (
+              <button
+                key={h}
+                type="button"
+                disabled={envoi}
+                onClick={() => choisir(`${jour.ymd}T${h}`, `${jour.jour} à ${heureTxt(h)}`)}
+                className="rounded-lg border border-slate-300 bg-slate-50 py-2 text-[13px] font-bold text-[#173a5e] hover:border-amber-300 active:scale-[0.97] transition disabled:opacity-60"
+              >
+                {heureTxt(h)}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          {creneaux().map(([k, label, heures]) => (
+            <button key={k} type="button" disabled={envoi} onClick={() => choisir(k, heures ? `${label} (${heures})` : label)} className={bouton}>
+              {label}
+              {heures && <span className="block text-[11px] font-semibold text-slate-500">{heures}</span>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -127,7 +127,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Contexte : à partir du 1/1/2027 l'entreprise qui signe le devis aidé doit être RGE (décret 2026-774). Suivi des démarches d'IP5 CONSEILS : Kbis (formalités J00299204487 validée à Aix le 26/11, J00298730235 en attente du greffe de Paris puis de la CMAR), assurance, référent Loan, dossier Qualit'EnR.
 - `client/src/pages/DossierRGE.tsx` (nouvelle page, groupe « Entreprise » du menu, réservée à NEWS_VIEWERS) ; cases partagées dans `crm_boards/dossier_rge` (`etapes.<id> = { fait, quand, par }`, règle existante `isTeam`, aucune règle Firestore à changer). Les 4 étapes déjà faites sont cochées par défaut (constante `DEJA`). Fichiers touchés aussi : `AdminShell.tsx`, `AdminSidebar.tsx`, `crmSidebar.ts`, `OutilDevis.tsx`, `nouveautes.ts`.
 - Vérifié : `npx tsc --noEmit` (16 erreurs, toutes déjà sur main), aperçu téléphone et ordinateur avec Firestore simulé (sens de lecture forcé en `ltr`).
-- Statut : branche, en attente du « go » de Jonas.
+- Statut : « go » de Jonas du 5/12, PR 458, version `750a718`, déploiement n° 577 réussi.
 
 ### 2026-12-01 — Colonne « Arrivée » dans le tableau Pac Pac
 
@@ -158,4 +158,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **CRM plus rapide** (`vite.config.ts`) : Firebase découpé par module (base, connexion, fichiers, fonctions, IA, notifications). Écran de connexion du CRM sur téléphone simulé (4G lente, processeur ÷4) : 2 047 → 1 375 Ko, 4,0 → 3,0 s. /pac : 738 → 703 Ko, ~1,9 s.
 - Vérifié : build OK, redirections OK, aucune erreur dans la console sur /, /pac, /admin. `nouveautes.ts` : entrée du 5/12.
 - Hors code : le formulaire Facebook annonce « 4 questions » pour 6 (à corriger dans Meta) ; retirer les visuels « 31 décembre » début janvier.
-- Statut : branche, en attente du « go » de Jonas.
+- Statut : « go » de Jonas du 5/12, PR 458, version `750a718`, déploiement n° 577 réussi.
+
+### 2026-12-05 — Alarme « pas de lead », créneaux précis, étiquette NRP protégée (« go alarme et go créneaux »)
+
+- **Alarme** : `functions/alarmeLeads.js` (+ `alarmeLeads.test.js`, lancé avant chaque déploiement), toutes les 2 h de 8 h à 22 h (Paris). Aucun lead de la pub (landing, formulaire Facebook, demande pas finie) depuis 24 h, ou mail de paiement refusé (Finom / Meta) dans contact@ → mail à Jonas (au plus 1 par jour, tout de suite pour un paiement) + bandeau rouge dans Pac Pac (`client/src/components/AlarmePub.tsx`, direction seulement). Retour des leads → mail « c'est reparti ». État : `crm_boards/alarme_leads` ; « Pub coupée exprès » = `pauseJusqu` 7 jours. `ACTIF = false` pour couper.
+- **Créneaux précis** : `functions/creneauAppel.js` (`action: "dispos"` → demi-heures libres des 3 prochains jours ouvrés, lun–ven 9 h–19 h, sam 9 h–12 h, dans 45 min au plus tôt, complet à 2 rappels programmés à la même heure) ; `CreneauAppel` dans `client/src/pages/ip5-sections.tsx` (jour puis heure ; si la liste ne charge pas, les 4 anciens choix). Les anciens choix restent acceptés par le serveur.
+- **Étiquette NRP** : le 5/12 vers 20 h, « 🔁 À rappeler (NRP) » (`o_rappel_nrp`) a été retirée de la liste des étiquettes (`crm_boards/leads_columns`) : 150 fiches de « 1/ Leads Mebarek » affichaient une case vide. Correction : `ETIQUETTES_AUTO` dans `client/src/lib/crmColumns.ts` (toujours affichée), et dans `StatusLabelEditor.tsx` le bouton ✕ cache d'abord l'étiquette (les fiches la gardent) ; suppression seulement au 2e clic avec confirmation ; l'étiquette NRP ne peut pas être supprimée. Rien d'écrit dans Firestore (le matin de 9 h la remet aussi dans la liste).
+- Vérifié : `npx tsc --noEmit` 0 erreur, 13 tests réussis, chargement de `functions/index.js` (alarmeLeads exportée), liste des créneaux sur données simulées.
