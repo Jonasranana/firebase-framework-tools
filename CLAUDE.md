@@ -127,7 +127,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Contexte : à partir du 1/1/2027 l'entreprise qui signe le devis aidé doit être RGE (décret 2026-774). Suivi des démarches d'IP5 CONSEILS : Kbis (formalités J00299204487 validée à Aix le 26/11, J00298730235 en attente du greffe de Paris puis de la CMAR), assurance, référent Loan, dossier Qualit'EnR.
 - `client/src/pages/DossierRGE.tsx` (nouvelle page, groupe « Entreprise » du menu, réservée à NEWS_VIEWERS) ; cases partagées dans `crm_boards/dossier_rge` (`etapes.<id> = { fait, quand, par }`, règle existante `isTeam`, aucune règle Firestore à changer). Les 4 étapes déjà faites sont cochées par défaut (constante `DEJA`). Fichiers touchés aussi : `AdminShell.tsx`, `AdminSidebar.tsx`, `crmSidebar.ts`, `OutilDevis.tsx`, `nouveautes.ts`.
 - Vérifié : `npx tsc --noEmit` (16 erreurs, toutes déjà sur main), aperçu téléphone et ordinateur avec Firestore simulé (sens de lecture forcé en `ltr`).
-- Statut : branche, en attente du « go » de Jonas.
+- Statut : « go » de Jonas du 5/12, PR 458, version `750a718`, déploiement n° 577 réussi.
 
 ### 2026-12-01 — Colonne « Arrivée » dans le tableau Pac Pac
 
@@ -158,4 +158,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **CRM plus rapide** (`vite.config.ts`) : Firebase découpé par module (base, connexion, fichiers, fonctions, IA, notifications). Écran de connexion du CRM sur téléphone simulé (4G lente, processeur ÷4) : 2 047 → 1 375 Ko, 4,0 → 3,0 s. /pac : 738 → 703 Ko, ~1,9 s.
 - Vérifié : build OK, redirections OK, aucune erreur dans la console sur /, /pac, /admin. `nouveautes.ts` : entrée du 5/12.
 - Hors code : le formulaire Facebook annonce « 4 questions » pour 6 (à corriger dans Meta) ; retirer les visuels « 31 décembre » début janvier.
-- Statut : branche, en attente du « go » de Jonas.
+- Statut : « go » de Jonas du 5/12, PR 458, version `750a718`, déploiement n° 577 réussi.
