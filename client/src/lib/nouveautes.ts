@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-05-haut-pac-pac",
+    date: "2026-12-05",
+    emoji: "🧭",
+    titre: "Pac Pac : le haut du tableau est plus clair",
+    points: [
+      "Tout est dans un seul bloc, sur trois lignes : « Personne » (Tout le monde, Mebarek, Carole, Alexis), « Groupe », puis « À traiter » (relances, à appeler, rappels en retard, à ranger).",
+      "Tableau / Suivi des dossiers et le nombre de fiches sont à droite de la première ligne. La légende des couleurs s'affiche en passant la souris sur « Couleurs ⓘ ».",
+    ],
+  },
+  {
     id: "2026-12-05-alarme-creneaux",
     date: "2026-12-05",
     emoji: "🚨",

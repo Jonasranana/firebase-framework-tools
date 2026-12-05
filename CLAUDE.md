@@ -167,3 +167,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Étiquette NRP** : le 5/12 vers 20 h, « 🔁 À rappeler (NRP) » (`o_rappel_nrp`) a été retirée de la liste des étiquettes (`crm_boards/leads_columns`) : 150 fiches de « 1/ Leads Mebarek » affichaient une case vide. Correction : `ETIQUETTES_AUTO` dans `client/src/lib/crmColumns.ts` (toujours affichée), et dans `StatusLabelEditor.tsx` le bouton ✕ cache d'abord l'étiquette (les fiches la gardent) ; suppression seulement au 2e clic avec confirmation ; l'étiquette NRP ne peut pas être supprimée. Rien d'écrit dans Firestore (le matin de 9 h la remet aussi dans la liste).
 - Vérifié : `npx tsc --noEmit` 0 erreur, 13 tests réussis, chargement de `functions/index.js` (alarmeLeads exportée), liste des créneaux sur données simulées.
 - Statut : en ligne (go de Jonas du 5/12), PR 459, version `2a85995`, déploiement n° 578 : `alarmeLeads` créée, `choisirCreneau` mise à jour.
+
+### 2026-12-05 — Haut de Pac Pac refait (« je le trouve brouillon »)
+
+- `client/src/pages/LeadsCRM.tsx` : les 3 bandeaux (personnes, groupes, chiffres) deviennent un seul bloc blanc à 3 lignes titrées « Personne » / « Groupe » / « À traiter », onglets bleu nuit ; Tableau / Suivi des dossiers et le nombre de fiches à droite ; « Cette semaine : N nouveaux · N intéressés » en texte ; légende des couleurs au survol de « Couleurs ⓘ ». Barre d'outils inchangée. `nouveautes.ts` : entrée du 5/12.
+- Vérifié : `npx tsc --noEmit` 0 erreur, aperçu ordinateur 1680 et 1280 px avec 600 fiches fictives.
+- Statut : branche, en attente du « go » de Jonas.
