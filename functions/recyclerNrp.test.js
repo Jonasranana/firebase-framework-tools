@@ -42,3 +42,17 @@ test("30 contacts jamais appelés pour Mebarek : À appeler, 0/ Contacts, non at
   assert.equal(r.disponibles, 35);
   assert.ok(!r.choisies.some((id) => ["attribue", "sansTel", "nrp", "autreGroupe"].includes(id)));
 });
+
+test("Mebarek n'appelle pas les leads frais : un NRP de moins de 21 jours ou du groupe Nouveaux leads ne lui est jamais remis", () => {
+  const L = [
+    { id: "vieuxNrp", status: "nrp", group: "nrp", createdAt: "2026-10-01T10:00:00Z", notes: [nrp("2026-11-27T10:00:00Z")] },
+    { id: "fraisNrp", status: "nrp", group: "nrp", createdAt: "2026-11-20T10:00:00Z", notes: [nrp("2026-11-27T10:00:00Z")] },
+    { id: "fraisMeba", status: "nrp", group: "mebarek", createdAt: "2026-11-25T10:00:00Z", notes: [nrp("2026-11-27T10:00:00Z")] },
+    { id: "nouveaux", status: "nrp", group: "nouveaux", createdAt: "2026-09-01T10:00:00Z", notes: [nrp("2026-11-27T10:00:00Z")] },
+    { id: "contactRecent", status: "nrp", group: "contacts", createdAt: "2026-11-25T10:00:00Z", notes: [nrp("2026-11-27T10:00:00Z")] },
+  ];
+  const r = choisir(L, now);
+  assert.deepEqual(r.choisies.map((c) => c.id).sort(), ["contactRecent", "vieuxNrp"]);
+  assert.equal(r.ecartes.frais, 2);
+  assert.equal(r.ecartes.autreGroupe, 1);
+});

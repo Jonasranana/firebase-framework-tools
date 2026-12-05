@@ -1,6 +1,7 @@
 # Consignes pour les mises en ligne (IP5 Énergie)
 
 - À chaque mise en ligne qui change le CRM ou le site de façon visible pour l'équipe, ajouter une entrée EN HAUT de `client/src/lib/nouveautes.ts` (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes). Elle s'affiche une fois à chaque personne dans la fenêtre « ✨ Quoi de neuf dans le CRM ? ».
+- **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, pour tout : automatisations, brief, attributions, futures fonctions). Lead frais = groupe « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts ») : il va à Carole, ou à la personne attribuée si ce n'est pas Mebarek. Code commun : `estFrais` dans `functions/prioritesJour.js`.
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
 
 ## Journal de reprise Codex et Claude
@@ -172,4 +173,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - `client/src/pages/LeadsCRM.tsx` : les 3 bandeaux (personnes, groupes, chiffres) deviennent un seul bloc blanc à 3 lignes titrées « Personne » / « Groupe » / « À traiter », onglets bleu nuit ; Tableau / Suivi des dossiers et le nombre de fiches à droite ; « Cette semaine : N nouveaux · N intéressés » en texte ; légende des couleurs au survol de « Couleurs ⓘ ». Barre d'outils inchangée. `nouveautes.ts` : entrée du 5/12.
 - Vérifié : `npx tsc --noEmit` 0 erreur, aperçu ordinateur 1680 et 1280 px avec 600 fiches fictives.
-- Statut : branche, en attente du « go » de Jonas.
+- Statut : « go » de Jonas du 5/12, PR 460, version `f46cee4`, déploiement n° 579 réussi.
+
+### 2026-12-05 — Mebarek n'appelle pas les leads frais (règle de Jonas)
+
+- `functions/prioritesJour.js` : `estFrais(l, now)` (groupe « Nouveaux leads », ou moins de 21 jours hors « 0/ Contacts »). Dans le brief de 10 h, un lead frais va à Carole (ou à la personne attribuée si ce n'est pas Mebarek), même s'il est en NRP.
+- `functions/recyclerNrp.js` : le matin de 9 h ne remet plus à Mebarek les NRP du groupe « Nouveaux leads » ni les NRP frais (compteur `ecartes.frais`) ; les 30 contacts restent pris dans « 0/ Contacts » seulement.
+- Règle notée en haut de ce fichier et dans `docs/IP5-ETAT-ET-SUITE.md` §2.
+- Tests : `node --test` des 5 fichiers lancés avant déploiement : 15 réussis sur 15 (2 nouveaux) ; chargement de `functions/index.js` : OK.
+- Statut : branche, en attente du go de Jonas.
+

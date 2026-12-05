@@ -6,7 +6,8 @@
 // Règles :
 //  - dernier essai sans réponse il y a au moins 2 jours, et au plus 30 jours ;
 //  - au plus 3 essais : après le 3e « NRP », la fiche reste dans « NRP » (pas de boucle sans fin) ;
-//  - seulement les groupes NRP, 1/ Leads Mebarek, Nouveaux leads et 0/ Contacts (jamais « Pas éligibles ») ;
+//  - seulement les groupes NRP, 1/ Leads Mebarek et 0/ Contacts (jamais « Nouveaux leads » ni « Pas éligibles ») ;
+//  - jamais un lead frais (arrivé depuis moins de 21 jours) : Mebarek n'appelle pas les leads frais (Jonas, 5/12) ;
 //  - jamais : corbeille, autre tableau, rappel prévu plus tard, consigne « ne plus appeler / stop »,
 //    dossier déjà avancé (étape renseignée : c'est Carole qui s'en occupe) ;
 //  - meilleures notes ⭐ d'abord, puis les essais les plus récents.
@@ -26,18 +27,20 @@ const sans = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toL
 const ms = (v) => v?.toMillis?.() || Date.parse(v || "") || 0;
 const dateParis = (t) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(t);
 const jj = (t) => { const d = dateParis(t); return `${d.slice(8, 10)}/${d.slice(5, 7)}`; };
-const { noteLead } = require("./prioritesJour");
+const { noteLead, estFrais } = require("./prioritesJour");
 
 // Choix des fiches (fonction pure, testable sans base).
 function choisir(leads, now) {
   const today = dateParis(now);
   const out = [];
-  const ecartes = { autreGroupe: 0, essaisMax: 0, tropRecent: 0, tropVieux: 0, rappelFutur: 0, consigne: 0, dossierAvance: 0 };
+  const ecartes = { autreGroupe: 0, frais: 0, essaisMax: 0, tropRecent: 0, tropVieux: 0, rappelFutur: 0, consigne: 0, dossierAvance: 0 };
   for (const l of leads) {
     if (l.deletedAt || (l.board || "leads") !== "leads") continue;
     if (!["nrp", "nrp2", "o_5pmg9"].includes(l.status)) continue;
     // Seulement les groupes d'appel : une fiche rangée dans « Pas éligibles » ou un groupe de dossier n'est jamais ressortie.
-    if (!["nrp", "mebarek", "nouveaux", "contacts"].includes(l.group ?? "")) { ecartes.autreGroupe++; continue; }
+    if (!["nrp", "mebarek", "contacts"].includes(l.group ?? "")) { ecartes.autreGroupe++; continue; }
+    // Mebarek n'appelle pas les leads frais (Jonas, 5/12).
+    if (estFrais(l, now)) { ecartes.frais++; continue; }
     const notes = (l.notes ?? []).filter((n) => n && ms(n.at));
     if (String(l.rappelLe || "").slice(0, 10) > today) { ecartes.rappelFutur++; continue; }
     const texteNotes = sans(notes.filter((n) => n.kind === "note").map((n) => n.text).join(" "));
@@ -61,6 +64,7 @@ function choisir(leads, now) {
 
 // Contacts jamais appelés à donner à Mebarek (fonction pure).
 function choisirNouveaux(leads, n = NOUVEAUX_PAR_JOUR) {
+  // Seulement « 0/ Contacts » (vieux contacts) : jamais un lead frais (Jonas, 5/12).
   const ok = leads.filter((l) => !l.deletedAt && (l.board || "leads") === "leads" && l.status === "a_appeler" && l.group === "contacts" && !l.fields?.attribue && String(l.phone ?? "").replace(/\D/g, ""));
   ok.sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
   return { choisies: ok.slice(0, n).map((l) => l.id), disponibles: ok.length };

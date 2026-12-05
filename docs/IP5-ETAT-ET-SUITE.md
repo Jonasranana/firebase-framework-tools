@@ -6,7 +6,7 @@ Mis à jour le 1/12/2026 par Claude. Production : version `5e3e86c` (PR 445). Le
 
 | Quand | Quoi | Fichier | Interrupteur |
 |---|---|---|---|
-| Chaque jour 9 h (Paris) | **Matin de Mebarek** : jusqu'à 30 NRP (2 à 30 jours, 3 essais max, groupes d'appel seulement) remis dans « 1/ Leads Mebarek » avec l'étiquette « 🔁 À rappeler (NRP) » + 30 contacts jamais appelés (« À appeler », « 0/ Contacts ») attribués à Mebarek. Aucun envoi au client. | `functions/recyclerNrp.js` | `ACTIF` |
+| Chaque jour 9 h (Paris) | **Matin de Mebarek** : jusqu'à 30 NRP (2 à 30 jours, 3 essais max, groupes d'appel seulement) (jamais un lead frais : moins de 21 jours ou « Nouveaux leads ») remis dans « 1/ Leads Mebarek » avec l'étiquette « 🔁 À rappeler (NRP) » + 30 contacts jamais appelés (« À appeler », « 0/ Contacts ») attribués à Mebarek. Aucun envoi au client. | `functions/recyclerNrp.js` | `ACTIF` |
 | Chaque jour 10 h (Paris) | **Mail « Les appels du jour »** à contact@ip5energie.com : une liste par personne (Carole, Alexis, Mebarek), 5 clients chacun, une phrase « ce qui se passe → quoi faire ». Un seul par jour (`crm_priorites_jour/<date>`). | `functions/prioritesJour.js`, `functions/rapportLundi.js` | `BRIEF_ACTIF` |
 | Lundi 8 h | Rapport de la semaine, à Jonas seulement. | `functions/rapportLundi.js` | `ACTIF` |
 | À chaque lead Facebook | Fiche `fb_<id>` + alerte Gmail une seule fois (verrou, vérification dans Gmail après coupure). | `functions/metaLeads.js`, `functions/metaAlertDelivery.js` | — |
@@ -17,7 +17,8 @@ Mis à jour le 1/12/2026 par Claude. Production : version `5e3e86c` (PR 445). Le
 
 ## 2. Règles de Jonas à respecter
 
-- **Mebarek ne fait que les premiers appels** et **ne lit pas les mails** : tout ce qui le concerne doit apparaître dans Pac Pac. Dès qu'un client avance (intéressé, proposition, documents, signé, pose), c'est **Carole** (Alexis seulement si la fiche lui est attribuée). Côté client avancé : **aucun prénom**, seulement « votre conseiller IP5 Énergie ».
+- **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, valable pour tout : automatisations, brief, attributions). Lead frais = rangé dans « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts »). Ils vont à **Carole** (ou à la personne attribuée si ce n'est pas Mebarek).
+- **Mebarek ne fait que les premiers appels** (vieux contacts « 0/ Contacts » et NRP de plus de 21 jours) et **ne lit pas les mails** : tout ce qui le concerne doit apparaître dans Pac Pac. Dès qu'un client avance (intéressé, proposition, documents, signé, pose), c'est **Carole** (Alexis seulement si la fiche lui est attribuée). Côté client avancé : **aucun prénom**, seulement « votre conseiller IP5 Énergie ».
 - Messages à Jonas : français simple, peu de technique. À la fin d'une mise en ligne : la liste « À faire par toi / Prêt mais éteint / Fait / Prévu ».
 - La signature « Carole Sitbon » du mail libre du CRM reste telle quelle.
 - Pac Pac : les leads les plus récents en haut de chaque groupe, pastille de date d'arrivée, ligne des groupes et bouton « Groupes ».
