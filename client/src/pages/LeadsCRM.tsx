@@ -83,6 +83,7 @@ import {
   type LeadStatus,
   type LeadType,
 } from "@/lib/crm";
+import { raisonARanger } from "@/lib/aRanger";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Onglet Leads — CRM maison (étape 1 du remplacement de Monday).
@@ -1450,6 +1451,7 @@ export default function LeadsCRM({
   const [sorts, setSorts] = useState<LeadSort[]>(boardView?.sorts ?? []);
   const [groupBy, setGroupBy] = useState(boardView?.groupBy ?? "");
   const [rappelsOnly, setRappelsOnly] = useState(false);
+  const [rangerOnly, setRangerOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [openId, setOpenId] = useState<string | null>(null);
   // « + Ajouter un lead » : groupe où la fenêtre de saisie ajoute la fiche (null = fermée).
@@ -1531,6 +1533,7 @@ export default function LeadsCRM({
       if (attribTab && l.fields[ATTRIBUE_KEY] !== attribTab) return false;
       if (person && !leadMatchesPerson(l, person)) return false;
       if (rappelsOnly && !isOverdue(l)) return false;
+      if (rangerOnly && !raisonARanger(l)) return false;
       if (!q) return true;
       const phoneDigits = phoneDigitsOf(l.phone);
       if (qDigits.length >= 3 && phoneDigits.includes(qDigits)) return true;
@@ -1540,7 +1543,7 @@ export default function LeadsCRM({
       );
       return hay.includes(q);
     });
-  }, [leads, searchQuery, filters, personKey, people, rappelsOnly, attribTab]);
+  }, [leads, searchQuery, filters, personKey, people, rappelsOnly, rangerOnly, attribTab]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -1561,9 +1564,10 @@ export default function LeadsCRM({
   const grouping = useMemo(() => (groupBy && LEAD_COLUMNS.some((c) => c.key === groupBy) ? groupByColumn(filtered, groupBy) : null), [groupBy, filtered]);
 
   // Retour en haut de liste quand un filtre change.
-  useEffect(() => setLimit(PAGE_SIZE), [query, statusFilter, filters, personKey, rappelsOnly, attribTab]);
+  useEffect(() => setLimit(PAGE_SIZE), [query, statusFilter, filters, personKey, rappelsOnly, rangerOnly, attribTab]);
 
   const rappelsCount = useMemo(() => (leads ?? []).filter(isOverdue).length, [leads]);
+  const rangerCount = useMemo(() => (leads ?? []).filter((l) => raisonARanger(l)).length, [leads]);
   // Chiffres du bandeau (nouveau design) : sur tout le tableau Pac Pac.
   const kpis = useMemo(() => {
     const semaine = Date.now() - 7 * 86400000;
@@ -2211,6 +2215,7 @@ export default function LeadsCRM({
             [
               { t: "À appeler", v: kpis.aAppeler, c: "#1f2430", on: statusFilter === "a_appeler", f: () => setStatusFilter(statusFilter === "a_appeler" ? "" : "a_appeler") },
               { t: "Rappels en retard", v: rappelsCount, c: rappelsCount ? "#dc2626" : "#1f2430", on: rappelsOnly, f: () => setRappelsOnly(!rappelsOnly) },
+              { t: "🧹 À ranger", v: rangerCount, c: rangerCount ? "#b45309" : "#1f2430", on: rangerOnly, f: () => setRangerOnly(!rangerOnly), aide: "Fiches pas à jour : rappel oublié depuis plus de 14 jours, client posé pas encore marqué « Installé », dossier avancé sans nouvelle depuis 14 jours. Mettez-les à jour pour que les chiffres soient justes." },
               { t: "Intéressés (7 j)", v: kpis.interesses, c: "#059669" },
               { t: "Nouveaux (7 j)", v: kpis.nouveaux, c: "#1f4b7f" },
             ].map((k) => (
@@ -2218,6 +2223,7 @@ export default function LeadsCRM({
                 key={k.t}
                 onClick={k.f}
                 disabled={!k.f}
+                title={"aide" in k ? k.aide : undefined}
                 className={`shrink-0 inline-flex items-baseline gap-1.5 rounded-full border px-2.5 py-0.5 bg-white enabled:hover:border-[#c9d4f5] disabled:cursor-default ${k.on ? "border-[#1f4b7f] ring-1 ring-[#1f4b7f]" : "border-[#eceef3]"}`}
               >
                 <span className="font-semibold text-[#8a90a3]">{k.t}</span>
@@ -2291,7 +2297,7 @@ export default function LeadsCRM({
             ))}
           </select>
         )}
-        {(query || statusFilter || filters.length > 0 || personKey || rappelsOnly || sorts.length > 0 || groupBy) && (
+        {(query || statusFilter || filters.length > 0 || personKey || rappelsOnly || rangerOnly || sorts.length > 0 || groupBy) && (
           <button
             onClick={() => {
               setQuery("");
@@ -2299,6 +2305,7 @@ export default function LeadsCRM({
               setFilters([]);
               setPersonKey("");
               setRappelsOnly(false);
+              setRangerOnly(false);
               setSorts([]);
               setGroupBy("");
             }}
