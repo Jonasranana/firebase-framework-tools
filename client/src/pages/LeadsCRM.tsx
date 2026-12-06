@@ -85,6 +85,7 @@ import {
   type LeadType,
 } from "@/lib/crm";
 import { raisonARanger } from "@/lib/aRanger";
+import { LISTES_CAROLE, dansListe, type ListeCarole } from "@/lib/listesCarole";
 import AlarmePub from "@/components/AlarmePub";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1454,6 +1455,7 @@ export default function LeadsCRM({
   const [groupBy, setGroupBy] = useState(boardView?.groupBy ?? "");
   const [rappelsOnly, setRappelsOnly] = useState(false);
   const [rangerOnly, setRangerOnly] = useState(false);
+  const [liste, setListe] = useState<ListeCarole | "">("");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [openId, setOpenId] = useState<string | null>(null);
   // « + Ajouter un lead » : groupe où la fenêtre de saisie ajoute la fiche (null = fermée).
@@ -1536,6 +1538,7 @@ export default function LeadsCRM({
       if (person && !leadMatchesPerson(l, person)) return false;
       if (rappelsOnly && !isOverdue(l)) return false;
       if (rangerOnly && !raisonARanger(l)) return false;
+      if (liste && !dansListe(l, liste)) return false;
       if (!q) return true;
       const phoneDigits = phoneDigitsOf(l.phone);
       if (qDigits.length >= 3 && phoneDigits.includes(qDigits)) return true;
@@ -1545,7 +1548,7 @@ export default function LeadsCRM({
       );
       return hay.includes(q);
     });
-  }, [leads, searchQuery, filters, personKey, people, rappelsOnly, rangerOnly, attribTab]);
+  }, [leads, searchQuery, filters, personKey, people, rappelsOnly, rangerOnly, liste, attribTab]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -1566,10 +1569,14 @@ export default function LeadsCRM({
   const grouping = useMemo(() => (groupBy && LEAD_COLUMNS.some((c) => c.key === groupBy) ? groupByColumn(filtered, groupBy) : null), [groupBy, filtered]);
 
   // Retour en haut de liste quand un filtre change.
-  useEffect(() => setLimit(PAGE_SIZE), [query, statusFilter, filters, personKey, rappelsOnly, rangerOnly, attribTab]);
+  useEffect(() => setLimit(PAGE_SIZE), [query, statusFilter, filters, personKey, rappelsOnly, rangerOnly, liste, attribTab]);
 
   const rappelsCount = useMemo(() => (leads ?? []).filter(isOverdue).length, [leads]);
   const rangerCount = useMemo(() => (leads ?? []).filter((l) => raisonARanger(l)).length, [leads]);
+  const listesCount = useMemo(() => {
+    const now = Date.now();
+    return Object.fromEntries(LISTES_CAROLE.map((x) => [x.key, (leads ?? []).filter((l) => dansListe(l, x.key, now)).length])) as Record<ListeCarole, number>;
+  }, [leads]);
   // Chiffres du bandeau (nouveau design) : sur tout le tableau Pac Pac.
   const kpis = useMemo(() => {
     const semaine = Date.now() - 7 * 86400000;
@@ -2232,6 +2239,21 @@ export default function LeadsCRM({
                     </button>
                   ))}
                 {boardId === LEADS_BOARD_ID && (
+                  <select
+                    value={liste}
+                    onChange={(e) => setListe(e.target.value as ListeCarole | "")}
+                    title="Listes de fiches à traiter en priorité (calculées en direct)"
+                    className={`shrink-0 w-auto max-w-[17rem] rounded-full border px-2.5 py-0.5 bg-white text-[12px] font-semibold text-[#6b7280] cursor-pointer ${liste ? "border-[#173a5e] ring-1 ring-[#173a5e] text-[#173a5e]" : "border-[#eceef3]"}`}
+                  >
+                    <option value="">📋 Listes ({LISTES_CAROLE.reduce((n, x) => n + listesCount[x.key], 0)})</option>
+                    {LISTES_CAROLE.map((x) => (
+                      <option key={x.key} value={x.key}>
+                        {x.titre} ({listesCount[x.key]})
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {boardId === LEADS_BOARD_ID && (
                   <span className="ml-auto shrink-0 whitespace-nowrap text-gray-500">
                     Cette semaine : <b className="text-[#1f4b7f]">{kpis.nouveaux}</b> nouveaux · <b className="text-[#059669]">{kpis.interesses}</b> intéressés
                   </span>
@@ -2306,7 +2328,7 @@ export default function LeadsCRM({
             ))}
           </select>
         )}
-        {(query || statusFilter || filters.length > 0 || personKey || rappelsOnly || rangerOnly || sorts.length > 0 || groupBy) && (
+        {(query || statusFilter || filters.length > 0 || personKey || rappelsOnly || rangerOnly || liste || sorts.length > 0 || groupBy) && (
           <button
             onClick={() => {
               setQuery("");
@@ -2315,6 +2337,7 @@ export default function LeadsCRM({
               setPersonKey("");
               setRappelsOnly(false);
               setRangerOnly(false);
+              setListe("");
               setSorts([]);
               setGroupBy("");
             }}
