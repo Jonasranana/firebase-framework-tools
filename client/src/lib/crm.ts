@@ -393,10 +393,11 @@ const NO_COLOR_STATUSES = new Set([
   "instal_prevu", "installer_bets",
 ]);
 export type AgeLevel = "vert" | "orange" | "rouge";
-export const AGE_COLORS: Record<AgeLevel, string> = { vert: "#b4ebc6", orange: "#ffc277", rouge: "#ff8c8c" };
-// Fond de ligne avec une légère brillance (reflet clair en haut) pour bien distinguer vert / orange / rouge.
-export const ageBackground = (level: AgeLevel) =>
-  `linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.08) 55%, rgba(0,0,0,0.04) 100%), ${AGE_COLORS[level]}`;
+// Couleur franche (pastille de la colonne « Arrivée », légende) et fond de ligne très pâle :
+// tableau plus épuré (demande de Jonas du 6/12), l'âge reste lisible d'un coup d'œil.
+export const AGE_COLORS: Record<AgeLevel, string> = { vert: "#34c47c", orange: "#f59e0b", rouge: "#ef4444" };
+const AGE_FONDS: Record<AgeLevel, string> = { vert: "#f1fbf5", orange: "#fff8ec", rouge: "#fff3f3" };
+export const ageBackground = (level: AgeLevel) => AGE_FONDS[level];
 export function ageLevel(l: Lead, now: number = Date.now()): AgeLevel | null {
   if (NO_COLOR_STATUSES.has(l.status ?? "")) return null;
   const etape = Object.entries(l.fields ?? {}).find(([k, v]) => k.startsWith("c_") && (v === "termine"))?.[1];

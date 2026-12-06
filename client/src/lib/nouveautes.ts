@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-06-epure",
+    date: "2026-12-06",
+    emoji: "🧼",
+    titre: "Pac Pac plus épuré",
+    points: [
+      "Les lignes ne sont plus en couleur vive : vert, orange et rouge sont très pâles, avec un petit trait de couleur à gauche de la date d'arrivée.",
+      "Les cases vides n'affichent plus de bloc gris. Passez la souris dessus pour choisir une valeur.",
+    ],
+  },
+  {
     id: "2026-12-06-sms-nrp",
     date: "2026-12-06",
     emoji: "💬",
