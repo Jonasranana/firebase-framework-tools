@@ -3292,6 +3292,21 @@ Object.assign(
 
 // ── Relance SMS des demandes incomplètes du site (texte validé par Jonas le 28/11/2026) ──
 // Voir functions/relanceIncomplets.js.
+// ── SMS « choisissez un créneau » après 2 NRP (6/12) : voir functions/smsNrp.js ──
+Object.assign(
+  exports,
+  require("./smsNrp")({
+    db,
+    logger,
+    FieldValue: require("firebase-admin/firestore").FieldValue,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
+    toE164French,
+    sendTwilioSms,
+    TWILIO_ACCOUNT_SID,
+    TWILIO_AUTH_TOKEN,
+  }),
+);
+
 Object.assign(
   exports,
   require("./relanceIncomplets")({

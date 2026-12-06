@@ -10,5 +10,6 @@ Disallow: /outil-devis
 Disallow: /espace-pro
 Disallow: /admin
 Disallow: /suivi
+Disallow: /creneau
 
 Sitemap: https://ip5energie.fr/sitemap.xml

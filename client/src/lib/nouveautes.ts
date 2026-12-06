@@ -19,6 +19,28 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-06-sms-nrp",
+    date: "2026-12-06",
+    emoji: "💬",
+    titre: "SMS automatiques : après 2 NRP et pour les demandes pas finies",
+    points: [
+      "Quand une demande du site ou du formulaire Facebook passe en « NRP 2 », le client reçoit un SMS avec un lien pour choisir lui-même l'heure de l'appel. Son choix programme le rappel dans la fiche (colonne Rappel + note 📅).",
+      "Une demande pas finie sur le site reçoit un SMS 1 h après pour l'inviter à terminer, si personne ne l'a encore appelée.",
+      "Ces SMS partiront dès que le compte SMS (Twilio) sera rechargé. Chaque envoi est noté dans l'historique de la fiche.",
+    ],
+  },
+  {
+    id: "2026-12-06-avis-google",
+    date: "2026-12-06",
+    emoji: "⭐",
+    titre: "Demande d'avis Google automatique après la pose",
+    points: [
+      "Chaque jour vers 11 h, un client passé en « Installé » (pose à partir du 28/11) reçoit une fois, par e-mail, la demande d'avis Google, entre 1 et 30 jours après la pose.",
+      "Une ligne « ⭐ Demande d'avis Google envoyée » s'ajoute dans l'historique de la fiche. Si la demande a déjà été faite à la main depuis la fiche, rien n'est renvoyé.",
+      "Pensez à passer les clients posés en « Installé » : sans ça, la demande ne part pas.",
+    ],
+  },
+  {
     id: "2026-12-06-listes",
     date: "2026-12-06",
     emoji: "📋",

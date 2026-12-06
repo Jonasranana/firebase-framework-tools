@@ -102,6 +102,29 @@ module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, 
         if (typeof b === "string") b = JSON.parse(b || "{}");
         else if (Buffer.isBuffer(b)) b = JSON.parse(b.toString("utf8") || "{}");
         if (b?.action === "dispos") return void res.status(200).json({ jours: await disponibles() });
+        // Lien personnel envoyé par SMS après 2 NRP (functions/smsNrp.js) : crm_creneau/<jeton>, 7 jours, un seul choix.
+        if (b?.jeton !== undefined) {
+          const jeton = String(b.jeton ?? "");
+          const c = calcul(String(b?.creneau ?? ""));
+          if (!/^[A-Za-z0-9]{24}$/.test(jeton)) return void res.status(200).json({ expire: true });
+          const lien = db.doc(`crm_creneau/${jeton}`);
+          if (b?.action === "verifier") {
+            const s = await lien.get();
+            const valable = s.exists && !s.get("creneau") && Date.now() - Date.parse(s.get("creeLe") || "") < 7 * 86400000;
+            return void res.status(200).json(valable ? { ok: true } : { expire: true, deja: !!s.get("creneau") });
+          }
+          if (!c) return void res.status(400).json({});
+          const leadId = await db.runTransaction(async (tx) => {
+            const s = await tx.get(lien);
+            if (!s.exists || s.get("creneau") || Date.now() - Date.parse(s.get("creeLe") || "") > 7 * 86400000) return null;
+            tx.update(lien, { creneau: c.libelle, choisiLe: new Date().toISOString() });
+            return s.get("leadId");
+          });
+          if (!leadId) return void res.status(200).json({ expire: true });
+          const note = { id: Math.random().toString(36).slice(2, 10), text: `📅 Le client a choisi (lien du SMS après NRP) d'être rappelé ${c.texte}.`, by: "Site", at: new Date().toISOString(), kind: "note" };
+          await db.doc(`crm_leads/${leadId}`).update({ ...(c.ymd ? { rappelLe: c.ymd, "fields.rappelHeure": c.heure } : { rappelLe: paris().ymd }), "fields.creneauAppel": c.libelle, notes: FieldValue.arrayUnion(note) });
+          return void res.status(200).json({ libelle: c.libelle });
+        }
         const leadId = String(b?.leadId ?? "");
         const c = calcul(String(b?.creneau ?? ""));
         if (!/^[A-Za-z0-9]{10,40}$/.test(leadId) || !c) return void res.status(400).json({});

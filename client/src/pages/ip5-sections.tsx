@@ -869,15 +869,22 @@ const jourCourt = (j: JourDispo, i: number) => {
 // Créneaux précis (5/12) : le client choisit un jour puis une heure (demi-heures libres,
 // calculées par le serveur d'après les rappels déjà programmés). Si la liste ne charge pas,
 // on garde les 4 choix d'avant (midi, soir…).
-export function CreneauAppel() {
+export function CreneauAppel({ jeton }: { jeton?: string } = {}) {
+  const id = jeton || dernierLeadId;
   const [choisi, setChoisi] = useState("");
+  const [expire, setExpire] = useState(false);
   const [libelle, setLibelle] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [jours, setJours] = useState<JourDispo[] | null>(null);
   const [jourIdx, setJourIdx] = useState(0);
   useEffect(() => {
-    if (!dernierLeadId) return;
+    if (!id) return;
     let fini = false;
+    if (jeton)
+      fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ jeton, action: "verifier" }) })
+        .then((r) => r.json())
+        .then((j) => !fini && j?.expire && setExpire(true))
+        .catch(() => {});
     fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "dispos" }) })
       .then((r) => r.json())
       .then((j) => !fini && setJours(Array.isArray(j?.jours) && j.jours.length ? j.jours : []))
@@ -886,13 +893,25 @@ export function CreneauAppel() {
       fini = true;
     };
   }, []);
-  if (!dernierLeadId) return null;
+  if (!id) return null;
+  if (expire)
+    return (
+      <div className="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-4 text-center">
+        <p className="font-bold text-[#0f2a47]">Ce lien n'est plus valable (créneau déjà choisi ou lien de plus de 7 jours).</p>
+        <a href="tel:+33749525267" className="mt-3 inline-block rounded-xl bg-[#173a5e] px-5 py-3 font-bold text-white">Nous appeler : 07 49 52 52 67</a>
+      </div>
+    );
   const choisir = async (k: string, label: string) => {
     setEnvoi(true);
     setChoisi(k);
     try {
-      const r = await fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ leadId: dernierLeadId, creneau: k }) });
+      const r = await fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(jeton ? { jeton, creneau: k } : { leadId: dernierLeadId, creneau: k }) });
       const j = await r.json().catch(() => ({}));
+      if (j?.expire) {
+        setChoisi("");
+        setExpire(true);
+        return;
+      }
       setLibelle(j?.libelle || label);
     } catch {
       setLibelle(label);
