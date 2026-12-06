@@ -10,7 +10,7 @@ Règles communes, sans exception :
 - **Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail ou de SMS, aucune suppression sans le « go » explicite de Jonas**, à chaque fois. Le déploiement part tout seul à chaque fusion dans `main`.
 - Chaque automatisation qui écrit chez le client (mail, SMS) a son propre interrupteur (`ACTIF` / `BRIEF_ACTIF`) et demande un « active » de Jonas.
 - Pas de données client (nom, téléphone, e-mail) dans les journaux GitHub ni dans les commits.
-- Avant chaque mise en ligne visible pour l'équipe : entrée EN HAUT de `client/src/lib/nouveautes.ts`.
+- « Quoi de neuf » (`client/src/lib/nouveautes.ts`) : seulement quand Jonas le demande (consigne du 6/12).
 - Tests à faire passer avant de proposer une fusion :
   `node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js functions/prioritesJour.test.js functions/recyclerNrp.test.js`
   puis `npx vite build`.

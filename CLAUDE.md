@@ -1,6 +1,6 @@
 # Consignes pour les mises en ligne (IP5 Énergie)
 
-- À chaque mise en ligne qui change le CRM ou le site de façon visible pour l'équipe, ajouter une entrée EN HAUT de `client/src/lib/nouveautes.ts` (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes). Elle s'affiche une fois à chaque personne dans la fenêtre « ✨ Quoi de neuf dans le CRM ? ».
+- **« Quoi de neuf » seulement quand Jonas le demande** (consigne du 6/12) : ne plus ajouter d'entrée dans `client/src/lib/nouveautes.ts` à chaque mise en ligne. Quand il le demande : entrée EN HAUT (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes).
 - **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, pour tout : automatisations, brief, attributions, futures fonctions). Lead frais = groupe « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts ») : il va à Carole, ou à la personne attribuée si ce n'est pas Mebarek. Code commun : `estFrais` dans `functions/prioritesJour.js`.
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
 
@@ -217,4 +217,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - `client/src/lib/crm.ts` : `AGE_COLORS` en couleurs franches (pastille, légende), `ageBackground` = fond très pâle sans reflet. `client/src/pages/LeadsTable.tsx` : trait de 3 px de la couleur d'âge sur la case « Arrivée », traits du tableau `#e6e9f0`, case d'étiquette vide transparente (contour pointillé au survol). `nouveautes.ts` : entrée du 6/12.
 - Vérifié : tsc 0 erreur, build OK, aperçu ordinateur 1600 px avec fiches fictives.
-- Statut : « go épuré » de Jonas du 6/12, mise en ligne (voir PR).
+- Statut : « go épuré » de Jonas du 6/12, PR 464, version `02f1b29`, déploiement n° 583 réussi.
+
+### 2026-12-06 — Colonnes vides cachées, « Quoi de neuf » sur demande seulement
+
+- « go cache les colonnes vides » : `client/src/pages/LeadsCRM.tsx` cache une seule fois par appareil (repère `crm-cols-vides-cachees:<tableau>` dans le navigateur) les colonnes remplies sur moins de 3 % des fiches (jamais Nom, Statut, Téléphone, Rappel, Appels, formules, fichiers). « Masquer » → « Tout afficher » les remet et ce choix reste. Aperçu ordinateur avec fiches fictives : OK.
+- Consigne de Jonas du 6/12 : plus d'entrée « Quoi de neuf » sauf demande (règle en haut de ce fichier et dans `AGENTS.md`). Aucune entrée ajoutée pour ce changement.
+- Statut : mise en ligne (voir PR).
