@@ -184,3 +184,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Statut : « go leads frais » de Jonas du 5/12, PR 461, version `de99d7e`, déploiement n° 580 réussi.
 
 - Même jour, « go Carole » de Jonas : les 7 fiches fraîches restées dans « 1/ Leads Mebarek » (leads de la pub du 15 au 23/11, étiquette « 🔁 À rappeler (NRP) ») passent dans « Nouveaux leads », attribuées à Carole, étiquette inchangée, 2 lignes d'historique signées « automation ». Script ponctuel par workflow, garde-fou « exactement 7 », relu après écriture : 7/7. Script retiré, aucun nom dans les journaux.
+
+### 2026-12-06 — Analyse business (lecture seule)
+
+- Chiffres seulement, script ponctuel retiré. Aucun lead depuis le 30/11 : compte Meta bloqué (connu de Jonas, contact Meta le 7/12). Premier appel des leads du site : médiane 11,7 h (14/79 dans l'heure). 26 signés, aucune marge nette saisie ; 16 signés sans changement depuis 14 j ; 4 posés. 48 rappels en retard de plus de 15 j ; 24 « propal envoyée ». Dépenses Meta saisies jusqu'au 12/11 seulement. Rien modifié. Propositions faites à Jonas (alerte « lead frais » sur téléphone de Carole, listes de relance) : en attente du go.
