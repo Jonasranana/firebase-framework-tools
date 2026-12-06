@@ -252,4 +252,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 ### 2026-12-06 — Balise de vérification du domaine Meta (« go balise »)
 
 - `client/index.html` : `<meta name="facebook-domain-verification" content="754im6tb2a7nvzzy13yy5m7nrkbvsb" />` en haut de `<head>`, pour vérifier ip5energie.fr dans le Business Manager IP5 Énergie (remise en ordre du compte Meta bloqué depuis le 29/11). Build OK, balise présente dans `index.html` compilé.
-- Statut : « go balise » de Jonas du 6/12, PR 470.
+- Statut : « go balise » de Jonas du 6/12, PR 470, version `65acf65`, déploiement n° 589 réussi.
