@@ -193,4 +193,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - `client/src/lib/listesCarole.ts` (nouveau) et `client/src/pages/LeadsCRM.tsx` : menu « 📋 Listes (N) » dans la ligne « À traiter » (ordinateur, tableau Pac Pac) ; calculé en direct, rien d'écrit. 4 listes : propositions à relancer (proposition envoyée, rien depuis 3 j), signés qui n'avancent pas (pas posés, rien depuis 14 j), rappels en retard de plus de 15 j, signés ou posés sans « 💵 Marge nette ». Choisir une liste filtre le tableau ; « Tout enlever » la retire. `nouveautes.ts` : entrée du 6/12.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, 15 tests OK, aperçu ordinateur 1680 px avec fiches fictives (menu et filtre).
-- Statut : « go listes » de Jonas du 6/12, mise en ligne (voir PR).
+- Statut : « go listes » de Jonas du 6/12, PR 462, version `e571da4`, déploiement n° 581 réussi.
