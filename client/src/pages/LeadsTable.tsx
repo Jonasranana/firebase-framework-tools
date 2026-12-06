@@ -1534,26 +1534,40 @@ export default function LeadsTable({
       return;
     }
     let raf = 0;
+    // Zone déjà dessinée (en pixels). Tant que l'écran reste dedans (avec 150 px de marge), on ne redessine rien :
+    // défilement horizontal fluide même sur un ordinateur lent. Sinon, on redessine large (1 000 px de chaque côté).
+    let zone: [number, number] | null = null;
     const compute = () => {
       raf = 0;
-      const left = el.scrollLeft - 400;
-      const right = el.scrollLeft + el.clientWidth + 400;
+      const vueG = el.scrollLeft;
+      const vueD = el.scrollLeft + el.clientWidth;
+      if (zone && vueG >= zone[0] + 150 && vueD <= zone[1] - 150) {
+        setViewW((w) => (Math.abs(w - el.clientWidth) > 1 ? el.clientWidth : w));
+        return;
+      }
+      const left = vueG - 1000;
+      const right = vueD + 1000;
       let x = 0;
       let a = 0;
       let b = cols.length - 1;
       let foundA = false;
+      let xa = 0;
+      let xb = Infinity;
       for (let i = 0; i < cols.length; i++) {
         const w = cols[i].width;
         if (!foundA && x + w > left) {
           a = i;
+          xa = x;
           foundA = true;
         }
         if (x > right) {
           b = i;
+          xb = x + w;
           break;
         }
         x += w;
       }
+      zone = [a === 0 ? -Infinity : xa, xb];
       setColRange((prev) => (prev[0] === a && prev[1] === b ? prev : [a, b]));
       setViewW((w) => (Math.abs(w - el.clientWidth) > 1 ? el.clientWidth : w));
     };
