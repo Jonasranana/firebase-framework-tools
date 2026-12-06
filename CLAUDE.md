@@ -230,3 +230,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/AdminSidebar.tsx` : titres des parties en petit gris avec un point de couleur, bouton « Nouveau groupe » blanc à bord pointillé (plus de dégradé), texte et icônes plus fins. `client/src/index.css` : barres de défilement du CRM fines et grises (plus de dégradé bleu), plus foncées au survol. Pas d'entrée « Quoi de neuf ».
 - Vérifié : tsc 0 erreur, build OK, aperçu du menu (données fictives).
 - Statut : « go menu » de Jonas du 6/12, PR 466, version `f76a451`, déploiement n° 585 réussi.
+
+### 2026-12-06 — Barres de défilement plus épaisses (« go barres »)
+
+- `client/src/index.css` : barres du CRM à 16 px, pouce gris `#b4bcc8` sur fond `#f1f3f6`, `#7d8799` au survol. Build OK, aperçu vérifié. PR 467, version `4e1b553`, déploiement n° 586 réussi.
+
+### 2026-12-06 — Bouton « Réduire le menu » plus visible, colonne du nom réglable (« go »)
+
+- `client/src/pages/AdminShell.tsx` : bouton « Réduire le menu » en bleu clair sur toute la largeur ; menu réduit : carré bleu foncé avec flèche blanche. `client/src/pages/LeadsTable.tsx` : poignée « || » toujours visible à droite de l'en-tête de la colonne du nom (tirer pour régler, double-clic : largeur d'origine). La largeur est enregistrée dans le tableau (`columnsApi.setWidth`), donc commune à toute l'équipe ; « Masquer » reste par appareil.
+- Vérifié : tsc 0 erreur, build OK, aperçu avec fiches fictives (tirer de 120 px élargit la colonne de 120 px).
+- Statut : go de Jonas du 6/12, PR 468.
