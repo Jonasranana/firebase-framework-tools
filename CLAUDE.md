@@ -247,4 +247,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/LeadsTable.tsx` : le tableau ne redessine plus ses lignes à chaque petit défilement horizontal ; il dessine 1 000 px de chaque côté et ne recalcule qu'à 150 px du bord. Banc 2 500 fiches fictives, processeur ÷4 : défilement horizontal, image la plus lente (p95) 233 → 17 ms, 97 → 186 images ; vertical inchangé (17 ms) ; recherche 0,1–0,3 s.
 - `client/src/components/BrandLoader.tsx` : logo de chargement rendu dans `<body>` (portail), au centre exact de l'écran partout (vérifié ordinateur et iPhone simulé, même dans une zone zoomée), hauteur 64 → 40 px ; fond blanc seulement au démarrage.
 - Vérifié : tsc 0 erreur, build OK.
-- Statut : « go fluide » de Jonas du 6/12, PR 469.
+- Statut : « go fluide » de Jonas du 6/12, PR 469, version `2525c86`, déploiement n° 588 réussi.
+
+### 2026-12-06 — Balise de vérification du domaine Meta (« go balise »)
+
+- `client/index.html` : `<meta name="facebook-domain-verification" content="754im6tb2a7nvzzy13yy5m7nrkbvsb" />` en haut de `<head>`, pour vérifier ip5energie.fr dans le Business Manager IP5 Énergie (remise en ordre du compte Meta bloqué depuis le 29/11). Build OK, balise présente dans `index.html` compilé.
+- Statut : « go balise » de Jonas du 6/12, PR 470.
