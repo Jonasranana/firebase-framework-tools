@@ -478,18 +478,16 @@ export default function AdminShell({
           onClick={() => setCompact((v) => !v)}
           aria-label={compact ? "Agrandir le menu" : "Réduire le menu"}
           title={compact ? "Agrandir le menu" : "Réduire le menu"}
-          className={`shrink-0 flex items-center gap-2 border-b border-gray-100 font-bold text-xs transition-colors text-gray-500 hover:bg-gray-50 ${
-            compact ? "justify-center h-11" : "px-4 h-10"
-          }`}
+          className={`shrink-0 flex items-center border-b border-gray-100 ${compact ? "justify-center h-12" : "px-3 h-12"}`}
         >
           {compact ? (
-            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shadow-sm bg-[#edf2f8] text-[#1f4b7f]`}>
-              <ChevronsRight size={18} strokeWidth={2.5} />
+            <span className="w-9 h-9 rounded-lg flex items-center justify-center shadow-sm bg-[#1f4b7f] text-white hover:bg-[#173a5e] transition-colors">
+              <ChevronsRight size={20} strokeWidth={2.5} />
             </span>
           ) : (
-            <>
+            <span className="w-full flex items-center justify-center gap-2 h-8 rounded-lg bg-[#edf2f8] text-[#1f4b7f] text-[13px] font-bold hover:bg-[#dde6f1] transition-colors">
               <ChevronsLeft size={18} strokeWidth={2.5} /> Réduire le menu
-            </>
+            </span>
           )}
         </button>
         <div className="flex-1 min-h-0">{body(compact)}</div>

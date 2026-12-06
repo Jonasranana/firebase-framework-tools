@@ -1933,8 +1933,11 @@ export default function LeadsTable({
                               onPointerDown={(e) => startResize(e, c)}
                               onDoubleClick={() => onResizeColumn(c.key, BASE_LEAD_COLUMNS.find((b) => b.key === c.key)?.width ?? 150)}
                               title="Tirez pour changer la largeur de la colonne"
-                              className="absolute right-0 top-0 z-20 h-full w-2 -mr-1 cursor-col-resize hover:bg-[#579bfc]/60 active:bg-[#579bfc]"
-                            />
+                              className={`group/poignee absolute right-0 top-0 z-20 h-full cursor-col-resize hover:bg-[#579bfc]/60 active:bg-[#579bfc] ${i === 0 ? "w-3 -mr-1.5 flex items-center justify-center" : "w-2 -mr-1"}`}
+                            >
+                              {/* Colonne du nom : poignée toujours visible (deux traits) pour la régler facilement. */}
+                              {i === 0 && <span className="flex gap-[2px] pointer-events-none"><span className="w-[2px] h-4 rounded bg-[#9aa3b2] group-hover/poignee:bg-white" /><span className="w-[2px] h-4 rounded bg-[#9aa3b2] group-hover/poignee:bg-white" /></span>}
+                            </div>
                           )}
                         </div>
                       );
