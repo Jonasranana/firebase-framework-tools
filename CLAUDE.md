@@ -239,4 +239,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - `client/src/pages/AdminShell.tsx` : bouton « Réduire le menu » en bleu clair sur toute la largeur ; menu réduit : carré bleu foncé avec flèche blanche. `client/src/pages/LeadsTable.tsx` : poignée « || » toujours visible à droite de l'en-tête de la colonne du nom (tirer pour régler, double-clic : largeur d'origine). La largeur est enregistrée dans le tableau (`columnsApi.setWidth`), donc commune à toute l'équipe ; « Masquer » reste par appareil.
 - Vérifié : tsc 0 erreur, build OK, aperçu avec fiches fictives (tirer de 120 px élargit la colonne de 120 px).
-- Statut : go de Jonas du 6/12, PR 468.
+- Statut : go de Jonas du 6/12, PR 468, version `54c2e0c`, déploiement n° 587 réussi.
