@@ -217,4 +217,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - `client/src/lib/crm.ts` : `AGE_COLORS` en couleurs franches (pastille, légende), `ageBackground` = fond très pâle sans reflet. `client/src/pages/LeadsTable.tsx` : trait de 3 px de la couleur d'âge sur la case « Arrivée », traits du tableau `#e6e9f0`, case d'étiquette vide transparente (contour pointillé au survol). `nouveautes.ts` : entrée du 6/12.
 - Vérifié : tsc 0 erreur, build OK, aperçu ordinateur 1600 px avec fiches fictives.
-- Statut : « go épuré » de Jonas du 6/12, mise en ligne (voir PR).
+- Statut : « go épuré » de Jonas du 6/12, PR 464, version `02f1b29`, déploiement n° 583 réussi.
