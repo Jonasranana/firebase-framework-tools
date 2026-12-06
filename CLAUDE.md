@@ -240,3 +240,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/AdminShell.tsx` : bouton « Réduire le menu » en bleu clair sur toute la largeur ; menu réduit : carré bleu foncé avec flèche blanche. `client/src/pages/LeadsTable.tsx` : poignée « || » toujours visible à droite de l'en-tête de la colonne du nom (tirer pour régler, double-clic : largeur d'origine). La largeur est enregistrée dans le tableau (`columnsApi.setWidth`), donc commune à toute l'équipe ; « Masquer » reste par appareil.
 - Vérifié : tsc 0 erreur, build OK, aperçu avec fiches fictives (tirer de 120 px élargit la colonne de 120 px).
 - Statut : go de Jonas du 6/12, PR 468, version `54c2e0c`, déploiement n° 587 réussi.
+
+### 2026-12-06 — Vitesse vérifiée, défilement horizontal fluide, logo de chargement au centre (« go fluide »)
+
+- Mesure du site public en ligne (workflow ponctuel, retiré) : ordinateur 0,4–0,7 s ; téléphone en 4G lente (processeur ÷4) : accueil 1,8 s, /pac 1,7 s (image complète 3 s), connexion du CRM 1,4 s.
+- `client/src/pages/LeadsTable.tsx` : le tableau ne redessine plus ses lignes à chaque petit défilement horizontal ; il dessine 1 000 px de chaque côté et ne recalcule qu'à 150 px du bord. Banc 2 500 fiches fictives, processeur ÷4 : défilement horizontal, image la plus lente (p95) 233 → 17 ms, 97 → 186 images ; vertical inchangé (17 ms) ; recherche 0,1–0,3 s.
+- `client/src/components/BrandLoader.tsx` : logo de chargement rendu dans `<body>` (portail), au centre exact de l'écran partout (vérifié ordinateur et iPhone simulé, même dans une zone zoomée), hauteur 64 → 40 px ; fond blanc seulement au démarrage.
+- Vérifié : tsc 0 erreur, build OK.
+- Statut : « go fluide » de Jonas du 6/12, PR 469.
