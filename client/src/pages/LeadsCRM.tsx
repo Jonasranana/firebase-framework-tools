@@ -1470,6 +1470,30 @@ export default function LeadsCRM({
   columnsApiRef.current = columnsApi;
   const editLabels = useCallback((key: string, opts: any[]) => columnsApiRef.current.setOptions(key, opts), []);
   const [visibleCols, setVisibleCols] = useVisibleColumns(columnsVersion, boardId);
+  // Colonnes presque toujours vides cachées une seule fois par appareil (« go cache les colonnes vides »,
+  // Jonas, 6/12) : remplies sur moins de 3 % des fiches. « Masquer » → « Tout afficher » les remet,
+  // et ce choix est gardé (le repère empêche de les recacher).
+  useEffect(() => {
+    if (!leads || leads.length < 50) return;
+    const repere = `crm-cols-vides-cachees:${boardId}`;
+    try {
+      if (localStorage.getItem(repere)) return;
+    } catch {
+      return;
+    }
+    const garder = new Set(["name", "status", "phone", "rappel"]);
+    const vides = LEAD_COLUMNS.filter((c) => {
+      if (garder.has(c.key) || ["formula", "files", "autodate", "appels"].includes(c.type) || !visibleCols.includes(c.key)) return false;
+      const remplies = leads.reduce((n, l) => n + (String(cellValue(l, c) ?? "").trim() ? 1 : 0), 0);
+      return remplies / leads.length < 0.03;
+    }).map((c) => c.key);
+    if (vides.length) setVisibleCols(visibleCols.filter((k) => !vides.includes(k)));
+    try {
+      localStorage.setItem(repere, new Date().toISOString());
+    } catch {
+      /* non essentiel */
+    }
+  }, [leads, boardId]); // eslint-disable-line react-hooks/exhaustive-deps
     // Zoom du tableau : STRICTEMENT DISSOCIÉ entre smartphone et ordinateur.
   const [zoom, setZoom] = useState(() => {
     try {
