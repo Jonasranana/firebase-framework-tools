@@ -212,3 +212,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
   4. 6 perdus / pas bons dans un groupe d'appel → « Pas éligibles ».
 - Chaque fiche a une ligne « 🧹 Rangement : … » signée « automation ». **Sauvegarde** de chaque valeur changée : `crm_rangement/2026-12-06/fiches/*` (serveur seulement) pour tout remettre si besoin.
 - Statut : appliqué en production le 6/12 avec le go de Jonas.
+
+### 2026-12-06 — Pac Pac plus épuré (« go épuré »)
+
+- `client/src/lib/crm.ts` : `AGE_COLORS` en couleurs franches (pastille, légende), `ageBackground` = fond très pâle sans reflet. `client/src/pages/LeadsTable.tsx` : trait de 3 px de la couleur d'âge sur la case « Arrivée », traits du tableau `#e6e9f0`, case d'étiquette vide transparente (contour pointillé au survol). `nouveautes.ts` : entrée du 6/12.
+- Vérifié : tsc 0 erreur, build OK, aperçu ordinateur 1600 px avec fiches fictives.
+- Statut : « go épuré » de Jonas du 6/12, mise en ligne (voir PR).
