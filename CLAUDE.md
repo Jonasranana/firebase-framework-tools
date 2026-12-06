@@ -223,4 +223,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - « go cache les colonnes vides » : `client/src/pages/LeadsCRM.tsx` cache une seule fois par appareil (repère `crm-cols-vides-cachees:<tableau>` dans le navigateur) les colonnes remplies sur moins de 3 % des fiches (jamais Nom, Statut, Téléphone, Rappel, Appels, formules, fichiers). « Masquer » → « Tout afficher » les remet et ce choix reste. Aperçu ordinateur avec fiches fictives : OK.
 - Consigne de Jonas du 6/12 : plus d'entrée « Quoi de neuf » sauf demande (règle en haut de ce fichier et dans `AGENTS.md`). Aucune entrée ajoutée pour ce changement.
-- Statut : mise en ligne (voir PR).
+- Statut : « go » de Jonas du 6/12, PR 465, version `e47339d`, déploiement n° 584 réussi.

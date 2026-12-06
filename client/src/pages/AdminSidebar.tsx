@@ -181,9 +181,9 @@ export default function AdminSidebar({
               e.preventDefault();
               onSelect(it);
             }}
-            className={`flex-1 min-w-0 flex items-center gap-2.5 text-[13.5px] font-semibold pl-3 pr-2 py-[7px] ${actif ? "text-[#c2410c]" : "text-gray-700"}`}
+            className={`flex-1 min-w-0 flex items-center gap-2.5 text-[13.5px] pl-3 pr-2 py-[6px] ${actif ? "font-semibold text-[#c2410c]" : "font-medium text-gray-600"}`}
           >
-            <Icon size={17} className={`shrink-0 ${actif ? "" : "text-gray-400"}`} />
+            <Icon size={16} strokeWidth={1.75} className={`shrink-0 ${actif ? "" : "text-gray-400"}`} />
             <span className="truncate">{it.title}</span>
           </a>
           {menu}
@@ -226,14 +226,15 @@ export default function AdminSidebar({
       <div className="px-3 pt-3 pb-2">
         <NouveauGroupe onCreate={creerGroupe} />
       </div>
-      <nav className="crm-scroll flex-1 min-h-0 overflow-y-auto px-2 pb-3 space-y-3">
+      <nav className="crm-scroll flex-1 min-h-0 overflow-y-auto px-2 pb-3 space-y-4">
         {groupes.map((g) => (
           <section key={g.id}>
             <div className="group/head flex items-center gap-1 px-1.5">
               <button onClick={() => basculer(g.id)} className="flex-1 min-w-0 flex items-center gap-2 py-1 text-left">
-                {/* Titre du groupe : plus gros, dans la couleur du groupe (foncée pour rester lisible), sans pastille. */}
-                <span className="text-[14px] font-black tracking-wide truncate" style={{ color: `color-mix(in srgb, ${g.couleur} 78%, #000)` }}>{g.titre}</span>
-                <ChevronDown size={14} className={`shrink-0 transition-transform ${ferme[g.id] ? "-rotate-90" : ""}`} style={{ color: g.couleur }} />
+                {/* Titre du groupe : petit, gris, avec une pastille de la couleur du groupe (menu épuré, Jonas 6/12). */}
+                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: g.couleur }} />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 truncate">{g.titre}</span>
+                <ChevronDown size={12} className={`shrink-0 text-gray-300 opacity-0 group-hover/head:opacity-100 transition ${ferme[g.id] ? "-rotate-90 opacity-100" : ""}`} />
               </button>
               {g.perso && (
                 <MenuPerso
@@ -291,10 +292,9 @@ function NouveauGroupe({ onCreate }: { onCreate: (titre: string) => void }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
-          className="w-full inline-flex items-center justify-center gap-1.5 text-sm font-bold text-white rounded-lg px-3 py-2 shadow-sm hover:brightness-105 active:scale-[0.99] transition"
-          style={{ background: "var(--brand-grad-120)" }}
+          className="w-full inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#1f4b7f] bg-white border border-dashed border-[#c5d4e6] rounded-lg px-3 py-1.5 hover:bg-[#edf2f8] transition"
         >
-          <Plus size={16} strokeWidth={3} /> Nouveau groupe
+          <Plus size={14} strokeWidth={2.5} /> Nouveau groupe
         </button>
       </PopoverTrigger>
       <PopoverContent dir="ltr" align="start" side="right" className={`w-72 p-3 ${POP}`}>
