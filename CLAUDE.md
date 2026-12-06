@@ -202,3 +202,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Même jour, à la demande de Jonas (« ça aussi activ et quand y aura du crédit ça enverra ») : `functions/relanceIncomplets.js` `ACTIF = true` ; **bug corrigé** : la recherche des demandes pas finies était vide (`source >= X` et `< X`) → `< X\uf8ff` ; date de création lue en texte ou en date. Sans crédit Twilio, l'envoi échoue et repart au passage suivant (dans les 6 h).
 - Même jour (« ça aussi ») : **SMS après 2 NRP**. `functions/smsNrp.js` (+ `smsNrp.test.js`, ajouté aux tests avant déploiement) : toutes les 30 min, lun–sam 9 h–19 h, fiche du site ou du formulaire Facebook passée en « NRP 2 » depuis moins de 48 h, portable, pas de rappel prévu ni de consigne stop → un SMS avec `ip5energie.fr/creneau/<jeton>` (`crm_creneau/<jeton>`, serveur seulement, 7 jours, un choix ; repère `crm_sms_nrp/<id>`). `functions/creneauAppel.js` : chemin `jeton` (vérifier / choisir → rappel + note dans la fiche). `client/src/pages/CreneauLien.tsx` (nouvelle page, noindex, `robots.txt`), `App.tsx` (route), `ip5-sections.tsx` (`CreneauAppel` accepte `jeton`, message si lien expiré). Aperçu iPhone simulé (réseau coupé) : OK, aucune erreur.
 - Statut : « go avis » et demandes de Jonas du 6/12, PR 463, version `7d37c66`, déploiement n° 582 réussi.
+
+### 2026-12-06 — Rangement de Pac Pac (« go rangement 925 »)
+
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré après usage ; aucun nom dans les journaux. **925 fiches, relues après écriture : 925/925.**
+  1. 124 fiches de « 0/ Contacts » sans étiquette → « À appeler » (file des 30 contacts du matin de Mebarek).
+  2. 742 NRP / NRP 2 / Lead NRP du groupe « NRP » sans nouvelle depuis plus de 30 jours → nouveau groupe **« 🗄️ NRP de plus de 30 jours »** (`nrp_anciens`, ajouté à `crm_boards/leads` avant « Pas éligibles ») ; attribution inchangée. Le matin de 9 h et le brief ne les prennent pas (groupe hors liste, plus de 30 jours).
+  3. 53 dossiers avancés (qualifié, proposition, documents, signé…) attribués à Mebarek → Carole.
+  4. 6 perdus / pas bons dans un groupe d'appel → « Pas éligibles ».
+- Chaque fiche a une ligne « 🧹 Rangement : … » signée « automation ». **Sauvegarde** de chaque valeur changée : `crm_rangement/2026-12-06/fiches/*` (serveur seulement) pour tout remettre si besoin.
+- Statut : appliqué en production le 6/12 avec le go de Jonas.

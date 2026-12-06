@@ -21,6 +21,8 @@ Mis à jour le 1/12/2026 par Claude. Production : version `5e3e86c` (PR 445). Le
 
 **À faire dans Meta dès le déblocage** (oui de Jonas du 6/12) : exclure la zone H3 de la pub du site ; corriger « 4 questions » du formulaire Facebook.
 
+- **6/12 — Rangement de Pac Pac** : groupe « 🗄️ NRP de plus de 30 jours » (`nrp_anciens`) pour les NRP sans nouvelle ; sauvegarde dans `crm_rangement/2026-12-06`. Voir journal de `CLAUDE.md`.
+
 ## 2. Règles de Jonas à respecter
 
 - **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, valable pour tout : automatisations, brief, attributions). Lead frais = rangé dans « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts »). Ils vont à **Carole** (ou à la personne attribuée si ce n'est pas Mebarek).
