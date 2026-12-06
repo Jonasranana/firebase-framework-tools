@@ -13,7 +13,13 @@ Mis à jour le 1/12/2026 par Claude. Production : version `5e3e86c` (PR 445). Le
 | Changement d'étiquette | Conversions Meta (Lead / QualifiedLead / Purchase), reprise par destination, refus définitifs sans boucle. Signé sans marge = 2 500 €. | `functions/metaCapi.js` | réglages Pub Meta 🎯 |
 | Site | 87 pages `/pac/<département>`, lien de suivi client `/suivi/<jeton>`, test de deux titres sur /pac. | `client/src/pages/CampagnePAC.tsx`, `SuiviClient.tsx` | — |
 
-**Prêt mais éteint** (attend un « active » de Jonas) : avis Google après la pose (`avisApresPose.js`), SMS des formulaires abandonnés (`relanceIncomplets.js`), avis aux 4 anciens clients.
+**Avis Google après la pose** (`avisApresPose.js`) : allumé le 6/12 par e-mail seulement (`SMS_ACTIF = false` tant que Twilio n'est pas rechargé).
+
+**SMS allumés le 6/12, partent dès la recharge de Twilio** : demandes pas finies (`relanceIncomplets.js`), « choisissez un créneau » après 2 NRP (`smsNrp.js`, page `/creneau/<jeton>`). Avis Google : SMS coupé (`SMS_ACTIF`), e-mail seulement.
+
+**Prêt mais éteint** : avis aux 4 anciens clients.
+
+**À faire dans Meta dès le déblocage** (oui de Jonas du 6/12) : exclure la zone H3 de la pub du site ; corriger « 4 questions » du formulaire Facebook.
 
 ## 2. Règles de Jonas à respecter
 

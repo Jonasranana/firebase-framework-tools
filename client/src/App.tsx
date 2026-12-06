@@ -47,6 +47,8 @@ const PacVille = lazyPage(() => import("@/pages/PacVille"));
 const ClientSpace = lazy(() => import("@/pages/ClientSpace"));
 // « Où en est mon dossier ? » : lien personnel du client, sans mot de passe (voir functions/suiviClient.js).
 const SuiviClient = lazy(() => import("@/pages/SuiviClient"));
+// Lien du SMS après 2 NRP : le client choisit l'heure de l'appel (voir functions/smsNrp.js).
+const CreneauLien = lazy(() => import("@/pages/CreneauLien"));
 // Espace client : construit mais PAS publié. Passer à true le jour où il est mis en service
 // (et activer crm_settings/client_space côté serveur).
 const CLIENT_SPACE_PUBLIC = false;
@@ -111,6 +113,7 @@ function Router() {
         <Route path="/pompe-a-chaleur/:ville" component={PacVille} />
         {CLIENT_SPACE_PUBLIC && <Route path="/mon-espace" component={ClientSpace} />}
         <Route path="/suivi/:jeton" component={SuiviClient} />
+        <Route path="/creneau/:jeton" component={CreneauLien} />
         {/* Landing pubs Meta : /pac (URL courte pour les annonces) + alias */}
         <Route path="/pac" component={CampagnePAC} />
         {/* Une page par département éligible (/pac/essonne, /pac/91…) : voir lib/departements.ts */}

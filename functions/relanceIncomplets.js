@@ -6,9 +6,11 @@
 //    (au plus 6 h après la demande : au-delà, on laisse l'équipe rappeler).
 //  - Une seule fois par fiche (repère lead_relance_incomplet/<id>), trace dans la fiche.
 //  - Jamais pour les campagnes de réactivation ou WhatsApp, ni si la fiche a été traitée.
-// COUPÉ le 28/11/2026 à la demande de Jonas : ne rien envoyer tant qu'il ne dit pas d'activer.
+// COUPÉ le 28/11/2026 ; ACTIVÉ le 6/12/2026 par Jonas. Tant que Twilio n'a pas de crédit, l'envoi échoue :
+// le repère est retiré et on réessaie au passage suivant (dans les 6 h), donc ça part dès la recharge.
 // ─────────────────────────────────────────────────────────────────────────
-const ACTIF = false;
+const ACTIF = true;
+const ms = (v) => v?.toMillis?.() || Date.parse(v || "") || 0;
 
 module.exports = ({ db, logger, FieldValue, onSchedule, toE164French, sendTwilioSms, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN }) => {
   const texte = (prenom) =>
@@ -29,7 +31,7 @@ module.exports = ({ db, logger, FieldValue, onSchedule, toE164French, sendTwilio
         if (/reactivation|whatsapp/i.test(String(x.source))) continue;
         if (x.status && x.status !== "nouveau_lead") continue;
         if ((x.notes ?? []).some((n) => /@/.test(n?.by ?? ""))) continue; // déjà contactée par l'équipe
-        const cree = x.createdAt?.toMillis?.() ?? 0;
+        const cree = ms(x.createdAt);
         if (!cree || now - cree < 3600000 || now - cree > 6 * 3600000) continue;
         const to = toE164French(x.phone);
         if (!to || !/^\+33[67]/.test(to)) continue; // portables seulement
