@@ -181,5 +181,16 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `functions/recyclerNrp.js` : le matin de 9 h ne remet plus à Mebarek les NRP du groupe « Nouveaux leads » ni les NRP frais (compteur `ecartes.frais`) ; les 30 contacts restent pris dans « 0/ Contacts » seulement.
 - Règle notée en haut de ce fichier et dans `docs/IP5-ETAT-ET-SUITE.md` §2.
 - Tests : `node --test` des 5 fichiers lancés avant déploiement : 15 réussis sur 15 (2 nouveaux) ; chargement de `functions/index.js` : OK.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go leads frais » de Jonas du 5/12, PR 461, version `de99d7e`, déploiement n° 580 réussi.
 
+- Même jour, « go Carole » de Jonas : les 7 fiches fraîches restées dans « 1/ Leads Mebarek » (leads de la pub du 15 au 23/11, étiquette « 🔁 À rappeler (NRP) ») passent dans « Nouveaux leads », attribuées à Carole, étiquette inchangée, 2 lignes d'historique signées « automation ». Script ponctuel par workflow, garde-fou « exactement 7 », relu après écriture : 7/7. Script retiré, aucun nom dans les journaux.
+
+### 2026-12-06 — Analyse business (lecture seule)
+
+- Chiffres seulement, script ponctuel retiré. Aucun lead depuis le 30/11 : compte Meta bloqué (connu de Jonas, contact Meta le 7/12). Premier appel des leads du site : médiane 11,7 h (14/79 dans l'heure). 26 signés, aucune marge nette saisie ; 16 signés sans changement depuis 14 j ; 4 posés. 48 rappels en retard de plus de 15 j ; 24 « propal envoyée ». Dépenses Meta saisies jusqu'au 12/11 seulement. Rien modifié. Propositions faites à Jonas (alerte « lead frais » sur téléphone de Carole, listes de relance) : en attente du go.
+
+### 2026-12-06 — « 📋 Listes » dans Pac Pac (« go listes »)
+
+- `client/src/lib/listesCarole.ts` (nouveau) et `client/src/pages/LeadsCRM.tsx` : menu « 📋 Listes (N) » dans la ligne « À traiter » (ordinateur, tableau Pac Pac) ; calculé en direct, rien d'écrit. 4 listes : propositions à relancer (proposition envoyée, rien depuis 3 j), signés qui n'avancent pas (pas posés, rien depuis 14 j), rappels en retard de plus de 15 j, signés ou posés sans « 💵 Marge nette ». Choisir une liste filtre le tableau ; « Tout enlever » la retire. `nouveautes.ts` : entrée du 6/12.
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, 15 tests OK, aperçu ordinateur 1680 px avec fiches fictives (menu et filtre).
+- Statut : « go listes » de Jonas du 6/12, mise en ligne (voir PR).

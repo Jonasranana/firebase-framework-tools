@@ -19,6 +19,16 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-06-listes",
+    date: "2026-12-06",
+    emoji: "📋",
+    titre: "Pac Pac : les listes de fiches à traiter en priorité",
+    points: [
+      "Nouveau menu « 📋 Listes » dans la ligne « À traiter » : propositions à relancer, signés qui n'avancent pas, rappels en retard de plus de 15 jours, signés sans marge nette.",
+      "Choisir une liste n'affiche que ces fiches. Une fiche sort de la liste dès qu'elle est mise à jour (relance notée, étape changée, marge remplie).",
+    ],
+  },
+  {
     id: "2026-12-05-haut-pac-pac",
     date: "2026-12-05",
     emoji: "🧭",
