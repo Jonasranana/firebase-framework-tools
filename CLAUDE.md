@@ -224,3 +224,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - « go cache les colonnes vides » : `client/src/pages/LeadsCRM.tsx` cache une seule fois par appareil (repère `crm-cols-vides-cachees:<tableau>` dans le navigateur) les colonnes remplies sur moins de 3 % des fiches (jamais Nom, Statut, Téléphone, Rappel, Appels, formules, fichiers). « Masquer » → « Tout afficher » les remet et ce choix reste. Aperçu ordinateur avec fiches fictives : OK.
 - Consigne de Jonas du 6/12 : plus d'entrée « Quoi de neuf » sauf demande (règle en haut de ce fichier et dans `AGENTS.md`). Aucune entrée ajoutée pour ce changement.
 - Statut : « go » de Jonas du 6/12, PR 465, version `e47339d`, déploiement n° 584 réussi.
+
+### 2026-12-06 — Menu de gauche épuré, barres de défilement fines (« go menu »)
+
+- `client/src/pages/AdminSidebar.tsx` : titres des parties en petit gris avec un point de couleur, bouton « Nouveau groupe » blanc à bord pointillé (plus de dégradé), texte et icônes plus fins. `client/src/index.css` : barres de défilement du CRM fines et grises (plus de dégradé bleu), plus foncées au survol. Pas d'entrée « Quoi de neuf ».
+- Vérifié : tsc 0 erreur, build OK, aperçu du menu (données fictives).
+- Statut : « go menu » de Jonas du 6/12, PR 466, version `f76a451`, déploiement n° 585 réussi.
