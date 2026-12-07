@@ -278,3 +278,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Tâche programmée du lundi. Script ponctuel par workflow, retiré après usage, nombres seulement. 2 452 fiches, 123 venues de la pub : **aucun lead du 30/11 au 7/12** (site, formulaire Facebook, demandes pas finies). Dernier lead du site le 27/11, du formulaire le 28/11. L'alarme « pas de lead » est en pause jusqu'au 14/12.
 - Aucune recommandation par pub possible sans diffusion. Mail « 📩 J'ai besoin de toi » envoyé à Jonas pour l'état du compte Meta et les chiffres par pub sur 7 jours. Rien modifié.
+
+### 2026-12-07 — Dossier RGE : attestation URSSAF déposée
+
+- Carole a envoyé à contact@ l'attestation de vigilance URSSAF d'IP5 CONSEILS (2/12/2026, déclarations et cotisations à jour, valable 6 mois). Vérifiée par Claude et déposée sur la ligne `doc-urssaf` via `scripts/rge-depot.mjs` (avis « ok », ligne cochée) : « DEPOSES 1 ». Fichier chiffré retiré, copies locales effacées.
+- Recherche de la décennale : dans contact@, seulement les conditions particulières, le mandat SEPA et l'attestation de non-sinistralité d'octobre (déjà refusées le 2/12). Message WhatsApp préparé pour Carole. Formalité J00298730235 : aucun mail de l'INPI dans contact@ (compte INPI de contact@ créé le 1/12, la formalité a été déposée depuis un autre compte).
