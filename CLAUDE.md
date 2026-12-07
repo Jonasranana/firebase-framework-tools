@@ -267,4 +267,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Remarque de Jonas (« pas très voyant ») : `client/src/pages/LeadsCRM.tsx`, le bouton devient un bouton plein avec une double flèche (`ChevronsUp` / `ChevronsDown`) : bleu foncé « Réduire le haut », orange « Afficher le haut » quand le haut est caché.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1440 px avec fiches fictives (les deux états). Pas d'entrée « Quoi de neuf ».
+- Statut : « go » de Jonas du 7/12, PR 472, version `b0d08b8`, déploiement n° 591 réussi.
+
+### 2026-12-07 — Liste de Pac Pac : mêmes étiquettes que le tableau
+
+- Remarque de Jonas : les étiquettes de la Liste n'étaient pas les mêmes que dans le tableau (liste déroulante du navigateur). `client/src/pages/LeadsListe.tsx` utilise maintenant `StatusCell` du tableau (mêmes couleurs, même grille de choix, « Nouvelle étiquette », « Modifier les étiquettes ») ; `LeadsCRM.tsx` donne `StatusEditContext` à la Liste. Le choix d'une étiquette n'ouvre pas la fiche.
+- Vérifié : tsc 0 erreur, build OK, aperçu 1440 px avec fiches fictives (Liste et tableau identiques, grille de choix, fiche non ouverte).
 - Statut : branche de travail, en attente du go.
