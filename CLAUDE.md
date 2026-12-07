@@ -260,4 +260,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/LeadsListe.tsx` (nouveau) : une ligne par client sur toute la largeur (arrivée, nom, téléphone, ville, groupe, personne attribuée, dernière note, rappel, statut modifiable sur place, boutons appeler / WhatsApp / discussion), 100 lignes puis « Afficher plus ». Clic sur la ligne : la fiche s'ouvre.
 - `client/src/pages/LeadsCRM.tsx` : choix « 📋 Tableau · 📃 Liste · 📁 Suivi des dossiers » ; la Liste suit les mêmes filtres (personne, groupe, recherche, listes…) et revient à la réouverture (mémorisée sur l'appareil). Bouton « ⌃ Réduire le haut » / « ⌄ Afficher le haut » (cache les lignes Groupe et À traiter, mémorisé sur l'appareil, `crm-haut-reduit`), comme celui du 26/11 demandé par Mebarek. Téléphone inchangé.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1440 px avec 2 500 fiches fictives (liste sans défilement horizontal, bouton réduire/afficher, choix gardé après rechargement).
-- Statut : branche, en attente du go.
+- Statut : « go liste » de Jonas du 7/12, PR 471, version `6aa1267`, déploiement n° 590 réussi.
