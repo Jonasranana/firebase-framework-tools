@@ -1,10 +1,11 @@
 // Vue « 📃 Liste » de Pac Pac (demande de Jonas, 7/12) : une ligne par client, sur toute la largeur,
 // sans tableau qui défile de gauche à droite. Ligne 1 : arrivée, nom, statut, rappel, boutons.
 // Ligne 2 (petite) : téléphone, ville, groupe, personne attribuée, dernière note.
-// Un clic sur la ligne ouvre la fiche ; le statut se change directement dans la liste.
-import { useEffect, useState } from "react";
+// Un clic sur la ligne ouvre la fiche ; le statut se change dans la liste avec la même case que le tableau.
+import { useContext, useEffect, useState } from "react";
 import { BellRing, MessageCircle, MessageSquare, Phone } from "lucide-react";
 import ArriveeBadge from "@/components/ArriveeBadge";
+import { StatusCell, StatusEditContext, type StatusOption } from "./LeadsTable";
 import {
   AGE_COLORS,
   ageLevel,
@@ -50,9 +51,11 @@ export default function LeadsListe({
   useEffect(() => setLimite(PAR_PAGE), [leads.length]);
 
   // Étiquettes et personnes telles qu'elles sont réglées dans le tableau (libellés et couleurs modifiables).
-  const statuts = ((LEAD_COLUMNS.find((c) => c.key === "status")?.options ?? []) as Opt[]);
+  const statuts = (LEAD_COLUMNS.find((c) => c.key === "status")?.options ?? []) as StatusOption[];
   const personnes = ((LEAD_COLUMNS.find((c) => c.key === ATTRIBUE_KEY)?.options ?? []) as Opt[]);
   const now = Date.now();
+  // Même case d'étiquette que le tableau (mêmes couleurs, même grille de choix, ajout d'étiquette).
+  const editLabels = useContext(StatusEditContext);
 
   if (!leads.length) return <p className="text-center text-gray-400 text-sm py-10">Aucun client ne correspond aux filtres.</p>;
 
@@ -60,7 +63,6 @@ export default function LeadsListe({
     <div className="rounded-xl border border-[#e6eaf2] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-hidden">
       <ul className="divide-y divide-[#eef1f6]">
         {leads.slice(0, limite).map((l) => {
-          const st = statuts.find((s) => s.key === l.status) ?? { key: l.status, label: l.status || "—", hex: "#c4c4c4" };
           const age = ageLevel(l, now);
           const g = groups.length ? groupOf(l, groups) : undefined;
           const qui = personnes.find((p) => p.key === l.fields?.[ATTRIBUE_KEY])?.label ?? l.fields?.[ATTRIBUE_KEY] ?? "";
@@ -109,23 +111,14 @@ export default function LeadsListe({
                   {heure ? ` ${heure}` : ""}
                 </span>
               ) : null}
-              <select
-                value={l.status}
-                onClick={stop}
-                onChange={(e) => onStatus(l.id, e.target.value as LeadStatus)}
-                title="Changer le statut"
-                className="shrink-0 w-44 cursor-pointer truncate rounded-md border-0 px-2 py-1 text-[12px] font-semibold text-white outline-none"
-                style={{ background: st.hex || "#c4c4c4" }}
-              >
-                {statuts
-                  .filter((s) => !s.off || s.key === l.status)
-                  .map((s) => (
-                    <option key={s.key} value={s.key} style={{ background: "#fff", color: "#1f2430" }}>
-                      {s.label || "—"}
-                    </option>
-                  ))}
-                {!statuts.some((s) => s.key === l.status) && <option value={l.status}>{st.label}</option>}
-              </select>
+              <div className="shrink-0 w-44 h-[30px]" onClick={stop} onKeyDown={stop}>
+                <StatusCell
+                  status={l.status}
+                  options={statuts}
+                  onChange={(k) => onStatus(l.id, k as LeadStatus)}
+                  onEditLabels={editLabels ? (next) => editLabels("status", next) : undefined}
+                />
+              </div>
               <div className="flex shrink-0 gap-1" onClick={stop}>
                 {tel && (
                   <a href={tel} title={`Appeler ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-[#2b5a8f] text-white hover:opacity-90">
