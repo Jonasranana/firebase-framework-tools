@@ -253,3 +253,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - `client/index.html` : `<meta name="facebook-domain-verification" content="754im6tb2a7nvzzy13yy5m7nrkbvsb" />` en haut de `<head>`, pour vérifier ip5energie.fr dans le Business Manager IP5 Énergie (remise en ordre du compte Meta bloqué depuis le 29/11). Build OK, balise présente dans `index.html` compilé.
 - Statut : « go balise » de Jonas du 6/12, PR 470, version `65acf65`, déploiement n° 589 réussi.
+
+### 2026-12-07 — Pac Pac : vue « 📃 Liste » et bouton « Réduire le haut » remis
+
+- Demande de Jonas : remettre le bouton qui replie le haut, et une vue Liste pour les leads au lieu du tableau qui défile de gauche à droite.
+- `client/src/pages/LeadsListe.tsx` (nouveau) : une ligne par client sur toute la largeur (arrivée, nom, téléphone, ville, groupe, personne attribuée, dernière note, rappel, statut modifiable sur place, boutons appeler / WhatsApp / discussion), 100 lignes puis « Afficher plus ». Clic sur la ligne : la fiche s'ouvre.
+- `client/src/pages/LeadsCRM.tsx` : choix « 📋 Tableau · 📃 Liste · 📁 Suivi des dossiers » ; la Liste suit les mêmes filtres (personne, groupe, recherche, listes…) et revient à la réouverture (mémorisée sur l'appareil). Bouton « ⌃ Réduire le haut » / « ⌄ Afficher le haut » (cache les lignes Groupe et À traiter, mémorisé sur l'appareil, `crm-haut-reduit`), comme celui du 26/11 demandé par Mebarek. Téléphone inchangé.
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1440 px avec 2 500 fiches fictives (liste sans défilement horizontal, bouton réduire/afficher, choix gardé après rechargement).
+- Statut : branche, en attente du go.

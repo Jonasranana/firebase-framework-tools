@@ -29,6 +29,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import MobileLeads from "./MobileLeads";
+import LeadsListe from "./LeadsListe";
 import DossiersBoard, { findEtapeColumn, etapeOptions } from "./DossiersBoard";
 import LeadChat, { type MailPreview } from "./LeadChat";
 import ClientSpaceDashboard from "./ClientSpaceDashboard";
@@ -1427,12 +1428,13 @@ export default function LeadsCRM({
   }, []);
   const [localError, setError] = useState("");
   const error = localError || storeError;
-  // Une seule présentation : le tableau (les vues Liste et Colonnes ne sont plus proposées).
+  // Présentations sur ordinateur : Tableau, Liste (une ligne par client, 7/12) et Suivi des dossiers.
   const isMobile = useIsMobile();
   // Sur téléphone, la version simple (liste de cartes) s'ouvre par défaut ; « Voir en tableau » garde le tableau (choix mémorisé).
   const [view, setView] = useState<"tableau" | "liste" | "colonnes" | "mobile" | "dossiers">(() => {
     try {
-      return isMobile && localStorage.getItem("crm-mobile-simple") !== "0" ? "mobile" : "tableau";
+      if (isMobile) return localStorage.getItem("crm-mobile-simple") !== "0" ? "mobile" : "tableau";
+      return localStorage.getItem("crm-leads-view") === "liste" ? "liste" : "tableau";
     } catch {
       return isMobile ? "mobile" : "tableau";
     }
@@ -1457,6 +1459,26 @@ export default function LeadsCRM({
   const [rangerOnly, setRangerOnly] = useState(false);
   const [liste, setListe] = useState<ListeCarole | "">("");
   const [limit, setLimit] = useState(PAGE_SIZE);
+  // « Réduire le haut » (remis à la demande de Jonas, 7/12 ; d'abord demandé par Mebarek) : cache les lignes
+  // « Groupe » et « À traiter » pour laisser plus de place aux fiches. Mémorisé sur l'appareil.
+  const [hautReduit, setHautReduit] = useState(() => {
+    try {
+      return localStorage.getItem("crm-haut-reduit") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const basculerHaut = () =>
+    setHautReduit((v) => {
+      try {
+        localStorage.setItem("crm-haut-reduit", v ? "0" : "1");
+      } catch {
+        /* non essentiel */
+      }
+      // Le tableau recalcule sa hauteur (il prend la place libérée).
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+      return !v;
+    });
   const [openId, setOpenId] = useState<string | null>(null);
   // « + Ajouter un lead » : groupe où la fenêtre de saisie ajoute la fiche (null = fermée).
   const [ajoutDans, setAjoutDans] = useState<string | null>(null);
@@ -2179,8 +2201,8 @@ export default function LeadsCRM({
       {/* Haut de Pac Pac (refait le 5/12 à la demande de Jonas : « brouillon ») : un seul bloc blanc,
           ligne 1 = vue + personnes + nombre de fiches, ligne 2 = groupes, ligne 3 = ce qui est à traiter. */}
       {(() => {
-        const ordi = !isMobile && (view === "tableau" || view === "dossiers");
-        const ligneGroupes = view === "tableau" && !grouping && groups.some((g) => !g.archived);
+        const ordi = !isMobile && (view === "tableau" || view === "dossiers" || view === "liste");
+        const ligneGroupes = !hautReduit && (view === "tableau" || view === "liste") && !grouping && groups.some((g) => !g.archived);
         if (!attribCol && !ordi && !ligneGroupes) return null;
         const onglet = (actif: boolean) =>
           `inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${actif ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`;
@@ -2205,12 +2227,22 @@ export default function LeadsCRM({
                 )}
                 {ordi && (
                   <div className="ml-auto inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5 text-[12px]">
-                    {([["tableau", "📋 Tableau"], ["dossiers", "📁 Suivi des dossiers"]] as const).map(([k, label]) => (
-                      <button key={k} onClick={() => setViewPersist(k)} className={`font-bold px-2.5 py-1 rounded-md ${view === k ? "bg-white text-[#173a5e] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
+                    {([["tableau", "📋 Tableau", "Toutes les colonnes, comme dans Monday"], ["liste", "📃 Liste", "Une ligne par client, sans défiler de gauche à droite"], ["dossiers", "📁 Suivi des dossiers", "Les dossiers par étape"]] as const).map(([k, label, aide]) => (
+                      <button key={k} title={aide} onClick={() => setViewPersist(k)} className={`font-bold px-2.5 py-1 rounded-md ${view === k ? "bg-white text-[#173a5e] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
                         {label}
                       </button>
                     ))}
                   </div>
+                )}
+                {ordi && (
+                  <button
+                    type="button"
+                    onClick={basculerHaut}
+                    title={hautReduit ? "Réafficher les groupes et les chiffres à traiter" : "Cacher les groupes et les chiffres pour voir plus de fiches"}
+                    className="shrink-0 whitespace-nowrap rounded-lg border border-[#d6e0ee] bg-[#edf2f8] px-2.5 py-1 text-[12px] font-bold text-[#1f4b7f] hover:bg-[#e1eaf5]"
+                  >
+                    {hautReduit ? "⌄ Afficher le haut" : "⌃ Réduire le haut"}
+                  </button>
                 )}
                 {ordi && (
                   <span className="shrink-0 text-[12px] font-semibold text-gray-400 whitespace-nowrap">
@@ -2241,7 +2273,7 @@ export default function LeadsCRM({
               </div>
             )}
             {/* À traiter : alertes et compteurs cliquables (filtrent le tableau). Légende des couleurs au survol. */}
-            {ordi && (
+            {ordi && !hautReduit && (
               <div className="flex items-center gap-2 px-2 py-1.5 overflow-x-auto no-scrollbar text-[12px]">
                 <span className="shrink-0 w-[68px] text-[11px] font-bold uppercase tracking-wide text-gray-400 -mr-2">À traiter</span>
                 <AlerteAppels leads={enAttente} onOpen={setOpenId} />
@@ -2322,7 +2354,7 @@ export default function LeadsCRM({
         <SortMenu sorts={sorts} onChange={setSorts} />
         {view === "tableau" && <ColumnsMenu visible={visibleCols} onChange={setVisibleCols} />}
         <GroupByMenu value={groupBy} onChange={setGroupBy} />
-        {view === "tableau" && !grouping && (
+        {(view === "tableau" || view === "liste") && !grouping && (
           <GroupesMenu groups={groups} counts={comptesGroupes} choisis={groupesChoisis} onChange={setGroupesChoisis} mesGroupes={mesGroupes} />
         )}
         <span aria-hidden className="hidden sm:block w-px h-5 bg-gray-200 mx-1 shrink-0" />
@@ -2371,7 +2403,7 @@ export default function LeadsCRM({
           </button>
         )}
       </div>
-      <div className={`${view === "mobile" || (!isMobile && (view === "tableau" || view === "dossiers")) ? "hidden" : "flex"} items-center gap-2 mb-2`}>
+      <div className={`${view === "mobile" || (!isMobile && (view === "tableau" || view === "dossiers" || view === "liste")) ? "hidden" : "flex"} items-center gap-2 mb-2`}>
         <span className="text-xs text-gray-400">
           {filtered.length} sur {leads?.length ?? 0} noms sociétés
         </span>
@@ -2524,8 +2556,23 @@ export default function LeadsCRM({
         />
       )}
 
-      {/* Vue liste */}
-      {leads && total > 0 && view === "liste" && (
+      {/* Vue « 📃 Liste » (ordinateur) : une ligne par client, sans défilement horizontal. */}
+      {leads && columnsReady && groupsReady && !isMobile && view === "liste" && (
+        <LeadsListe
+          leads={leadsTableau}
+          groups={groups}
+          onOpen={(id) => {
+            chrono.debut("ouverture-fiche");
+            setOpenId(id);
+            setFocusUpdates(false);
+          }}
+          onStatus={moveLead}
+          onChat={(id) => setChatId(id)}
+        />
+      )}
+
+      {/* Ancienne vue liste (cartes) : seulement sur téléphone si elle est choisie */}
+      {leads && total > 0 && isMobile && view === "liste" && (
         <>
           <p className="text-xs text-gray-400 mb-2">
             {filtered.length} lead{filtered.length > 1 ? "s" : ""}
