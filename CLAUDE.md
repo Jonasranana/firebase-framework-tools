@@ -273,3 +273,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Remarque de Jonas : les étiquettes de la Liste n'étaient pas les mêmes que dans le tableau (liste déroulante du navigateur). `client/src/pages/LeadsListe.tsx` utilise maintenant `StatusCell` du tableau (mêmes couleurs, même grille de choix, « Nouvelle étiquette », « Modifier les étiquettes ») ; `LeadsCRM.tsx` donne `StatusEditContext` à la Liste. Le choix d'une étiquette n'ouvre pas la fiche.
 - Vérifié : tsc 0 erreur, build OK, aperçu 1440 px avec fiches fictives (Liste et tableau identiques, grille de choix, fiche non ouverte).
 - Statut : « go » de Jonas du 7/12, PR 473, version `9f18c97`, déploiement n° 592 réussi.
+
+### 2026-12-07 — Bilan pub Meta de la semaine (lecture seule)
+
+- Tâche programmée du lundi. Script ponctuel par workflow, retiré après usage, nombres seulement. 2 452 fiches, 123 venues de la pub : **aucun lead du 30/11 au 7/12** (site, formulaire Facebook, demandes pas finies). Dernier lead du site le 27/11, du formulaire le 28/11. L'alarme « pas de lead » est en pause jusqu'au 14/12.
+- Aucune recommandation par pub possible sans diffusion. Mail « 📩 J'ai besoin de toi » envoyé à Jonas pour l'état du compte Meta et les chiffres par pub sur 7 jours. Rien modifié.
