@@ -20,6 +20,8 @@ import {
   SendHorizonal,
   Filter,
   HardDrive,
+  ChevronsUp,
+  ChevronsDown,
 } from "lucide-react";
 import {
   Sheet,
@@ -2239,9 +2241,14 @@ export default function LeadsCRM({
                     type="button"
                     onClick={basculerHaut}
                     title={hautReduit ? "Réafficher les groupes et les chiffres à traiter" : "Cacher les groupes et les chiffres pour voir plus de fiches"}
-                    className="shrink-0 whitespace-nowrap rounded-lg border border-[#d6e0ee] bg-[#edf2f8] px-2.5 py-1 text-[12px] font-bold text-[#1f4b7f] hover:bg-[#e1eaf5]"
+                    className={`shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[12.5px] font-bold shadow-sm transition-colors ${
+                      hautReduit
+                        ? "bg-[#e2583e] text-white hover:bg-[#c94a32]"
+                        : "bg-[#1f4b7f] text-white hover:bg-[#173a5e]"
+                    }`}
                   >
-                    {hautReduit ? "⌄ Afficher le haut" : "⌃ Réduire le haut"}
+                    {hautReduit ? <ChevronsDown size={15} strokeWidth={2.5} /> : <ChevronsUp size={15} strokeWidth={2.5} />}
+                    {hautReduit ? "Afficher le haut" : "Réduire le haut"}
                   </button>
                 )}
                 {ordi && (
