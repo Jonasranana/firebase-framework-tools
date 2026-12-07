@@ -261,3 +261,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/LeadsCRM.tsx` : choix « 📋 Tableau · 📃 Liste · 📁 Suivi des dossiers » ; la Liste suit les mêmes filtres (personne, groupe, recherche, listes…) et revient à la réouverture (mémorisée sur l'appareil). Bouton « ⌃ Réduire le haut » / « ⌄ Afficher le haut » (cache les lignes Groupe et À traiter, mémorisé sur l'appareil, `crm-haut-reduit`), comme celui du 26/11 demandé par Mebarek. Téléphone inchangé.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1440 px avec 2 500 fiches fictives (liste sans défilement horizontal, bouton réduire/afficher, choix gardé après rechargement).
 - Statut : « go liste » de Jonas du 7/12, en cours de mise en ligne.
+- Statut : « go liste » de Jonas du 7/12, PR 471, version `6aa1267`, déploiement n° 590 réussi.
+
+### 2026-12-07 — Bouton « Réduire le haut » plus visible
+
+- Remarque de Jonas (« pas très voyant ») : `client/src/pages/LeadsCRM.tsx`, le bouton devient un bouton plein avec une double flèche (`ChevronsUp` / `ChevronsDown`) : bleu foncé « Réduire le haut », orange « Afficher le haut » quand le haut est caché.
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1440 px avec fiches fictives (les deux états). Pas d'entrée « Quoi de neuf ».
+- Statut : branche de travail, en attente du go.
