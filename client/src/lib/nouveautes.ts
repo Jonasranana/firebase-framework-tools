@@ -19,6 +19,122 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    id: "2026-12-06-epure",
+    date: "2026-12-06",
+    emoji: "🧼",
+    titre: "Pac Pac plus épuré",
+    points: [
+      "Les lignes ne sont plus en couleur vive : vert, orange et rouge sont très pâles, avec un petit trait de couleur à gauche de la date d'arrivée.",
+      "Les cases vides n'affichent plus de bloc gris. Passez la souris dessus pour choisir une valeur.",
+    ],
+  },
+  {
+    id: "2026-12-06-sms-nrp",
+    date: "2026-12-06",
+    emoji: "💬",
+    titre: "SMS automatiques : après 2 NRP et pour les demandes pas finies",
+    points: [
+      "Quand une demande du site ou du formulaire Facebook passe en « NRP 2 », le client reçoit un SMS avec un lien pour choisir lui-même l'heure de l'appel. Son choix programme le rappel dans la fiche (colonne Rappel + note 📅).",
+      "Une demande pas finie sur le site reçoit un SMS 1 h après pour l'inviter à terminer, si personne ne l'a encore appelée.",
+      "Ces SMS partiront dès que le compte SMS (Twilio) sera rechargé. Chaque envoi est noté dans l'historique de la fiche.",
+    ],
+  },
+  {
+    id: "2026-12-06-avis-google",
+    date: "2026-12-06",
+    emoji: "⭐",
+    titre: "Demande d'avis Google automatique après la pose",
+    points: [
+      "Chaque jour vers 11 h, un client passé en « Installé » (pose à partir du 28/11) reçoit une fois, par e-mail, la demande d'avis Google, entre 1 et 30 jours après la pose.",
+      "Une ligne « ⭐ Demande d'avis Google envoyée » s'ajoute dans l'historique de la fiche. Si la demande a déjà été faite à la main depuis la fiche, rien n'est renvoyé.",
+      "Pensez à passer les clients posés en « Installé » : sans ça, la demande ne part pas.",
+    ],
+  },
+  {
+    id: "2026-12-06-listes",
+    date: "2026-12-06",
+    emoji: "📋",
+    titre: "Pac Pac : les listes de fiches à traiter en priorité",
+    points: [
+      "Nouveau menu « 📋 Listes » dans la ligne « À traiter » : propositions à relancer, signés qui n'avancent pas, rappels en retard de plus de 15 jours, signés sans marge nette.",
+      "Choisir une liste n'affiche que ces fiches. Une fiche sort de la liste dès qu'elle est mise à jour (relance notée, étape changée, marge remplie).",
+    ],
+  },
+  {
+    id: "2026-12-05-haut-pac-pac",
+    date: "2026-12-05",
+    emoji: "🧭",
+    titre: "Pac Pac : le haut du tableau est plus clair",
+    points: [
+      "Tout est dans un seul bloc, sur trois lignes : « Personne » (Tout le monde, Mebarek, Carole, Alexis), « Groupe », puis « À traiter » (relances, à appeler, rappels en retard, à ranger).",
+      "Tableau / Suivi des dossiers et le nombre de fiches sont à droite de la première ligne. La légende des couleurs s'affiche en passant la souris sur « Couleurs ⓘ ».",
+    ],
+  },
+  {
+    id: "2026-12-05-alarme-creneaux",
+    date: "2026-12-05",
+    emoji: "🚨",
+    titre: "Alarme pub, créneaux précis et étiquette NRP protégée",
+    points: [
+      "Si aucun lead de la pub n'arrive pendant 24 h (ou si un paiement est refusé), un bandeau rouge s'affiche en haut de Pac Pac et Jonas reçoit un mail. Pub coupée exprès ? Cliquez « Pub coupée exprès » : plus d'alarme pendant 7 jours.",
+      "Sur le site, après sa demande, le client choisit maintenant une heure précise pour être rappelé (ex. « lundi à 10 h 30 »). Les heures où l'équipe a déjà 2 rappels ne sont plus proposées. Le rappel arrive tout seul dans la colonne Rappel.",
+      "L'étiquette « 🔁 À rappeler (NRP) » ne peut plus disparaître. Et quand on supprime une étiquette, elle est d'abord seulement cachée : les fiches la gardent.",
+    ],
+  },
+  {
+    id: "2026-12-05-a-ranger",
+    date: "2026-12-05",
+    emoji: "🧹",
+    titre: "Pac Pac : compteur « À ranger » et CRM plus rapide",
+    points: [
+      "Nouveau compteur « 🧹 À ranger » à côté de « Rappels en retard » : cliquez dessus pour voir les fiches pas à jour (rappel oublié depuis plus de 14 jours, client posé pas encore en « Installé », dossier sans nouvelle depuis 14 jours).",
+      "Mettez-les à jour : les chiffres (coût par pose, dossiers en cours) seront justes.",
+      "Le CRM s'ouvre plus vite : moins de choses à charger au démarrage.",
+    ],
+  },
+  {
+    id: "2026-12-01-colonne-arrivee",
+    date: "2026-12-01",
+    emoji: "📥",
+    titre: "Pac Pac : colonne « Arrivée » en tout premier",
+    points: [
+      "La date d'arrivée de chaque lead est maintenant dans sa propre petite colonne, à gauche du nom : « Auj. », « Hier », « 3 j » ou la date.",
+      "Même couleurs qu'avant : vert pour aujourd'hui et hier, bleu pour la semaine, ambre pour le mois, gris au-delà.",
+    ],
+  },
+  {
+    id: "2026-12-01-dossier-rge",
+    date: "2026-12-01",
+    emoji: "✅",
+    titre: "Nouvelle page « Dossier RGE » (menu Entreprise)",
+    pour: ["jonassitbon8@gmail.com", "alexis.sitbon@gmail.com", "carol.sitbon05@gmail.com", "contact@ip5energie.com"],
+    points: [
+      "Toutes les démarches pour qu'IP5 soit RGE au 1er janvier : Kbis, assurance, référent, dossier Qualit'EnR.",
+      "Chaque étape dit où et comment la faire. Cochez quand c'est fait : tout le monde le voit.",
+    ],
+  },
+  {
+    id: "2026-12-01-bandeau-31-decembre",
+    date: "2026-12-01",
+    emoji: "⏳",
+    titre: "Site /pac : bandeau « avant le 31 décembre », comme les pubs",
+    points: [
+      "En haut de /pac (et des pages par département) : « Les aides peuvent changer au 1er janvier : faites votre demande avant le 31 décembre ». Il disparaît tout seul le 1er janvier.",
+      "Le simulateur annonce « 1 minute » au lieu de « 2 minutes ».",
+    ],
+  },
+  {
+    id: "2026-12-01-formulaire-pac-radiateurs",
+    date: "2026-12-01",
+    emoji: "🎯",
+    titre: "Formulaire du site /pac : moins de clics, moins de « pas bons »",
+    points: [
+      "Fioul ou gaz : les questions commencent tout de suite (l'écran « Comment souhaitez-vous avancer ? » est retiré ; « Être rappelé » et le numéro restent sous la première question).",
+      "Nouveau bouton « Électrique ». Pour électrique ou autre, une question en plus : radiateurs à eau ou plancher chauffant ? Sans circuit d'eau, la personne voit un message poli et aucune fiche n'est créée.",
+      "Pourquoi : depuis octobre, sur 17 demandes « Autre chauffage », une seule est allée jusqu'au devis.",
+    ],
+  },
+  {
     id: "2026-11-30-article-mpr-2027",
     date: "2026-11-30",
     emoji: "📰",

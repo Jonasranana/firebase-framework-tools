@@ -1,6 +1,7 @@
 # Consignes pour les mises en ligne (IP5 Énergie)
 
-- À chaque mise en ligne qui change le CRM ou le site de façon visible pour l'équipe, ajouter une entrée EN HAUT de `client/src/lib/nouveautes.ts` (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes). Elle s'affiche une fois à chaque personne dans la fenêtre « ✨ Quoi de neuf dans le CRM ? ».
+- **« Quoi de neuf » seulement quand Jonas le demande** (consigne du 6/12) : ne plus ajouter d'entrée dans `client/src/lib/nouveautes.ts` à chaque mise en ligne. Quand il le demande : entrée EN HAUT (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes).
+- **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, pour tout : automatisations, brief, attributions, futures fonctions). Lead frais = groupe « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts ») : il va à Carole, ou à la personne attribuée si ce n'est pas Mebarek. Code commun : `estFrais` dans `functions/prioritesJour.js`.
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
 
 ## Journal de reprise Codex et Claude
@@ -101,3 +102,154 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Règles : dernier essai il y a 2 à 30 jours ; 3 essais au plus ; seulement les groupes NRP, 1/ Leads Mebarek, Nouveaux leads, 0/ Contacts (jamais « Pas éligibles ») ; pas de rappel prévu plus tard ; pas de consigne « ne plus appeler » ; pas de dossier avancé ; meilleures notes d'abord. Écritures signées « automation » : aucune autre automatisation, aucun envoi.
 - Essai à blanc du 30/11 : 30 remises pour le 1/12 (70 possibles, toutes au 2e essai). Activé par Jonas le 30/11 (« active NRP ») ; `ACTIF = false` pour couper.
 - Ajouté le 30/11 à la demande de Jonas : dans la même automatisation de 9 h, **30 contacts jamais appelés** (« À appeler », « 0/ Contacts », non attribués, avec téléphone, plus récents d'abord) sont attribués à Mebarek et rangés dans « 1/ Leads Mebarek ». Cela remplace les « 50 leads comme d'hab » faits à la main.
+
+### 2026-12-01 — Mémoire des automatisations du matin, notes partagées, pub Meta
+
+- `functions/recyclerNrp.js` et `functions/rapportLundi.js` (`prioritesCommerciales`) : `memory: "512MiB"`. Le matin de Mebarek du 1/12 avait fait son travail (30 NRP + 30 contacts) puis dépassé 256 Mo (261 Mo). « go mémoire » de Jonas.
+- `AGENTS.md` (consignes pour Codex) et `docs/IP5-ETAT-ET-SUITE.md` (état, règles de Jonas, pub Meta, suite) : « go notes » de Jonas.
+- Pub Meta refaite par Jonas avec l'extension Claude (rien dans le code) : visuels « Jusqu'au 31 décembre » (carré, vertical, horizontal), site 35 €/jour avec limite 1 070 €, formulaire 25 €/jour avec limite 1 393 €. Détail dans `docs/IP5-ETAT-ET-SUITE.md` §3.
+- `functions/metaCapi.test.js` : le premier test avait une date fixe (30/11 8 h). Passé 24 h, le code abandonne la reprise (voulu) et le test échouait, ce qui bloquait tout déploiement à partir du 1/12. La date est maintenant celle du jour.
+- Tests lancés : `node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js functions/prioritesJour.test.js functions/recyclerNrp.test.js` : 10 réussis sur 10 ; chargement de `functions/index.js` : OK. Statut : fusion et déploiement avec le go de Jonas du 1/12 (« go mémoire », « go notes »).
+
+### 2026-12-01 — Formulaire /pac : moins de clics, filtre des radiateurs
+
+- Analyse (lecture seule, nombres seulement, script retiré après usage) : aucun bug ; `ip5_leads` et `crm_leads` concordent (dernière demande du site le 27/11, la pub ne diffusait plus du 29/11 au 1/12). Depuis octobre, chauffage « Autre » : 1 devis pour 9 « pas bons » sur 17 ; zone H3 : 1 devis, 4 « pas bons » ; échéance et revenus ne trient pas. Le 27/11, 4 visiteurs sur 8 sont partis à l'écran « Comment souhaitez-vous avancer ? ».
+- `client/src/pages/CampagnePAC.tsx` (« go formulaire » de Jonas) : Fioul / Gaz → simulateur directement ; bouton « Électrique » ajouté ; Électrique / Autre → « Radiateurs à eau ou plancher chauffant ? » (Oui / Je ne sais pas → simulateur ; Non → message, pas de fiche, pas de prospect Meta ; compteurs `radiateurs_oui|non|nsp`) ; « Être rappelé(e) » et le numéro sous la première question. `client/src/lib/nouveautes.ts` : entrée du 1/12.
+- Vérifié sur iPhone simulé (réseau vers Firebase, Meta et Google coupé) : Fioul, Électrique → Non, Autre → Je ne sais pas → Maison → Propriétaire, Être rappelé → Retour ; aucune erreur. `npx tsc --noEmit` : rien de nouveau sur CampagnePAC.
+- Proposé, pas fait : exclure la zone H3 de la pub du site dans Meta (comme le formulaire Facebook).
+
+### 2026-12-01 — Bandeau « 31 décembre » sur /pac
+
+- « go bandeau » de Jonas. `client/src/pages/CampagnePAC.tsx` : composant `Bandeau31` sous le titre (téléphone et ordinateur), masqué automatiquement à partir du 1/1/2027 (`FIN_AIDES_2026`) ; sur téléphone, le badge « Aides 2026 » est caché tant que le bandeau s'affiche. « 2 minutes » → « 1 minute » dans `CampagnePAC.tsx` et `ip5-sections.tsx` (en-tête du simulateur, étapes). `client/src/lib/nouveautes.ts` : entrée du 1/12.
+- Vérifié sur iPhone simulé (réseau coupé) : bandeau visible, rien de coupé. Build et tests : voir la PR.
+
+### 2026-12-01 — Page « Dossier RGE » dans Pac Pac (préparée, pas encore en ligne)
+
+- Contexte : à partir du 1/1/2027 l'entreprise qui signe le devis aidé doit être RGE (décret 2026-774). Suivi des démarches d'IP5 CONSEILS : Kbis (formalités J00299204487 validée à Aix le 26/11, J00298730235 en attente du greffe de Paris puis de la CMAR), assurance, référent Loan, dossier Qualit'EnR.
+- `client/src/pages/DossierRGE.tsx` (nouvelle page, groupe « Entreprise » du menu, réservée à NEWS_VIEWERS) ; cases partagées dans `crm_boards/dossier_rge` (`etapes.<id> = { fait, quand, par }`, règle existante `isTeam`, aucune règle Firestore à changer). Les 4 étapes déjà faites sont cochées par défaut (constante `DEJA`). Fichiers touchés aussi : `AdminShell.tsx`, `AdminSidebar.tsx`, `crmSidebar.ts`, `OutilDevis.tsx`, `nouveautes.ts`.
+- Vérifié : `npx tsc --noEmit` (16 erreurs, toutes déjà sur main), aperçu téléphone et ordinateur avec Firestore simulé (sens de lecture forcé en `ltr`).
+- Statut : « go » de Jonas du 5/12, PR 458, version `750a718`, déploiement n° 577 réussi.
+
+### 2026-12-01 — Colonne « Arrivée » dans le tableau Pac Pac
+
+- Demande de Jonas : la date d'arrivée du lead dans une petite colonne en tout premier. `client/src/pages/LeadsTable.tsx` : case de 54 px en début de cellule du nom (ligne) et libellé « Arrivée » dans l'en-tête ; le badge après le nom est retiré. `client/src/components/ArriveeBadge.tsx` : option `compact` (« Auj. », « Hier », « 3 j », « 20/11 »). Téléphone inchangé (badge sous le nom). `nouveautes.ts` : entrée du 1/12.
+- Vérifié : `npx tsc --noEmit` (16 erreurs, toutes déjà sur main), aperçu du tableau avec fiches fictives. Statut : branche, en attente du go.
+- Même jour, demande de Jonas : page « Dossier RGE » refaite pour toute la largeur et plus lisible (bandeau avec barre d'avancement, bloc « À faire en priorité », parties en cartes sur 2 colonnes sur grand écran, détails cachés une fois l'étape faite). Aperçu téléphone et ordinateur vérifié. En attente du go avec la colonne « Arrivée ».
+- Même jour, demande de Jonas : dans « Dossier RGE », chaque étape accepte des fichiers (Storage `crm/rge/<étape>/…`, liste dans `crm_boards/dossier_rge.fichiers`) et un bouton « Faire vérifier par Claude » pose `verifs.<étape> = { statut: "demande" }`. Sans API payante : Claude (session Claude Code de Jonas) passe plusieurs fois par jour par une tâche programmée, lit les fichiers via un workflow temporaire (fichiers chiffrés avec la clé de la session, rien en clair dans les journaux), puis écrit `verifs.<étape> = { statut: "ok" | "probleme", message }` et coche l'étape si c'est bon. En attente du go.
+
+- Même jour : bouton « Ajouter un fichier — pour vérification par Claude Code » en couleur ; un fichier ajouté part directement en vérification ; message « Claude vérifie dans X (passage de HH h 31) ». En attente du go.
+- Même jour : une étape cochée qui a déjà son fichier n'affiche plus les boutons (fichiers toujours visibles). En attente du go.
+- Même jour : les 6 documents des 4 étapes déjà faites (décision, attestation de parution, attestation RNE + capture du guichet unique, 2 captures de la régularisation) déposés par Claude via `scripts/rge-depot.mjs` (clé RSA temporaire créée côté serveur dans `rge_depot_cle/k`, collection fermée aux navigateurs, effacée après dépôt ; aucun secret GitHub).
+- Même jour (remarques de Jonas) : Dossier RGE refait en une seule liste propre (groupes les uns sous les autres, sans numéros, en-tête de colonnes Étape / Fichiers et avis de Claude / Action), bouton d'ajout discret et petit, fichiers en pastilles vertes « ✓ », plus de bouton sur une étape faite qui a son fichier. En attente du go.
+- Même jour (go de Jonas donné d'avance) : lignes séparées par un trait net, fond de page bleu-gris clair, en-tête du tableau bleu foncé, bande de couleur par groupe. Déployé.
+- Même jour (demande de Jonas) : la page ne garde que ce qu'il faut pour la demande QualiPAC — pièces de l'entreprise (Kbis < 3 mois, décennale, RC pro, URSSAF, fiscale), du référent (attestation QualiPAC, contrat + DPAE), 2 chantiers de référence, puis dépôt (compte Qualit'EnR, demande, audit, qualification). 13 étapes ; bloc « priorités » retiré (doublon) ; pas de bouton fichier sur les étapes de dépôt. Les anciennes étapes (formalités du greffe, etc.) et leurs fichiers restent dans crm_boards/dossier_rge mais ne sont plus affichés. En attente du go.
+
+### 2026-12-02 — Dossier RGE : pièces reçues et suivi « En cours »
+
+- Pièces vérifiées et déposées par Claude (`scripts/rge-depot.mjs`, avis joint) : attestation QualiPAC de Loan (21/05/2021, QCM 24/30, pratique favorable) + attestation fluides frigorigènes ; attestation de régularité fiscale du 02/12/2026. Refusées : certificat Chauffage+ de LP&CO (chaudières, expiré), attestation Efficacité énergétique (pas QualiPAC), attestation de non-sinistralité (pièce de souscription, pas une attestation d'assurance).
+- Recherche dans la boîte contact@ : contrat RC décennale/RCP LUN2606864 (Leader/MIC) en vigueur depuis le 15/10/2026, activités 5.2 chauffage et 5.5 électricité, sous-traitance limitée à 30 % sauf accord ; mail envoyé au courtier le 2/12 (go de Jonas) pour l'attestation et l'accord. IP5 sans salarié : attestation URSSAF « entreprise sans salarié » demandée par Carole à la comptable le 2/12. Jonas inscrit à la formation QualiPAC Forma Play du 14 au 18/12 (convention, acompte et solde à régler).
+- `client/src/pages/DossierRGE.tsx` : champ `enCours` (note orange « En cours ») sur les étapes ; ligne « Contrat en CDI de Loan » ; nouvelle partie « Formation de Jonas ». tsc : 16 erreurs toutes déjà sur main ; aperçu vérifié. Déployé à la demande de Jonas.
+
+### 2026-12-05 — Analyse du site et du CRM, corrections (« corrige déjà tout » de Jonas)
+
+- **Pages voitures retirées** (reste d'un ancien modèle de location) : `Home`, `CarDetails`, `ListCar`, `MyBookings`, `CarCard`, `Layout`, `use-cars`, `use-bookings`, `use-auth`. Les anciens liens (`/autos`, `/cars/…`, `/list-car`, `/my-bookings`, `/my-cars`, `/profile`) renvoient vers l'accueil. `npx tsc --noEmit` : **0 erreur** (16 avant, toutes dans ces pages).
+- **Lien public des marges fermé** : `/marges-premi-1e3e9eef05` (coûts d'IP5 visibles sans connexion) renvoie vers `/admin` ; le simulateur reste dans le CRM (« Marges PRAIMY », réservé à TOTALS_VIEWERS). `MargesPremiPublic.tsx` supprimé.
+- **Menu allégé** (`AdminShell.tsx`) : hors direction (STATS_VIEWERS), plus de Gonflage, Archives Monday, Clients (copie Monday), Dossiers PRAIMY, Dossiers BETS.
+- **Compteur « 🧹 À ranger »** dans Pac Pac (`client/src/lib/aRanger.ts`, `LeadsCRM.tsx`) : rappel oublié > 14 j, date de pose passée sans « Installé », dossier avancé (rang 3–4) sans changement depuis 14 j. Essai sur 9 cas fictifs : OK.
+- **CRM plus rapide** (`vite.config.ts`) : Firebase découpé par module (base, connexion, fichiers, fonctions, IA, notifications). Écran de connexion du CRM sur téléphone simulé (4G lente, processeur ÷4) : 2 047 → 1 375 Ko, 4,0 → 3,0 s. /pac : 738 → 703 Ko, ~1,9 s.
+- Vérifié : build OK, redirections OK, aucune erreur dans la console sur /, /pac, /admin. `nouveautes.ts` : entrée du 5/12.
+- Hors code : le formulaire Facebook annonce « 4 questions » pour 6 (à corriger dans Meta) ; retirer les visuels « 31 décembre » début janvier.
+- Statut : « go » de Jonas du 5/12, PR 458, version `750a718`, déploiement n° 577 réussi.
+
+### 2026-12-05 — Alarme « pas de lead », créneaux précis, étiquette NRP protégée (« go alarme et go créneaux »)
+
+- **Alarme** : `functions/alarmeLeads.js` (+ `alarmeLeads.test.js`, lancé avant chaque déploiement), toutes les 2 h de 8 h à 22 h (Paris). Aucun lead de la pub (landing, formulaire Facebook, demande pas finie) depuis 24 h, ou mail de paiement refusé (Finom / Meta) dans contact@ → mail à Jonas (au plus 1 par jour, tout de suite pour un paiement) + bandeau rouge dans Pac Pac (`client/src/components/AlarmePub.tsx`, direction seulement). Retour des leads → mail « c'est reparti ». État : `crm_boards/alarme_leads` ; « Pub coupée exprès » = `pauseJusqu` 7 jours. `ACTIF = false` pour couper.
+- **Créneaux précis** : `functions/creneauAppel.js` (`action: "dispos"` → demi-heures libres des 3 prochains jours ouvrés, lun–ven 9 h–19 h, sam 9 h–12 h, dans 45 min au plus tôt, complet à 2 rappels programmés à la même heure) ; `CreneauAppel` dans `client/src/pages/ip5-sections.tsx` (jour puis heure ; si la liste ne charge pas, les 4 anciens choix). Les anciens choix restent acceptés par le serveur.
+- **Étiquette NRP** : le 5/12 vers 20 h, « 🔁 À rappeler (NRP) » (`o_rappel_nrp`) a été retirée de la liste des étiquettes (`crm_boards/leads_columns`) : 150 fiches de « 1/ Leads Mebarek » affichaient une case vide. Correction : `ETIQUETTES_AUTO` dans `client/src/lib/crmColumns.ts` (toujours affichée), et dans `StatusLabelEditor.tsx` le bouton ✕ cache d'abord l'étiquette (les fiches la gardent) ; suppression seulement au 2e clic avec confirmation ; l'étiquette NRP ne peut pas être supprimée. Rien d'écrit dans Firestore (le matin de 9 h la remet aussi dans la liste).
+- Vérifié : `npx tsc --noEmit` 0 erreur, 13 tests réussis, chargement de `functions/index.js` (alarmeLeads exportée), liste des créneaux sur données simulées.
+- Statut : en ligne (go de Jonas du 5/12), PR 459, version `2a85995`, déploiement n° 578 : `alarmeLeads` créée, `choisirCreneau` mise à jour.
+
+### 2026-12-05 — Haut de Pac Pac refait (« je le trouve brouillon »)
+
+- `client/src/pages/LeadsCRM.tsx` : les 3 bandeaux (personnes, groupes, chiffres) deviennent un seul bloc blanc à 3 lignes titrées « Personne » / « Groupe » / « À traiter », onglets bleu nuit ; Tableau / Suivi des dossiers et le nombre de fiches à droite ; « Cette semaine : N nouveaux · N intéressés » en texte ; légende des couleurs au survol de « Couleurs ⓘ ». Barre d'outils inchangée. `nouveautes.ts` : entrée du 5/12.
+- Vérifié : `npx tsc --noEmit` 0 erreur, aperçu ordinateur 1680 et 1280 px avec 600 fiches fictives.
+- Statut : « go » de Jonas du 5/12, PR 460, version `f46cee4`, déploiement n° 579 réussi.
+
+### 2026-12-05 — Mebarek n'appelle pas les leads frais (règle de Jonas)
+
+- `functions/prioritesJour.js` : `estFrais(l, now)` (groupe « Nouveaux leads », ou moins de 21 jours hors « 0/ Contacts »). Dans le brief de 10 h, un lead frais va à Carole (ou à la personne attribuée si ce n'est pas Mebarek), même s'il est en NRP.
+- `functions/recyclerNrp.js` : le matin de 9 h ne remet plus à Mebarek les NRP du groupe « Nouveaux leads » ni les NRP frais (compteur `ecartes.frais`) ; les 30 contacts restent pris dans « 0/ Contacts » seulement.
+- Règle notée en haut de ce fichier et dans `docs/IP5-ETAT-ET-SUITE.md` §2.
+- Tests : `node --test` des 5 fichiers lancés avant déploiement : 15 réussis sur 15 (2 nouveaux) ; chargement de `functions/index.js` : OK.
+- Statut : « go leads frais » de Jonas du 5/12, PR 461, version `de99d7e`, déploiement n° 580 réussi.
+
+- Même jour, « go Carole » de Jonas : les 7 fiches fraîches restées dans « 1/ Leads Mebarek » (leads de la pub du 15 au 23/11, étiquette « 🔁 À rappeler (NRP) ») passent dans « Nouveaux leads », attribuées à Carole, étiquette inchangée, 2 lignes d'historique signées « automation ». Script ponctuel par workflow, garde-fou « exactement 7 », relu après écriture : 7/7. Script retiré, aucun nom dans les journaux.
+
+### 2026-12-06 — Analyse business (lecture seule)
+
+- Chiffres seulement, script ponctuel retiré. Aucun lead depuis le 30/11 : compte Meta bloqué (connu de Jonas, contact Meta le 7/12). Premier appel des leads du site : médiane 11,7 h (14/79 dans l'heure). 26 signés, aucune marge nette saisie ; 16 signés sans changement depuis 14 j ; 4 posés. 48 rappels en retard de plus de 15 j ; 24 « propal envoyée ». Dépenses Meta saisies jusqu'au 12/11 seulement. Rien modifié. Propositions faites à Jonas (alerte « lead frais » sur téléphone de Carole, listes de relance) : en attente du go.
+
+### 2026-12-06 — « 📋 Listes » dans Pac Pac (« go listes »)
+
+- `client/src/lib/listesCarole.ts` (nouveau) et `client/src/pages/LeadsCRM.tsx` : menu « 📋 Listes (N) » dans la ligne « À traiter » (ordinateur, tableau Pac Pac) ; calculé en direct, rien d'écrit. 4 listes : propositions à relancer (proposition envoyée, rien depuis 3 j), signés qui n'avancent pas (pas posés, rien depuis 14 j), rappels en retard de plus de 15 j, signés ou posés sans « 💵 Marge nette ». Choisir une liste filtre le tableau ; « Tout enlever » la retire. `nouveautes.ts` : entrée du 6/12.
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, 15 tests OK, aperçu ordinateur 1680 px avec fiches fictives (menu et filtre).
+- Statut : « go listes » de Jonas du 6/12, PR 462, version `e571da4`, déploiement n° 581 réussi.
+
+### 2026-12-06 — Avis Google après la pose (« go avis »)
+
+- `functions/avisApresPose.js` : `ACTIF = true`, nouveau `SMS_ACTIF = false` (Twilio pas rechargé) : e-mail seulement, chaque jour à 11 h 07, poses depuis le 28/11, 1 à 30 jours après, une seule fois (`avis_demande/<id>`), trace dans la fiche. Client sans e-mail : attend les SMS. `nouveautes.ts` et `docs/IP5-ETAT-ET-SUITE.md` mis à jour.
+- Vérifié : chargement de `functions/index.js`, 15 tests, tsc.
+- Même jour, à la demande de Jonas (« ça aussi activ et quand y aura du crédit ça enverra ») : `functions/relanceIncomplets.js` `ACTIF = true` ; **bug corrigé** : la recherche des demandes pas finies était vide (`source >= X` et `< X`) → `< X\uf8ff` ; date de création lue en texte ou en date. Sans crédit Twilio, l'envoi échoue et repart au passage suivant (dans les 6 h).
+- Même jour (« ça aussi ») : **SMS après 2 NRP**. `functions/smsNrp.js` (+ `smsNrp.test.js`, ajouté aux tests avant déploiement) : toutes les 30 min, lun–sam 9 h–19 h, fiche du site ou du formulaire Facebook passée en « NRP 2 » depuis moins de 48 h, portable, pas de rappel prévu ni de consigne stop → un SMS avec `ip5energie.fr/creneau/<jeton>` (`crm_creneau/<jeton>`, serveur seulement, 7 jours, un choix ; repère `crm_sms_nrp/<id>`). `functions/creneauAppel.js` : chemin `jeton` (vérifier / choisir → rappel + note dans la fiche). `client/src/pages/CreneauLien.tsx` (nouvelle page, noindex, `robots.txt`), `App.tsx` (route), `ip5-sections.tsx` (`CreneauAppel` accepte `jeton`, message si lien expiré). Aperçu iPhone simulé (réseau coupé) : OK, aucune erreur.
+- Statut : « go avis » et demandes de Jonas du 6/12, PR 463, version `7d37c66`, déploiement n° 582 réussi.
+
+### 2026-12-06 — Rangement de Pac Pac (« go rangement 925 »)
+
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré après usage ; aucun nom dans les journaux. **925 fiches, relues après écriture : 925/925.**
+  1. 124 fiches de « 0/ Contacts » sans étiquette → « À appeler » (file des 30 contacts du matin de Mebarek).
+  2. 742 NRP / NRP 2 / Lead NRP du groupe « NRP » sans nouvelle depuis plus de 30 jours → nouveau groupe **« 🗄️ NRP de plus de 30 jours »** (`nrp_anciens`, ajouté à `crm_boards/leads` avant « Pas éligibles ») ; attribution inchangée. Le matin de 9 h et le brief ne les prennent pas (groupe hors liste, plus de 30 jours).
+  3. 53 dossiers avancés (qualifié, proposition, documents, signé…) attribués à Mebarek → Carole.
+  4. 6 perdus / pas bons dans un groupe d'appel → « Pas éligibles ».
+- Chaque fiche a une ligne « 🧹 Rangement : … » signée « automation ». **Sauvegarde** de chaque valeur changée : `crm_rangement/2026-12-06/fiches/*` (serveur seulement) pour tout remettre si besoin.
+- Statut : appliqué en production le 6/12 avec le go de Jonas.
+
+### 2026-12-06 — Pac Pac plus épuré (« go épuré »)
+
+- `client/src/lib/crm.ts` : `AGE_COLORS` en couleurs franches (pastille, légende), `ageBackground` = fond très pâle sans reflet. `client/src/pages/LeadsTable.tsx` : trait de 3 px de la couleur d'âge sur la case « Arrivée », traits du tableau `#e6e9f0`, case d'étiquette vide transparente (contour pointillé au survol). `nouveautes.ts` : entrée du 6/12.
+- Vérifié : tsc 0 erreur, build OK, aperçu ordinateur 1600 px avec fiches fictives.
+- Statut : « go épuré » de Jonas du 6/12, PR 464, version `02f1b29`, déploiement n° 583 réussi.
+
+### 2026-12-06 — Colonnes vides cachées, « Quoi de neuf » sur demande seulement
+
+- « go cache les colonnes vides » : `client/src/pages/LeadsCRM.tsx` cache une seule fois par appareil (repère `crm-cols-vides-cachees:<tableau>` dans le navigateur) les colonnes remplies sur moins de 3 % des fiches (jamais Nom, Statut, Téléphone, Rappel, Appels, formules, fichiers). « Masquer » → « Tout afficher » les remet et ce choix reste. Aperçu ordinateur avec fiches fictives : OK.
+- Consigne de Jonas du 6/12 : plus d'entrée « Quoi de neuf » sauf demande (règle en haut de ce fichier et dans `AGENTS.md`). Aucune entrée ajoutée pour ce changement.
+- Statut : « go » de Jonas du 6/12, PR 465, version `e47339d`, déploiement n° 584 réussi.
+
+### 2026-12-06 — Menu de gauche épuré, barres de défilement fines (« go menu »)
+
+- `client/src/pages/AdminSidebar.tsx` : titres des parties en petit gris avec un point de couleur, bouton « Nouveau groupe » blanc à bord pointillé (plus de dégradé), texte et icônes plus fins. `client/src/index.css` : barres de défilement du CRM fines et grises (plus de dégradé bleu), plus foncées au survol. Pas d'entrée « Quoi de neuf ».
+- Vérifié : tsc 0 erreur, build OK, aperçu du menu (données fictives).
+- Statut : « go menu » de Jonas du 6/12, PR 466, version `f76a451`, déploiement n° 585 réussi.
+
+### 2026-12-06 — Barres de défilement plus épaisses (« go barres »)
+
+- `client/src/index.css` : barres du CRM à 16 px, pouce gris `#b4bcc8` sur fond `#f1f3f6`, `#7d8799` au survol. Build OK, aperçu vérifié. PR 467, version `4e1b553`, déploiement n° 586 réussi.
+
+### 2026-12-06 — Bouton « Réduire le menu » plus visible, colonne du nom réglable (« go »)
+
+- `client/src/pages/AdminShell.tsx` : bouton « Réduire le menu » en bleu clair sur toute la largeur ; menu réduit : carré bleu foncé avec flèche blanche. `client/src/pages/LeadsTable.tsx` : poignée « || » toujours visible à droite de l'en-tête de la colonne du nom (tirer pour régler, double-clic : largeur d'origine). La largeur est enregistrée dans le tableau (`columnsApi.setWidth`), donc commune à toute l'équipe ; « Masquer » reste par appareil.
+- Vérifié : tsc 0 erreur, build OK, aperçu avec fiches fictives (tirer de 120 px élargit la colonne de 120 px).
+- Statut : go de Jonas du 6/12, PR 468, version `54c2e0c`, déploiement n° 587 réussi.
+
+### 2026-12-06 — Vitesse vérifiée, défilement horizontal fluide, logo de chargement au centre (« go fluide »)
+
+- Mesure du site public en ligne (workflow ponctuel, retiré) : ordinateur 0,4–0,7 s ; téléphone en 4G lente (processeur ÷4) : accueil 1,8 s, /pac 1,7 s (image complète 3 s), connexion du CRM 1,4 s.
+- `client/src/pages/LeadsTable.tsx` : le tableau ne redessine plus ses lignes à chaque petit défilement horizontal ; il dessine 1 000 px de chaque côté et ne recalcule qu'à 150 px du bord. Banc 2 500 fiches fictives, processeur ÷4 : défilement horizontal, image la plus lente (p95) 233 → 17 ms, 97 → 186 images ; vertical inchangé (17 ms) ; recherche 0,1–0,3 s.
+- `client/src/components/BrandLoader.tsx` : logo de chargement rendu dans `<body>` (portail), au centre exact de l'écran partout (vérifié ordinateur et iPhone simulé, même dans une zone zoomée), hauteur 64 → 40 px ; fond blanc seulement au démarrage.
+- Vérifié : tsc 0 erreur, build OK.
+- Statut : « go fluide » de Jonas du 6/12, PR 469, version `2525c86`, déploiement n° 588 réussi.
+
+### 2026-12-06 — Balise de vérification du domaine Meta (« go balise »)
+
+- `client/index.html` : `<meta name="facebook-domain-verification" content="754im6tb2a7nvzzy13yy5m7nrkbvsb" />` en haut de `<head>`, pour vérifier ip5energie.fr dans le Business Manager IP5 Énergie (remise en ordre du compte Meta bloqué depuis le 29/11). Build OK, balise présente dans `index.html` compilé.
+- Statut : « go balise » de Jonas du 6/12, PR 470.

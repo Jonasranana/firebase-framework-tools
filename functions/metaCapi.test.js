@@ -19,7 +19,7 @@ test("reprend uniquement la destination refusée", async (t) => {
   });
   const trigger = (_, handler) => handler;
   const { metaCapiLeadFormulaire } = factory({ db, logger: { warn() {} }, FieldValue: { serverTimestamp: Date.now }, onDocumentCreated: trigger, onDocumentUpdated: trigger });
-  const event = { time: "2026-11-30T08:00:00Z", params: { leadId: "fb_123456" }, data: { data: () => ({}) } };
+  const event = { time: new Date().toISOString(), params: { leadId: "fb_123456" }, data: { data: () => ({}) } };
   await assert.rejects(metaCapiLeadFormulaire(event), /en échec/);
   assert.equal(updates.length, 0);
   await metaCapiLeadFormulaire(event);

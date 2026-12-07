@@ -74,6 +74,7 @@ import {
   isClosedStatus,
   AGE_COLORS,
   TOTALS_VIEWERS,
+  STATS_VIEWERS,
   groupOf,
   telHref,
   todayYmd,
@@ -83,6 +84,9 @@ import {
   type LeadStatus,
   type LeadType,
 } from "@/lib/crm";
+import { raisonARanger } from "@/lib/aRanger";
+import { LISTES_CAROLE, dansListe, type ListeCarole } from "@/lib/listesCarole";
+import AlarmePub from "@/components/AlarmePub";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Onglet Leads — CRM maison (étape 1 du remplacement de Monday).
@@ -1450,6 +1454,8 @@ export default function LeadsCRM({
   const [sorts, setSorts] = useState<LeadSort[]>(boardView?.sorts ?? []);
   const [groupBy, setGroupBy] = useState(boardView?.groupBy ?? "");
   const [rappelsOnly, setRappelsOnly] = useState(false);
+  const [rangerOnly, setRangerOnly] = useState(false);
+  const [liste, setListe] = useState<ListeCarole | "">("");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [openId, setOpenId] = useState<string | null>(null);
   // « + Ajouter un lead » : groupe où la fenêtre de saisie ajoute la fiche (null = fermée).
@@ -1464,6 +1470,30 @@ export default function LeadsCRM({
   columnsApiRef.current = columnsApi;
   const editLabels = useCallback((key: string, opts: any[]) => columnsApiRef.current.setOptions(key, opts), []);
   const [visibleCols, setVisibleCols] = useVisibleColumns(columnsVersion, boardId);
+  // Colonnes presque toujours vides cachées une seule fois par appareil (« go cache les colonnes vides »,
+  // Jonas, 6/12) : remplies sur moins de 3 % des fiches. « Masquer » → « Tout afficher » les remet,
+  // et ce choix est gardé (le repère empêche de les recacher).
+  useEffect(() => {
+    if (!leads || leads.length < 50) return;
+    const repere = `crm-cols-vides-cachees:${boardId}`;
+    try {
+      if (localStorage.getItem(repere)) return;
+    } catch {
+      return;
+    }
+    const garder = new Set(["name", "status", "phone", "rappel"]);
+    const vides = LEAD_COLUMNS.filter((c) => {
+      if (garder.has(c.key) || ["formula", "files", "autodate", "appels"].includes(c.type) || !visibleCols.includes(c.key)) return false;
+      const remplies = leads.reduce((n, l) => n + (String(cellValue(l, c) ?? "").trim() ? 1 : 0), 0);
+      return remplies / leads.length < 0.03;
+    }).map((c) => c.key);
+    if (vides.length) setVisibleCols(visibleCols.filter((k) => !vides.includes(k)));
+    try {
+      localStorage.setItem(repere, new Date().toISOString());
+    } catch {
+      /* non essentiel */
+    }
+  }, [leads, boardId]); // eslint-disable-line react-hooks/exhaustive-deps
     // Zoom du tableau : STRICTEMENT DISSOCIÉ entre smartphone et ordinateur.
   const [zoom, setZoom] = useState(() => {
     try {
@@ -1531,6 +1561,8 @@ export default function LeadsCRM({
       if (attribTab && l.fields[ATTRIBUE_KEY] !== attribTab) return false;
       if (person && !leadMatchesPerson(l, person)) return false;
       if (rappelsOnly && !isOverdue(l)) return false;
+      if (rangerOnly && !raisonARanger(l)) return false;
+      if (liste && !dansListe(l, liste)) return false;
       if (!q) return true;
       const phoneDigits = phoneDigitsOf(l.phone);
       if (qDigits.length >= 3 && phoneDigits.includes(qDigits)) return true;
@@ -1540,7 +1572,7 @@ export default function LeadsCRM({
       );
       return hay.includes(q);
     });
-  }, [leads, searchQuery, filters, personKey, people, rappelsOnly, attribTab]);
+  }, [leads, searchQuery, filters, personKey, people, rappelsOnly, rangerOnly, liste, attribTab]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -1561,9 +1593,14 @@ export default function LeadsCRM({
   const grouping = useMemo(() => (groupBy && LEAD_COLUMNS.some((c) => c.key === groupBy) ? groupByColumn(filtered, groupBy) : null), [groupBy, filtered]);
 
   // Retour en haut de liste quand un filtre change.
-  useEffect(() => setLimit(PAGE_SIZE), [query, statusFilter, filters, personKey, rappelsOnly, attribTab]);
+  useEffect(() => setLimit(PAGE_SIZE), [query, statusFilter, filters, personKey, rappelsOnly, rangerOnly, liste, attribTab]);
 
   const rappelsCount = useMemo(() => (leads ?? []).filter(isOverdue).length, [leads]);
+  const rangerCount = useMemo(() => (leads ?? []).filter((l) => raisonARanger(l)).length, [leads]);
+  const listesCount = useMemo(() => {
+    const now = Date.now();
+    return Object.fromEntries(LISTES_CAROLE.map((x) => [x.key, (leads ?? []).filter((l) => dansListe(l, x.key, now)).length])) as Record<ListeCarole, number>;
+  }, [leads]);
   // Chiffres du bandeau (nouveau design) : sur tout le tableau Pac Pac.
   const kpis = useMemo(() => {
     const semaine = Date.now() - 7 * 86400000;
@@ -2139,104 +2176,128 @@ export default function LeadsCRM({
   const attribCount = (name: string) => (leads ?? []).filter((l) => l.fields[ATTRIBUE_KEY] === name).length;
   return (
     <div>
-      {attribCol && (
-        // Onglets modernes : pastilles arrondies dans une barre « verre », l'onglet choisi en dégradé bleu nuit.
-        <div className="mb-2 overflow-x-auto no-scrollbar">
-          <div className="inline-flex items-center gap-1 rounded-2xl bg-white/85 backdrop-blur border border-[#e6eaf2] p-1 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-            {[{ key: "", label: "Tout le tableau", court: "" }, ...(attribCol.options ?? []).filter((x) => !x.off).map((x) => ({ key: x.key, label: x.label, court: x.label.slice(0, 1).toUpperCase() }))].map((t) => {
-              const actif = attribTab === t.key;
-              return (
-                <button
-                  key={t.key || "all"}
-                  onClick={() => setAttribTab(t.key)}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-all ${actif ? "text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
-                  style={actif ? { background: "var(--brand-grad-120)" } : undefined}
-                  title={t.key ? `Les clients attribués à ${t.label}` : "Tous les clients du tableau"}
+      {/* Haut de Pac Pac (refait le 5/12 à la demande de Jonas : « brouillon ») : un seul bloc blanc,
+          ligne 1 = vue + personnes + nombre de fiches, ligne 2 = groupes, ligne 3 = ce qui est à traiter. */}
+      {(() => {
+        const ordi = !isMobile && (view === "tableau" || view === "dossiers");
+        const ligneGroupes = view === "tableau" && !grouping && groups.some((g) => !g.archived);
+        if (!attribCol && !ordi && !ligneGroupes) return null;
+        const onglet = (actif: boolean) =>
+          `inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${actif ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`;
+        const compte = (actif: boolean) => `text-[11px] font-bold rounded-full px-1.5 ${actif ? "bg-white/20 text-white" : "bg-gray-100 text-gray-500"}`;
+        return (
+          <div className="mb-2 rounded-xl border border-[#e6eaf2] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] divide-y divide-[#eef1f6]">
+            {(attribCol || ordi) && (
+              <div className="flex items-center gap-1 px-2 py-1.5 overflow-x-auto no-scrollbar">
+                {attribCol && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    {ordi && <span className="shrink-0 w-[68px] text-[11px] font-bold uppercase tracking-wide text-gray-400">Personne</span>}
+                    {[{ key: "", label: "Tout le monde" }, ...(attribCol.options ?? []).filter((x) => !x.off).map((x) => ({ key: x.key, label: x.label }))].map((t) => {
+                      const actif = attribTab === t.key;
+                      return (
+                        <button key={t.key || "all"} onClick={() => setAttribTab(t.key)} className={onglet(actif)} title={t.key ? `Les clients attribués à ${t.label}` : "Tous les clients du tableau"}>
+                          {t.label}
+                          {t.key ? <span className={compte(actif)}>{attribCount(t.key)}</span> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {ordi && (
+                  <div className="ml-auto inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5 text-[12px]">
+                    {([["tableau", "📋 Tableau"], ["dossiers", "📁 Suivi des dossiers"]] as const).map(([k, label]) => (
+                      <button key={k} onClick={() => setViewPersist(k)} className={`font-bold px-2.5 py-1 rounded-md ${view === k ? "bg-white text-[#173a5e] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {ordi && (
+                  <span className="shrink-0 text-[12px] font-semibold text-gray-400 whitespace-nowrap">
+                    {filtered.length === (leads?.length ?? 0) ? `${filtered.length.toLocaleString("fr-FR")} fiches` : `${filtered.length.toLocaleString("fr-FR")} sur ${(leads?.length ?? 0).toLocaleString("fr-FR")} fiches`}
+                  </span>
+                )}
+              </div>
+            )}
+            {/* Groupes : un clic n'affiche que ce groupe, « Tous » remet tout. */}
+            {ligneGroupes && (
+              <div className="flex items-center gap-1 px-2 py-1.5 overflow-x-auto no-scrollbar">
+                {ordi && <span className="shrink-0 w-[68px] text-[11px] font-bold uppercase tracking-wide text-gray-400">Groupe</span>}
+                {[{ id: "", title: "Tous", color: "" }, ...groups.filter((g) => !g.archived)].map((g) => {
+                  const actif = g.id ? groupesChoisis.length === 1 && groupesChoisis[0] === g.id : !choixGroupes;
+                  return (
+                    <button
+                      key={g.id || "tous"}
+                      onClick={() => setGroupesChoisis(!g.id || actif ? [] : [g.id])}
+                      className={onglet(actif)}
+                      title={g.id ? `N'afficher que le groupe « ${g.title} »` : "Afficher tous les groupes"}
+                    >
+                      {g.color && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: g.color, boxShadow: actif ? "0 0 0 2px rgba(255,255,255,0.6)" : undefined }} />}
+                      {g.title}
+                      {g.id ? <span className={compte(actif)}>{comptesGroupes[g.id] ?? 0}</span> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {/* À traiter : alertes et compteurs cliquables (filtrent le tableau). Légende des couleurs au survol. */}
+            {ordi && (
+              <div className="flex items-center gap-2 px-2 py-1.5 overflow-x-auto no-scrollbar text-[12px]">
+                <span className="shrink-0 w-[68px] text-[11px] font-bold uppercase tracking-wide text-gray-400 -mr-2">À traiter</span>
+                <AlerteAppels leads={enAttente} onOpen={setOpenId} />
+                {boardId === LEADS_BOARD_ID && <RelancesBouton leads={leads ?? []} email={email} onOpen={setOpenId} />}
+                {boardId === LEADS_BOARD_ID &&
+                  [
+                    { t: "À appeler", v: kpis.aAppeler, c: "#1f2430", on: statusFilter === "a_appeler", f: () => setStatusFilter(statusFilter === "a_appeler" ? "" : "a_appeler") },
+                    { t: "Rappels en retard", v: rappelsCount, c: rappelsCount ? "#dc2626" : "#1f2430", on: rappelsOnly, f: () => setRappelsOnly(!rappelsOnly) },
+                    { t: "🧹 À ranger", v: rangerCount, c: rangerCount ? "#b45309" : "#1f2430", on: rangerOnly, f: () => setRangerOnly(!rangerOnly), aide: "Fiches pas à jour : rappel oublié depuis plus de 14 jours, client posé pas encore marqué « Installé », dossier avancé sans nouvelle depuis 14 jours. Mettez-les à jour pour que les chiffres soient justes." },
+                  ].map((k) => (
+                    <button
+                      key={k.t}
+                      onClick={k.f}
+                      title={"aide" in k ? k.aide : "Cliquer pour n'afficher que ces fiches"}
+                      className={`shrink-0 inline-flex items-baseline gap-1.5 rounded-full border px-2.5 py-0.5 bg-white hover:border-[#c9d4f5] ${k.on ? "border-[#173a5e] ring-1 ring-[#173a5e]" : "border-[#eceef3]"}`}
+                    >
+                      <span className="font-semibold text-[#6b7280]">{k.t}</span>
+                      <span className="font-extrabold" style={{ color: k.c }}>{k.v.toLocaleString("fr-FR")}</span>
+                    </button>
+                  ))}
+                {boardId === LEADS_BOARD_ID && (
+                  <select
+                    value={liste}
+                    onChange={(e) => setListe(e.target.value as ListeCarole | "")}
+                    title="Listes de fiches à traiter en priorité (calculées en direct)"
+                    className={`shrink-0 w-auto max-w-[17rem] rounded-full border px-2.5 py-0.5 bg-white text-[12px] font-semibold text-[#6b7280] cursor-pointer ${liste ? "border-[#173a5e] ring-1 ring-[#173a5e] text-[#173a5e]" : "border-[#eceef3]"}`}
+                  >
+                    <option value="">📋 Listes ({LISTES_CAROLE.reduce((n, x) => n + listesCount[x.key], 0)})</option>
+                    {LISTES_CAROLE.map((x) => (
+                      <option key={x.key} value={x.key}>
+                        {x.titre} ({listesCount[x.key]})
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {boardId === LEADS_BOARD_ID && (
+                  <span className="ml-auto shrink-0 whitespace-nowrap text-gray-500">
+                    Cette semaine : <b className="text-[#1f4b7f]">{kpis.nouveaux}</b> nouveaux · <b className="text-[#059669]">{kpis.interesses}</b> intéressés
+                  </span>
+                )}
+                <span
+                  className={`${boardId === LEADS_BOARD_ID ? "" : "ml-auto "}shrink-0 inline-flex items-center gap-1 text-[11px] text-gray-400 whitespace-nowrap cursor-help`}
+                  title="Couleur de la ligne : temps depuis le dernier changement de statut ou d'étape. Vert : moins de 6 jours. Orange : 6 à 14 jours. Rouge : 15 jours et plus (contacts froids et dossiers terminés : pas de couleur)."
                 >
-                  {t.court && (
-                    <span className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${actif ? "bg-white/25 text-white" : "bg-[#edf2f8] text-[#1f4b7f]"}`}>{t.court}</span>
-                  )}
-                  {t.label}
-                  {t.key ? (
-                    <span className={`text-[11px] font-bold rounded-full px-1.5 py-px ${actif ? "bg-white/20 text-white" : "bg-gray-100 text-gray-500"}`}>{attribCount(t.key)}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      {/* Ligne des groupes, même style que la ligne des personnes : un clic n'affiche que ce groupe, « Tous les groupes » remet tout. */}
-      {view === "tableau" && !grouping && groups.some((g) => !g.archived) && (
-        <div className="mb-2 overflow-x-auto no-scrollbar">
-          <div className="inline-flex items-center gap-1 rounded-2xl bg-white/85 backdrop-blur border border-[#e6eaf2] p-1 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-            {[{ id: "", title: "Tous les groupes", color: "" }, ...groups.filter((g) => !g.archived)].map((g) => {
-              const actif = g.id ? groupesChoisis.length === 1 && groupesChoisis[0] === g.id : !choixGroupes;
-              return (
-                <button
-                  key={g.id || "tous"}
-                  onClick={() => setGroupesChoisis(!g.id || actif ? [] : [g.id])}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-all ${actif ? "text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
-                  style={actif ? { background: "var(--brand-grad-120)" } : undefined}
-                  title={g.id ? `N'afficher que le groupe « ${g.title} »` : "Afficher tous les groupes"}
-                >
-                  {g.color && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: g.color, boxShadow: actif ? "0 0 0 2px rgba(255,255,255,0.6)" : undefined }} />}
-                  {g.title}
-                  {g.id ? (
-                    <span className={`text-[11px] font-bold rounded-full px-1.5 py-px ${actif ? "bg-white/20 text-white" : "bg-gray-100 text-gray-500"}`}>{comptesGroupes[g.id] ?? 0}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      {/* Haut compact (sur une seule ligne) : Tableau / Suivi, chiffres clés, nombre de fiches et légende des couleurs. */}
-      {!isMobile && (view === "tableau" || view === "dossiers") && (
-        <div className="flex items-center gap-2 mb-1.5 overflow-x-auto no-scrollbar text-[12px]">
-          <div className="inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5">
-            {([["tableau", "📋 Tableau"], ["dossiers", "📁 Suivi des dossiers"]] as const).map(([k, label]) => (
-              <button
-                key={k}
-                onClick={() => setViewPersist(k)}
-                className={`font-bold px-2.5 py-0.5 rounded-md ${view === k ? "bg-white text-[#c2410c] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <AlerteAppels leads={enAttente} onOpen={setOpenId} />
-          {boardId === LEADS_BOARD_ID && <RelancesBouton leads={leads ?? []} email={email} onOpen={setOpenId} />}
-          {boardId === LEADS_BOARD_ID &&
-            [
-              { t: "À appeler", v: kpis.aAppeler, c: "#1f2430", on: statusFilter === "a_appeler", f: () => setStatusFilter(statusFilter === "a_appeler" ? "" : "a_appeler") },
-              { t: "Rappels en retard", v: rappelsCount, c: rappelsCount ? "#dc2626" : "#1f2430", on: rappelsOnly, f: () => setRappelsOnly(!rappelsOnly) },
-              { t: "Intéressés (7 j)", v: kpis.interesses, c: "#059669" },
-              { t: "Nouveaux (7 j)", v: kpis.nouveaux, c: "#1f4b7f" },
-            ].map((k) => (
-              <button
-                key={k.t}
-                onClick={k.f}
-                disabled={!k.f}
-                className={`shrink-0 inline-flex items-baseline gap-1.5 rounded-full border px-2.5 py-0.5 bg-white enabled:hover:border-[#c9d4f5] disabled:cursor-default ${k.on ? "border-[#1f4b7f] ring-1 ring-[#1f4b7f]" : "border-[#eceef3]"}`}
-              >
-                <span className="font-semibold text-[#8a90a3]">{k.t}</span>
-                <span className="font-extrabold" style={{ color: k.c }}>
-                  {k.v.toLocaleString("fr-FR")}
+                  <i data-age-legend="vert" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.vert }} />
+                  <i data-age-legend="orange" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.orange }} />
+                  <i data-age-legend="rouge" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.rouge }} />
+                  Couleurs ⓘ
                 </span>
-              </button>
-            ))}
-          <span className="ml-auto shrink-0 text-gray-400 whitespace-nowrap">
-            {filtered.length} sur {leads?.length ?? 0}
-          </span>
-          <span className="shrink-0 inline-flex items-center gap-2 text-[11px] text-gray-500 whitespace-nowrap" title="Couleur de la ligne : temps écoulé depuis le dernier changement de statut ou d'étape (contacts froids et dossiers terminés : pas de couleur)">
-            <span className="inline-flex items-center gap-1"><i data-age-legend="vert" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.vert }} />&lt; 6 j</span>
-            <span className="inline-flex items-center gap-1"><i data-age-legend="orange" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.orange }} />6–14 j</span>
-            <span className="inline-flex items-center gap-1"><i data-age-legend="rouge" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.rouge }} />15 j +</span>
-          </span>
-        </div>
-      )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
       {/* Raison de perte : fenêtre affichée partout (tableau, fiche, téléphone). */}
+      {boardId === LEADS_BOARD_ID && STATS_VIEWERS.includes(email.toLowerCase()) && <AlarmePub email={email} />}
       {boardId === LEADS_BOARD_ID && <RaisonPerteFenetre leads={leads ?? []} email={email} />}
       {/* Barre d'outils façon Monday */}
       <div className={`${view === "mobile" ? "hidden" : "flex"} items-center gap-1.5 mb-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm px-2 py-1`}>
@@ -2291,7 +2352,7 @@ export default function LeadsCRM({
             ))}
           </select>
         )}
-        {(query || statusFilter || filters.length > 0 || personKey || rappelsOnly || sorts.length > 0 || groupBy) && (
+        {(query || statusFilter || filters.length > 0 || personKey || rappelsOnly || rangerOnly || liste || sorts.length > 0 || groupBy) && (
           <button
             onClick={() => {
               setQuery("");
@@ -2299,6 +2360,8 @@ export default function LeadsCRM({
               setFilters([]);
               setPersonKey("");
               setRappelsOnly(false);
+              setRangerOnly(false);
+              setListe("");
               setSorts([]);
               setGroupBy("");
             }}

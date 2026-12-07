@@ -3240,6 +3240,22 @@ Object.assign(
   }),
 );
 
+// ── Alarme « pas de lead » (go de Jonas du 5/12) : voir functions/alarmeLeads.js ──
+Object.assign(
+  exports,
+  require("./alarmeLeads")({
+    db,
+    logger,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
+    google,
+    buildRawMessage,
+    buildBrandedEmailShell,
+    escapeHtmlText,
+    Timestamp,
+    secrets: { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL },
+  }),
+);
+
 // ── Créneau d'appel choisi par le client sur l'écran « Merci » de /pac ──
 // Voir functions/creneauAppel.js.
 Object.assign(
@@ -3276,6 +3292,21 @@ Object.assign(
 
 // ── Relance SMS des demandes incomplètes du site (texte validé par Jonas le 28/11/2026) ──
 // Voir functions/relanceIncomplets.js.
+// ── SMS « choisissez un créneau » après 2 NRP (6/12) : voir functions/smsNrp.js ──
+Object.assign(
+  exports,
+  require("./smsNrp")({
+    db,
+    logger,
+    FieldValue: require("firebase-admin/firestore").FieldValue,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
+    toE164French,
+    sendTwilioSms,
+    TWILIO_ACCOUNT_SID,
+    TWILIO_AUTH_TOKEN,
+  }),
+);
+
 Object.assign(
   exports,
   require("./relanceIncomplets")({

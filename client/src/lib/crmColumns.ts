@@ -235,6 +235,9 @@ const BASE_STATUSES: Opt[] = LEAD_STATUSES.map((x) => ({ ...x }));
 export const MONEY_COLUMN_KEYS = ["montantAttendu", "montantPondere", "pctReussite", "datePaiementPrevue", "montant", "primeCee", "mprPraimy", "margeNette"];
 export const isMoneyColumn = (c: LeadColumn) => MONEY_COLUMN_KEYS.includes(c.key) || (!!c.custom && c.unit === "€");
 
+// Étiquettes de « Statut Appel » posées par le serveur (functions/recyclerNrp.js) : ne peuvent pas disparaître.
+export const ETIQUETTES_AUTO: Opt[] = [{ key: "o_rappel_nrp", label: "🔁 À rappeler (NRP)", hex: "#f59e0b" }];
+
 export function applyColumnsConfig(cfg: ColumnsConfig | null | undefined, boardId = "leads", canSeeMoney = true) {
   const c = cfg ?? {};
   // « Statut Appel » : la liste partagée des statuts suit les étiquettes modifiées
@@ -247,6 +250,9 @@ export function applyColumnsConfig(cfg: ColumnsConfig | null | undefined, boardI
   const vide = st.findIndex((x) => x.key === "vide");
   const missing = BASE_STATUSES.filter((b) => b.key !== "vide" && !st.some((x) => x.key === b.key)).map((b) => ({ ...b, off: true }));
   if (missing.length) st.splice(vide >= 0 ? vide : st.length, 0, ...missing);
+  // Étiquettes posées par les automatisations : toujours présentes, même si elles ont été retirées de la liste
+  // (le 5/12, « 🔁 À rappeler (NRP) » retirée par erreur avait vidé la case de 150 fiches).
+  for (const e of ETIQUETTES_AUTO) if (!st.some((x) => x.key === e.key)) st.splice(Math.max(0, st.findIndex((x) => x.key === "vide")), 0, { ...e });
   if (!st.some((x) => x.key === "vide")) st.push({ key: "vide", label: "", hex: "#c4c4c4" });
   const deleted = new Set(c.deleted ?? []);
   const all: LeadColumn[] = [...BASE_LEAD_COLUMNS.filter((x) => !deleted.has(x.key) && (!c.baseOnly || c.baseOnly.includes(x.key) || ((x.key === ATTRIBUE_KEY || ["zoneProfil", "primeCee", "mprPraimy", "refPraimy", "margeNette", "heureVt", "heurePose", "dateDepotMpr", "mprRecue", "noteLead"].includes(x.key)) && boardId === "leads"))), ...(c.custom ?? []).map((x) => ({ ...x, custom: true }))];

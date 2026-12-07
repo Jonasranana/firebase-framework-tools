@@ -40,3 +40,20 @@ test("classement du brief : sections, responsables, dernier appel, relances inut
   assert.doesNotMatch(html, /Mebarek \(pas encore attribué\)/);
   assert.match(html, /IP5PRIO20261130/);
 });
+
+test("Mebarek n'appelle pas les leads frais : dans le brief, un lead frais va à Carole (ou à la personne attribuée, sauf Mebarek)", () => {
+  const L = [
+    { id: "neuf", name: "A", status: "a_appeler", group: "nouveaux", createdAt: "2026-11-27T10:00:00Z", notes: [] },
+    { id: "neufMeba", name: "B", status: "a_appeler", group: "mebarek", fields: { attribue: "Mebarek" }, createdAt: "2026-11-27T10:00:00Z", notes: [] },
+    { id: "neufAlex", name: "C", status: "a_appeler", fields: { attribue: "Alexis" }, createdAt: "2026-11-27T10:00:00Z", notes: [] },
+    { id: "nrpFrais", name: "D", status: "nrp", fields: { attribue: "Mebarek" }, createdAt: "2026-11-20", notes: [st("À appeler → NRP", "meba@x.fr", "2026-11-28T10:00:00Z")] },
+    { id: "nrpVieux", name: "E", status: "nrp", fields: { attribue: "Mebarek" }, createdAt: "2026-10-01", notes: [st("À appeler → NRP", "meba@x.fr", "2026-11-28T10:00:00Z")] },
+  ];
+  const r = priorites(L, labels, now);
+  const qui = Object.fromEntries(Object.values(r.sections).flat().map((x) => [x.id, x.qui]));
+  assert.equal(qui.neuf, "Carole");
+  assert.equal(qui.neufMeba, "Carole");
+  assert.equal(qui.neufAlex, "Alexis");
+  assert.equal(qui.nrpFrais, "Carole");
+  assert.equal(qui.nrpVieux, "Mebarek");
+});

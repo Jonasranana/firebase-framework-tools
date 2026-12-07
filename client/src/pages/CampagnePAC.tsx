@@ -16,6 +16,7 @@ import {
   Lock,
   Sparkles,
   Users,
+  Zap,
 } from "lucide-react";
 import {
   PageLayout,
@@ -78,7 +79,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Suis-je éligible si je suis locataire ou en copropriété ?",
-    a: "Les aides s'adressent en priorité aux propriétaires occupants et bailleurs. En copropriété, des dispositifs existent aussi. Le plus simple : renseignez votre situation dans le simulateur, on vous dit en 2 minutes ce à quoi vous avez droit.",
+    a: "Les aides s'adressent en priorité aux propriétaires occupants et bailleurs. En copropriété, des dispositifs existent aussi. Le plus simple : renseignez votre situation dans le simulateur, on vous dit en 1 minute ce à quoi vous avez droit.",
   },
   {
     q: "Intervenez-vous dans mon département ?",
@@ -121,6 +122,7 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
 const HEATING_OPTIONS = [
   { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500" },
   { value: "Gaz", label: "Gaz", icon: Flame, tint: "from-[#4a7fc1] to-[#1d4e89]" },
+  { value: "Electrique", label: "Électrique", icon: Zap, tint: "from-yellow-300 to-yellow-500" },
   { value: "Autre", label: "Autre", icon: HelpCircle, tint: "from-slate-400 to-slate-600" },
 ];
 
@@ -171,7 +173,7 @@ const QuickShell = ({
         </span>
       </div>
       <p className="mt-3 flex items-center gap-3 text-[11.5px] text-white/80">
-        <span className="flex items-center gap-1"><Clock size={12} /> 2 minutes</span>
+        <span className="flex items-center gap-1"><Clock size={12} /> 1 minute</span>
         <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Gratuit</span>
         <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
       </p>
@@ -200,6 +202,16 @@ const TitrePac = () => {
   );
 };
 
+// Bandeau « 31 décembre » (même message que les pubs Meta de décembre). Disparaît tout seul le 1er janvier 2027.
+const FIN_AIDES_2026 = Date.parse("2027-01-01T00:00:00+01:00");
+const Bandeau31 = ({ className = "" }: { className?: string }) =>
+  Date.now() < FIN_AIDES_2026 ? (
+    <p className={`inline-flex items-start gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-yellow-200 text-[#0b1a2c] font-bold shadow-lg shadow-amber-500/25 px-3.5 py-2 leading-snug ${className}`}>
+      <span aria-hidden="true">⏳</span>
+      <span>Les aides peuvent changer au 1er janvier : faites votre demande avant le 31 décembre</span>
+    </p>
+  ) : null;
+
 const QuickStart = ({ source }: { source: string }) => {
   const [heating, setHeating] = useState("");
   const [mode, setMode] = useState<"" | "rappel" | "simulation">("");
@@ -209,6 +221,9 @@ const QuickStart = ({ source }: { source: string }) => {
   const [done, setDone] = useState(false);
   // Maison ou appartement : la pompe à chaleur air/eau ne concerne que les maisons.
   const [housing, setHousing] = useState<"" | "Maison" | "Appartement">("");
+  // Électrique ou autre : une pompe à chaleur air/eau a besoin de radiateurs à eau ou d'un plancher chauffant.
+  // Sans circuit d'eau, on l'explique et on s'arrête là (pas de fiche, pas de « prospect » compté par Meta).
+  const [sansRadiateurs, setSansRadiateurs] = useState(false);
   // Compteur anonyme des visites de /pac (aucune donnée personnelle) : arrivée sur la page, chauffage choisi,
   // choix rappel ou simulation, demande de rappel envoyée, appel. Lu dans le CRM (page Pub Meta).
   useEffect(() => compterEtape(source, "page"), [source]);
@@ -282,39 +297,6 @@ const QuickStart = ({ source }: { source: string }) => {
     );
   }
 
-  if (!heating) {
-    return (
-      <QuickShell badge="C'est parti !">
-        <h3 className={title}>Comment chauffez-vous votre logement&nbsp;?</h3>
-        <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5">
-          Pour estimer vos aides MaPrimeRénov' et CEE.
-        </p>
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-3 mt-5">
-          {HEATING_OPTIONS.map(({ value, label, icon: Icon, tint }) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => {
-                setHeating(value);
-                trackStep(source, 1, { currentHeating: value });
-              }}
-              className="group flex flex-col items-center gap-3 py-5 sm:py-6 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all"
-            >
-              <span className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br ${tint} text-white flex items-center justify-center shadow-md`}>
-                <Icon size={28} />
-              </span>
-              <span className="font-bold text-[17px] text-[#0f2a47] dark:text-white">{label}</span>
-            </button>
-          ))}
-        </div>
-        <p className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-4 text-[12px] font-semibold text-slate-400">
-          <span className="flex items-center gap-1"><Lock size={13} /> Données protégées</span>
-          <span className="flex items-center gap-1"><BadgeCheck size={13} /> Conseiller RGE</span>
-        </p>
-      </QuickShell>
-    );
-  }
-
   if (mode === "rappel" && housing === "Appartement") {
     return (
       <QuickShell badge="Rappel gratuit" onBack={() => setHousing("")}>
@@ -334,7 +316,7 @@ const QuickStart = ({ source }: { source: string }) => {
 
   if (mode === "rappel") {
     return (
-      <QuickShell badge="Rappel gratuit" onBack={() => setMode("")}>
+      <QuickShell badge="Rappel gratuit" onBack={() => { setMode(""); setHeating(""); }}>
         <form onSubmit={submit} noValidate>
           <h3 className={title}>On vous rappelle</h3>
           <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5 mb-5">
@@ -426,43 +408,103 @@ const QuickStart = ({ source }: { source: string }) => {
     );
   }
 
-  // La simulation est le choix principal (bouton doré) ; rappel et appel
-  // viennent ensuite, en lignes simples.
-  const secondary =
-    "w-full flex items-center gap-3.5 px-4 py-3.5 text-left rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors";
+  if (!heating) {
+    return (
+      <QuickShell badge="C'est parti !">
+        <h3 className={title}>Comment chauffez-vous votre logement&nbsp;?</h3>
+        <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+          Pour estimer vos aides MaPrimeRénov' et CEE.
+        </p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-5">
+          {HEATING_OPTIONS.map(({ value, label, icon: Icon, tint }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => {
+                setHeating(value);
+                trackStep(source, 1, { currentHeating: value });
+                // Fioul ou gaz : directement les questions, sans écran intermédiaire.
+                if (value === "Fioul" || value === "Gaz") setMode("simulation");
+              }}
+              className="group flex flex-col items-center gap-2.5 py-4 sm:py-6 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all"
+            >
+              <span className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br ${tint} text-white flex items-center justify-center shadow-md`}>
+                <Icon size={28} />
+              </span>
+              <span className="font-bold text-[17px] text-[#0f2a47] dark:text-white">{label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
+          <button type="button" onClick={() => setMode("rappel")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-white/85 hover:text-white hover:bg-white/10 transition-colors">
+            <Clock size={15} /> Être rappelé(e)
+          </button>
+          <span className="text-white/30">·</span>
+          <a href="tel:+33749525267" onClick={trackCall} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-white/85 hover:text-white hover:bg-white/10 transition-colors">
+            <Phone size={15} /> 07 49 52 52 67
+          </a>
+        </div>
+        <p className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-4 text-[12px] font-semibold text-slate-400">
+          <span className="flex items-center gap-1"><Lock size={13} /> Données protégées</span>
+          <span className="flex items-center gap-1"><BadgeCheck size={13} /> Conseiller RGE</span>
+        </p>
+      </QuickShell>
+    );
+  }
+
+  // Électrique ou autre : une seule question en plus, les radiateurs.
+  const choix =
+    "w-full flex items-center gap-3.5 px-4 py-3.5 text-left rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-white/40 hover:bg-white/10 active:bg-white/15 transition-colors";
+  const repondre = (r: "oui" | "nsp" | "non") => {
+    compterEtape(source, `radiateurs_${r}`);
+    if (r === "non") setSansRadiateurs(true);
+    else setMode("simulation");
+  };
+  if (sansRadiateurs) {
+    return (
+      <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setSansRadiateurs(false)}>
+        <div className="text-center py-1">
+          <h3 className={title}>La pompe à chaleur air/eau n'est pas adaptée à votre maison</h3>
+          <p className="text-slate-600 dark:text-slate-300 mt-3 text-[15px] leading-relaxed">
+            Elle remplace une chaudière : elle chauffe l'eau qui circule dans des radiateurs ou un plancher
+            chauffant. Sans ce circuit d'eau, il faudrait d'abord en installer un, ce qui coûte cher.
+          </p>
+          <p className="text-slate-600 dark:text-slate-300 mt-3 text-[15px]">Une question ? Un conseiller vous répond.</p>
+          <a href="tel:+33749525267" onClick={trackCall} className={`${goldBtn} mt-5`}>
+            <Phone size={19} /> 07 49 52 52 67
+          </a>
+          <button type="button" onClick={() => setSansRadiateurs(false)} className="mt-3 text-[14px] font-semibold text-white/80 hover:text-white underline underline-offset-4">
+            Je me suis trompé, j'ai des radiateurs à eau
+          </button>
+        </div>
+      </QuickShell>
+    );
+  }
   return (
-    <QuickShell badge={`Chauffage : ${heating}`} onBack={() => setHeating("")}>
-      <h3 className={title}>Comment souhaitez-vous avancer&nbsp;?</h3>
+    <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setHeating("")}>
+      <h3 className={title}>Avez-vous des radiateurs à eau ou un plancher chauffant&nbsp;?</h3>
       <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5 mb-5">
-        Le plus rapide : la simulation, vos aides en détail.
+        La pompe à chaleur air/eau chauffe l'eau de vos radiateurs ou de votre plancher.
       </p>
-      <button type="button" onClick={() => setMode("simulation")} className={goldBtn}>
-        <Calculator size={20} /> Calculer mes aides
-      </button>
-      <div className="flex items-center gap-3 my-4 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-300 dark:text-slate-600">
-        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700"></span>ou<span className="h-px flex-1 bg-slate-200 dark:bg-slate-700"></span>
-      </div>
       <div className="space-y-2.5">
-        <button type="button" onClick={() => setMode("rappel")} className={secondary}>
-          <span className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-[#173a5e] dark:text-blue-300 flex items-center justify-center flex-shrink-0">
-            <Clock size={19} />
-          </span>
+        <button type="button" onClick={() => repondre("oui")} className={choix}>
+          <CheckCircle2 size={20} className="text-amber-300 flex-shrink-0" />
+          <span className="flex-1 font-bold text-[#0f2a47] dark:text-white">Oui</span>
+          <ArrowRight size={18} className="text-slate-300" />
+        </button>
+        <button type="button" onClick={() => repondre("non")} className={choix}>
+          <span className="w-5 h-5 rounded-full border-2 border-white/50 flex-shrink-0" aria-hidden="true"></span>
           <span className="flex-1">
-            <span className="block font-bold text-[#0f2a47] dark:text-white">Être rappelé(e)</span>
-            <span className="block text-[13px] text-slate-500 dark:text-slate-400">Un conseiller vous rappelle rapidement</span>
+            <span className="block font-bold text-[#0f2a47] dark:text-white">Non</span>
+            <span className="block text-[13px] text-slate-500 dark:text-slate-400">Radiateurs électriques, poêle, climatisation…</span>
           </span>
           <ArrowRight size={18} className="text-slate-300" />
         </button>
-        <a href="tel:+33749525267" onClick={trackCall} className={secondary}>
-          <span className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-[#173a5e] dark:text-blue-300 flex items-center justify-center flex-shrink-0">
-            <Phone size={19} />
-          </span>
-          <span className="flex-1">
-            <span className="block font-bold text-[#0f2a47] dark:text-white">Appeler maintenant</span>
-            <span className="block text-[13px] text-slate-500 dark:text-slate-400">07 49 52 52 67</span>
-          </span>
+        <button type="button" onClick={() => repondre("nsp")} className={choix}>
+          <HelpCircle size={20} className="text-white/70 flex-shrink-0" />
+          <span className="flex-1 font-bold text-[#0f2a47] dark:text-white">Je ne sais pas</span>
           <ArrowRight size={18} className="text-slate-300" />
-        </a>
+        </button>
       </div>
     </QuickShell>
   );
@@ -524,7 +566,7 @@ const ChantierPreuve = () => (
 
 // Méthode en 4 étapes (frise), comme sur l'accueil.
 const METHODE = [
-  { title: "Simulation", text: "Vos aides estimées en 2 minutes." },
+  { title: "Simulation", text: "Vos aides estimées en 1 minute." },
   { title: "Visite technique", text: "Un conseiller valide votre projet." },
   { title: "Dossiers d'aides", text: "On monte MaPrimeRénov' et CEE." },
   { title: "Installation", text: "Pose par un artisan RGE QualiPAC." },
@@ -652,12 +694,13 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#0b1a2c]/30 via-[#0b1a2c]/50 to-[#0b1a2c]"></div>
           <div className="absolute inset-x-0 bottom-0 px-5 pb-14 text-white animate-in fade-in slide-in-from-bottom-3 duration-700">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3">
+            <span className={`${Date.now() < FIN_AIDES_2026 ? "hidden" : "inline-flex"} items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3`}>
               <ShieldCheck size={14} className="text-amber-200" /> {dep ? `${dep.nom} (${dep.code}) · Aides 2026` : "Aides 2026 : MaPrimeRénov' + CEE"}
             </span>
             <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
               {titre}
             </h1>
+            <Bandeau31 className="mt-3 text-[13.5px]" />
           </div>
         </div>
 
@@ -670,10 +713,11 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
               <h1 className="text-[3.4rem] xl:text-[3.9rem] 2xl:text-[4.6rem] min-[2200px]:text-[5.4rem] font-extrabold tracking-tight leading-[1.05] mb-6 text-white">
                 {titre}
               </h1>
+              <Bandeau31 className="mb-6 text-lg" />
               <p className="text-xl 2xl:text-2xl text-white/80 mb-9 max-w-xl 2xl:max-w-2xl leading-relaxed">
                 Remplacez votre ancienne chaudière et divisez votre facture de chauffage. Avec{" "}
                 <b className="font-semibold text-white">MaPrimeRénov'</b> et la{" "}
-                <b className="font-semibold text-white">prime CEE</b> cumulées, découvrez en 2 minutes vos aides.
+                <b className="font-semibold text-white">prime CEE</b> cumulées, découvrez en 1 minute vos aides.
               </p>
               <div className="flex flex-row gap-3">
                 <a

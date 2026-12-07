@@ -37,6 +37,10 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
           if (/node_modules\/(react|react-dom|scheduler|wouter)\//.test(id)) return "vendor-react";
+          // Firebase découpé par module : le CRM ne charge au départ que app + connexion + base,
+          // et le reste (fichiers, fonctions, IA, notifications) seulement quand il sert.
+          const fb = /node_modules\/(?:@firebase|firebase)\/(firestore|auth|storage|functions|ai|messaging|installations)/.exec(id);
+          if (fb) return `vendor-firebase-${fb[1] === "installations" ? "messaging" : fb[1]}`;
           if (/node_modules\/(@firebase|firebase)\//.test(id)) return "vendor-firebase";
           if (/node_modules\/(@radix-ui|cmdk|vaul|lucide-react|class-variance-authority|clsx|tailwind-merge)\//.test(id)) return "vendor-ui";
           if (/node_modules\/(date-fns|react-day-picker)\//.test(id)) return "vendor-date";

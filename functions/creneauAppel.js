@@ -28,8 +28,54 @@ module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, 
     return new Date(`${ymd}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
   };
 
+  // ── Créneaux précis (go de Jonas du 5/12) : demi-heures des 3 prochains jours ouvrés,
+  // lundi–vendredi 9 h – 19 h, samedi 9 h – 12 h, au plus tôt dans 45 min. Un créneau est
+  // complet quand l'équipe a déjà PLACES rappels programmés à cette heure-là (toutes fiches).
+  const PLACES = 2;
+  const heureTxt = (hm) => hm.replace(":00", " h").replace(":30", " h 30").replace(/^0/, "");
+  function grille(now = Date.now()) {
+    const out = [];
+    for (let i = 0, jours = 0; i < 7 && jours < 3; i++) {
+      const d = new Date(now + i * 86400000);
+      const p = paris(d);
+      if (p.dim) continue;
+      const sam = /^sam/i.test(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "short" }).format(d));
+      const fin = sam ? 12 : 19;
+      const heures = [];
+      for (let h = 9; h < fin; h += 0.5) {
+        if (i === 0 && h < paris(new Date(now)).h + 0.75) continue;
+        heures.push(`${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`);
+      }
+      if (heures.length) {
+        out.push({ ymd: p.ymd, heures });
+        jours++;
+      }
+    }
+    return out;
+  }
+  async function disponibles(now = Date.now()) {
+    const g = grille(now);
+    const pris = {};
+    if (g.length) {
+      const snap = await db.collection("crm_leads").where("rappelLe", "in", g.map((x) => x.ymd)).select("rappelLe", "fields.rappelHeure", "deletedAt").get();
+      for (const d of snap.docs) {
+        if (d.get("deletedAt")) continue;
+        const k = `${d.get("rappelLe")}T${String(d.get("fields.rappelHeure") ?? "").slice(0, 5)}`;
+        pris[k] = (pris[k] ?? 0) + 1;
+      }
+    }
+    return g.map((x) => ({ ymd: x.ymd, jour: jourFr(x.ymd), heures: x.heures.filter((h) => (pris[`${x.ymd}T${h}`] ?? 0) < PLACES) })).filter((x) => x.heures.length);
+  }
+
   function calcul(creneau) {
     const n = paris();
+    const precis = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(creneau);
+    if (precis) {
+      const [, ymd, heure] = precis;
+      if (!grille().some((x) => x.ymd === ymd && x.heures.includes(heure))) return null;
+      const j = jourFr(ymd);
+      return { ymd, heure, libelle: `${j[0].toUpperCase()}${j.slice(1)} à ${heureTxt(heure)}`, texte: `${j} à ${heureTxt(heure)}` };
+    }
     const aujOk = !n.dim;
     if (creneau === "asap") return { ymd: "", heure: "", libelle: "Dès que possible", texte: "dès que possible" };
     if (creneau === "midi") {
@@ -55,6 +101,30 @@ module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, 
         let b = req.body;
         if (typeof b === "string") b = JSON.parse(b || "{}");
         else if (Buffer.isBuffer(b)) b = JSON.parse(b.toString("utf8") || "{}");
+        if (b?.action === "dispos") return void res.status(200).json({ jours: await disponibles() });
+        // Lien personnel envoyé par SMS après 2 NRP (functions/smsNrp.js) : crm_creneau/<jeton>, 7 jours, un seul choix.
+        if (b?.jeton !== undefined) {
+          const jeton = String(b.jeton ?? "");
+          const c = calcul(String(b?.creneau ?? ""));
+          if (!/^[A-Za-z0-9]{24}$/.test(jeton)) return void res.status(200).json({ expire: true });
+          const lien = db.doc(`crm_creneau/${jeton}`);
+          if (b?.action === "verifier") {
+            const s = await lien.get();
+            const valable = s.exists && !s.get("creneau") && Date.now() - Date.parse(s.get("creeLe") || "") < 7 * 86400000;
+            return void res.status(200).json(valable ? { ok: true } : { expire: true, deja: !!s.get("creneau") });
+          }
+          if (!c) return void res.status(400).json({});
+          const leadId = await db.runTransaction(async (tx) => {
+            const s = await tx.get(lien);
+            if (!s.exists || s.get("creneau") || Date.now() - Date.parse(s.get("creeLe") || "") > 7 * 86400000) return null;
+            tx.update(lien, { creneau: c.libelle, choisiLe: new Date().toISOString() });
+            return s.get("leadId");
+          });
+          if (!leadId) return void res.status(200).json({ expire: true });
+          const note = { id: Math.random().toString(36).slice(2, 10), text: `📅 Le client a choisi (lien du SMS après NRP) d'être rappelé ${c.texte}.`, by: "Site", at: new Date().toISOString(), kind: "note" };
+          await db.doc(`crm_leads/${leadId}`).update({ ...(c.ymd ? { rappelLe: c.ymd, "fields.rappelHeure": c.heure } : { rappelLe: paris().ymd }), "fields.creneauAppel": c.libelle, notes: FieldValue.arrayUnion(note) });
+          return void res.status(200).json({ libelle: c.libelle });
+        }
         const leadId = String(b?.leadId ?? "");
         const c = calcul(String(b?.creneau ?? ""));
         if (!/^[A-Za-z0-9]{10,40}$/.test(leadId) || !c) return void res.status(400).json({});

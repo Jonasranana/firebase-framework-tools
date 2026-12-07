@@ -172,7 +172,7 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
     }
   }
   const prioritesCommerciales = onSchedule(
-    { schedule: "0 10 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 180, retryCount: 2,
+    { schedule: "0 10 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 180, retryCount: 2, memory: "512MiB",
       secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL] },
     async () => {
       if (!BRIEF_ACTIF) return;

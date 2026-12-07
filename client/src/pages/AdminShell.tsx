@@ -1,4 +1,8 @@
 import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/lib/crm";
+// Menu allégé pour les personnes qui ne sont pas de la direction (ex. Mebarek, premiers appels) :
+// ces pages ne leur servent pas au quotidien. Demande de Jonas du 5/12.
+const EQUIPE_DIRECTION = [...STATS_VIEWERS];
+const PAGES_DIRECTION = ["gonflage", "archives", "clients", "praimy", "bets"];
 import { useEffect, useState } from "react";
 import {
   Archive,
@@ -74,7 +78,8 @@ export type AdminPage =
   | "loan"
   | "pacarchive"
   | "activite"
-  | "parrainage";
+  | "parrainage"
+  | "rge";
 
 export const PAGE_TITLES: Record<AdminPage, string> = {
   leads: "Pac Pac",
@@ -98,6 +103,7 @@ export const PAGE_TITLES: Record<AdminPage, string> = {
   pacarchive: "Les archives de Pac Pac",
   activite: "Activité de l'équipe",
   parrainage: "Parrainage",
+  rge: "Dossier RGE",
 };
 
 const PAGES = Object.keys(PAGE_TITLES) as AdminPage[];
@@ -212,7 +218,7 @@ const SidebarBody = ({
 }) => (
   <div className="flex flex-col h-full">
     <div className="flex-1 min-h-0">
-      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={[...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges", "loan"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite"])]} />
+      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={[...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges", "loan"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite"]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
     </div>
     {error && !compact && <p className="px-3 py-1 text-[11px] text-red-600">{error}</p>}
     <div className="border-t border-gray-100 p-2 space-y-0.5">
@@ -472,18 +478,16 @@ export default function AdminShell({
           onClick={() => setCompact((v) => !v)}
           aria-label={compact ? "Agrandir le menu" : "Réduire le menu"}
           title={compact ? "Agrandir le menu" : "Réduire le menu"}
-          className={`shrink-0 flex items-center gap-2 border-b border-gray-100 font-bold text-xs transition-colors text-gray-500 hover:bg-gray-50 ${
-            compact ? "justify-center h-11" : "px-4 h-10"
-          }`}
+          className={`shrink-0 flex items-center border-b border-gray-100 ${compact ? "justify-center h-12" : "px-3 h-12"}`}
         >
           {compact ? (
-            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shadow-sm bg-[#edf2f8] text-[#1f4b7f]`}>
-              <ChevronsRight size={18} strokeWidth={2.5} />
+            <span className="w-9 h-9 rounded-lg flex items-center justify-center shadow-sm bg-[#1f4b7f] text-white hover:bg-[#173a5e] transition-colors">
+              <ChevronsRight size={20} strokeWidth={2.5} />
             </span>
           ) : (
-            <>
+            <span className="w-full flex items-center justify-center gap-2 h-8 rounded-lg bg-[#edf2f8] text-[#1f4b7f] text-[13px] font-bold hover:bg-[#dde6f1] transition-colors">
               <ChevronsLeft size={18} strokeWidth={2.5} /> Réduire le menu
-            </>
+            </span>
           )}
         </button>
         <div className="flex-1 min-h-0">{body(compact)}</div>

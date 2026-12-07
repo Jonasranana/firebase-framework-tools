@@ -5,9 +5,12 @@
 // portable, e-mail s'il y a une adresse. Jamais deux fois (repère avis_demande/<id>),
 // ni si la demande a déjà été envoyée à la main depuis la fiche. Trace dans la fiche.
 // Seulement les poses à partir de DEPUIS (les anciens clients ne sont pas relancés d'un coup).
-// COUPÉ le 28/11/2026 à la demande de Jonas : ne rien envoyer tant qu'il ne dit pas d'activer.
+// COUPÉ le 28/11/2026 à la demande de Jonas ; ACTIVÉ le 6/12/2026 (« go avis »), par e-mail seulement :
+// Twilio n'est pas rechargé, donc SMS_ACTIF = false. Un client sans e-mail attend (dans la limite des
+// 30 jours après la pose) que les SMS soient allumés.
 // ─────────────────────────────────────────────────────────────────────────
-const ACTIF = false;
+const ACTIF = true;
+const SMS_ACTIF = false; // passer à true après la recharge de Twilio (go de Jonas)
 const DEPUIS = "2026-11-28";
 
 module.exports = ({ db, logger, FieldValue, onSchedule, google, toE164French, sendTwilioSms, buildRawMessageWithAttachment, EMAIL_RE, MONDAY_EMAIL_TEMPLATES, secrets }) => {
@@ -67,7 +70,7 @@ module.exports = ({ db, logger, FieldValue, onSchedule, google, toE164French, se
         if (age < J || age > 30 * J) continue;
         if ((x.notes ?? []).some((nt) => /avis Google/i.test(String(nt?.text ?? "")))) continue; // déjà demandé à la main
         const tel = toE164French(x.phone);
-        const portable = tel && /^\+33[67]/.test(tel);
+        const portable = SMS_ACTIF && tel && /^\+33[67]/.test(tel);
         const email = String(x.email ?? "").trim();
         if (!portable && !EMAIL_RE.test(email)) continue;
         const marker = db.doc(`avis_demande/${d.id}`);

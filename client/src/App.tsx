@@ -47,6 +47,8 @@ const PacVille = lazyPage(() => import("@/pages/PacVille"));
 const ClientSpace = lazy(() => import("@/pages/ClientSpace"));
 // « Où en est mon dossier ? » : lien personnel du client, sans mot de passe (voir functions/suiviClient.js).
 const SuiviClient = lazy(() => import("@/pages/SuiviClient"));
+// Lien du SMS après 2 NRP : le client choisit l'heure de l'appel (voir functions/smsNrp.js).
+const CreneauLien = lazy(() => import("@/pages/CreneauLien"));
 // Espace client : construit mais PAS publié. Passer à true le jour où il est mis en service
 // (et activer crm_settings/client_space côté serveur).
 const CLIENT_SPACE_PUBLIC = false;
@@ -64,24 +66,16 @@ const Contact = lazyPage(() => import("@/pages/Contact"));
 // Outil interne privé (accès Google restreint) — non lié depuis le site public.
 const OutilDevis = lazy(() => import("@/pages/OutilDevis"));
 const EspaceArtisan = lazy(() => import("@/pages/EspaceArtisan"));
-// Simulateur de marge Prémi, accès direct par URL secrète (pas de connexion,
-// comme /pac ou /gonflage) — non lié depuis le site public. Ne jamais lier
-// cette route ailleurs : quiconque a l'URL y a accès.
-const MargesPremiPublic = lazy(() => import("@/pages/MargesPremiPublic"));
 // Signature publique d'un pré-devis/contrat CEE Station de gonflage : pas
 // de connexion, protégée par un jeton unique et imprévisible dans l'URL
 // (voir GonflageCRM.tsx). Ne lie que la collection Firestore
 // gonflage_signatures, jamais le dossier complet.
 const GonflageSignature = lazy(() => import("@/pages/GonflageSignature"));
-const Home = lazy(() => import("@/pages/Home"));
-const CarDetails = lazy(() => import("@/pages/CarDetails"));
-const ListCar = lazy(() => import("@/pages/ListCar"));
-const MyBookings = lazy(() => import("@/pages/MyBookings"));
 
-// Pages de l'outil interne (CRM, espace pro, ancienne app voitures) : chargement orange.
+// Pages de l'outil interne (CRM, espace pro) : chargement orange.
 // Partout ailleurs (site des clients) : chargement bleu, aux couleurs du site.
 const isInternalPath = () =>
-  /^\/(admin|outil-devis|espace-pro|marges-|gonflage-signature|autos|cars|list-car|my-|profile)/.test(window.location.pathname);
+  /^\/(admin|outil-devis|espace-pro|marges-|gonflage-signature)/.test(window.location.pathname);
 const PageSpinner = () => <BrandLoader full tone={isInternalPath() ? "crm" : "site"} />;
 
 // Vitesse : une fois la page affichée, on télécharge discrètement les autres
@@ -112,13 +106,14 @@ function Router() {
     <Suspense fallback={<PageSpinner />}>
       <Switch>
         {/* La landing IP5 Énergie est la page d'accueil ; /ip5-energie reste
-            en alias pour les liens déjà partagés. L'app voitures vit sur /autos. */}
+            en alias pour les liens déjà partagés. */}
         <Route path="/" component={IP5Energie} />
         <Route path="/ip5-energie" component={IP5Energie} />
         <Route path="/pompe-a-chaleur" component={PompeAChaleur} />
         <Route path="/pompe-a-chaleur/:ville" component={PacVille} />
         {CLIENT_SPACE_PUBLIC && <Route path="/mon-espace" component={ClientSpace} />}
         <Route path="/suivi/:jeton" component={SuiviClient} />
+        <Route path="/creneau/:jeton" component={CreneauLien} />
         {/* Landing pubs Meta : /pac (URL courte pour les annonces) + alias */}
         <Route path="/pac" component={CampagnePAC} />
         {/* Une page par département éligible (/pac/essonne, /pac/91…) : voir lib/departements.ts */}
@@ -162,16 +157,19 @@ function Router() {
         <Route path="/espace-pro" component={EspaceArtisan} />
         <Route path="/admin" component={OutilDevis} />
         <Route path="/outil-devis" component={OutilDevis} />
-        {/* Simulateur de marge Prémi — accès direct par URL secrète, sans
-            connexion. Ne jamais lier cette route depuis une page publique. */}
-        <Route path="/marges-premi-1e3e9eef05" component={MargesPremiPublic} />
+        {/* Ancien lien sans connexion du simulateur de marge Prémi (coûts
+            d'IP5 visibles par quiconque avait le lien) : fermé le 5/12. Le
+            simulateur reste dans le CRM, menu « Marges PRAIMY ». */}
+        <Route path="/marges-premi-1e3e9eef05"><Redirect to="/admin" replace /></Route>
         <Route path="/gonflage-signature/:token" component={GonflageSignature} />
-        <Route path="/autos" component={Home} />
-        <Route path="/cars/:id" component={CarDetails} />
-        <Route path="/list-car" component={ListCar} />
-        <Route path="/my-bookings" component={MyBookings} />
-        <Route path="/my-cars" component={ListCar} /> {/* Alias for now */}
-        <Route path="/profile" component={MyBookings} /> {/* Alias for now */}
+        {/* Anciennes pages d'un modèle de location de voitures, retirées le 5/12 :
+            les vieux liens renvoient vers l'accueil. */}
+        <Route path="/autos"><Redirect to="/" replace /></Route>
+        <Route path="/cars/:id"><Redirect to="/" replace /></Route>
+        <Route path="/list-car"><Redirect to="/" replace /></Route>
+        <Route path="/my-bookings"><Redirect to="/" replace /></Route>
+        <Route path="/my-cars"><Redirect to="/" replace /></Route>
+        <Route path="/profile"><Redirect to="/" replace /></Route>
         <Route component={NotFound} />
       </Switch>
     </Suspense>

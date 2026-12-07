@@ -38,7 +38,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
-import { LEAD_STATUSES, ageLevel, ageBackground } from "@/lib/crm";
+import { AGE_COLORS, LEAD_STATUSES, ageLevel, ageBackground } from "@/lib/crm";
 import { useTeam } from "@/lib/crmTeam";
 import { AddTypeList } from "./ColumnMenu";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -210,10 +210,11 @@ export const StatusCell = ({
         <button className="w-full h-full px-1.5 py-[3px] group/pill" title={s?.label}>
           <span
             ref={pillRef}
-            data-pill={s ? "" : "vide"}
+            data-pill={s?.label ? "" : "vide"}
             data-pill-key={s?.key}
-            className="flex items-center justify-center w-full h-full rounded-md text-[13px] font-semibold text-white px-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] group-hover/pill:brightness-95 transition"
-            style={{ background: s ? s.hex : "#d9dce3", ["--pill" as any]: s ? s.hex : "#d9dce3" }}
+            className={`flex items-center justify-center w-full h-full rounded-md text-[13px] font-semibold text-white px-2 transition ${s?.label ? "shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] group-hover/pill:brightness-95" : "border border-transparent group-hover/pill:border-dashed group-hover/pill:border-[#c5ccd8]"}`}
+            // Case vide : rien d'affiché (tableau épuré, demande de Jonas du 6/12) ; un contour au survol pour choisir.
+            style={{ background: s?.label ? s.hex : "transparent", ["--pill" as any]: s?.label ? s.hex : "transparent" }}
           >
             <span className="truncate">{s?.label ?? ""}</span>
           </span>
@@ -221,7 +222,7 @@ export const StatusCell = ({
       </PopoverTrigger>
       <PopoverContent
         dir="ltr"
-        className="p-0 overflow-hidden bg-white text-gray-900 border border-[#d0d4e4] rounded-lg shadow-xl w-auto max-w-[96vw]"
+        className="p-0 overflow-hidden bg-white text-gray-900 border border-[#e6e9f0] rounded-lg shadow-xl w-auto max-w-[96vw]"
         align="start"
         collisionPadding={12}
       >
@@ -300,7 +301,7 @@ export const StatusCell = ({
           )}
 
           {(onEditLabels || clearable || options.some((o) => o.label === "")) && (
-            <div className="mt-2.5 pt-2 border-t border-[#d0d4e4] flex items-center justify-between gap-2" style={{ width: Math.max(fitWidth, 260) }}>
+            <div className="mt-2.5 pt-2 border-t border-[#e6e9f0] flex items-center justify-between gap-2" style={{ width: Math.max(fitWidth, 260) }}>
               {onEditLabels ? (
                 <button
                   onClick={() => {
@@ -365,8 +366,8 @@ const AddRow = ({ color, onAdd, focus, nameWidth = 300 }: { color: string; onAdd
     if (focus) ref.current?.focus();
   }, [focus]);
   return (
-    <div className="border-t border-[#d0d4e4] h-9 flex">
-      <div className="sticky left-0 z-10 bg-white flex items-center gap-2 px-2 border-r border-[#d0d4e4]" style={{ borderLeft: `6px solid ${color}`, width: nameWidth }}>
+    <div className="border-t border-[#e6e9f0] h-9 flex">
+      <div className="sticky left-0 z-10 bg-white flex items-center gap-2 px-2 border-r border-[#e6e9f0]" style={{ borderLeft: `6px solid ${color}`, width: nameWidth }}>
         <Plus size={14} className="text-gray-400 shrink-0" />
         <input
           ref={ref}
@@ -388,7 +389,7 @@ const AddRow = ({ color, onAdd, focus, nameWidth = 300 }: { color: string; onAdd
 
 // Bouton « + Ajouter un lead » (en haut et en bas de chaque groupe).
 const AjoutManuel = ({ color, onClick, haut }: { color: string; onClick: () => void; haut?: boolean }) => (
-  <div className={`sticky left-0 w-fit ${haut ? "mb-1.5" : "border-t border-[#d0d4e4] w-full"}`}>
+  <div className={`sticky left-0 w-fit ${haut ? "mb-1.5" : "border-t border-[#e6e9f0] w-full"}`}>
     <button
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 text-[13px] font-bold text-[#1f4b7f] hover:bg-[#edf2f8] ${haut ? "rounded-lg border border-dashed border-[#c5d4e6] bg-white px-3 py-1" : "px-3 h-9"}`}
@@ -928,7 +929,7 @@ function LazyChunk({ count, eager, children }: { count: number; eager: boolean; 
     return () => io.disconnect();
   }, [shown]);
   if (shown) return <>{children()}</>;
-  return <div ref={ref} style={{ height: count * ROW_H }} className="border-b border-[#d0d4e4] bg-[repeating-linear-gradient(180deg,transparent_0,transparent_35px,#eef0f5_35px,#eef0f5_36px)]" />;
+  return <div ref={ref} style={{ height: count * ROW_H }} className="border-b border-[#e6e9f0] bg-[repeating-linear-gradient(180deg,transparent_0,transparent_35px,#eef0f5_35px,#eef0f5_36px)]" />;
 }
 
 const LeadRow = memo(function LeadRow({
@@ -968,7 +969,7 @@ const LeadRow = memo(function LeadRow({
     <div
       data-row=""
       data-age={age ?? undefined}
-      className={`group grid items-stretch border-b border-[#d0d4e4] h-9 ${selected ? "bg-blue-50" : ageBg ? "hover:brightness-95" : "hover:bg-gray-50"}`}
+      className={`group grid items-stretch border-b border-[#e6e9f0] h-9 ${selected ? "bg-blue-50" : ageBg ? "hover:brightness-95" : "hover:bg-gray-50"}`}
       style={{ gridTemplateColumns: template, background: ageBg }}
     >
       {cols.map((c, i) => {
@@ -978,15 +979,22 @@ const LeadRow = memo(function LeadRow({
           if (i > 0 && horsEcran(i - 1)) return null;
           let n = 1;
           while (horsEcran(i + n)) n++;
-          return <div key={c.key} className={i === 0 ? "" : "border-l border-[#d0d4e4]"} style={{ gridColumn: `span ${n}` }} />;
+          return <div key={c.key} className={i === 0 ? "" : "border-l border-[#e6e9f0]"} style={{ gridColumn: `span ${n}` }} />;
         }
         return c.type === "name" ? (
           <div
             key={c.key}
             data-namecell=""
-            className={`sticky left-0 z-10 group-hover:bg-gray-50 flex items-center gap-1 pr-1 border-r border-[#d0d4e4] ${selected ? "bg-blue-50" : "bg-white"} shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]`}
+            className={`sticky left-0 z-10 group-hover:bg-gray-50 flex items-center gap-1 pr-1 border-r border-[#e6e9f0] ${selected ? "bg-blue-50" : "bg-white"} shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]`}
             style={{ borderLeft: `6px solid ${color}`, background: ageBg }}
           >
+            {/* Colonne « Arrivée » : date d'arrivée du lead, toute petite, en tout premier (demande de Jonas, 1/12). */}
+            <span
+              className="w-[54px] shrink-0 self-stretch flex items-center justify-center border-r border-[#eceef5]"
+              style={age ? { boxShadow: `inset 3px 0 0 ${AGE_COLORS[age]}` } : undefined}
+            >
+              <ArriveeBadge createdAt={l.createdAt} compact />
+            </span>
             {selectable && (
               <RowCheck
                 label="Sélectionner"
@@ -1012,7 +1020,6 @@ const LeadRow = memo(function LeadRow({
             <div className="flex-1 min-w-0 h-full overflow-hidden">
               <EditableCell value={l.name} placeholder="Sans nom" onSave={(v) => onPatch(l.id, { name: v })} />
             </div>
-            <ArriveeBadge createdAt={l.createdAt} />
             {revenuADemander(l) && (
               <span
                 title="Prospect Facebook : demandez son revenu fiscal au téléphone et tapez-le dans « 💰 Revenu fiscal (Calcul) »"
@@ -1045,7 +1052,7 @@ const LeadRow = memo(function LeadRow({
             </button>
           </div>
         ) : c.type === "phone" ? (
-          <div key={c.key} className="border-l border-[#d0d4e4] flex items-center min-w-0">
+          <div key={c.key} className="border-l border-[#e6e9f0] flex items-center min-w-0">
             <div className="flex-1 min-w-0 h-full">
               <EditableCell value={l.phone} type="tel" onSave={(v) => onPatch(l.id, { phone: v })} />
             </div>
@@ -1061,12 +1068,12 @@ const LeadRow = memo(function LeadRow({
             )}
           </div>
         ) : (
-          <div key={c.key} className={`${i === 0 ? "" : "border-l"} border-[#d0d4e4] min-w-0`}>
+          <div key={c.key} className={`${i === 0 ? "" : "border-l"} border-[#e6e9f0] min-w-0`}>
             <Cell lead={l} col={c} onPatch={onPatch} onStatus={onStatus} />
           </div>
         );
       })}
-      <div className="border-l border-[#d0d4e4]" />
+      <div className="border-l border-[#e6e9f0]" />
     </div>
   );
 });
@@ -1092,7 +1099,7 @@ const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTota
             })
             .sort((a, b) => b.n - a.n);
           return (
-            <div key={c.key} className="border border-[#d0d4e4] border-t-0 bg-white flex items-center px-1.5">
+            <div key={c.key} className="border border-[#e6e9f0] border-t-0 bg-white flex items-center px-1.5">
               <div className="flex w-full h-6 rounded-sm overflow-hidden">
                 {segs.map((g) => (
                   <span
@@ -1109,13 +1116,13 @@ const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTota
         if (isNumber && showTotals) {
           const t = columnTotal(c, rows);
           return (
-            <div key={c.key} className="border border-[#d0d4e4] border-t-0 bg-white flex flex-col items-center justify-center leading-tight">
+            <div key={c.key} className="border border-[#e6e9f0] border-t-0 bg-white flex flex-col items-center justify-center leading-tight">
               <span className="font-bold text-gray-800 truncate max-w-full px-1">{t ? t.replace(/^moy\. /, "") : "0"}</span>
               <span className="text-[10px] text-gray-400">{c.unit === "%" ? "Moyenne" : "Somme"}</span>
             </div>
           );
         }
-        return <div key={c.key} className="border border-[#d0d4e4] border-t-0 bg-white" />;
+        return <div key={c.key} className="border border-[#e6e9f0] border-t-0 bg-white" />;
       })}
     </div>
   );
@@ -1138,7 +1145,7 @@ const MoreRows = ({
   const left = total - shown;
   // La ligne occupe toute la largeur, mais le texte reste visible quand on fait défiler à droite.
   return (
-    <div className="border-b border-[#d0d4e4]" style={{ background: `${color}12` }}>
+    <div className="border-b border-[#e6e9f0]" style={{ background: `${color}12` }}>
       <div className="sticky left-0 flex w-max max-w-[100vw] items-center justify-center gap-4 h-9 px-3">
         <button
           onClick={onMore}
@@ -1527,26 +1534,40 @@ export default function LeadsTable({
       return;
     }
     let raf = 0;
+    // Zone déjà dessinée (en pixels). Tant que l'écran reste dedans (avec 150 px de marge), on ne redessine rien :
+    // défilement horizontal fluide même sur un ordinateur lent. Sinon, on redessine large (1 000 px de chaque côté).
+    let zone: [number, number] | null = null;
     const compute = () => {
       raf = 0;
-      const left = el.scrollLeft - 400;
-      const right = el.scrollLeft + el.clientWidth + 400;
+      const vueG = el.scrollLeft;
+      const vueD = el.scrollLeft + el.clientWidth;
+      if (zone && vueG >= zone[0] + 150 && vueD <= zone[1] - 150) {
+        setViewW((w) => (Math.abs(w - el.clientWidth) > 1 ? el.clientWidth : w));
+        return;
+      }
+      const left = vueG - 1000;
+      const right = vueD + 1000;
       let x = 0;
       let a = 0;
       let b = cols.length - 1;
       let foundA = false;
+      let xa = 0;
+      let xb = Infinity;
       for (let i = 0; i < cols.length; i++) {
         const w = cols[i].width;
         if (!foundA && x + w > left) {
           a = i;
+          xa = x;
           foundA = true;
         }
         if (x > right) {
           b = i;
+          xb = x + w;
           break;
         }
         x += w;
       }
+      zone = [a === 0 ? -Infinity : xa, xb];
       setColRange((prev) => (prev[0] === a && prev[1] === b ? prev : [a, b]));
       setViewW((w) => (Math.abs(w - el.clientWidth) > 1 ? el.clientWidth : w));
     };
@@ -1833,9 +1854,9 @@ export default function LeadsTable({
               {!isCollapsed && (
                 <div>
                 {onAddManual && <AjoutManuel color={st.color} onClick={() => onAddManual(readOnlyGroups ? "" : st.id)} haut />}
-                <div data-groupcard="" className="bg-white rounded-lg border border-[#d0d4e4] overflow-clip">
+                <div data-groupcard="" className="bg-white rounded-lg border border-[#e6e9f0] overflow-clip">
                   <div
-                    className="grid text-xs font-semibold text-gray-500 bg-white border-b border-[#d0d4e4] h-10 items-center sticky top-9 z-20"
+                    className="grid text-xs font-semibold text-gray-500 bg-white border-b border-[#e6e9f0] h-10 items-center sticky top-9 z-20"
                     style={{ gridTemplateColumns: template }}
                   >
                     {cols.map((c, i) => {
@@ -1864,13 +1885,18 @@ export default function LeadsTable({
                               },
                             });
                           }}
-                          className={`group/col relative h-full pt-2 px-2 border-l border-[#d0d4e4] flex items-center gap-1 min-w-0 ${i === 0 ? "sticky left-0 z-10 bg-white border-r border-[#d0d4e4]" : ""} ${movable ? "cursor-grab" : ""} ${dragCol === c.key ? "opacity-40" : ""}`}
+                          className={`group/col relative h-full pt-2 px-2 border-l border-[#e6e9f0] flex items-center gap-1 min-w-0 ${i === 0 ? "sticky left-0 z-10 bg-white border-r border-[#e6e9f0]" : ""} ${movable ? "cursor-grab" : ""} ${dragCol === c.key ? "opacity-40" : ""}`}
                           style={{
                             ...(i === 0 ? { borderLeft: `6px solid ${st.color}` } : {}),
                             ...(overCol === c.key && dragCol !== c.key ? { boxShadow: "inset 3px 0 0 #0073ea", background: "#eef5ff" } : {}),
                           }}
                           title={movable ? `${c.title} — glisser pour déplacer la colonne` : c.title}
                         >
+                          {i === 0 && (
+                            <span className="-ml-2 w-[54px] shrink-0 self-stretch flex items-center justify-center border-r border-[#eceef5] text-[11px] font-semibold text-gray-500" title="Date d'arrivée du lead">
+                              Arrivée
+                            </span>
+                          )}
                           {i === 0 && bulk && (
                             <RowCheck
                               label="Tout sélectionner dans ce groupe"
@@ -1921,13 +1947,16 @@ export default function LeadsTable({
                               onPointerDown={(e) => startResize(e, c)}
                               onDoubleClick={() => onResizeColumn(c.key, BASE_LEAD_COLUMNS.find((b) => b.key === c.key)?.width ?? 150)}
                               title="Tirez pour changer la largeur de la colonne"
-                              className="absolute right-0 top-0 z-20 h-full w-2 -mr-1 cursor-col-resize hover:bg-[#579bfc]/60 active:bg-[#579bfc]"
-                            />
+                              className={`group/poignee absolute right-0 top-0 z-20 h-full cursor-col-resize hover:bg-[#579bfc]/60 active:bg-[#579bfc] ${i === 0 ? "w-3 -mr-1.5 flex items-center justify-center" : "w-2 -mr-1"}`}
+                            >
+                              {/* Colonne du nom : poignée toujours visible (deux traits) pour la régler facilement. */}
+                              {i === 0 && <span className="flex gap-[2px] pointer-events-none"><span className="w-[2px] h-4 rounded bg-[#9aa3b2] group-hover/poignee:bg-white" /><span className="w-[2px] h-4 rounded bg-[#9aa3b2] group-hover/poignee:bg-white" /></span>}
+                            </div>
                           )}
                         </div>
                       );
                     })}
-                    <div className="border-l border-[#d0d4e4] flex items-center justify-center">
+                    <div className="border-l border-[#e6e9f0] flex items-center justify-center">
                       {onAddColumn && (
                         <Popover>
                           <PopoverTrigger asChild>
@@ -1971,7 +2000,7 @@ export default function LeadsTable({
                   })}
 
                   {paged && (
-                    <div className="h-10 border-b border-[#d0d4e4]" style={{ background: `${st.color}10` }}>
+                    <div className="h-10 border-b border-[#e6e9f0]" style={{ background: `${st.color}10` }}>
                       <div className="sticky left-0 w-max max-w-[100vw] h-10 flex items-center gap-3 px-3">
                         <GroupPager page={page} pages={pages} total={rows.length} color={st.color} onPage={goPage} parPage={parPage} compact />
                         <span className="text-xs text-gray-500">Page {page + 1} sur {pages} · il reste {Math.max(0, rows.length - (page + 1) * parPage)} clients après cette page</span>

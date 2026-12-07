@@ -853,17 +853,65 @@ function creneaux(): [string, string, string][] {
     ["demain", `${lendemain} matin`, "9 h – 12 h"],
   ];
 }
-export function CreneauAppel() {
+type JourDispo = { ymd: string; jour: string; heures: string[] };
+const heureTxt = (hm: string) => hm.replace(":00", " h").replace(":30", " h 30").replace(/^0/, "");
+const jourCourt = (j: JourDispo, i: number) => {
+  const d = new Date(`${j.ymd}T12:00:00Z`);
+  const auj = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  if (j.ymd === auj) return "Aujourd'hui";
+  if (i === 0 || i === 1) {
+    const demain = new Date(Date.now() + 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    if (j.ymd === demain) return "Demain";
+  }
+  const t = d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", timeZone: "Europe/Paris" });
+  return t[0].toUpperCase() + t.slice(1);
+};
+// Créneaux précis (5/12) : le client choisit un jour puis une heure (demi-heures libres,
+// calculées par le serveur d'après les rappels déjà programmés). Si la liste ne charge pas,
+// on garde les 4 choix d'avant (midi, soir…).
+export function CreneauAppel({ jeton }: { jeton?: string } = {}) {
+  const id = jeton || dernierLeadId;
   const [choisi, setChoisi] = useState("");
+  const [expire, setExpire] = useState(false);
   const [libelle, setLibelle] = useState("");
   const [envoi, setEnvoi] = useState(false);
-  if (!dernierLeadId) return null;
+  const [jours, setJours] = useState<JourDispo[] | null>(null);
+  const [jourIdx, setJourIdx] = useState(0);
+  useEffect(() => {
+    if (!id) return;
+    let fini = false;
+    if (jeton)
+      fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ jeton, action: "verifier" }) })
+        .then((r) => r.json())
+        .then((j) => !fini && j?.expire && setExpire(true))
+        .catch(() => {});
+    fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "dispos" }) })
+      .then((r) => r.json())
+      .then((j) => !fini && setJours(Array.isArray(j?.jours) && j.jours.length ? j.jours : []))
+      .catch(() => !fini && setJours([]));
+    return () => {
+      fini = true;
+    };
+  }, []);
+  if (!id) return null;
+  if (expire)
+    return (
+      <div className="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-4 text-center">
+        <p className="font-bold text-[#0f2a47]">Ce lien n'est plus valable (créneau déjà choisi ou lien de plus de 7 jours).</p>
+        <a href="tel:+33749525267" className="mt-3 inline-block rounded-xl bg-[#173a5e] px-5 py-3 font-bold text-white">Nous appeler : 07 49 52 52 67</a>
+      </div>
+    );
   const choisir = async (k: string, label: string) => {
     setEnvoi(true);
     setChoisi(k);
     try {
-      const r = await fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ leadId: dernierLeadId, creneau: k }) });
+      const r = await fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(jeton ? { jeton, creneau: k } : { leadId: dernierLeadId, creneau: k }) });
       const j = await r.json().catch(() => ({}));
+      if (j?.expire) {
+        setChoisi("");
+        setExpire(true);
+        return;
+      }
       setLibelle(j?.libelle || label);
     } catch {
       setLibelle(label);
@@ -874,27 +922,59 @@ export function CreneauAppel() {
   if (choisi && !envoi)
     return (
       <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
-        <p className="font-bold text-emerald-800">📅 C'est noté : votre conseiller vous appelle {libelle.toLowerCase()}.</p>
+        <p className="font-bold text-emerald-800">📅 C'est noté : votre conseiller vous appelle {libelle.charAt(0).toLowerCase() + libelle.slice(1)}.</p>
         <p className="mt-0.5 text-xs text-emerald-700">Pensez à décrocher : l'appel peut venir d'un numéro inconnu.</p>
       </div>
     );
+  const bouton = "rounded-xl border-2 border-slate-300 bg-slate-100 px-2 py-2.5 text-sm font-bold text-[#173a5e] hover:border-amber-300 active:scale-[0.98] transition disabled:opacity-60";
+  const precis = jours && jours.length > 0;
+  const jour = precis ? jours[Math.min(jourIdx, jours.length - 1)] : null;
   return (
     <div className="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-3">
       <p className="text-center font-bold text-[#0f2a47]">Quand préférez-vous être appelé ?</p>
-      <div className="mt-2.5 grid grid-cols-2 gap-2">
-        {creneaux().map(([k, label, heures]) => (
-          <button
-            key={k}
-            type="button"
-            disabled={envoi}
-            onClick={() => choisir(k, heures ? `${label} (${heures})` : label)}
-            className="rounded-xl border-2 border-slate-300 bg-slate-100 px-2 py-2.5 text-sm font-bold text-[#173a5e] hover:border-amber-300 active:scale-[0.98] transition"
-          >
-            {label}
-            {heures && <span className="block text-[11px] font-semibold text-slate-500">{heures}</span>}
+      {jours === null ? (
+        <p className="mt-2 text-center text-xs text-slate-400">Chargement des créneaux…</p>
+      ) : precis && jour ? (
+        <>
+          <button type="button" disabled={envoi} onClick={() => choisir("asap", "Dès que possible")} className={`${bouton} mt-2.5 w-full`}>
+            Dès que possible
           </button>
-        ))}
-      </div>
+          <div className="mt-2.5 flex gap-1.5 overflow-x-auto no-scrollbar">
+            {jours.map((j, i) => (
+              <button
+                key={j.ymd}
+                type="button"
+                onClick={() => setJourIdx(i)}
+                className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold border ${i === jourIdx ? "bg-[#173a5e] text-white border-[#173a5e]" : "bg-white text-[#173a5e] border-slate-300"}`}
+              >
+                {jourCourt(j, i)}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 grid grid-cols-4 gap-1.5">
+            {jour.heures.map((h) => (
+              <button
+                key={h}
+                type="button"
+                disabled={envoi}
+                onClick={() => choisir(`${jour.ymd}T${h}`, `${jour.jour} à ${heureTxt(h)}`)}
+                className="rounded-lg border border-slate-300 bg-slate-50 py-2 text-[13px] font-bold text-[#173a5e] hover:border-amber-300 active:scale-[0.97] transition disabled:opacity-60"
+              >
+                {heureTxt(h)}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          {creneaux().map(([k, label, heures]) => (
+            <button key={k} type="button" disabled={envoi} onClick={() => choisir(k, heures ? `${label} (${heures})` : label)} className={bouton}>
+              {label}
+              {heures && <span className="block text-[11px] font-semibold text-slate-500">{heures}</span>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -2086,7 +2166,7 @@ export const Simulator = ({
         </div>
         {step === 1 && inQuestions && !earlyContact && (
           <p className="relative mt-3 flex items-center gap-3 text-[11.5px] text-white/80">
-            <span className="flex items-center gap-1"><Clock size={12} /> 2 minutes</span>
+            <span className="flex items-center gap-1"><Clock size={12} /> 1 minute</span>
             <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Gratuit</span>
             <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
           </p>
@@ -2675,7 +2755,7 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
             <ol className="relative space-y-7">
               <span className="absolute left-5 top-6 bottom-6 w-px bg-slate-200" aria-hidden="true"></span>
               {[
-                { t: "Simulation en ligne", d: "2 minutes pour évaluer votre profil." },
+                { t: "Simulation en ligne", d: "1 minute pour évaluer votre profil." },
                 { t: "Validation des aides", d: "Un conseiller confirme vos droits selon votre département et vos revenus." },
                 { t: "Installation RGE", d: `Un artisan certifié pose ${equipment} dans les règles de l'art.` },
               ].map((step, i) => (
@@ -2857,7 +2937,7 @@ export const FinalCTA = ({ href = "/#simulateur" }: { href?: string }) => (
             Prêt à réduire vos factures de chauffage&nbsp;?
           </h2>
           <p className="text-blue-100/75 text-base md:text-lg mt-3 max-w-xl">
-            Estimation gratuite en 2 minutes, sans engagement. Un conseiller vous
+            Estimation gratuite en 1 minute, sans engagement. Un conseiller vous
             rappelle pour valider vos aides.
           </p>
         </div>
