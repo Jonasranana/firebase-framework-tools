@@ -16,13 +16,15 @@ const PROPAL = /propal|proposition|sign|devis en signature|mandat|audit|pose pro
 const canal = (s) => { s = String(s ?? ""); if (/^formulaire-facebook/.test(s)) return "Formulaire Facebook"; if (/^site \(incomplet\)/i.test(s) && !/whatsapp|reactivation/i.test(s)) return "Site (pas finie)"; if (/^(landing-pac-meta|simulateur-landing)/.test(s)) return "Landing du site"; return null; };
 const FROM = Date.parse("2026-11-29T23:00:00Z"), TO = Date.parse("2026-12-07T23:00:00Z");
 const snap = await db.collection("crm_leads").get();
+let nbCanal = 0, typesDate = {};
 const z = () => ({ leads: 0, jamais: 0, appeles: 0, repondu: 0, pasBons: 0, interesses: 0, propals: 0, signes: 0 });
 const parCanal = {}, parPub = {}, dernier = {};
 for (const d of snap.docs) {
   const l = d.data();
   if (l.deletedAt || (l.board || "leads") !== "leads") continue;
   const c = canal(l.source); if (!c) continue;
-  const t = Date.parse(l.createdAt);
+  nbCanal++; typesDate[typeof l.createdAt + (l.createdAt?.toMillis ? "-ts" : "")] = (typesDate[typeof l.createdAt + (l.createdAt?.toMillis ? "-ts" : "")] ?? 0) + 1;
+  const ca = l.createdAt; const t = typeof ca === "string" ? Date.parse(ca) : ca?.toMillis ? ca.toMillis() : typeof ca === "number" ? ca : NaN;
   if (t > (dernier[c] ?? 0)) dernier[c] = t;
   if (!(t >= FROM && t < TO)) continue;
   const pub = String(l.fields?.pubAnnonce || l.fields?.utm_content || l.utm_content || l.fields?.adName || "(pub inconnue)").slice(0, 60);
@@ -40,8 +42,9 @@ for (const d of snap.docs) {
     if (etats.some((e) => /sign/.test(e))) r.signes++;
   }
 }
-console.log("PAR CANAL (30/11 → 7/12)", JSON.stringify(parCanal, null, 1));
-console.log("PAR PUB", JSON.stringify(parPub, null, 1));
-console.log("DERNIER LEAD PAR CANAL", JSON.stringify(Object.fromEntries(Object.entries(dernier).map(([k, v]) => [k, new Date(v).toISOString()]))));
+console.log("FICHES TOTAL", snap.size, "· DES 3 CANAUX", nbCanal, "· DATES", Object.entries(typesDate).map(([k,v])=>k+"="+v).join(" "));
+console.log("PAR CANAL (30/11 → 7/12)", Object.entries(parCanal).map(([k,v])=>"\n  "+k+" : "+Object.entries(v).map(([a,b])=>a+"="+b).join(" ")).join("") || "aucun");
+console.log("PAR PUB", Object.entries(parPub).map(([k,v])=>"\n  "+k+" : "+Object.entries(v).map(([a,b])=>a+"="+b).join(" ")).join("") || "aucun");
+console.log("DERNIER LEAD PAR CANAL", Object.entries(dernier).map(([k, v]) => k + " = " + new Date(v).toISOString()).join(" | ") || "aucun");
 const al = (await db.doc("crm_boards/alarme_leads").get()).data() ?? {};
 console.log("ALARME", JSON.stringify({ etat: al.etat, dernierLead: al.dernierLead, pauseJusqu: al.pauseJusqu, dernierMail: al.dernierMail }));
