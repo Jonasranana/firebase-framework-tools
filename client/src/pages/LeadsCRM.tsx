@@ -2565,6 +2565,7 @@ export default function LeadsCRM({
 
       {/* Vue « 📃 Liste » (ordinateur) : une ligne par client, sans défilement horizontal. */}
       {leads && columnsReady && groupsReady && !isMobile && view === "liste" && (
+        <StatusEditContext.Provider value={editLabels}>
         <LeadsListe
           leads={leadsTableau}
           groups={groups}
@@ -2576,6 +2577,7 @@ export default function LeadsCRM({
           onStatus={moveLead}
           onChat={(id) => setChatId(id)}
         />
+        </StatusEditContext.Provider>
       )}
 
       {/* Ancienne vue liste (cartes) : seulement sur téléphone si elle est choisie */}
