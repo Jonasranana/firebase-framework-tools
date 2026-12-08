@@ -318,4 +318,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Demande de Jonas (« que les couleurs se voient un peu plus », surtout le rouge). `client/src/lib/crm.ts` seulement : fonds plus marqués (vert `#dcf5e6`, orange `#ffe9c7`, rouge `#ffdcdc`) et trait de 6 px (`couleurLigne(...).ombre`), utilisés tels quels par `LeadsTable.tsx` et `LeadsListe.tsx`.
 - Vérifié : tsc 0 erreur, build OK, aperçu Tableau et Liste 1440 px avec fiches fictives (lignes vertes et orange bien visibles, aucune erreur).
-- Statut : PR prête, en attente du « go » de Jonas.
+- Statut : « go » de Jonas du 8/12, PR 477, version `d5d46cb`, déploiement n° 596 réussi.
