@@ -17,7 +17,7 @@
 // Les écritures sont signées « automation » : elles ne déclenchent aucune autre automatisation (aucun envoi).
 // ACTIF = false pour couper.
 // ─────────────────────────────────────────────────────────────────────────
-const ACTIF = true; // activé le 30/11/2026 par Jonas (« active NRP »)
+const ACTIF = false; // coupé le 8/12/2026 par Jonas : trop de fiches dans la liste de Mebarek (activé le 30/11)
 const MAX_PAR_JOUR = 30;
 const MAX_ESSAIS = 3;
 const NOUVEAUX_PAR_JOUR = 30;
