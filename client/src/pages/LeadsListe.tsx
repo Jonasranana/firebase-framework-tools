@@ -123,7 +123,7 @@ export default function LeadsListe({
         onKeyDown={(e) => e.key === "Enter" && onOpen(l.id)}
         className="grid items-center gap-3 px-3 py-2 cursor-pointer hover:brightness-[0.97] focus:brightness-[0.97] outline-none"
         data-age={couleur?.niveau}
-        style={{ gridTemplateColumns: cols, ...(couleur ? { boxShadow: `inset 4px 0 0 ${couleur.trait}`, background: couleur.fond } : {}) }}
+        style={{ gridTemplateColumns: cols, ...(couleur ? { boxShadow: couleur.ombre, background: couleur.fond } : {}) }}
       >
         <span className="flex justify-center">
           <ArriveeBadge createdAt={l.createdAt} compact />
