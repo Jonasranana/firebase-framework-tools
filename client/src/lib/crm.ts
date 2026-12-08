@@ -396,7 +396,8 @@ export type AgeLevel = "vert" | "orange" | "rouge";
 // Couleur franche (pastille de la colonne « Arrivée », légende) et fond de ligne très pâle :
 // tableau plus épuré (demande de Jonas du 6/12), l'âge reste lisible d'un coup d'œil.
 export const AGE_COLORS: Record<AgeLevel, string> = { vert: "#34c47c", orange: "#f59e0b", rouge: "#ef4444" };
-const AGE_FONDS: Record<AgeLevel, string> = { vert: "#f1fbf5", orange: "#fff8ec", rouge: "#fff3f3" };
+// Fonds de ligne bien visibles (demande de Jonas du 8/12 : « que les couleurs se voient un peu plus »).
+const AGE_FONDS: Record<AgeLevel, string> = { vert: "#dcf5e6", orange: "#ffe9c7", rouge: "#ffdcdc" };
 export const ageBackground = (level: AgeLevel) => AGE_FONDS[level];
 // Date où l'étiquette a été mise (sert aux couleurs) : changement d'étiquette enregistré ;
 // sinon dernière modification faite par une personne (jamais une automatisation ou un rangement) ;
@@ -411,7 +412,7 @@ export function dateEtiquette(l: Lead): number {
 // Couleur d'une ligne, la même pour le Tableau et la Liste : un trait à gauche et un fond pâle.
 export function couleurLigne(l: Lead, now: number = Date.now()) {
   const niveau = ageLevel(l, now);
-  return niveau ? { niveau, trait: AGE_COLORS[niveau], fond: AGE_FONDS[niveau] } : null;
+  return niveau ? { niveau, trait: AGE_COLORS[niveau], fond: AGE_FONDS[niveau], ombre: `inset 6px 0 0 ${AGE_COLORS[niveau]}` } : null;
 }
 export function ageLevel(l: Lead, now: number = Date.now()): AgeLevel | null {
   if (NO_COLOR_STATUSES.has(l.status ?? "")) return null;
