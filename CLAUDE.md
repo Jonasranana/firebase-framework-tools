@@ -333,4 +333,5 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Client : type de colonne `link` (bouton « ▶ Écouter ») dans `crmColumns.ts` / `LeadsTable.tsx` ; entrée de menu ajoutée une fois dans `crmSidebar.ts` ; en mode léger, les groupes des autres tableaux sont ouverts sauf « Pas bons » (`LeadsCRM.tsx`).
 - Accès : le Google Sheets doit être partagé en lecture avec `930806777855-compute@developer.gserviceaccount.com` (compte des fonctions). Test du 8/12 : l'API Google Sheets répond, refus « pas de permission » tant que le fichier n'est pas partagé.
 - Vérifié : tri des 20 leads du 8/12 identique au tri à la main (9 bons, 4 à vérifier, 7 pas bons), 19 tests réussis, tsc 0 erreur, build OK, aperçu Tableau et Liste avec fiches fictives (couleurs vert / orange, bouton « Écouter », aucune erreur).
-- Statut : PR prête, en attente du go.
+- Statut : « go » de Jonas du 8/12, PR 479, version `5d69c6c`, déploiement n° 598 réussi. En attente du partage du Google Sheets par son propriétaire.
+- Même jour : le menu de gauche rangeait le tableau dans le groupe « LED » (tout tableau ajouté y va). `client/src/pages/AdminSidebar.tsx` : « 🤖 Appels robot » est placé dans « Tableau », juste sous Pac Pac. Vérifié : tsc 0 erreur, aperçu du menu. Statut : PR prête, en attente du go.
