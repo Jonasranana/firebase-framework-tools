@@ -409,10 +409,11 @@ export function dateEtiquette(l: Lead): number {
   if (Number.isFinite(u)) return u;
   return Date.parse(l.createdAt || "");
 }
-// Couleur d'une ligne, la même pour le Tableau et la Liste : un trait à gauche et un fond pâle.
+// Couleur d'une ligne selon l'attente, la même pour le Tableau et la Liste : le fond de la ligne seulement
+// (le trait vertical à gauche reste celui du groupe ; demande de Jonas du 8/12, pas de doublon).
 export function couleurLigne(l: Lead, now: number = Date.now()) {
   const niveau = ageLevel(l, now);
-  return niveau ? { niveau, trait: AGE_COLORS[niveau], fond: AGE_FONDS[niveau], ombre: `inset 6px 0 0 ${AGE_COLORS[niveau]}` } : null;
+  return niveau ? { niveau, trait: AGE_COLORS[niveau], fond: AGE_FONDS[niveau] } : null;
 }
 export function ageLevel(l: Lead, now: number = Date.now()): AgeLevel | null {
   if (NO_COLOR_STATUSES.has(l.status ?? "")) return null;
