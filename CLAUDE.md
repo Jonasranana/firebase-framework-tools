@@ -304,4 +304,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Demande de Jonas (« les informations sont un peu mal écrites », « les groupes dans le mode liste »). `client/src/pages/LeadsListe.tsx` : colonnes alignées avec un en-tête (Arrivée, Client + ville, Téléphone, Groupe, Suivi par, Dernière note sur 2 lignes, Rappel, Étiquette, boutons). Boutons « Toute la liste » / « Par groupe » : tous les groupes l'un sous l'autre, titre en couleur et nombre, repliables (« Tout replier » / « Tout ouvrir »), 50 fiches par groupe puis « Afficher plus ». Choix gardé sur l'appareil (`crm-liste-par-groupe`).
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu 1440 et 1280 px avec 2 500 fiches fictives (pas de défilement horizontal, repli, choix gardé après rechargement). Pas d'entrée « Quoi de neuf ».
-- Statut : PR prête, en attente du « go » de Jonas.
+- Statut : « go » de Jonas du 8/12, PR 475, version `bb08cf9`, déploiement n° 594 réussi.
