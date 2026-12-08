@@ -68,10 +68,16 @@ export type SideFolder = {
   items: SideItem[];
 };
 
+// Menu de gauche rangé à la souris (demande de Jonas du 8/12) : les groupes dans l'ordre voulu,
+// chacun avec la liste des tableaux / pages (identifiants des éléments), dans l'ordre voulu.
+export type MenuGroupe = { id: string; titre: string; couleur: string; items: string[] };
+
 export type SideConfig = {
   workspaceName: string;
   folders: SideFolder[];
   favorites: string[];
+  // Absent tant que personne n'a rangé le menu : les groupes d'origine s'affichent.
+  menu?: MenuGroupe[];
 };
 
 const item = (page: AdminPageKey, title: string): SideItem => ({ id: `p_${page}`, kind: "page", page, title, core: true });
@@ -183,6 +189,8 @@ export function normalizeConfig(c: Partial<SideConfig> | null | undefined): Side
     workspaceName: c.workspaceName === "IP5 Energy" || !c.workspaceName ? DEFAULT_SIDEBAR.workspaceName : c.workspaceName,
     folders,
     favorites: Array.isArray(c.favorites) ? c.favorites : [],
+    // Jamais « undefined » dans la configuration enregistrée (Firestore le refuse).
+    ...(Array.isArray(c.menu) ? { menu: c.menu.filter((g) => g && typeof g.id === "string").map((g) => ({ ...g, items: Array.isArray(g.items) ? g.items : [] })) } : {}),
   };
 }
 
