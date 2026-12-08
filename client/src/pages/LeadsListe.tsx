@@ -9,8 +9,7 @@ import { BellRing, ChevronDown, ChevronRight, List, MessageCircle, MessageSquare
 import ArriveeBadge from "@/components/ArriveeBadge";
 import { StatusCell, StatusEditContext, type StatusOption } from "./LeadsTable";
 import {
-  AGE_COLORS,
-  ageLevel,
+  couleurLigne,
   formatPhone,
   formatYmd,
   groupOf,
@@ -106,7 +105,7 @@ export default function LeadsListe({
   const cols = parGroupe ? COLS_GROUPE : COLS_TOUT;
 
   const ligne = (l: Lead) => {
-    const age = ageLevel(l, now);
+    const couleur = couleurLigne(l, now);
     const g = groups.length ? groupOf(l, groups) : undefined;
     const qui = personnes.find((p) => p.key === l.fields?.[ATTRIBUE_KEY])?.label ?? l.fields?.[ATTRIBUE_KEY] ?? "";
     const heure = l.fields?.[RAPPEL_HEURE_KEY] ?? "";
@@ -122,8 +121,9 @@ export default function LeadsListe({
         tabIndex={0}
         onClick={() => onOpen(l.id)}
         onKeyDown={(e) => e.key === "Enter" && onOpen(l.id)}
-        className="grid items-center gap-3 px-3 py-2 cursor-pointer hover:bg-[#f5f8fd] focus:bg-[#f5f8fd] outline-none"
-        style={{ gridTemplateColumns: cols, ...(age ? { boxShadow: `inset 3px 0 0 ${AGE_COLORS[age]}` } : {}) }}
+        className="grid items-center gap-3 px-3 py-2 cursor-pointer hover:brightness-[0.97] focus:brightness-[0.97] outline-none"
+        data-age={couleur?.niveau}
+        style={{ gridTemplateColumns: cols, ...(couleur ? { boxShadow: `inset 4px 0 0 ${couleur.trait}`, background: couleur.fond } : {}) }}
       >
         <span className="flex justify-center">
           <ArriveeBadge createdAt={l.createdAt} compact />

@@ -3,6 +3,7 @@
 - **« Quoi de neuf » seulement quand Jonas le demande** (consigne du 6/12) : ne plus ajouter d'entrée dans `client/src/lib/nouveautes.ts` à chaque mise en ligne. Quand il le demande : entrée EN HAUT (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes).
 - **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, pour tout : automatisations, brief, attributions, futures fonctions). Lead frais = groupe « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts ») : il va à Carole, ou à la personne attribuée si ce n'est pas Mebarek. Code commun : `estFrais` dans `functions/prioritesJour.js`.
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
+- **Pac Pac : vérifier avant chaque mise en ligne** (demande de Jonas du 8/12, « trop de problèmes à chaque modification ») : aperçu Tableau ET Liste avec fiches fictives, couleurs de ligne présentes (`data-age` vert / orange / rouge), aucune erreur dans la console. Couleurs de ligne : une seule règle, `couleurLigne` / `dateEtiquette` dans `client/src/lib/crm.ts`, utilisée par les deux vues ; ne pas la recopier ailleurs.
 
 ## Journal de reprise Codex et Claude
 
@@ -260,7 +261,6 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/LeadsListe.tsx` (nouveau) : une ligne par client sur toute la largeur (arrivée, nom, téléphone, ville, groupe, personne attribuée, dernière note, rappel, statut modifiable sur place, boutons appeler / WhatsApp / discussion), 100 lignes puis « Afficher plus ». Clic sur la ligne : la fiche s'ouvre.
 - `client/src/pages/LeadsCRM.tsx` : choix « 📋 Tableau · 📃 Liste · 📁 Suivi des dossiers » ; la Liste suit les mêmes filtres (personne, groupe, recherche, listes…) et revient à la réouverture (mémorisée sur l'appareil). Bouton « ⌃ Réduire le haut » / « ⌄ Afficher le haut » (cache les lignes Groupe et À traiter, mémorisé sur l'appareil, `crm-haut-reduit`), comme celui du 26/11 demandé par Mebarek. Téléphone inchangé.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1440 px avec 2 500 fiches fictives (liste sans défilement horizontal, bouton réduire/afficher, choix gardé après rechargement).
-- Statut : « go liste » de Jonas du 7/12, en cours de mise en ligne.
 - Statut : « go liste » de Jonas du 7/12, PR 471, version `6aa1267`, déploiement n° 590 réussi.
 
 ### 2026-12-07 — Bouton « Réduire le haut » plus visible
@@ -273,4 +273,43 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Remarque de Jonas : les étiquettes de la Liste n'étaient pas les mêmes que dans le tableau (liste déroulante du navigateur). `client/src/pages/LeadsListe.tsx` utilise maintenant `StatusCell` du tableau (mêmes couleurs, même grille de choix, « Nouvelle étiquette », « Modifier les étiquettes ») ; `LeadsCRM.tsx` donne `StatusEditContext` à la Liste. Le choix d'une étiquette n'ouvre pas la fiche.
 - Vérifié : tsc 0 erreur, build OK, aperçu 1440 px avec fiches fictives (Liste et tableau identiques, grille de choix, fiche non ouverte).
-- Statut : branche de travail, en attente du go.
+- Statut : « go » de Jonas du 7/12, PR 473, version `9f18c97`, déploiement n° 592 réussi.
+
+### 2026-12-07 — Bilan pub Meta de la semaine (lecture seule)
+
+- Tâche programmée du lundi. Script ponctuel par workflow, retiré après usage, nombres seulement. 2 452 fiches, 123 venues de la pub : **aucun lead du 30/11 au 7/12** (site, formulaire Facebook, demandes pas finies). Dernier lead du site le 27/11, du formulaire le 28/11. L'alarme « pas de lead » est en pause jusqu'au 14/12.
+- Aucune recommandation par pub possible sans diffusion. Mail « 📩 J'ai besoin de toi » envoyé à Jonas pour l'état du compte Meta et les chiffres par pub sur 7 jours. Rien modifié.
+
+### 2026-12-07 — Dossier RGE : attestation URSSAF déposée
+
+- Carole a envoyé à contact@ l'attestation de vigilance URSSAF d'IP5 CONSEILS (2/12/2026, déclarations et cotisations à jour, valable 6 mois). Vérifiée par Claude et déposée sur la ligne `doc-urssaf` via `scripts/rge-depot.mjs` (avis « ok », ligne cochée) : « DEPOSES 1 ». Fichier chiffré retiré, copies locales effacées.
+- Recherche de la décennale : dans contact@, seulement les conditions particulières, le mandat SEPA et l'attestation de non-sinistralité d'octobre (déjà refusées le 2/12). Message WhatsApp préparé pour Carole. Formalité J00298730235 : aucun mail de l'INPI dans contact@ (compte INPI de contact@ créé le 1/12, la formalité a été déposée depuis un autre compte).
+- Même jour, 12 h 36 : Carole a envoyé l'**attestation d'assurance** MIC Insurance (contrat LUN2606864, délivrée le 16/10/2026, valable du 15/10/2026 au 14/10/2027, décennale + RC pro, activité 5.2 dont l'annexe cite les pompes à chaleur). Vérifiée et déposée sur `assu-decennale` et `assu-rc` (avis « ok », lignes cochées) : « DEPOSES 2 ». Le document « garantie decennale » envoyé avant (conditions particulières) n'a pas été déposé. Reste : Kbis à jour, accord du courtier pour la sous-traitance au-delà de 30 %.
+
+### 2026-12-07 — Chronomètre avant / après les mises en ligne du 6/12 (lecture seule)
+
+- Tâche programmée « chrono lundi aprem ». Workflow ponctuel `lire-chrono` recréé puis retiré, chiffres seulement. Avant = 28/11–5/12, après = depuis le 6/12 18 h UTC (déploiements 585–588).
+- Peu de mesures « après » (1 à 4 ouvertures par personne). Mebarek (ordi) : gels par session 26,9 → 8,2, ouverture du tableau 5,1 → 6,3 s (2 mesures), recherche ~0,1 s. Jonas (ordi) : tableau 2,8 → 2,3 s, gels par session 5,7 → 9,8. Compte contact@ (ordi) : une ouverture lente d'environ 17 s après (déjà vu avant au 90e centile). Carole (tél.) : 2,5 s, première mesure. Alexis et les téléphones de Jonas et de contact@ : pas de mesure exploitable après. Rien modifié.
+
+### 2026-12-08 — Liste de Mebarek ramenée à 50 « À appeler », matin de 9 h à couper
+
+- Demande de Jonas : Mebarek n'appelle pas tout le monde, sa liste était trop longue.
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré après usage, nombres seulement. « 1/ Leads Mebarek » : 483 fiches. **50 « À appeler » gardées** (meilleure note puis plus récentes). **394 remises dans « 0/ Contacts », plus attribuées, étiquette inchangée** (215 À appeler, 177 « 🔁 À rappeler (NRP) », 2 NRP). Pas touchées : 16 fiches attribuées à quelqu'un d'autre, 23 rendez-vous / rappels demandés / dossiers. Relu : 394/394, 50 « À appeler » dans le groupe. Ligne « 🧹 Rangement » signée « automation » ; sauvegarde dans `crm_rangement/2026-12-08-mebarek/fiches/*`.
+- `functions/recyclerNrp.js` : `ACTIF = false` (plus de 30 NRP ni de 30 contacts donnés chaque matin). Tests : 16 réussis. Statut : « go » de Jonas du 8/12, PR 474, version `1292a08`, déploiement n° 593 réussi.
+
+### 2026-12-08 — Prospects « pas bons » rangés dans « Pas éligibles »
+
+- Demande de Jonas. Script ponctuel par workflow (essai à blanc puis écriture), retiré après usage, nombres seulement. Étiquettes retenues : « Prospe pas bon », « Lead pas bon », « Client Perdu », « Pas éligible à la PAC », « Mauvais numéro », « PAS BON » (l'ancienne clé `pas_eligible_revenu`, renommée « 2/Client qualifié Nrp », est exclue). **4 fiches** hors du groupe : 3 dans « 1/ Leads Mebarek », 1 dans « Nouveaux leads » → « Pas éligibles », étiquette et attribution inchangées. Relu : 4/4. Sauvegarde `crm_rangement/2026-12-08-pas-bons/fiches/*`.
+
+### 2026-12-08 — Liste de Pac Pac : colonnes propres et vue « Par groupe »
+
+- Demande de Jonas (« les informations sont un peu mal écrites », « les groupes dans le mode liste »). `client/src/pages/LeadsListe.tsx` : colonnes alignées avec un en-tête (Arrivée, Client + ville, Téléphone, Groupe, Suivi par, Dernière note sur 2 lignes, Rappel, Étiquette, boutons). Boutons « Toute la liste » / « Par groupe » : tous les groupes l'un sous l'autre, titre en couleur et nombre, repliables (« Tout replier » / « Tout ouvrir »), 50 fiches par groupe puis « Afficher plus ». Choix gardé sur l'appareil (`crm-liste-par-groupe`).
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu 1440 et 1280 px avec 2 500 fiches fictives (pas de défilement horizontal, repli, choix gardé après rechargement). Pas d'entrée « Quoi de neuf ».
+- Statut : « go » de Jonas du 8/12, PR 475, version `bb08cf9`, déploiement n° 594 réussi.
+
+### 2026-12-08 — Couleurs de ligne remises et calculées à un seul endroit
+
+- Remarque de Jonas : plus de trait vert / orange / rouge. Lecture seule des vraies fiches (workflow ponctuel, retiré, nombres seulement) : les couleurs existent toujours (ex. « 1/ Leads Mebarek » 86 fiches : 36 en couleur, les 50 « À appeler » sans couleur, comme toujours pour cette étiquette). Deux défauts trouvés : la Liste n'avait qu'un trait fin sans le fond pâle du Tableau ; et, sans date d'étiquette enregistrée (1 113 fiches), la couleur prenait la dernière modification, même faite par une automatisation ou un rangement (les fiches rangées ce matin passaient au vert).
+- `client/src/lib/crm.ts` : `dateEtiquette` (date d'étiquette, sinon dernière modification faite par une personne, sinon arrivée) et `couleurLigne` (trait + fond), seule règle pour le Tableau (`LeadsTable.tsx`) et la Liste (`LeadsListe.tsx`) ; trait de 4 px ; la Liste a maintenant le même fond pâle que le Tableau. Règle de vérification ajoutée en haut de ce fichier.
+- Vérifié : tsc 0 erreur, build OK, aperçu 1440 px avec fiches fictives (Tableau : 16 lignes en couleur à l'écran ; Liste : 60), aucune erreur de page.
+- Statut : PR prête, en attente du « go » de Jonas.
