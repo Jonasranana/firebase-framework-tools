@@ -398,11 +398,26 @@ export type AgeLevel = "vert" | "orange" | "rouge";
 export const AGE_COLORS: Record<AgeLevel, string> = { vert: "#34c47c", orange: "#f59e0b", rouge: "#ef4444" };
 const AGE_FONDS: Record<AgeLevel, string> = { vert: "#f1fbf5", orange: "#fff8ec", rouge: "#fff3f3" };
 export const ageBackground = (level: AgeLevel) => AGE_FONDS[level];
+// Date où l'étiquette a été mise (sert aux couleurs) : changement d'étiquette enregistré ;
+// sinon dernière modification faite par une personne (jamais une automatisation ou un rangement) ;
+// sinon date d'arrivée de la fiche.
+export function dateEtiquette(l: Lead): number {
+  const t = Date.parse(l.statusChangedAt || "");
+  if (Number.isFinite(t)) return t;
+  const u = String(l.updatedBy ?? "").includes("@") ? Date.parse(l.updatedAt || "") : NaN;
+  if (Number.isFinite(u)) return u;
+  return Date.parse(l.createdAt || "");
+}
+// Couleur d'une ligne, la même pour le Tableau et la Liste : un trait à gauche et un fond pâle.
+export function couleurLigne(l: Lead, now: number = Date.now()) {
+  const niveau = ageLevel(l, now);
+  return niveau ? { niveau, trait: AGE_COLORS[niveau], fond: AGE_FONDS[niveau] } : null;
+}
 export function ageLevel(l: Lead, now: number = Date.now()): AgeLevel | null {
   if (NO_COLOR_STATUSES.has(l.status ?? "")) return null;
   const etape = Object.entries(l.fields ?? {}).find(([k, v]) => k.startsWith("c_") && (v === "termine"))?.[1];
   if (etape) return null;
-  const t = Date.parse(l.statusChangedAt || l.updatedAt || "");
+  const t = dateEtiquette(l);
   if (!Number.isFinite(t)) return null;
   const days = Math.floor((now - t) / 86400000);
   return days >= 15 ? "rouge" : days >= 6 ? "orange" : "vert";

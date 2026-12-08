@@ -3,6 +3,7 @@
 - **« Quoi de neuf » seulement quand Jonas le demande** (consigne du 6/12) : ne plus ajouter d'entrée dans `client/src/lib/nouveautes.ts` à chaque mise en ligne. Quand il le demande : entrée EN HAUT (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes).
 - **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, pour tout : automatisations, brief, attributions, futures fonctions). Lead frais = groupe « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts ») : il va à Carole, ou à la personne attribuée si ce n'est pas Mebarek. Code commun : `estFrais` dans `functions/prioritesJour.js`.
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
+- **Pac Pac : vérifier avant chaque mise en ligne** (demande de Jonas du 8/12, « trop de problèmes à chaque modification ») : aperçu Tableau ET Liste avec fiches fictives, couleurs de ligne présentes (`data-age` vert / orange / rouge), aucune erreur dans la console. Couleurs de ligne : une seule règle, `couleurLigne` / `dateEtiquette` dans `client/src/lib/crm.ts`, utilisée par les deux vues ; ne pas la recopier ailleurs.
 
 ## Journal de reprise Codex et Claude
 
@@ -305,3 +306,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas (« les informations sont un peu mal écrites », « les groupes dans le mode liste »). `client/src/pages/LeadsListe.tsx` : colonnes alignées avec un en-tête (Arrivée, Client + ville, Téléphone, Groupe, Suivi par, Dernière note sur 2 lignes, Rappel, Étiquette, boutons). Boutons « Toute la liste » / « Par groupe » : tous les groupes l'un sous l'autre, titre en couleur et nombre, repliables (« Tout replier » / « Tout ouvrir »), 50 fiches par groupe puis « Afficher plus ». Choix gardé sur l'appareil (`crm-liste-par-groupe`).
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu 1440 et 1280 px avec 2 500 fiches fictives (pas de défilement horizontal, repli, choix gardé après rechargement). Pas d'entrée « Quoi de neuf ».
 - Statut : « go » de Jonas du 8/12, PR 475, version `bb08cf9`, déploiement n° 594 réussi.
+
+### 2026-12-08 — Couleurs de ligne remises et calculées à un seul endroit
+
+- Remarque de Jonas : plus de trait vert / orange / rouge. Lecture seule des vraies fiches (workflow ponctuel, retiré, nombres seulement) : les couleurs existent toujours (ex. « 1/ Leads Mebarek » 86 fiches : 36 en couleur, les 50 « À appeler » sans couleur, comme toujours pour cette étiquette). Deux défauts trouvés : la Liste n'avait qu'un trait fin sans le fond pâle du Tableau ; et, sans date d'étiquette enregistrée (1 113 fiches), la couleur prenait la dernière modification, même faite par une automatisation ou un rangement (les fiches rangées ce matin passaient au vert).
+- `client/src/lib/crm.ts` : `dateEtiquette` (date d'étiquette, sinon dernière modification faite par une personne, sinon arrivée) et `couleurLigne` (trait + fond), seule règle pour le Tableau (`LeadsTable.tsx`) et la Liste (`LeadsListe.tsx`) ; trait de 4 px ; la Liste a maintenant le même fond pâle que le Tableau. Règle de vérification ajoutée en haut de ce fichier.
+- Vérifié : tsc 0 erreur, build OK, aperçu 1440 px avec fiches fictives (Tableau : 16 lignes en couleur à l'écran ; Liste : 60), aucune erreur de page.
+- Statut : PR prête, en attente du « go » de Jonas.
