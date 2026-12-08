@@ -2020,6 +2020,8 @@ export default function LeadsCRM({
   // Mode léger (petit ordinateur) : au départ, seuls « Nouveaux leads » et les groupes à son nom sont ouverts.
   const groupesOuvertsLeger = useMemo(() => {
     if (!appareilLeger || grouping) return undefined;
+    // Autres tableaux (ex. « 🤖 Appels robot ») : tout ouvert sauf « ❌ Pas bons ».
+    if (boardId !== LEADS_BOARD_ID) return groups.filter((g) => !/pas_bons/.test(g.id)).map((g) => g.id);
     return groups.filter((g) => g.id === "nouveaux" || mesGroupes.includes(g.id)).map((g) => g.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupsReady]);

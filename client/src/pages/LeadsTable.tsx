@@ -1293,6 +1293,22 @@ function Cell({
       return <EditableCell value={v} onSave={save} wrap={col.wrap} display={col.key === "tranche" ? trancheDot : undefined} />;
     case "longtext":
       return <LongTextCell value={v} onSave={save} />;
+    case "link":
+      return v ? (
+        <div className="flex items-center h-full px-2">
+          <a
+            href={v}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1 rounded-full bg-[#225091] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1a3f73]"
+          >
+            ▶ Écouter
+          </a>
+        </div>
+      ) : (
+        <span className="px-2 text-gray-300">—</span>
+      );
     case "people":
       return <PeopleCell value={v} onSave={save} />;
     case "timeline":
