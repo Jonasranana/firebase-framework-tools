@@ -16,9 +16,9 @@ const opts = (await db.doc("crm_boards/leads_columns").get()).get("config.option
 const lab = Object.fromEntries(opts.map((o) => [o.key, o.label]));
 console.log("GROUPES :", groups.map((g) => `${g.id}=${g.title}`).join(" | "));
 // Étiquettes « pas bon » : clés connues + toute étiquette dont le nom dit pas bon / pas éligible / pas intéressé / mauvais numéro / perdu.
-const BASE = ["pas_bon", "pas_interesse", "pas_eligible_pac", "pas_eligible_revenu", "mauvais_numero", "o_ef1qw", "o_e4hsn"];
+const BASE = ["pas_bon", "pas_interesse", "pas_eligible_pac", "mauvais_numero", "o_ef1qw", "o_e4hsn"];
 const re = /pas bon|pas eligib|pas interess|mauvais num|perdu|faux num/;
-const PAS_BON = new Set([...BASE, ...opts.filter((o) => re.test(sans(o.label))).map((o) => o.key)]);
+const PAS_BON = new Set([...BASE, ...opts.filter((o) => re.test(sans(o.label)) && o.key !== "pas_eligible_revenu").map((o) => o.key)]);
 console.log("ETIQUETTES PAS BON :", [...PAS_BON].map((k) => `${k}=${lab[k] ?? "?"}`).join(" | "));
 
 const snap = await db.collection("crm_leads").get();
