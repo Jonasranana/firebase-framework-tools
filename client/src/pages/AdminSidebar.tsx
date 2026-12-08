@@ -109,7 +109,9 @@ export default function AdminSidebar({
   const persos = config.folders.filter((f) => f.perso);
   const dansPerso = new Set(persos.flatMap((f) => f.items.map((i) => i.id)));
   // Tableaux ajoutés avant (ex. « Tableau pour Dépôt », activité LED) : rangés dans le groupe LED.
-  const anciensTableaux = items.filter((i) => !i.core && !dansPerso.has(i.id) && visible(i, hiddenPages));
+  // « 🤖 Appels robot » : rangé dans « Tableau », juste sous Pac Pac (demande de Jonas du 8/12).
+  const robot = items.find((i) => i.board === "appels_robot" && !dansPerso.has(i.id) && visible(i, hiddenPages));
+  const anciensTableaux = items.filter((i) => !i.core && !dansPerso.has(i.id) && i !== robot && visible(i, hiddenPages));
 
   const groupes = [
     ...GROUPES.map((g) => ({
@@ -117,7 +119,10 @@ export default function AdminSidebar({
       titre: g.titre,
       couleur: g.couleur,
       perso: null as SideFolder | null,
-      items: [...g.pages.map(page).filter((i): i is SideItem => !!i), ...(g.id === "g_led" ? anciensTableaux : [])],
+      items: [
+        ...g.pages.flatMap((p) => (p === "leads" && g.id === "g_tableau" ? [page(p), robot] : [page(p)])).filter((i): i is SideItem => !!i),
+        ...(g.id === "g_led" ? anciensTableaux : []),
+      ],
     })),
     ...persos.map((f) => ({ id: f.id, titre: f.title, couleur: f.color, perso: f, items: f.items.filter((i) => visible(i, hiddenPages)) })),
   ].filter((g) => g.items.length > 0);
