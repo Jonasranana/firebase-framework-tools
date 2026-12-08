@@ -992,7 +992,7 @@ const LeadRow = memo(function LeadRow({
             {/* Colonne « Arrivée » : date d'arrivée du lead, toute petite, en tout premier (demande de Jonas, 1/12). */}
             <span
               className="w-[54px] shrink-0 self-stretch flex items-center justify-center border-r border-[#eceef5]"
-              style={couleur ? { boxShadow: `inset 4px 0 0 ${couleur.trait}` } : undefined}
+              style={couleur ? { boxShadow: couleur.ombre } : undefined}
             >
               <ArriveeBadge createdAt={l.createdAt} compact />
             </span>

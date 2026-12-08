@@ -312,4 +312,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Remarque de Jonas : plus de trait vert / orange / rouge. Lecture seule des vraies fiches (workflow ponctuel, retiré, nombres seulement) : les couleurs existent toujours (ex. « 1/ Leads Mebarek » 86 fiches : 36 en couleur, les 50 « À appeler » sans couleur, comme toujours pour cette étiquette). Deux défauts trouvés : la Liste n'avait qu'un trait fin sans le fond pâle du Tableau ; et, sans date d'étiquette enregistrée (1 113 fiches), la couleur prenait la dernière modification, même faite par une automatisation ou un rangement (les fiches rangées ce matin passaient au vert).
 - `client/src/lib/crm.ts` : `dateEtiquette` (date d'étiquette, sinon dernière modification faite par une personne, sinon arrivée) et `couleurLigne` (trait + fond), seule règle pour le Tableau (`LeadsTable.tsx`) et la Liste (`LeadsListe.tsx`) ; trait de 4 px ; la Liste a maintenant le même fond pâle que le Tableau. Règle de vérification ajoutée en haut de ce fichier.
 - Vérifié : tsc 0 erreur, build OK, aperçu 1440 px avec fiches fictives (Tableau : 16 lignes en couleur à l'écran ; Liste : 60), aucune erreur de page.
+- Statut : « go » de Jonas du 8/12, PR 476, version `646f6e4`, déploiement n° 595 réussi.
+
+### 2026-12-08 — Couleurs de ligne plus visibles
+
+- Demande de Jonas (« que les couleurs se voient un peu plus », surtout le rouge). `client/src/lib/crm.ts` seulement : fonds plus marqués (vert `#dcf5e6`, orange `#ffe9c7`, rouge `#ffdcdc`) et trait de 6 px (`couleurLigne(...).ombre`), utilisés tels quels par `LeadsTable.tsx` et `LeadsListe.tsx`.
+- Vérifié : tsc 0 erreur, build OK, aperçu Tableau et Liste 1440 px avec fiches fictives (lignes vertes et orange bien visibles, aucune erreur).
 - Statut : PR prête, en attente du « go » de Jonas.
