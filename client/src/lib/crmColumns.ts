@@ -25,7 +25,9 @@ export type ColType =
   | "tags"
   | "appels"
   | "filecol"
-  | "rappel";
+  | "rappel"
+  // Lien à ouvrir (ex. enregistrement d'appel du robot) : bouton « Écouter ».
+  | "link";
 
 export type LeadColumn = {
   key: string;

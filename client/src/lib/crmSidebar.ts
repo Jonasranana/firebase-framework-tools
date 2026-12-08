@@ -140,6 +140,21 @@ export function normalizeConfig(c: Partial<SideConfig> | null | undefined): Side
     const def = DEFAULT_SIDEBAR.folders.find((f) => f.id === "f_tableau")!;
     folders.unshift({ ...def, items: moved.length ? moved : def.items });
   }
+  // « 🤖 Appels robot » (demande de Jonas du 8/12) : tableau à part, rempli tout seul depuis le Google Sheets
+  // du robot d'appel (functions/appelsRobot.js), juste sous Pac Pac. Ajouté une seule fois : s'il est supprimé ou
+  // déplacé depuis le menu, il n'est pas remis.
+  if (!c.folders.some((f) => (f.items ?? []).some((i) => i.board === "appels_robot"))) {
+    const dossier = folders.find((f) => f.id === "f_tableau") ?? folders[0];
+    const at = dossier.items.findIndex((i) => i.core && i.page === "leads");
+    dossier.items.splice(at >= 0 ? at + 1 : 0, 0, {
+      id: "appels_robot",
+      kind: "view",
+      page: "leads",
+      title: "🤖 Appels robot",
+      board: "appels_robot",
+      view: { filters: [], sorts: [], groupBy: "", personKey: "", visible: [] },
+    });
+  }
   // Les demandes incomplètes sont désormais un groupe de Pac Pac : l'ancien tableau séparé disparaît du menu.
   for (const f of folders) f.items = f.items.filter((i) => i.board !== "board_incomplets");
   const present = new Set(folders.flatMap((f) => f.items.filter((i) => i.core).map((i) => i.page)));

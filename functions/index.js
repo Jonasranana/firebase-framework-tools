@@ -3256,6 +3256,9 @@ Object.assign(
   }),
 );
 
+// ── 🤖 Appels robot (demande de Jonas du 8/12) : voir functions/appelsRobot.js ──
+Object.assign(exports, require("./appelsRobot")({ db, logger, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, google }));
+
 // ── Créneau d'appel choisi par le client sur l'écran « Merci » de /pac ──
 // Voir functions/creneauAppel.js.
 Object.assign(
