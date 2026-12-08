@@ -319,3 +319,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas (« que les couleurs se voient un peu plus », surtout le rouge). `client/src/lib/crm.ts` seulement : fonds plus marqués (vert `#dcf5e6`, orange `#ffe9c7`, rouge `#ffdcdc`) et trait de 6 px (`couleurLigne(...).ombre`), utilisés tels quels par `LeadsTable.tsx` et `LeadsListe.tsx`.
 - Vérifié : tsc 0 erreur, build OK, aperçu Tableau et Liste 1440 px avec fiches fictives (lignes vertes et orange bien visibles, aucune erreur).
 - Statut : « go » de Jonas du 8/12, PR 477, version `d5d46cb`, déploiement n° 596 réussi.
+
+### 2026-12-08 — Trait d'attente retiré, seul le bandeau du groupe reste
+
+- Remarque de Jonas : deux traits verticaux à gauche (couleur du groupe + couleur d'attente) font doublon. `client/src/lib/crm.ts` : `couleurLigne` ne donne plus de trait (`ombre` retiré), seulement le fond vert / orange / rouge. `LeadsTable.tsx` : plus de trait sur la case « Arrivée », le bandeau du groupe reste. `LeadsListe.tsx` : le trait de gauche prend la couleur du groupe, le fond garde la couleur d'attente.
+- Vérifié : tsc 0 erreur, build OK, aperçu Tableau et Liste 1440 px avec fiches fictives (fonds en couleur : Tableau 16, Liste 60 ; un seul trait, celui du groupe), aucune erreur.
+- Statut : PR prête, en attente du go.
