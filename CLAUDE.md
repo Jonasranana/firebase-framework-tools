@@ -295,3 +295,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas : Mebarek n'appelle pas tout le monde, sa liste était trop longue.
 - Script ponctuel par workflow (essai à blanc puis écriture), retiré après usage, nombres seulement. « 1/ Leads Mebarek » : 483 fiches. **50 « À appeler » gardées** (meilleure note puis plus récentes). **394 remises dans « 0/ Contacts », plus attribuées, étiquette inchangée** (215 À appeler, 177 « 🔁 À rappeler (NRP) », 2 NRP). Pas touchées : 16 fiches attribuées à quelqu'un d'autre, 23 rendez-vous / rappels demandés / dossiers. Relu : 394/394, 50 « À appeler » dans le groupe. Ligne « 🧹 Rangement » signée « automation » ; sauvegarde dans `crm_rangement/2026-12-08-mebarek/fiches/*`.
 - `functions/recyclerNrp.js` : `ACTIF = false` (plus de 30 NRP ni de 30 contacts donnés chaque matin). Tests : 16 réussis. Statut : « go » de Jonas du 8/12, PR 474, version `1292a08`, déploiement n° 593 réussi.
+
+### 2026-12-08 — Prospects « pas bons » rangés dans « Pas éligibles »
+
+- Demande de Jonas. Script ponctuel par workflow (essai à blanc puis écriture), retiré après usage, nombres seulement. Étiquettes retenues : « Prospe pas bon », « Lead pas bon », « Client Perdu », « Pas éligible à la PAC », « Mauvais numéro », « PAS BON » (l'ancienne clé `pas_eligible_revenu`, renommée « 2/Client qualifié Nrp », est exclue). **4 fiches** hors du groupe : 3 dans « 1/ Leads Mebarek », 1 dans « Nouveaux leads » → « Pas éligibles », étiquette et attribution inchangées. Relu : 4/4. Sauvegarde `crm_rangement/2026-12-08-pas-bons/fiches/*`.
+
+### 2026-12-08 — Liste de Pac Pac : colonnes propres et vue « Par groupe »
+
+- Demande de Jonas (« les informations sont un peu mal écrites », « les groupes dans le mode liste »). `client/src/pages/LeadsListe.tsx` : colonnes alignées avec un en-tête (Arrivée, Client + ville, Téléphone, Groupe, Suivi par, Dernière note sur 2 lignes, Rappel, Étiquette, boutons). Boutons « Toute la liste » / « Par groupe » : tous les groupes l'un sous l'autre, titre en couleur et nombre, repliables (« Tout replier » / « Tout ouvrir »), 50 fiches par groupe puis « Afficher plus ». Choix gardé sur l'appareil (`crm-liste-par-groupe`).
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu 1440 et 1280 px avec 2 500 fiches fictives (pas de défilement horizontal, repli, choix gardé après rechargement). Pas d'entrée « Quoi de neuf ».
+- Statut : PR prête, en attente du « go » de Jonas.
