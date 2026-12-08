@@ -1,0 +1,26 @@
+name: Appels robot – test Sheets (temporaire)
+on:
+  push:
+    branches: [claude/optimistic-lamport-tc88wi]
+    paths: [.github/workflows/robot-test-sheets.yml, scripts/robot-test-sheets.mjs]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix functions
+      - name: Prepare service account credentials
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SA" | LC_ALL=C tr -cd '\11\12\15\40-\176' > "$RUNNER_TEMP/sa.json"
+      - name: Test
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GCLOUD_PROJECT: kachoto-7554c
+          NODE_PATH: functions/node_modules
+        run: cp scripts/robot-test-sheets.mjs functions/t.mjs && node functions/t.mjs
