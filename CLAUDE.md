@@ -289,3 +289,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Tâche programmée « chrono lundi aprem ». Workflow ponctuel `lire-chrono` recréé puis retiré, chiffres seulement. Avant = 28/11–5/12, après = depuis le 6/12 18 h UTC (déploiements 585–588).
 - Peu de mesures « après » (1 à 4 ouvertures par personne). Mebarek (ordi) : gels par session 26,9 → 8,2, ouverture du tableau 5,1 → 6,3 s (2 mesures), recherche ~0,1 s. Jonas (ordi) : tableau 2,8 → 2,3 s, gels par session 5,7 → 9,8. Compte contact@ (ordi) : une ouverture lente d'environ 17 s après (déjà vu avant au 90e centile). Carole (tél.) : 2,5 s, première mesure. Alexis et les téléphones de Jonas et de contact@ : pas de mesure exploitable après. Rien modifié.
+
+### 2026-12-08 — Liste de Mebarek ramenée à 50 « À appeler », matin de 9 h à couper
+
+- Demande de Jonas : Mebarek n'appelle pas tout le monde, sa liste était trop longue.
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré après usage, nombres seulement. « 1/ Leads Mebarek » : 483 fiches. **50 « À appeler » gardées** (meilleure note puis plus récentes). **394 remises dans « 0/ Contacts », plus attribuées, étiquette inchangée** (215 À appeler, 177 « 🔁 À rappeler (NRP) », 2 NRP). Pas touchées : 16 fiches attribuées à quelqu'un d'autre, 23 rendez-vous / rappels demandés / dossiers. Relu : 394/394, 50 « À appeler » dans le groupe. Ligne « 🧹 Rangement » signée « automation » ; sauvegarde dans `crm_rangement/2026-12-08-mebarek/fiches/*`.
+- `functions/recyclerNrp.js` : `ACTIF = false` (plus de 30 NRP ni de 30 contacts donnés chaque matin). Tests : 16 réussis. Statut : PR prête, en attente du « go » de Jonas pour la mise en ligne.
