@@ -1,18 +1,24 @@
 import { useState } from "react";
-import { Zap } from "lucide-react";
+import { Lightbulb, Lock, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getEspaceProApp } from "@/lib/espacePro";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Bouton « ⚡ Automatismes » en haut à droite du CRM (demande de Jonas du 9/12) :
-// tous les automatismes, chacun avec son interrupteur. Visible seulement pour Jonas ;
-// le serveur (fonction `automatismes`) refuse aussi tout autre compte.
+// tous les automatismes, chacun avec son interrupteur. Toute l'équipe voit la liste et
+// peut proposer une idée d'automatisme (demande du 9/12) ; seul Jonas peut activer,
+// désactiver ou marquer une idée « faite » : le serveur (fonction `automatismes`) le vérifie.
 // ─────────────────────────────────────────────────────────────────────────
-export const AUTOMATISMES_VIEWERS = ["jonassitbon8@gmail.com"];
 
 type Tache = { id: string; groupe?: string; titre: string; quand: string; detail: string; actif: boolean; note?: string };
 type Regle = { id: string; nom: string; actif: boolean; fois: number };
-type Donnees = { taches: Tache[]; regles: Regle[] };
+type Idee = { id: string; texte: string; nom: string; le: string; fait: boolean };
+type Donnees = { taches: Tache[]; regles: Regle[]; idees?: Idee[]; peutModifier?: boolean };
+
+const dateIdee = (iso: string) => {
+  const t = Date.parse(iso);
+  return t ? new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" }) : "";
+};
 
 async function appeler(data: Record<string, unknown>): Promise<Donnees> {
   const app = await getEspaceProApp();
@@ -21,7 +27,22 @@ async function appeler(data: Record<string, unknown>): Promise<Donnees> {
   return r.data as Donnees;
 }
 
-function Interrupteur({ actif, busy, onClick, label }: { actif: boolean; busy: boolean; onClick: () => void; label: string }) {
+function Interrupteur({ actif, busy, onClick, label, verrou }: { actif: boolean; busy: boolean; onClick: () => void; label: string; verrou?: boolean }) {
+  if (verrou) {
+    return (
+      <span
+        role="status"
+        aria-label={`${label} : ${actif ? "activé" : "désactivé"}`}
+        title="Seul Jonas peut modifier"
+        data-actif={actif ? "oui" : "non"}
+        className={`shrink-0 w-[118px] inline-flex items-center justify-center gap-1.5 rounded-full h-8 text-xs font-bold ${
+          actif ? "bg-[#e3f8ee] text-[#007a47]" : "bg-gray-100 text-gray-500"
+        }`}
+      >
+        <Lock size={11} /> {actif ? "Activé" : "Désactivé"}
+      </span>
+    );
+  }
   return (
     <button
       type="button"
@@ -57,19 +78,29 @@ export default function AutomatismesBouton({ email }: { email: string }) {
   const [d, setD] = useState<Donnees | null>(null);
   const [busy, setBusy] = useState("");
   const [erreur, setErreur] = useState("");
-  if (!AUTOMATISMES_VIEWERS.includes(email.toLowerCase())) return null;
+  const [idee, setIdee] = useState("");
+  if (!email) return null;
 
   const charger = async (data: Record<string, unknown>, cle: string) => {
     setBusy(cle);
     setErreur("");
     try {
       setD(await appeler(data));
+      return true;
     } catch (e: any) {
       setErreur(e?.message || "Impossible de joindre le serveur.");
+      return false;
     } finally {
       setBusy("");
     }
   };
+  const envoyerIdee = async () => {
+    const t = idee.trim();
+    if (t.length < 3) return;
+    if (await charger({ action: "idee", texte: t }, "idee")) setIdee("");
+  };
+  const verrou = !d?.peutModifier;
+  const idees = d?.idees ?? [];
   const ouvrir = () => {
     setOpen(true);
     charger({ action: "liste" }, "liste");
@@ -84,7 +115,7 @@ export default function AutomatismesBouton({ email }: { email: string }) {
         type="button"
         onClick={ouvrir}
         className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[#fff4e0] text-[#b45f00] hover:bg-[#ffe7bf] text-sm font-semibold"
-        title="Voir et activer / désactiver les automatismes"
+        title="Voir les automatismes et proposer une idée"
       >
         <Zap size={16} className="fill-current" />
         <span className="hidden md:inline">Automatismes</span>
@@ -96,7 +127,8 @@ export default function AutomatismesBouton({ email }: { email: string }) {
               <Zap size={18} className="text-[#fdab3d] fill-current" /> Automatismes
             </DialogTitle>
             <DialogDescription>
-              Tout ce que le CRM fait tout seul. Visible seulement par toi.{d ? ` ${nbActifs} activés sur ${nbTotal}.` : ""}
+              Tout ce que le CRM fait tout seul.{d ? ` ${nbActifs} activés sur ${nbTotal}.` : ""}
+              {d && verrou && " Seul Jonas peut activer ou désactiver : propose ton idée ci-dessous."}
             </DialogDescription>
           </DialogHeader>
 
@@ -105,6 +137,58 @@ export default function AutomatismesBouton({ email }: { email: string }) {
 
           {d && (
             <div className="space-y-5">
+              <section className="rounded-lg border border-[#ffd27a] bg-[#fffaf0] p-3" data-idees>
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#8a4b00]">
+                  <Lightbulb size={16} /> Une idée d'automatisme ?
+                </h3>
+                <p className="text-xs text-[#8a4b00]/80 mt-0.5">
+                  Écris ce que le CRM pourrait faire tout seul. Toute l'équipe la verra, et Jonas décidera s'il la met en place.
+                </p>
+                <textarea
+                  value={idee}
+                  onChange={(e) => setIdee(e.target.value)}
+                  maxLength={1000}
+                  rows={2}
+                  placeholder="Ex. : envoyer un SMS au client la veille de la pose"
+                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#fdab3d]"
+                />
+                <div className="flex justify-end mt-1.5">
+                  <button
+                    type="button"
+                    onClick={envoyerIdee}
+                    disabled={!!busy || idee.trim().length < 3}
+                    className="h-8 px-3 rounded-md bg-[#fdab3d] text-white text-sm font-semibold hover:bg-[#f29a1f] disabled:opacity-50"
+                  >
+                    {busy === "idee" ? "Envoi…" : "Envoyer l'idée"}
+                  </button>
+                </div>
+                {idees.length > 0 && (
+                  <ul className="mt-2 space-y-1.5">
+                    {idees.map((i) => (
+                      <li key={i.id} data-idee={i.id} className={`rounded-md border px-2.5 py-2 text-sm ${i.fait ? "bg-[#e3f8ee] border-[#b5ebd1]" : "bg-white border-gray-200"}`}>
+                        <div className="flex items-start gap-2">
+                          <p className="flex-1 min-w-0 whitespace-pre-wrap break-words">{i.texte}</p>
+                          {i.fait && <span className="shrink-0 text-[11px] font-bold text-[#007a47]">✓ Mis en place</span>}
+                        </div>
+                        <div className="flex items-center gap-2 mt-1 text-[11px] text-gray-500">
+                          <span>{i.nom} · {dateIdee(i.le)}</span>
+                          {!verrou && (
+                            <span className="ml-auto flex gap-2">
+                              <button type="button" disabled={!!busy} className="font-semibold text-[#007a47] hover:underline disabled:opacity-50" onClick={() => charger({ action: "ideeFaite", id: i.id, actif: !i.fait }, i.id)}>
+                                {i.fait ? "Pas encore fait" : "Marquer fait"}
+                              </button>
+                              <button type="button" disabled={!!busy} className="font-semibold text-gray-500 hover:text-red-600 hover:underline disabled:opacity-50" onClick={() => charger({ action: "ideeRetirer", id: i.id }, i.id)}>
+                                Retirer
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
               {groupes(d.taches).map(([groupe, taches]) => (
                 <section key={groupe}>
                   <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">{groupe}</h3>
@@ -121,6 +205,7 @@ export default function AutomatismesBouton({ email }: { email: string }) {
                           actif={t.actif}
                           busy={!!busy}
                           label={t.titre}
+                          verrou={verrou}
                           onClick={() => charger({ action: "basculer", id: t.id, actif: !t.actif }, t.id)}
                         />
                       </li>
@@ -146,6 +231,7 @@ export default function AutomatismesBouton({ email }: { email: string }) {
                           actif={r.actif}
                           busy={!!busy}
                           label={r.nom}
+                          verrou={verrou}
                           onClick={() => charger({ action: "basculerRegle", id: r.id, actif: !r.actif }, r.id)}
                         />
                       </li>

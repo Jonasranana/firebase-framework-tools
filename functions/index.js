@@ -3261,7 +3261,7 @@ Object.assign(
 );
 
 // ── 🤖 Appels robot (demande de Jonas du 8/12) : voir functions/appelsRobot.js ──
-Object.assign(exports, require("./automatismes")({ db, onCall, HttpsError, FieldValue: require("firebase-admin/firestore").FieldValue }));
+Object.assign(exports, require("./automatismes")({ db, onCall, HttpsError, isCrmMember, FieldValue: require("firebase-admin/firestore").FieldValue }));
 Object.assign(exports, require("./appelsRobot")({ db, logger, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, google }));
 
 // ── Créneau d'appel choisi par le client sur l'écran « Merci » de /pac ──
