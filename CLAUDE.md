@@ -356,3 +356,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : 21 tests (dont `automatismes.test.js`, ajouté avant déploiement), tsc 0 erreur, build OK ; les 13 tâches s'arrêtent désactivées et repartent activées (faux Firestore) ; émulateur avec les règles de production (`functions/test-emulateur/test-automatismes.cjs`) : `crm_automatismes` refusé à tous les navigateurs, fonction refusée à Alexis, Carole, contact@, inconnu, non connecté ; Jonas voit, coupe et rallume ; aperçu du bouton (ordinateur, téléphone) et de Pac Pac Tableau + Liste avec fiches fictives (couleurs présentes, aucune erreur).
 - Règle Firestore préparée (essai à blanc) : `crm_automations` passe de `isTeam()` à `if false` (aujourd'hui Alexis et Carole peuvent encore la modifier depuis un navigateur, sans bouton) ; aucun écran ne la lit, tout passe par le serveur.
 - Statut : PR 481, en attente du go de Jonas (fusion + déploiement + publication de la règle).
+
+### 2026-12-09 — Pub Meta : nouveau compte publicitaire (information de Jonas)
+
+- L'ancien compte 894246657056156 ne diffuse plus depuis le 29/11 (blocage de paiement invisible) : ses 2 campagnes sont en pause depuis le 9/12. Le nouveau compte « IP5 Energie - France » (2859953564419084) diffuse les 2 campagnes recréées depuis le 9/12 vers 11 h 30 : formulaire à 25 €/jour, site à 35 €/jour, avec le même Pixel et le même formulaire. Rien à changer dans le code. Détail et règles (ne rien toucher pendant l'apprentissage, jamais les deux comptes actifs) dans `docs/IP5-ETAT-ET-SUITE.md` §3.
