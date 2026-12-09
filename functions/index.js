@@ -3257,6 +3257,7 @@ Object.assign(
 );
 
 // ── 🤖 Appels robot (demande de Jonas du 8/12) : voir functions/appelsRobot.js ──
+Object.assign(exports, require("./automatismes")({ db, onCall, HttpsError, FieldValue: require("firebase-admin/firestore").FieldValue }));
 Object.assign(exports, require("./appelsRobot")({ db, logger, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, google }));
 
 // ── Créneau d'appel choisi par le client sur l'écran « Merci » de /pac ──
@@ -3772,6 +3773,7 @@ exports.syncPraimyToPacPac = onCall(
 exports.praimyZoneProfilQuotidien = require("firebase-functions/v2/scheduler").onSchedule(
   { schedule: "every day 06:30", timeZone: "Europe/Paris", region: "europe-west9", secrets: [PRAIMY_API_KEY], timeoutSeconds: 300 },
   async () => {
+    if (!(await require("./automatismes").estActif(db, "praimyZoneProfilQuotidien"))) return;
     const r = await runPraimySync(String(PRAIMY_API_KEY.value()).trim(), false);
     logger.info("Praimy → CRM (zone + profil)", r);
   }

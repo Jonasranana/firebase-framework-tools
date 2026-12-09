@@ -1,3 +1,4 @@
+const { estActif } = require("./automatismes");
 // ─────────────────────────────────────────────────────────────────────────
 // Demande d'avis Google automatique après la pose. Chaque jour vers 11 h (Paris) :
 // les clients installés depuis 1 à 30 jours reçoivent UNE fois la demande d'avis
@@ -42,7 +43,7 @@ module.exports = ({ db, logger, FieldValue, onSchedule, google, toE164French, se
       timeoutSeconds: 300,
     },
     async () => {
-      if (!ACTIF) return;
+      if (!(await estActif(db, "demandeAvisApresPose", ACTIF))) return;
       const tpl = MONDAY_EMAIL_TEMPLATES["⭐ demande d'avis Google"];
       if (!tpl) return logger.warn("Modèle « demande d'avis Google » introuvable");
       const noms = await libelles();

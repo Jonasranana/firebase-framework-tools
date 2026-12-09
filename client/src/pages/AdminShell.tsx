@@ -3,6 +3,7 @@ import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/li
 // ces pages ne leur servent pas au quotidien. Demande de Jonas du 5/12.
 const EQUIPE_DIRECTION = [...STATS_VIEWERS];
 const PAGES_DIRECTION = ["gonflage", "archives", "clients", "praimy", "bets"];
+import AutomatismesBouton from "@/components/AutomatismesBouton";
 import { useEffect, useState } from "react";
 import {
   Archive,
@@ -536,6 +537,7 @@ export default function AdminShell({
           <div className="ml-auto flex items-center gap-2">
             {headerExtra}
             <AideRubrique page={activeItem?.kind === "view" ? "view" : page} />
+            <AutomatismesBouton email={email} />
             <MailSyncStatus email={email} />
             <PushBell email={email} onNavigate={(p) => onNavigate(p as AdminPage)} />
             <UserChip name={userName || email} email={email} onNavigate={onNavigate} onSignOut={onSignOut} />

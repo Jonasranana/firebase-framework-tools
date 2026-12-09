@@ -1,3 +1,4 @@
+const { estActif } = require("./automatismes");
 // ── Alarme « pas de lead » (demande de Jonas du 5/12, « go alarme ») ──
 // Toutes les 2 heures (8 h – 22 h, Paris) : si aucun lead de la pub (landing du site,
 // formulaire Facebook, demande pas finie) n'est arrivé depuis 24 h, ou si un mail de
@@ -126,7 +127,7 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
     { schedule: "13 8-22/2 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 120, retryCount: 1,
       secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL] },
     async () => {
-      if (!ACTIF) return;
+      if (!(await estActif(db, "alarmeLeads", ACTIF))) return;
       await verifier();
     },
   );
