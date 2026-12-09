@@ -1,3 +1,4 @@
+const { estActif } = require("./automatismes");
 // ─────────────────────────────────────────────────────────────────────────
 // Notifications du CRM sur téléphone / ordinateur (CRM installé comme appli
 // depuis Chrome, ou Safari sur iPhone). Chaque appareil qui active les
@@ -119,6 +120,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
 
   // 📥 Nouveau lead arrivé tout seul (site, formulaire Facebook…).
   const pushNewLead = onDocumentCreated({ document: "crm_leads/{leadId}", region: "europe-west9" }, async (event) => {
+    if (!(await estActif(db, "pushNewLead"))) return;
     const x = event.data?.data();
     if (!x || x.deletedAt || !AUTO_SOURCE.test(String(x.source ?? ""))) return;
     const name = String(x.name || "Nouveau client").trim();
@@ -136,6 +138,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
 
   // 🗓️ Chaque soir à 19 h : pré-visites et poses du lendemain.
   const pushPlanningDemain = onSchedule({ schedule: "every day 19:00", timeZone: "Europe/Paris", region: "europe-west1" }, async () => {
+    if (!(await estActif(db, "pushPlanningDemain"))) return;
     const p = Object.fromEntries(
       new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" })
         .formatToParts(new Date(Date.now() + 86400000))

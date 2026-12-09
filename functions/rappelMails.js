@@ -1,3 +1,4 @@
+const { estActif } = require("./automatismes");
 // Mail « ⏰ À rappeler dans 20 min » (nom de fonction gardé : rappelMail10min) : toutes les 2 minutes, cherche les fiches
 // dont le rappel (rappelLe + fields.rappelHeure, heure de Paris) tombe dans les
 // 20 prochaines minutes et prévient la personne qui doit rappeler (« Attribué
@@ -33,6 +34,7 @@ module.exports = function buildRappelMails({ db, logger, google, buildRawMessage
       timeoutSeconds: 120,
     },
     async () => {
+      if (!(await estActif(db, "rappelMail10min"))) return;
       const now = paris();
       const snap = await db.collection("crm_leads").where("rappelLe", "==", now.date).get();
       const due = [];
@@ -112,6 +114,7 @@ ${last ? `<tr><td style="padding:6px 10px;color:#666;vertical-align:top">Dernier
       timeoutSeconds: 60,
     },
     async () => {
+      if (!(await estActif(db, "rappelExcelMeta"))) return;
       const { date } = paris();
       try {
         await db.doc(`rappel_mails/excel_meta_${date}`).create({ at: new Date().toISOString() });
@@ -159,6 +162,7 @@ ${last ? `<tr><td style="padding:6px 10px;color:#666;vertical-align:top">Dernier
       timeoutSeconds: 120,
     },
     async () => {
+      if (!(await estActif(db, "rappelNrp"))) return;
       const { date } = paris();
       try {
         await db.doc(`rappel_mails/nrp_${date}`).create({ at: new Date().toISOString() });

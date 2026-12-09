@@ -396,13 +396,30 @@ export type AgeLevel = "vert" | "orange" | "rouge";
 // Couleur franche (pastille de la colonne « Arrivée », légende) et fond de ligne très pâle :
 // tableau plus épuré (demande de Jonas du 6/12), l'âge reste lisible d'un coup d'œil.
 export const AGE_COLORS: Record<AgeLevel, string> = { vert: "#34c47c", orange: "#f59e0b", rouge: "#ef4444" };
-const AGE_FONDS: Record<AgeLevel, string> = { vert: "#f1fbf5", orange: "#fff8ec", rouge: "#fff3f3" };
+// Fonds de ligne bien visibles (demande de Jonas du 8/12 : « que les couleurs se voient un peu plus »).
+const AGE_FONDS: Record<AgeLevel, string> = { vert: "#dcf5e6", orange: "#ffe9c7", rouge: "#ffdcdc" };
 export const ageBackground = (level: AgeLevel) => AGE_FONDS[level];
+// Date où l'étiquette a été mise (sert aux couleurs) : changement d'étiquette enregistré ;
+// sinon dernière modification faite par une personne (jamais une automatisation ou un rangement) ;
+// sinon date d'arrivée de la fiche.
+export function dateEtiquette(l: Lead): number {
+  const t = Date.parse(l.statusChangedAt || "");
+  if (Number.isFinite(t)) return t;
+  const u = String(l.updatedBy ?? "").includes("@") ? Date.parse(l.updatedAt || "") : NaN;
+  if (Number.isFinite(u)) return u;
+  return Date.parse(l.createdAt || "");
+}
+// Couleur d'une ligne selon l'attente, la même pour le Tableau et la Liste : le fond de la ligne seulement
+// (le trait vertical à gauche reste celui du groupe ; demande de Jonas du 8/12, pas de doublon).
+export function couleurLigne(l: Lead, now: number = Date.now()) {
+  const niveau = ageLevel(l, now);
+  return niveau ? { niveau, trait: AGE_COLORS[niveau], fond: AGE_FONDS[niveau] } : null;
+}
 export function ageLevel(l: Lead, now: number = Date.now()): AgeLevel | null {
   if (NO_COLOR_STATUSES.has(l.status ?? "")) return null;
   const etape = Object.entries(l.fields ?? {}).find(([k, v]) => k.startsWith("c_") && (v === "termine"))?.[1];
   if (etape) return null;
-  const t = Date.parse(l.statusChangedAt || l.updatedAt || "");
+  const t = dateEtiquette(l);
   if (!Number.isFinite(t)) return null;
   const days = Math.floor((now - t) / 86400000);
   return days >= 15 ? "rouge" : days >= 6 ? "orange" : "vert";

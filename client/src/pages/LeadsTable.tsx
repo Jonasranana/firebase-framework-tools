@@ -38,7 +38,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
-import { AGE_COLORS, LEAD_STATUSES, ageLevel, ageBackground } from "@/lib/crm";
+import { LEAD_STATUSES, couleurLigne } from "@/lib/crm";
 import { useTeam } from "@/lib/crmTeam";
 import { AddTypeList } from "./ColumnMenu";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -963,8 +963,9 @@ const LeadRow = memo(function LeadRow({
   onStatus: (id: string, status: any) => void;
 }) {
   const notes = l.notes.reduce((n, x) => n + (x.kind === "note" || x.kind === "mail" ? 1 : 0), 0);
-  const age = ageLevel(l);
-  const ageBg = age && !selected ? ageBackground(age) : undefined;
+  const couleur = couleurLigne(l);
+  const age = couleur?.niveau;
+  const ageBg = couleur && !selected ? couleur.fond : undefined;
   return (
     <div
       data-row=""
@@ -991,7 +992,6 @@ const LeadRow = memo(function LeadRow({
             {/* Colonne « Arrivée » : date d'arrivée du lead, toute petite, en tout premier (demande de Jonas, 1/12). */}
             <span
               className="w-[54px] shrink-0 self-stretch flex items-center justify-center border-r border-[#eceef5]"
-              style={age ? { boxShadow: `inset 3px 0 0 ${AGE_COLORS[age]}` } : undefined}
             >
               <ArriveeBadge createdAt={l.createdAt} compact />
             </span>
@@ -1293,6 +1293,22 @@ function Cell({
       return <EditableCell value={v} onSave={save} wrap={col.wrap} display={col.key === "tranche" ? trancheDot : undefined} />;
     case "longtext":
       return <LongTextCell value={v} onSave={save} />;
+    case "link":
+      return v ? (
+        <div className="flex items-center h-full px-2">
+          <a
+            href={v}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1 rounded-full bg-[#225091] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1a3f73]"
+          >
+            ▶ Écouter
+          </a>
+        </div>
+      ) : (
+        <span className="px-2 text-gray-300">—</span>
+      );
     case "people":
       return <PeopleCell value={v} onSave={save} />;
     case "timeline":

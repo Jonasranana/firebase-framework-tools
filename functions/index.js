@@ -332,6 +332,7 @@ exports.sendLeadWelcomeEmail = onDocumentCreated(
     region: "europe-west9",
   },
   async (event) => {
+    if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeEmail"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
 
@@ -383,6 +384,7 @@ exports.sendLeadWelcomeSms = onDocumentCreated(
     region: "europe-west9",
   },
   async (event) => {
+    if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeSms"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
     if (!data) return;
@@ -572,6 +574,7 @@ exports.notifyNewLead = onDocumentCreated(
     region: "europe-west9",
   },
   async (event) => {
+    if (!(await require("./automatismes").estActif(db, "notifyNewLead"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
 
@@ -746,6 +749,7 @@ exports.syncLeadToMonday = onDocumentCreated(
     region: "europe-west9",
   },
   async (event) => {
+    if (!(await require("./automatismes").estActif(db, "syncLeadToMonday"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
     if (!data) return;
@@ -3256,6 +3260,10 @@ Object.assign(
   }),
 );
 
+// ── 🤖 Appels robot (demande de Jonas du 8/12) : voir functions/appelsRobot.js ──
+Object.assign(exports, require("./automatismes")({ db, onCall, HttpsError, isCrmMember, FieldValue: require("firebase-admin/firestore").FieldValue }));
+Object.assign(exports, require("./appelsRobot")({ db, logger, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, google }));
+
 // ── Créneau d'appel choisi par le client sur l'écran « Merci » de /pac ──
 // Voir functions/creneauAppel.js.
 Object.assign(
@@ -3769,6 +3777,7 @@ exports.syncPraimyToPacPac = onCall(
 exports.praimyZoneProfilQuotidien = require("firebase-functions/v2/scheduler").onSchedule(
   { schedule: "every day 06:30", timeZone: "Europe/Paris", region: "europe-west9", secrets: [PRAIMY_API_KEY], timeoutSeconds: 300 },
   async () => {
+    if (!(await require("./automatismes").estActif(db, "praimyZoneProfilQuotidien"))) return;
     const r = await runPraimySync(String(PRAIMY_API_KEY.value()).trim(), false);
     logger.info("Praimy → CRM (zone + profil)", r);
   }

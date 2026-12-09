@@ -3,6 +3,7 @@
 - **« Quoi de neuf » seulement quand Jonas le demande** (consigne du 6/12) : ne plus ajouter d'entrée dans `client/src/lib/nouveautes.ts` à chaque mise en ligne. Quand il le demande : entrée EN HAUT (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes).
 - **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, pour tout : automatisations, brief, attributions, futures fonctions). Lead frais = groupe « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts ») : il va à Carole, ou à la personne attribuée si ce n'est pas Mebarek. Code commun : `estFrais` dans `functions/prioritesJour.js`.
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
+- **Pac Pac : vérifier avant chaque mise en ligne** (demande de Jonas du 8/12, « trop de problèmes à chaque modification ») : aperçu Tableau ET Liste avec fiches fictives, couleurs de ligne présentes (`data-age` vert / orange / rouge), aucune erreur dans la console. Couleurs de ligne : une seule règle, `couleurLigne` / `dateEtiquette` dans `client/src/lib/crm.ts`, utilisée par les deux vues ; ne pas la recopier ailleurs.
 
 ## Journal de reprise Codex et Claude
 
@@ -252,4 +253,128 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 ### 2026-12-06 — Balise de vérification du domaine Meta (« go balise »)
 
 - `client/index.html` : `<meta name="facebook-domain-verification" content="754im6tb2a7nvzzy13yy5m7nrkbvsb" />` en haut de `<head>`, pour vérifier ip5energie.fr dans le Business Manager IP5 Énergie (remise en ordre du compte Meta bloqué depuis le 29/11). Build OK, balise présente dans `index.html` compilé.
-- Statut : « go balise » de Jonas du 6/12, PR 470.
+- Statut : « go balise » de Jonas du 6/12, PR 470, version `65acf65`, déploiement n° 589 réussi.
+
+### 2026-12-07 — Pac Pac : vue « 📃 Liste » et bouton « Réduire le haut » remis
+
+- Demande de Jonas : remettre le bouton qui replie le haut, et une vue Liste pour les leads au lieu du tableau qui défile de gauche à droite.
+- `client/src/pages/LeadsListe.tsx` (nouveau) : une ligne par client sur toute la largeur (arrivée, nom, téléphone, ville, groupe, personne attribuée, dernière note, rappel, statut modifiable sur place, boutons appeler / WhatsApp / discussion), 100 lignes puis « Afficher plus ». Clic sur la ligne : la fiche s'ouvre.
+- `client/src/pages/LeadsCRM.tsx` : choix « 📋 Tableau · 📃 Liste · 📁 Suivi des dossiers » ; la Liste suit les mêmes filtres (personne, groupe, recherche, listes…) et revient à la réouverture (mémorisée sur l'appareil). Bouton « ⌃ Réduire le haut » / « ⌄ Afficher le haut » (cache les lignes Groupe et À traiter, mémorisé sur l'appareil, `crm-haut-reduit`), comme celui du 26/11 demandé par Mebarek. Téléphone inchangé.
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1440 px avec 2 500 fiches fictives (liste sans défilement horizontal, bouton réduire/afficher, choix gardé après rechargement).
+- Statut : « go liste » de Jonas du 7/12, PR 471, version `6aa1267`, déploiement n° 590 réussi.
+
+### 2026-12-07 — Bouton « Réduire le haut » plus visible
+
+- Remarque de Jonas (« pas très voyant ») : `client/src/pages/LeadsCRM.tsx`, le bouton devient un bouton plein avec une double flèche (`ChevronsUp` / `ChevronsDown`) : bleu foncé « Réduire le haut », orange « Afficher le haut » quand le haut est caché.
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1440 px avec fiches fictives (les deux états). Pas d'entrée « Quoi de neuf ».
+- Statut : « go » de Jonas du 7/12, PR 472, version `b0d08b8`, déploiement n° 591 réussi.
+
+### 2026-12-07 — Liste de Pac Pac : mêmes étiquettes que le tableau
+
+- Remarque de Jonas : les étiquettes de la Liste n'étaient pas les mêmes que dans le tableau (liste déroulante du navigateur). `client/src/pages/LeadsListe.tsx` utilise maintenant `StatusCell` du tableau (mêmes couleurs, même grille de choix, « Nouvelle étiquette », « Modifier les étiquettes ») ; `LeadsCRM.tsx` donne `StatusEditContext` à la Liste. Le choix d'une étiquette n'ouvre pas la fiche.
+- Vérifié : tsc 0 erreur, build OK, aperçu 1440 px avec fiches fictives (Liste et tableau identiques, grille de choix, fiche non ouverte).
+- Statut : « go » de Jonas du 7/12, PR 473, version `9f18c97`, déploiement n° 592 réussi.
+
+### 2026-12-07 — Bilan pub Meta de la semaine (lecture seule)
+
+- Tâche programmée du lundi. Script ponctuel par workflow, retiré après usage, nombres seulement. 2 452 fiches, 123 venues de la pub : **aucun lead du 30/11 au 7/12** (site, formulaire Facebook, demandes pas finies). Dernier lead du site le 27/11, du formulaire le 28/11. L'alarme « pas de lead » est en pause jusqu'au 14/12.
+- Aucune recommandation par pub possible sans diffusion. Mail « 📩 J'ai besoin de toi » envoyé à Jonas pour l'état du compte Meta et les chiffres par pub sur 7 jours. Rien modifié.
+
+### 2026-12-07 — Dossier RGE : attestation URSSAF déposée
+
+- Carole a envoyé à contact@ l'attestation de vigilance URSSAF d'IP5 CONSEILS (2/12/2026, déclarations et cotisations à jour, valable 6 mois). Vérifiée par Claude et déposée sur la ligne `doc-urssaf` via `scripts/rge-depot.mjs` (avis « ok », ligne cochée) : « DEPOSES 1 ». Fichier chiffré retiré, copies locales effacées.
+- Recherche de la décennale : dans contact@, seulement les conditions particulières, le mandat SEPA et l'attestation de non-sinistralité d'octobre (déjà refusées le 2/12). Message WhatsApp préparé pour Carole. Formalité J00298730235 : aucun mail de l'INPI dans contact@ (compte INPI de contact@ créé le 1/12, la formalité a été déposée depuis un autre compte).
+- Même jour, 12 h 36 : Carole a envoyé l'**attestation d'assurance** MIC Insurance (contrat LUN2606864, délivrée le 16/10/2026, valable du 15/10/2026 au 14/10/2027, décennale + RC pro, activité 5.2 dont l'annexe cite les pompes à chaleur). Vérifiée et déposée sur `assu-decennale` et `assu-rc` (avis « ok », lignes cochées) : « DEPOSES 2 ». Le document « garantie decennale » envoyé avant (conditions particulières) n'a pas été déposé. Reste : Kbis à jour, accord du courtier pour la sous-traitance au-delà de 30 %.
+
+### 2026-12-07 — Chronomètre avant / après les mises en ligne du 6/12 (lecture seule)
+
+- Tâche programmée « chrono lundi aprem ». Workflow ponctuel `lire-chrono` recréé puis retiré, chiffres seulement. Avant = 28/11–5/12, après = depuis le 6/12 18 h UTC (déploiements 585–588).
+- Peu de mesures « après » (1 à 4 ouvertures par personne). Mebarek (ordi) : gels par session 26,9 → 8,2, ouverture du tableau 5,1 → 6,3 s (2 mesures), recherche ~0,1 s. Jonas (ordi) : tableau 2,8 → 2,3 s, gels par session 5,7 → 9,8. Compte contact@ (ordi) : une ouverture lente d'environ 17 s après (déjà vu avant au 90e centile). Carole (tél.) : 2,5 s, première mesure. Alexis et les téléphones de Jonas et de contact@ : pas de mesure exploitable après. Rien modifié.
+
+### 2026-12-08 — Liste de Mebarek ramenée à 50 « À appeler », matin de 9 h à couper
+
+- Demande de Jonas : Mebarek n'appelle pas tout le monde, sa liste était trop longue.
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré après usage, nombres seulement. « 1/ Leads Mebarek » : 483 fiches. **50 « À appeler » gardées** (meilleure note puis plus récentes). **394 remises dans « 0/ Contacts », plus attribuées, étiquette inchangée** (215 À appeler, 177 « 🔁 À rappeler (NRP) », 2 NRP). Pas touchées : 16 fiches attribuées à quelqu'un d'autre, 23 rendez-vous / rappels demandés / dossiers. Relu : 394/394, 50 « À appeler » dans le groupe. Ligne « 🧹 Rangement » signée « automation » ; sauvegarde dans `crm_rangement/2026-12-08-mebarek/fiches/*`.
+- `functions/recyclerNrp.js` : `ACTIF = false` (plus de 30 NRP ni de 30 contacts donnés chaque matin). Tests : 16 réussis. Statut : « go » de Jonas du 8/12, PR 474, version `1292a08`, déploiement n° 593 réussi.
+
+### 2026-12-08 — Prospects « pas bons » rangés dans « Pas éligibles »
+
+- Demande de Jonas. Script ponctuel par workflow (essai à blanc puis écriture), retiré après usage, nombres seulement. Étiquettes retenues : « Prospe pas bon », « Lead pas bon », « Client Perdu », « Pas éligible à la PAC », « Mauvais numéro », « PAS BON » (l'ancienne clé `pas_eligible_revenu`, renommée « 2/Client qualifié Nrp », est exclue). **4 fiches** hors du groupe : 3 dans « 1/ Leads Mebarek », 1 dans « Nouveaux leads » → « Pas éligibles », étiquette et attribution inchangées. Relu : 4/4. Sauvegarde `crm_rangement/2026-12-08-pas-bons/fiches/*`.
+
+### 2026-12-08 — Liste de Pac Pac : colonnes propres et vue « Par groupe »
+
+- Demande de Jonas (« les informations sont un peu mal écrites », « les groupes dans le mode liste »). `client/src/pages/LeadsListe.tsx` : colonnes alignées avec un en-tête (Arrivée, Client + ville, Téléphone, Groupe, Suivi par, Dernière note sur 2 lignes, Rappel, Étiquette, boutons). Boutons « Toute la liste » / « Par groupe » : tous les groupes l'un sous l'autre, titre en couleur et nombre, repliables (« Tout replier » / « Tout ouvrir »), 50 fiches par groupe puis « Afficher plus ». Choix gardé sur l'appareil (`crm-liste-par-groupe`).
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu 1440 et 1280 px avec 2 500 fiches fictives (pas de défilement horizontal, repli, choix gardé après rechargement). Pas d'entrée « Quoi de neuf ».
+- Statut : « go » de Jonas du 8/12, PR 475, version `bb08cf9`, déploiement n° 594 réussi.
+
+### 2026-12-08 — Couleurs de ligne remises et calculées à un seul endroit
+
+- Remarque de Jonas : plus de trait vert / orange / rouge. Lecture seule des vraies fiches (workflow ponctuel, retiré, nombres seulement) : les couleurs existent toujours (ex. « 1/ Leads Mebarek » 86 fiches : 36 en couleur, les 50 « À appeler » sans couleur, comme toujours pour cette étiquette). Deux défauts trouvés : la Liste n'avait qu'un trait fin sans le fond pâle du Tableau ; et, sans date d'étiquette enregistrée (1 113 fiches), la couleur prenait la dernière modification, même faite par une automatisation ou un rangement (les fiches rangées ce matin passaient au vert).
+- `client/src/lib/crm.ts` : `dateEtiquette` (date d'étiquette, sinon dernière modification faite par une personne, sinon arrivée) et `couleurLigne` (trait + fond), seule règle pour le Tableau (`LeadsTable.tsx`) et la Liste (`LeadsListe.tsx`) ; trait de 4 px ; la Liste a maintenant le même fond pâle que le Tableau. Règle de vérification ajoutée en haut de ce fichier.
+- Vérifié : tsc 0 erreur, build OK, aperçu 1440 px avec fiches fictives (Tableau : 16 lignes en couleur à l'écran ; Liste : 60), aucune erreur de page.
+- Statut : « go » de Jonas du 8/12, PR 476, version `646f6e4`, déploiement n° 595 réussi.
+
+### 2026-12-08 — Couleurs de ligne plus visibles
+
+- Demande de Jonas (« que les couleurs se voient un peu plus », surtout le rouge). `client/src/lib/crm.ts` seulement : fonds plus marqués (vert `#dcf5e6`, orange `#ffe9c7`, rouge `#ffdcdc`) et trait de 6 px (`couleurLigne(...).ombre`), utilisés tels quels par `LeadsTable.tsx` et `LeadsListe.tsx`.
+- Vérifié : tsc 0 erreur, build OK, aperçu Tableau et Liste 1440 px avec fiches fictives (lignes vertes et orange bien visibles, aucune erreur).
+- Statut : « go » de Jonas du 8/12, PR 477, version `d5d46cb`, déploiement n° 596 réussi.
+
+### 2026-12-08 — Trait d'attente retiré, seul le bandeau du groupe reste
+
+- Remarque de Jonas : deux traits verticaux à gauche (couleur du groupe + couleur d'attente) font doublon. `client/src/lib/crm.ts` : `couleurLigne` ne donne plus de trait (`ombre` retiré), seulement le fond vert / orange / rouge. `LeadsTable.tsx` : plus de trait sur la case « Arrivée », le bandeau du groupe reste. `LeadsListe.tsx` : le trait de gauche prend la couleur du groupe, le fond garde la couleur d'attente.
+- Vérifié : tsc 0 erreur, build OK, aperçu Tableau et Liste 1440 px avec fiches fictives (fonds en couleur : Tableau 16, Liste 60 ; un seul trait, celui du groupe), aucune erreur.
+- Statut : « go » de Jonas du 8/12, PR 478, version `5f8786a`, déploiement n° 597 réussi.
+
+### 2026-12-08 — Nouveau tableau « 🤖 Appels robot »
+
+- Demande de Jonas : les leads du robot d'appel (Google Sheets « Alexi – PAC IA », onglet « alexipacia » ; l'onglet « Benny V7 » ne sert plus) dans un tableau à part du menu de gauche (dossier « Tableau IP5 », sous Pac Pac), même style que Pac Pac, avec une colonne « bon ou pas », un bouton pour écouter l'enregistrement, les bons en haut et les pas bons en bas.
+- `functions/appelsRobot.js` (+ `appelsRobot.test.js`, lancé avant chaque déploiement) : `importerAppelsRobot` toutes les 2 minutes lit l'onglet (colonnes trouvées par leur titre), et chaque nouvelle ligne « Lead » devient une fiche `crm_leads/robot_<réf>` du tableau `appels_robot` (jamais dans Pac Pac, le brief, les SMS ou les relances : tout cela ne lit que `board = leads`). Tri : propriétaire + gaz ou fioul → « ✅ Bons — à écouter » ; électrique seul, pas propriétaire (CDC Habitat, HLM, locataire) ou chauffage collectif → « ❌ Pas bons » ; réponse pas claire → « ⚠️ À vérifier ». Étiquette « Rappel demandé » (couleurs d'attente comme Pac Pac), « Pas éligible à la PAC » pour les pas bons. Groupes et colonnes posés une seule fois dans `crm_boards/appels_robot` et `crm_boards/appels_robot_columns` ; références déjà importées dans `crm_boards/appels_robot_import` (une fiche mise à la corbeille ne revient pas). `ACTIF = false` pour couper.
+- Client : type de colonne `link` (bouton « ▶ Écouter ») dans `crmColumns.ts` / `LeadsTable.tsx` ; entrée de menu ajoutée une fois dans `crmSidebar.ts` ; en mode léger, les groupes des autres tableaux sont ouverts sauf « Pas bons » (`LeadsCRM.tsx`).
+- Accès : le Google Sheets doit être partagé en lecture avec `930806777855-compute@developer.gserviceaccount.com` (compte des fonctions). Test du 8/12 : l'API Google Sheets répond, refus « pas de permission » tant que le fichier n'est pas partagé.
+- Vérifié : tri des 20 leads du 8/12 identique au tri à la main (9 bons, 4 à vérifier, 7 pas bons), 19 tests réussis, tsc 0 erreur, build OK, aperçu Tableau et Liste avec fiches fictives (couleurs vert / orange, bouton « Écouter », aucune erreur).
+- Statut : « go » de Jonas du 8/12, PR 479, version `5d69c6c`, déploiement n° 598 réussi. En attente du partage du Google Sheets par son propriétaire.
+- Même jour : le menu de gauche rangeait le tableau dans le groupe « LED » (tout tableau ajouté y va). `client/src/pages/AdminSidebar.tsx` : « 🤖 Appels robot » est placé dans « Tableau », juste sous Pac Pac.
+
+### 2026-12-08 — Menu de gauche rangé à la souris
+
+- Demande de Jonas : déplacer les tableaux à la souris où il veut, créer des groupes (comme Tableau, BETS, PRAIMY, Loan) et y glisser des tableaux.
+- `client/src/pages/AdminSidebar.tsx` : glisser un tableau à une autre place ou dans un autre groupe ; glisser un groupe par son titre ; « Nouveau groupe » crée un titre vide (« Glisser un tableau ici ») ; « ⋯ » d'un groupe : Renommer, Ajouter un tableau ici, Supprimer le groupe (ses tableaux vont dans le premier groupe, rien n'est effacé) ; « ⋯ » d'un tableau : Renommer, Ouvrir en superposition, Supprimer (tableaux ajoutés seulement, corbeille 30 jours). Rangement enregistré dans `crm_boards/sidebar` (`config.menu`, type `MenuGroupe` dans `client/src/lib/crmSidebar.ts`), commun à toute l'équipe ; tant que personne n'a rangé, les groupes d'origine s'affichent ; un tableau ou une page ajoutés plus tard rejoignent leur groupe d'origine (ou le dernier groupe).
+- Vérifié : tsc 0 erreur, build OK, aperçu du menu avec la souris (Playwright) : tableau glissé dans un autre groupe, nouveau groupe « Clim » rempli par glisser, groupe déplacé en haut, tableau ajouté depuis « ⋯ », groupe supprimé (son tableau va dans le premier groupe), aucune erreur.
+- Statut : « go » de Jonas du 8/12, PR 480, version `f3d2f17`, déploiement n° 599 réussi.
+
+### 2026-12-09 — « Pas bons » et « Déjà appelé » rangés dans « Pas éligibles »
+
+- Demande de Jonas (« nettoyage client en pas bon et déjà appelé dans le groupe pas bon »). Lecture seule d'abord (nombres par groupe et étiquette), puis script ponctuel par workflow (essai à blanc puis écriture), retiré après usage, nombres seulement.
+- Étiquettes : « Prospe pas bon », « Lead pas bon », « Client Perdu », « Pas éligible à la PAC », « Mauvais numéro », et maintenant « Déjà appelé » (`o_vl3i2`, déjà 147 fiches dans « Pas éligibles »). Fiches avec un rappel prévu plus tard : gardées (aucune).
+- **46 fiches** → « Pas éligibles » : 30 « Déjà appelé » du groupe NRP, 9 « Prospe pas bon » et 5 « Déjà appelé » de « 1/ Leads Mebarek », 1 « Lead pas bon » et 1 « Déjà appelé » de « Nouveaux leads ». Étiquette et attribution inchangées, ligne « 🧹 Rangement » signée « automation ». Relu : 46/46. Sauvegarde `crm_rangement/2026-12-09-pas-bons/fiches/*`.
+- Même jour, « go » de Jonas : 4 automatisations actives dans ⚡ Automatiser (`crm_automations`, créées par le workflow « Créer une automatisation du CRM », sans déploiement) : quand l'étiquette passe à « Prospe pas bon », « Lead pas bon », « Client Perdu » ou « Déjà appelé », la fiche va dans « Pas éligibles ». On peut les couper ou les supprimer depuis ⚡ Automatiser.
+
+### 2026-12-09 — ⚡ Automatismes : tout voir et couper depuis le CRM (Jonas seulement)
+
+- Demande de Jonas : voir tous les automatismes en haut à droite du CRM, un bouton activer / désactiver pour chacun, lui seul. `client/src/components/AutomatismesBouton.tsx` (affiché pour jonassitbon8@gmail.com seulement), `client/src/pages/AdminShell.tsx`. `functions/automatismes.js` : liste des 13 tâches programmées, `estActif(db, id, défaut)` lu au début de chacune (`alarmeLeads`, `appelsRobot`, `avisApresPose`, `crmPush`, `index.js` (Praimy), `rappelMails` ×3, `rapportLundi` ×2, `recyclerNrp`, `relanceIncomplets`, `smsNrp`), fonction appelable `automatismes` (refus pour tout autre compte). État dans `crm_automatismes/etat` (fermé aux navigateurs) ; sans choix, la valeur `ACTIF` du code compte.
+- Vérifié : 21 tests (dont `automatismes.test.js`, ajouté avant déploiement), tsc 0 erreur, build OK ; les 13 tâches s'arrêtent désactivées et repartent activées (faux Firestore) ; émulateur avec les règles de production (`functions/test-emulateur/test-automatismes.cjs`) : `crm_automatismes` refusé à tous les navigateurs, fonction refusée à Alexis, Carole, contact@, inconnu, non connecté ; Jonas voit, coupe et rallume ; aperçu du bouton (ordinateur, téléphone) et de Pac Pac Tableau + Liste avec fiches fictives (couleurs présentes, aucune erreur).
+- Règle Firestore préparée (essai à blanc) : `crm_automations` passe de `isTeam()` à `if false` (aujourd'hui Alexis et Carole peuvent encore la modifier depuis un navigateur, sans bouton) ; aucun écran ne la lit, tout passe par le serveur.
+- Statut : PR 481, en attente du go de Jonas (fusion + déploiement + publication de la règle).
+
+### 2026-12-09 — Pub Meta : nouveau compte publicitaire (information de Jonas)
+
+- L'ancien compte 894246657056156 ne diffuse plus depuis le 29/11 (blocage de paiement invisible) : ses 2 campagnes sont en pause depuis le 9/12. Le nouveau compte « IP5 Energie - France » (2859953564419084) diffuse les 2 campagnes recréées depuis le 9/12 vers 11 h 30 : formulaire à 25 €/jour, site à 35 €/jour, avec le même Pixel et le même formulaire. Rien à changer dans le code. Détail et règles (ne rien toucher pendant l'apprentissage, jamais les deux comptes actifs) dans `docs/IP5-ETAT-ET-SUITE.md` §3.
+- Statut de la première version : go de Jonas du 9/12, PR 481, version `a422be9`, déploiement n° 600 réussi (`automatismes` créée). Règle `crm_automations` → `if false` publiée le 9/12 (vérifiée sur émulateur avec les règles en vigueur : 403 pour tous les navigateurs).
+
+### 2026-12-09 — ⚡ Automatismes : tous les automatismes, avec explication
+
+- Demande de Jonas : l'alarme et tous les automatismes possibles dans le bouton, chacun avec une explication claire. `functions/automatismes.js` : 27 automatismes en 6 parties (« Quand un lead arrive », « Relances des clients », « Mails et rappels pour l'équipe », « Rangement automatique », « Meta et Praimy », « Boîte mail et sauvegardes »), avec titre, moment et explication en français simple ; règles « étiquette » à part.
+- Nouveaux interrupteurs : mail « Nouveau lead », mail de bienvenue, SMS de confirmation, copie Monday (`index.js`), alerte lead Facebook (`metaLeads.js` : l'alerte passe en « cancelled »), notification nouveau lead (`crmPush.js`), Journal des aides (`journalAidesMail.js`). Conversions Meta : même interrupteur que la page Rentabilité Meta (`crm_meta_capi_config/reglages.actif`, jeton gardé). Alarme : affichée « désactivée » pendant une pause ; l'activer enlève `pauseJusqu`.
+- Tâches lancées par GitHub (sauvegarde, copies Drive, corbeille, étapes Praimy) : étape « Interrupteur » (`scripts/automatisme-actif.mjs`) avant les autres, seulement pour les lancements programmés ; en cas d'erreur de lecture, la tâche tourne. Boîte mail : `scripts/request-mail-sync.mjs` lit `syncMailboxAuto` (le bouton « Actualiser » marche toujours).
+- Jamais coupables (perte de leads) : réception des leads du site et du webhook Facebook, copie vers le CRM.
+- Vérifié : 24 tests, tsc 0 erreur, build OK. Les 13 tâches programmées et les 6 automatismes déclenchés par un événement s'arrêtent quand ils sont désactivés et tournent quand ils sont activés (faux Firestore, réseau coupé). Alerte Facebook désactivée : statut « cancelled », fiche non lue. Sur l'émulateur avec les règles en vigueur : 27 automatismes ; alarme en pause puis relancée ; conversions Meta coupées avec le jeton gardé ; corbeille désactivée → la tâche de nuit ne tourne pas ; sauvegarde sans choix → elle tourne. En production (lecture seule) : l'interrupteur de la sauvegarde et celui de la boîte mail sont bien lus. Aperçu de la fenêtre (ordinateur, téléphone) et de Pac Pac Tableau + Liste (couleurs présentes, aucune erreur).
+- Statut : go de Jonas du 9/12, PR 482, version `37ed5d2`, déploiement n° 601 réussi.
+
+### 2026-12-09 — ⚡ Automatismes visibles par toute l'équipe, idées d'automatisme
+
+- Demande de Jonas : tout le monde voit la liste sans pouvoir modifier, et chacun peut écrire une idée d'automatisme, enregistrée et visible par toute l'équipe.
+- `functions/automatismes.js` : `liste` et nouvelle action `idee` ouvertes aux membres du CRM (`isCrmMember` passé depuis `index.js`) ; `basculer`, `basculerRegle`, `ideeFaite`, `ideeRetirer` réservés à Jonas. Idées dans `crm_automatismes_idees` (`texte` ≤ 1 000 caractères, `par`, `nom`, `le`, `fait`), serveur seulement (règle générale `if false`, aucune règle à changer) ; « Retirer » cache l'idée sans l'effacer.
+- `client/src/components/AutomatismesBouton.tsx` : bouton visible pour toute l'équipe ; encadré « 💡 Une idée d'automatisme ? » en haut avec la liste des idées (auteur, date, « ✓ Mis en place ») ; pour les autres que Jonas, interrupteurs remplacés par un badge 🔒 Activé / Désactivé.
+- Vérifié : 25 tests (dont 6 sur les automatismes), tsc 0 erreur, build OK ; émulateur avec les règles en vigueur : Alexis, Carole et contact@ voient les 27 automatismes, leurs 4 essais de modification refusés et rien n'a changé ; idée de Carole vue par Alexis ; `crm_automatismes_idees` refusé à tous les navigateurs ; inconnu et non connecté refusés. Aperçu de la fenêtre (Carole et Jonas, ordinateur et téléphone) et de Pac Pac Tableau + Liste (couleurs présentes, aucune erreur).
+- Statut : en attente du go de Jonas.

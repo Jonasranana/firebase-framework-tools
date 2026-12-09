@@ -1,3 +1,4 @@
+const { estActif } = require("./automatismes");
 // ─────────────────────────────────────────────────────────────────────────
 // NRP remis à rappeler pour Mebarek (demande de Jonas, 30/11/2026) : Mebarek ne lit pas les mails,
 // donc ses rappels apparaissent directement dans Pac Pac.
@@ -17,7 +18,7 @@
 // Les écritures sont signées « automation » : elles ne déclenchent aucune autre automatisation (aucun envoi).
 // ACTIF = false pour couper.
 // ─────────────────────────────────────────────────────────────────────────
-const ACTIF = true; // activé le 30/11/2026 par Jonas (« active NRP »)
+const ACTIF = false; // coupé le 8/12/2026 par Jonas : trop de fiches dans la liste de Mebarek (activé le 30/11)
 const MAX_PAR_JOUR = 30;
 const MAX_ESSAIS = 3;
 const NOUVEAUX_PAR_JOUR = 30;
@@ -120,7 +121,7 @@ module.exports = ({ db, logger, FieldValue, onSchedule }) => {
   }
   // 512 Mo : avec 256 Mo, la lecture des ~2 500 fiches dépassait la mémoire (1/12, après les écritures).
   const recyclerNrp = onSchedule({ schedule: "0 9 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 120, memory: "512MiB" }, async () => {
-    if (!ACTIF) return;
+    if (!(await estActif(db, "recyclerNrp", ACTIF))) return;
     await lancer();
   });
   const out = { recyclerNrp };
