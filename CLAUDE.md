@@ -384,3 +384,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/articles-data.ts` (article du 7/12, rubrique Solaire) et `client/public/images/articles/chauffe-eau-solaire-ou-thermodynamique.jpg` (photo IP5 recadrée en 16:9). Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67. Pas d'entrée « Quoi de neuf » (consigne du 6/12).
 - Vérifié : `npx vite build` OK, `npx tsc --noEmit` sans erreur sur l'article, capture locale de la page. Les articles du 23/11 et du 30/11 étaient déjà en ligne.
 - Statut : « go » de Jonas du 9/12.
+
+### 2026-12-09 — Pac Pac : on voit la colonne ou la ligne qu'on déplace (préparé, en attente du go)
+
+- Demande de Jonas : voir vraiment la colonne attrapée bouger, et pouvoir attraper une ligne client par la bande de couleur à gauche pour la voir se déplacer.
+- `client/src/lib/pointerDrag.ts` : option `ghost` (fantôme sur mesure, sens de lecture gauche-droite) et `axis` (colonne : gauche-droite ; ligne : haut-bas).
+- `client/src/pages/LeadsTable.tsx` : colonne → fantôme = en-tête + cases visibles de la colonne, la vraie colonne s'efface, la colonne visée s'éclaire en bleu. Ligne → bande de couleur du groupe tout à gauche (main) ou poignée ⋮⋮ : la ligne entière suit la souris, l'original s'efface, le groupe visé s'éclaire ; lâcher dans un autre groupe y range le client (même fonction qu'avant). Le glisser natif de la poignée est remplacé par ce glisser à la souris.
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur avec fiches fictives (glisser d'une colonne et d'une ligne vers « NRP » : les deux enregistrés), aperçu temporaire supprimé.
+- Statut : « go » de Jonas du 9/12.

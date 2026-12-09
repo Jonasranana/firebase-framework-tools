@@ -14,6 +14,11 @@ export type PointerDragOptions = {
   scrollEl?: HTMLElement | null;
   // Largeur à gauche occupée par une colonne figée (le défilement à gauche commence après elle).
   leftInset?: () => number;
+  // Fantôme sur mesure (ex. la colonne ou la ligne entière) au lieu de la petite étiquette.
+  // `rect` = position de départ de l'élément : le fantôme garde le même décalage sous la souris,
+  // et ne bouge que sur un axe si `axis` est donné (colonne : gauche-droite ; ligne : haut-bas).
+  ghost?: () => { el: HTMLElement; rect: DOMRect } | null;
+  axis?: "x" | "y";
 };
 
 export function startPointerDrag(e: { clientX: number; clientY: number; button: number }, opts: PointerDragOptions) {
@@ -27,6 +32,10 @@ export function startPointerDrag(e: { clientX: number; clientY: number; button: 
   let py = sy;
   let raf = 0;
   let last = 0;
+  let offX: number | null = null;
+  let offY: number | null = null;
+  let baseX = 0;
+  let baseY = 0;
 
   // Défilement continu : une image sur deux, vitesse proportionnelle à la proximité du bord.
   const tick = (now: number) => {
@@ -62,6 +71,41 @@ export function startPointerDrag(e: { clientX: number; clientY: number; button: 
     if (!started) {
       if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
       started = true;
+      const custom = opts.ghost?.();
+      if (custom) {
+        ghost = document.createElement("div");
+        ghost.appendChild(custom.el);
+        offX = sx - custom.rect.left;
+        offY = sy - custom.rect.top;
+        baseX = custom.rect.left;
+        baseY = custom.rect.top;
+        Object.assign(ghost.style, {
+          position: "fixed",
+          zIndex: "100000",
+          pointerEvents: "none",
+          width: `${custom.rect.width}px`,
+          borderRadius: "8px",
+          overflow: "hidden",
+          outline: `2px solid ${opts.color ?? "#0073ea"}`,
+          boxShadow: "0 18px 40px rgba(15,23,42,.35)",
+          background: "#fff",
+          opacity: "0.95",
+          transform: "rotate(-1deg) scale(1.02)",
+          transition: "transform .12s",
+          // La page entière est en sens de lecture droite-gauche : le fantôme garde celui du tableau.
+          direction: "ltr",
+        } as Partial<CSSStyleDeclaration>);
+        // Les copies ne doivent pas être prises pour les vraies cases (effacées pendant le glisser).
+        ghost.querySelectorAll("[data-cell],[data-rowid],[data-colkey]").forEach((x) => {
+          x.removeAttribute("data-cell");
+          x.removeAttribute("data-rowid");
+          x.removeAttribute("data-colkey");
+        });
+        document.body.appendChild(ghost);
+        document.body.style.cursor = "grabbing";
+        document.body.style.userSelect = "none";
+        opts.onStart?.();
+      } else {
       ghost = document.createElement("div");
       ghost.textContent = opts.label;
       Object.assign(ghost.style, {
@@ -84,10 +128,16 @@ export function startPointerDrag(e: { clientX: number; clientY: number; button: 
       document.body.style.cursor = "grabbing";
       document.body.style.userSelect = "none";
       opts.onStart?.();
+      }
     }
     if (ghost) {
-      ghost.style.left = `${ev.clientX + 14}px`;
-      ghost.style.top = `${ev.clientY + 10}px`;
+      if (offX !== null) {
+        ghost.style.left = `${opts.axis === "y" ? baseX : ev.clientX - offX}px`;
+        ghost.style.top = `${opts.axis === "x" ? baseY : ev.clientY - (offY ?? 0)}px`;
+      } else {
+        ghost.style.left = `${ev.clientX + 14}px`;
+        ghost.style.top = `${ev.clientY + 10}px`;
+      }
     }
     const key = opts.hit(document.elementFromPoint(ev.clientX, ev.clientY));
     if (key !== over) {

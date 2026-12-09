@@ -946,6 +946,7 @@ const LeadRow = memo(function LeadRow({
   onOpen,
   onPatch,
   onStatus,
+  onGrip,
 }: {
   // Seules les colonnes visibles à l'écran (± une marge) sont dessinées : les autres restent vides.
   colA: number;
@@ -961,6 +962,8 @@ const LeadRow = memo(function LeadRow({
   onOpen: (id: string, focus?: "updates") => void;
   onPatch: (id: string, patch: Record<string, unknown>) => void;
   onStatus: (id: string, status: any) => void;
+  // Attraper la ligne (poignée ou bande de couleur à gauche) pour la glisser vers un autre groupe.
+  onGrip: (e: React.MouseEvent, id: string) => void;
 }) {
   const notes = l.notes.reduce((n, x) => n + (x.kind === "note" || x.kind === "mail" ? 1 : 0), 0);
   const couleur = couleurLigne(l);
@@ -969,6 +972,7 @@ const LeadRow = memo(function LeadRow({
   return (
     <div
       data-row=""
+      data-rowid={l.id}
       data-age={age ?? undefined}
       className={`group grid items-stretch border-b border-[#e6e9f0] h-9 ${selected ? "bg-blue-50" : ageBg ? "hover:brightness-95" : "hover:bg-gray-50"}`}
       style={{ gridTemplateColumns: template, background: ageBg }}
@@ -989,6 +993,15 @@ const LeadRow = memo(function LeadRow({
             className={`sticky left-0 z-10 group-hover:bg-gray-50 flex items-center gap-1 pr-1 border-r border-[#e6e9f0] ${selected ? "bg-blue-50" : "bg-white"} shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]`}
             style={{ borderLeft: `6px solid ${color}`, background: ageBg }}
           >
+            {draggable && (
+              // Bande de couleur du groupe, tout à gauche : la main apparaît ici, on attrape la ligne.
+              <span
+                onMouseDown={(e) => onGrip(e, l.id)}
+                title="Attrapez ici pour déplacer le client vers un autre groupe"
+                className="absolute -left-[6px] top-0 bottom-0 w-[10px] cursor-grab hover:w-[12px] hover:brightness-90 transition-all z-[1]"
+                style={{ background: color }}
+              />
+            )}
             {/* Colonne « Arrivée » : date d'arrivée du lead, toute petite, en tout premier (demande de Jonas, 1/12). */}
             <span
               className="w-[54px] shrink-0 self-stretch flex items-center justify-center border-r border-[#eceef5]"
@@ -1004,13 +1017,7 @@ const LeadRow = memo(function LeadRow({
               />
             )}
             <span
-              draggable={draggable}
-              onDragStart={(e) => {
-                e.dataTransfer.setData("text/lead-id", l.id);
-                e.dataTransfer.effectAllowed = "move";
-                const row = (e.currentTarget as HTMLElement).closest(".group");
-                if (row) e.dataTransfer.setDragImage(row, 20, 16);
-              }}
+              onMouseDown={(e) => draggable && onGrip(e, l.id)}
               title="Glisser vers un autre groupe"
               data-grip=""
               className="shrink-0 cursor-grab text-gray-300 hover:text-gray-500 pl-0.5"
@@ -1052,7 +1059,7 @@ const LeadRow = memo(function LeadRow({
             </button>
           </div>
         ) : c.type === "phone" ? (
-          <div key={c.key} className="border-l border-[#e6e9f0] flex items-center min-w-0">
+          <div key={c.key} data-cell={c.key} className="border-l border-[#e6e9f0] flex items-center min-w-0">
             <div className="flex-1 min-w-0 h-full">
               <EditableCell value={l.phone} type="tel" onSave={(v) => onPatch(l.id, { phone: v })} />
             </div>
@@ -1068,7 +1075,7 @@ const LeadRow = memo(function LeadRow({
             )}
           </div>
         ) : (
-          <div key={c.key} className={`${i === 0 ? "" : "border-l"} border-[#e6e9f0] min-w-0`}>
+          <div key={c.key} data-cell={c.key} className={`${i === 0 ? "" : "border-l"} border-[#e6e9f0] min-w-0`}>
             <Cell lead={l} col={c} onPatch={onPatch} onStatus={onStatus} />
           </div>
         );
@@ -1507,9 +1514,45 @@ export default function LeadsTable({
       open: (id: string, focus?: "updates") => cbRef.current.onOpen(id, focus),
       patch: (id: string, patch: Record<string, unknown>) => cbRef.current.onPatch(id, patch),
       status: (id: string, status: any) => cbRef.current.onStatus(id, status),
+      grip: (e: React.MouseEvent, id: string) => gripRef.current(e, id),
     }),
     [],
   );
+  // Ligne attrapée : la ligne elle-même suit la souris (de haut en bas) et le groupe visé s'éclaire.
+  const [dragLead, setDragLead] = useState<string | null>(null);
+  const gripRef = useRef<(e: React.MouseEvent, id: string) => void>(() => {});
+  gripRef.current = (e, id) => {
+    const rowEl = (e.target as HTMLElement).closest("[data-row]") as HTMLElement | null;
+    if (!rowEl) return;
+    const fromGroup = rowEl.closest("[data-groupid]")?.getAttribute("data-groupid") ?? null;
+    const lead = leads.find((x) => x.id === id);
+    startPointerDrag(e, {
+      label: lead?.name || "Client",
+      axis: "y",
+      scrollEl: scrollRef.current,
+      ghost: () => {
+        const r = rowEl.getBoundingClientRect();
+        const view = scrollRef.current?.getBoundingClientRect();
+        const w = Math.max(320, Math.min(r.width, (view ? view.right : window.innerWidth) - r.left));
+        const clone = rowEl.cloneNode(true) as HTMLElement;
+        clone.removeAttribute("data-rowid");
+        clone.style.width = `${r.width}px`;
+        clone.style.background = "#fff";
+        clone.querySelectorAll<HTMLElement>(".sticky").forEach((x) => (x.style.position = "relative"));
+        return { el: clone, rect: new DOMRect(r.left, r.top, w, r.height) };
+      },
+      hit: (el) => el?.closest("[data-groupid]")?.getAttribute("data-groupid") ?? null,
+      onStart: () => setDragLead(id),
+      onHover: setDropOver,
+      onDrop: (k) => {
+        if (k !== fromGroup) onGroup(id, k);
+      },
+      onEnd: () => {
+        setDragLead(null);
+        setDropOver(null);
+      },
+    });
+  };
   const selIds = Array.from(sel).filter((id) => leads.some((l) => l.id === id));
 
   // Largeur d'une colonne pendant qu'on la tire à la souris (enregistrée au relâchement).
@@ -1763,6 +1806,14 @@ export default function LeadsTable({
 
   return (
     <TableZoomContext.Provider value={fitZoom || 1}>
+      {/* Pendant un glisser : la colonne ou la ligne attrapée s'efface sur place, l'endroit visé s'éclaire en bleu. */}
+      {(dragCol || dragLead) && (
+        <style>{[
+          dragCol ? `[data-cell="${dragCol}"]{opacity:.3}` : "",
+          dragCol && overCol && overCol !== dragCol ? `[data-cell="${overCol}"]{box-shadow:inset 3px 0 0 #0073ea;background:#eef5ff}` : "",
+          dragLead ? `[data-rowid="${dragLead}"]{opacity:.3}` : "",
+        ].join("")}</style>
+      )}
       <div
         ref={scrollRef}
         className="crm-scroll overflow-auto touch-pan-x touch-pan-y overscroll-x-contain pb-28 md:pb-4"
@@ -1884,8 +1935,34 @@ export default function LeadsTable({
                           onMouseDown={(e) => {
                             if (!movable || renaming === `${st.id}|${c.key}`) return;
                             if ((e.target as HTMLElement).closest("button,input,[data-nodrag]")) return;
+                            const headEl = e.currentTarget as HTMLElement;
                             startPointerDrag(e, {
                               label: c.title,
+                              color: st.color,
+                              axis: "x",
+                              // La colonne entière (en-tête + cases visibles) suit la souris de gauche à droite.
+                              ghost: () => {
+                                const r = headEl.getBoundingClientRect();
+                                const wrap = document.createElement("div");
+                                const h = headEl.cloneNode(true) as HTMLElement;
+                                h.removeAttribute("data-colkey");
+                                h.classList.remove("opacity-40");
+                                h.style.cssText += `;position:relative;width:${r.width}px;height:${r.height}px;background:#eef5ff;opacity:1;border:none`;
+                                wrap.appendChild(h);
+                                const section = headEl.closest("section");
+                                const cells = section ? Array.from(section.querySelectorAll<HTMLElement>(`[data-cell="${c.key}"]`)) : [];
+                                let n = 0;
+                                for (const cell of cells) {
+                                  const cr = cell.getBoundingClientRect();
+                                  if (cr.top < r.bottom - 1 || cr.top > window.innerHeight || n >= 14) continue;
+                                  const k = cell.cloneNode(true) as HTMLElement;
+                                  k.removeAttribute("data-cell");
+                                  k.style.cssText += `;height:${cr.height}px;background:#fff;border-bottom:1px solid #e6e9f0;border-left:none`;
+                                  wrap.appendChild(k);
+                                  n++;
+                                }
+                                return { el: wrap, rect: r };
+                              },
                               scrollEl: scrollRef.current,
                               leftInset: () => scrollRef.current?.querySelector('[data-colkey="name"]')?.getBoundingClientRect().width ?? 0,
                               hit: (el) => {
@@ -2009,6 +2086,7 @@ export default function LeadsTable({
                       onOpen={stableCb.open}
                       onPatch={stableCb.patch}
                       onStatus={stableCb.status}
+                      onGrip={stableCb.grip}
                     />
                         ))}
                       </LazyChunk>
