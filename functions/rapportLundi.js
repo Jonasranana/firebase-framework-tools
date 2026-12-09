@@ -1,3 +1,4 @@
+const { estActif } = require("./automatismes");
 // ─────────────────────────────────────────────────────────────────────────
 // Rapport du lundi matin (pour Jonas seulement) : les chiffres de la semaine passée
 // (lundi → dimanche) en un mail : leads reçus, pub Meta, appels, propositions, signés,
@@ -122,7 +123,7 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
   const rapportLundi = onSchedule(
     { schedule: "7 8 * * 1", timeZone: "Europe/Paris", region: "europe-west9", secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL], timeoutSeconds: 120 },
     async () => {
-      if (!ACTIF) return;
+      if (!(await estActif(db, "rapportLundi", ACTIF))) return;
       await envoyer();
     },
   );
@@ -175,7 +176,7 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
     { schedule: "0 10 * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 180, retryCount: 2, memory: "512MiB",
       secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL] },
     async () => {
-      if (!BRIEF_ACTIF) return;
+      if (!(await estActif(db, "prioritesCommerciales", BRIEF_ACTIF))) return;
       await envoyerBrief();
     },
   );

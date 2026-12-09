@@ -1,3 +1,4 @@
+const { estActif } = require("./automatismes");
 // ── 🤖 Appels robot (demande de Jonas du 8/12) ──
 // Le robot d'appel (« Élodie », Callia) remplit le Google Sheets « Alexi – PAC IA », onglet « alexipacia ».
 // Toutes les 2 minutes, chaque nouvelle ligne « Lead » devient une fiche du tableau « 🤖 Appels robot »
@@ -196,7 +197,7 @@ module.exports = ({ db, logger, onSchedule, google }) => {
   const importerAppelsRobot = onSchedule(
     { schedule: "every 2 minutes", timeZone: "Europe/Paris", region: "europe-west1", memory: "256MiB", timeoutSeconds: 120 },
     async () => {
-      if (!ACTIF) return;
+      if (!(await estActif(db, "importerAppelsRobot", ACTIF))) return;
       // Groupes et colonnes du tableau : posés une seule fois (create échoue s'ils existent déjà).
       await db.doc(`crm_boards/${BOARD}`).create({ groups: GROUPES, updatedBy: "automation" }).catch(() => {});
       await db.doc(`crm_boards/${BOARD}_columns`).create({ config: COLONNES, updatedBy: "automation" }).catch(() => {});

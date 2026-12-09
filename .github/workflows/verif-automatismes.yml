@@ -1,5 +1,5 @@
 name: Vérification Automatismes (ponctuel, émulateur)
-# Ponctuel, 9/12 : règles Firestore en vigueur chargées dans l'émulateur, rien de publié ni d'écrit en production. Retiré après usage.
+# Ponctuel, 9/12 : règles Firestore en vigueur chargées dans l'émulateur, rien de publié ni d'écrit en production. Retiré après usage (essai 2).
 on:
   push:
     branches: [claude/optimistic-lamport-tc88wi]

@@ -1,3 +1,4 @@
+const { estActif } = require("./automatismes");
 // ─────────────────────────────────────────────────────────────────────────
 // Relance des demandes incomplètes du site : une personne a laissé ses coordonnées
 // (avec son accord pour être recontactée) puis n'a pas fini le simulateur. 1 h après,
@@ -19,7 +20,7 @@ module.exports = ({ db, logger, FieldValue, onSchedule, toE164French, sendTwilio
   const relanceIncomplets = onSchedule(
     { schedule: "every 15 minutes", timeZone: "Europe/Paris", region: "europe-west9", secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN], timeoutSeconds: 120 },
     async () => {
-      if (!ACTIF) return;
+      if (!(await estActif(db, "relanceIncomplets", ACTIF))) return;
       const heure = Number(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", hour12: false }).format(new Date()));
       if (heure < 9 || heure >= 20) return;
       const snap = await db.collection("crm_leads").where("source", ">=", "Site (incomplet)").where("source", "<", "Site (incomplet)").get();
