@@ -1,6 +1,6 @@
 // ⚡ Automatismes, sur l'émulateur avec les règles de production :
 // 1) crm_automatismes fermé à tous les navigateurs (même Jonas : seul le serveur) ;
-// 2) la fonction `automatismes` refuse tout autre compte que Jonas, et Jonas peut tout basculer ;
+// 2) la fonction `automatismes` : l'équipe voit et propose des idées, seul Jonas bascule ; inconnus refusés ;
 // 3) un choix de Jonas est bien lu par estActif (ce que lisent les tâches programmées).
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8085";
 const B = "http://127.0.0.1:8085/v1/projects/demo-ip5/databases/(default)/documents";
@@ -13,7 +13,9 @@ initializeApp({ projectId: "demo-ip5" });
 const db = getFirestore();
 const build = require("../automatismes");
 class HttpsError extends Error { constructor(c, m) { super(m); this.code = c; } }
-const { automatismes } = build({ db, onCall: (_o, f) => f, HttpsError, FieldValue });
+const EQUIPE = ["alexis.sitbon@gmail.com", "carol.sitbon05@gmail.com", "contact@ip5energie.com"];
+const isCrmMember = (r) => !!r.auth?.token?.email_verified && [...EQUIPE, "jonassitbon8@gmail.com"].includes(r.auth.token.email);
+const { automatismes } = build({ db, onCall: (_o, f) => f, HttpsError, FieldValue, isCrmMember });
 const req = (email, data) => ({ auth: email ? { token: { email, email_verified: true } } : undefined, data });
 const res = [];
 const ok = (cond, txt) => { res.push(`${cond ? "✅" : "❌"} ${txt}`); return cond; };
@@ -33,11 +35,34 @@ const ok = (cond, txt) => { res.push(`${cond ? "✅" : "❌"} ${txt}`); return c
     res.push(`ℹ️ navigateur ${qui ?? "non connecté"} sur crm_automations (règles « étiquette ») : lecture ${l}, écriture ${e}`);
   }
   ok((await appel("carol.sitbon05@gmail.com", "GET", "crm_leads/L1")) === 200, "témoin : le jeton de test est accepté (l'équipe lit crm_leads)");
-  for (const qui of comptes.slice(1)) {
+  for (const qui of comptes.slice(-2)) {
     let refus = false;
     try { await automatismes(req(qui, { action: "liste" })); } catch (e) { refus = e.code === "permission-denied"; }
     ok(refus, `fonction automatismes refusée à ${qui ?? "non connecté"}`);
   }
+  for (const qui of EQUIPE) {
+    const v = await automatismes(req(qui, { action: "liste" }));
+    ok(v.taches.length === build.LISTE.length && v.peutModifier === false, `${qui} voit les ${v.taches.length} automatismes, sans pouvoir modifier`);
+    let refus = 0;
+    for (const action of ["basculer", "basculerRegle", "ideeFaite", "ideeRetirer"]) {
+      try { await automatismes(req(qui, { action, id: action === "basculer" ? "smsApresNrp" : "r1", actif: false })); } catch (e) { if (e.code === "permission-denied") refus++; }
+    }
+    ok(refus === 4, `${qui} : les 4 boutons de Jonas refusés (${refus}/4)`);
+  }
+  const avant = (await db.doc("crm_automatismes/etat").get()).get("actif") ?? {};
+  ok(avant.smsApresNrp === undefined && (await db.doc("crm_automations/r1").get()).get("enabled") === true, "rien n'a changé après les essais de l'équipe");
+  await automatismes(req("carol.sitbon05@gmail.com", { action: "idee", texte: "SMS la veille de la pose" }));
+  let vu = await automatismes(req("alexis.sitbon@gmail.com", { action: "liste" }));
+  ok(vu.idees.length === 1 && vu.idees[0].texte === "SMS la veille de la pose", "idée de Carole enregistrée et vue par Alexis");
+  for (const qui of comptes) {
+    const l = await appel(qui, "GET", `crm_automatismes_idees/${vu.idees[0].id}`);
+    const e = await appel(qui, "PATCH", "crm_automatismes_idees/x", { fields: { texte: { stringValue: "1" } } });
+    ok(l === 403 && e === 403, `navigateur ${qui ?? "non connecté"} sur crm_automatismes_idees : lecture ${l}, écriture ${e}`);
+  }
+  vu = await automatismes(req("jonassitbon8@gmail.com", { action: "ideeFaite", id: vu.idees[0].id, actif: true }));
+  ok(vu.idees[0].fait === true, "Jonas marque l'idée « mise en place »");
+  vu = await automatismes(req("jonassitbon8@gmail.com", { action: "ideeRetirer", id: vu.idees[0].id }));
+  ok(vu.idees.length === 0, "Jonas retire l'idée (gardée dans la base, cachée)");
   let r = await automatismes(req("jonassitbon8@gmail.com", { action: "liste" }));
   ok(r.taches.length === build.LISTE.length && r.regles.length === 1, `Jonas voit ${r.taches.length} automatismes et ${r.regles.length} règle`);
   ok(r.taches.find((t) => t.id === "recyclerNrp").actif === false && r.taches.find((t) => t.id === "smsApresNrp").actif === true, "état de départ = valeur du code (matin de Mebarek coupé, SMS NRP actif)");

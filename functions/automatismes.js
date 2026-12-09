@@ -75,13 +75,33 @@ const estJonas = (request) => {
   return !!t?.email_verified && JONAS.includes(String(t.email ?? "").toLowerCase());
 };
 
-function build({ db, onCall, HttpsError, FieldValue }) {
-  const automatismes = onCall({ region: "europe-west9" }, async (request) => {
-    if (!estJonas(request)) throw new HttpsError("permission-denied", "Réservé à Jonas.");
-    const { action, id, actif } = request.data ?? {};
-    const qui = String(request.auth.token.email).toLowerCase();
+const IDEES = "crm_automatismes_idees";
+const IDEE_MAX = 1000;
 
-    if (action === "basculer") {
+// Toute l'équipe du CRM voit la liste et peut proposer une idée ;
+// seul Jonas peut activer ou désactiver, et marquer une idée « faite ».
+function build({ db, onCall, HttpsError, FieldValue, isCrmMember = () => false }) {
+  const automatismes = onCall({ region: "europe-west9" }, async (request) => {
+    const jonas = estJonas(request);
+    if (!jonas && !isCrmMember(request)) throw new HttpsError("permission-denied", "Réservé à l'équipe du CRM.");
+    const { action, id, actif, texte } = request.data ?? {};
+    const qui = String(request.auth.token.email).toLowerCase();
+    const pourJonas = new Set(["basculer", "basculerRegle", "ideeFaite", "ideeRetirer"]);
+    if (pourJonas.has(action) && !jonas) throw new HttpsError("permission-denied", "Seul Jonas peut modifier.");
+
+    if (action === "idee") {
+      const t = String(texte ?? "").trim();
+      if (t.length < 3) throw new HttpsError("invalid-argument", "Écris ton idée.");
+      if (t.length > IDEE_MAX) throw new HttpsError("invalid-argument", `${IDEE_MAX} caractères au plus.`);
+      const nom = String(request.auth.token.name ?? "").trim() || qui.split("@")[0];
+      await db.collection(IDEES).add({ texte: t, par: qui, nom, le: new Date().toISOString(), fait: false });
+    } else if (action === "ideeFaite" || action === "ideeRetirer") {
+      if (typeof id !== "string" || !id || id.includes("/")) throw new HttpsError("invalid-argument", "Idée inconnue.");
+      const ref = db.doc(`${IDEES}/${id}`);
+      if (!(await ref.get()).exists) throw new HttpsError("not-found", "Idée introuvable.");
+      if (action === "ideeFaite") await ref.update({ fait: actif !== false, faitPar: qui, faitLe: new Date().toISOString() });
+      else await ref.update({ retiree: true, retireePar: qui, retireeLe: new Date().toISOString() });
+    } else if (action === "basculer") {
       if (!IDS.has(id) || typeof actif !== "boolean") throw new HttpsError("invalid-argument", "Automatisme inconnu.");
       if (id === "metaCapi") {
         // Interrupteur déjà existant des conversions Meta (lu par functions/metaCapi.js).
@@ -110,7 +130,14 @@ function build({ db, onCall, HttpsError, FieldValue }) {
       fois: Number(d.get("runs") ?? 0),
     }));
     regles.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-    const [capi, alarme] = await Promise.all([db.doc(CAPI).get(), db.doc(ALARME).get()]);
+    const [capi, alarme, ideesSnap] = await Promise.all([
+      db.doc(CAPI).get(),
+      db.doc(ALARME).get(),
+      db.collection(IDEES).orderBy("le", "desc").limit(200).get(),
+    ]);
+    const idees = ideesSnap.docs
+      .filter((d) => d.get("retiree") !== true)
+      .map((d) => ({ id: d.id, texte: String(d.get("texte") ?? ""), nom: String(d.get("nom") ?? ""), le: String(d.get("le") ?? ""), fait: d.get("fait") === true }));
     const pause = Date.parse(String(alarme.get("pauseJusqu") ?? "")) || 0;
     return {
       taches: LISTE.map((x) => {
@@ -128,6 +155,8 @@ function build({ db, onCall, HttpsError, FieldValue }) {
         return { ...x, actif: on, note };
       }),
       regles,
+      idees,
+      peutModifier: jonas,
     };
   });
   return { automatismes };
