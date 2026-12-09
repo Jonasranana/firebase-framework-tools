@@ -49,6 +49,51 @@ const img = (slug: string) => `/images/articles/${slug}.jpg`;
 
 export const ARTICLES: Article[] = [
   {
+    slug: "chauffe-eau-solaire-ou-thermodynamique",
+    title: "Chauffe-eau solaire ou chauffe-eau thermodynamique : lequel choisir ?",
+    excerpt:
+      "Pour produire l'eau chaude sans gaspiller d'électricité, deux solutions reviennent souvent : le chauffe-eau solaire, qui capte la chaleur du soleil, et le chauffe-eau thermodynamique, qui puise les calories de l'air. Fonctionnement, atouts, limites : le comparatif pour bien choisir.",
+    category: "Solaire",
+    date: "2026-12-07",
+    readMinutes: 5,
+    image: img("chauffe-eau-solaire-ou-thermodynamique"),
+    imageAlt: "Ballon d'eau chaude installé contre un mur en pierre dans un sous-sol",
+    imageCredit: "Photo IP5 Énergie",
+    keyPoints: [
+      "Le chauffe-eau solaire utilise des capteurs sur le toit ou au sol ; le chauffe-eau thermodynamique fonctionne comme une petite pompe à chaleur qui chauffe l'eau du ballon.",
+      "Le solaire dépend de l'ensoleillement et d'un appoint en hiver ; le thermodynamique consomme un peu d'électricité toute l'année, mais s'installe plus simplement.",
+      "Les deux peuvent ouvrir droit à des aides selon les conditions du moment : le plus simple est de vérifier sa situation avec un simulateur ou un conseiller.",
+    ],
+    content: [
+      { type: "p", text: "L'eau chaude sanitaire représente une part importante de la consommation d'énergie d'une maison, juste après le chauffage. Remplacer un vieux cumulus électrique ou une production d'eau chaude au fioul ou au gaz est souvent un bon moyen de réduire la facture. Deux technologies sont particulièrement répandues : le chauffe-eau solaire individuel (CESI) et le chauffe-eau thermodynamique. Elles ne fonctionnent pas du tout de la même manière." },
+      { type: "h2", text: "Deux façons de chauffer l'eau" },
+      { type: "p", text: "Le chauffe-eau solaire capte l'énergie du soleil grâce à des panneaux thermiques posés sur le toit, en façade ou au sol. Un liquide circule dans ces capteurs et transmet la chaleur à l'eau du ballon. Les jours peu ensoleillés, un appoint (électrique ou raccordé au chauffage) prend le relais." },
+      { type: "p", text: "Le chauffe-eau thermodynamique, lui, est une petite pompe à chaleur associée à un ballon. Il puise les calories dans l'air, celui de la pièce où il est installé, de l'extérieur ou d'une gaine, et les transfère à l'eau. Il consomme de l'électricité, mais nettement moins qu'un cumulus classique pour la même quantité d'eau chaude." },
+      { type: "box", title: "En résumé", items: [
+        "Chauffe-eau solaire : énergie gratuite du soleil, très peu de consommation l'été, mais des capteurs à installer et un appoint indispensable en hiver.",
+        "Chauffe-eau thermodynamique : installation plus simple (pas de capteurs), production régulière toute l'année, mais une consommation électrique et un léger bruit de ventilateur.",
+        "Dans les deux cas, un ballon bien dimensionné pour le nombre de personnes du foyer est essentiel.",
+      ] },
+      { type: "h2", text: "Comment choisir selon sa maison" },
+      { type: "list", items: [
+        "Un toit ou un terrain bien orienté vers le sud, sans ombre, est un atout pour le solaire.",
+        "Une pièce non chauffée d'au moins une dizaine de m³ (garage, cellier, sous-sol) convient bien au thermodynamique, qui refroidit légèrement l'air autour de lui.",
+        "Dans une région très ensoleillée, le solaire couvre une plus grande partie des besoins de l'année ; dans une région plus fraîche, l'appoint travaille davantage.",
+        "Si vous remplacez aussi votre chauffage par une pompe à chaleur air/eau, celle-ci peut souvent produire l'eau chaude avec un ballon dédié : un chauffe-eau séparé n'est alors pas toujours nécessaire.",
+      ] },
+      { type: "tip", title: "Bon à savoir", text: "Pour être aidé, l'équipement doit respecter des critères de performance et être posé par un professionnel certifié RGE. Comme pour tous les travaux aidés, la demande d'aide se fait avant de signer le devis." },
+      { type: "h2", text: "Et les aides ?" },
+      { type: "p", text: "Les chauffe-eau solaires et les chauffe-eau thermodynamiques font partie des équipements pour lesquels des aides existent, comme la prime CEE et, selon les conditions en vigueur, MaPrimeRénov'. Les règles et les montants évoluent régulièrement, notamment pour 2027 : plutôt que de se fier à un chiffre lu ailleurs, mieux vaut faire une estimation à jour pour sa propre situation." },
+      { type: "faq", items: [
+        { q: "Un chauffe-eau solaire fonctionne-t-il en hiver ?", a: "Oui, mais il produit moins. L'appoint prend le relais quand le soleil ne suffit pas, pour avoir de l'eau chaude toute l'année." },
+        { q: "Un chauffe-eau thermodynamique fait-il du bruit ?", a: "Il émet un léger bruit de ventilation, comparable à celui d'un réfrigérateur un peu plus sonore. C'est pourquoi on l'installe souvent dans un garage ou un cellier." },
+        { q: "Peut-on avoir les deux ?", a: "C'est rarement utile. On choisit généralement l'une ou l'autre solution selon le logement, l'ensoleillement et le budget." },
+      ] },
+      { type: "p", text: "Vous hésitez entre les deux, ou vous pensez aussi à remplacer votre chauffage ? Estimez vos aides en 2 minutes avec notre simulateur, ou appelez un conseiller IP5 Énergie au 07 49 52 52 67 : l'étude est gratuite et sans engagement." },
+      { type: "p", text: "Sources : ADEME / France Rénov' (fiches « Chauffe-eau solaire » et « Chauffe-eau thermodynamique »), fiches CEE BAR-TH-101 et BAR-TH-148." },
+    ],
+  },
+  {
     slug: "maprimerenov-pompe-a-chaleur-2027-ce-qui-change",
     title: "MaPrimeRénov' et pompe à chaleur en 2027 : ce qui est annoncé, ce qui est déjà sûr",
     excerpt:

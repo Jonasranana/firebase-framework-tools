@@ -378,3 +378,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/components/AutomatismesBouton.tsx` : bouton visible pour toute l'équipe ; encadré « 💡 Une idée d'automatisme ? » en haut avec la liste des idées (auteur, date, « ✓ Mis en place ») ; pour les autres que Jonas, interrupteurs remplacés par un badge 🔒 Activé / Désactivé.
 - Vérifié : 25 tests (dont 6 sur les automatismes), tsc 0 erreur, build OK ; émulateur avec les règles en vigueur : Alexis, Carole et contact@ voient les 27 automatismes, leurs 4 essais de modification refusés et rien n'a changé ; idée de Carole vue par Alexis ; `crm_automatismes_idees` refusé à tous les navigateurs ; inconnu et non connecté refusés. Aperçu de la fenêtre (Carole et Jonas, ordinateur et téléphone) et de Pac Pac Tableau + Liste (couleurs présentes, aucune erreur).
 - Statut : en attente du go de Jonas.
+
+### 2026-12-09 — Article « Chauffe-eau solaire ou chauffe-eau thermodynamique : lequel choisir ? »
+
+- `client/src/pages/articles-data.ts` (article du 7/12, rubrique Solaire) et `client/public/images/articles/chauffe-eau-solaire-ou-thermodynamique.jpg` (photo IP5 recadrée en 16:9). Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67. Pas d'entrée « Quoi de neuf » (consigne du 6/12).
+- Vérifié : `npx vite build` OK, `npx tsc --noEmit` sans erreur sur l'article, capture locale de la page. Les articles du 23/11 et du 30/11 étaient déjà en ligne.
+- Statut : « go » de Jonas du 9/12.
