@@ -391,4 +391,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/lib/pointerDrag.ts` : option `ghost` (fantôme sur mesure, sens de lecture gauche-droite) et `axis` (colonne : gauche-droite ; ligne : haut-bas).
 - `client/src/pages/LeadsTable.tsx` : colonne → fantôme = en-tête + cases visibles de la colonne, la vraie colonne s'efface, la colonne visée s'éclaire en bleu. Ligne → bande de couleur du groupe tout à gauche (main) ou poignée ⋮⋮ : la ligne entière suit la souris, l'original s'efface, le groupe visé s'éclaire ; lâcher dans un autre groupe y range le client (même fonction qu'avant). Le glisser natif de la poignée est remplacé par ce glisser à la souris.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur avec fiches fictives (glisser d'une colonne et d'une ligne vers « NRP » : les deux enregistrés), aperçu temporaire supprimé.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 9/12.
