@@ -27,16 +27,23 @@ jobs:
         run: |
           printf '%s' "$FIREBASE_SA" | LC_ALL=C tr -cd '\11\12\15\40-\176' > "$RUNNER_TEMP/sa.json"
           python3 -m json.tool "$RUNNER_TEMP/sa.json" > /dev/null
+      - name: Interrupteur ⚡ Automatismes du CRM
+        id: gate
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GCLOUD_PROJECT: kachoto-7554c
+        run: node scripts/automatisme-actif.mjs copieDrive
       - name: Copie vers Drive
+        if: steps.gate.outputs.actif != 'false'
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
           DRIVE_FOLDER_ID: "0AAbbtoyad7dUUk9PVA"
         run: node scripts/copie-drive.mjs
       - uses: google-github-actions/setup-gcloud@v2
-        if: always()
+        if: ${{ (always()) && steps.gate.outputs.actif != 'false' }}
       - name: Mail en français simple
-        if: always()
+        if: ${{ (always()) && steps.gate.outputs.actif != 'false' }}
         env:
           NOM: "copie-drive"
           STATUT: ${{ job.status }}

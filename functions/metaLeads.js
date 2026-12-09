@@ -195,6 +195,7 @@ module.exports = function buildMetaLeads({
       db,
       ref,
       async () => {
+        if (!(await require("./automatismes").estActif(db, "notifyMetaFacebookLead"))) return "cancelled";
         const lead = await db.doc(`crm_leads/${id}`).get();
         if (!lead.exists || lead.get("deletedAt")) return "cancelled";
         await sendAlert(lead.data(), id);

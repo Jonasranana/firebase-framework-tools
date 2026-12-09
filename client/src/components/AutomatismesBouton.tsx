@@ -10,7 +10,7 @@ import { getEspaceProApp } from "@/lib/espacePro";
 // ─────────────────────────────────────────────────────────────────────────
 export const AUTOMATISMES_VIEWERS = ["jonassitbon8@gmail.com"];
 
-type Tache = { id: string; titre: string; quand: string; detail: string; actif: boolean };
+type Tache = { id: string; groupe?: string; titre: string; quand: string; detail: string; actif: boolean; note?: string };
 type Regle = { id: string; nom: string; actif: boolean; fois: number };
 type Donnees = { taches: Tache[]; regles: Regle[] };
 
@@ -39,6 +39,17 @@ function Interrupteur({ actif, busy, onClick, label }: { actif: boolean; busy: b
       {actif ? "Activé" : "Désactivé"}
     </button>
   );
+}
+
+// Garde l'ordre de la liste du serveur, regroupé par partie.
+function groupes(taches: Tache[]): [string, Tache[]][] {
+  const m = new Map<string, Tache[]>();
+  for (const t of taches) {
+    const g = t.groupe || "Autres";
+    if (!m.has(g)) m.set(g, []);
+    m.get(g)!.push(t);
+  }
+  return Array.from(m.entries());
 }
 
 export default function AutomatismesBouton({ email }: { email: string }) {
@@ -79,7 +90,7 @@ export default function AutomatismesBouton({ email }: { email: string }) {
         <span className="hidden md:inline">Automatismes</span>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl bg-white text-gray-900 max-h-[88vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl bg-white text-gray-900 max-h-[88vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Zap size={18} className="text-[#fdab3d] fill-current" /> Automatismes
@@ -94,30 +105,33 @@ export default function AutomatismesBouton({ email }: { email: string }) {
 
           {d && (
             <div className="space-y-5">
-              <section>
-                <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Tâches programmées</h3>
-                <ul className="divide-y divide-gray-100 border border-gray-200 rounded-lg">
-                  {d.taches.map((t) => (
-                    <li key={t.id} className={`flex items-center gap-3 px-3 py-2.5 ${t.actif ? "" : "bg-gray-50"}`} data-automatisme={t.id}>
-                      <div className="flex-1 min-w-0">
-                        <div className={`text-sm font-semibold ${t.actif ? "" : "text-gray-500"}`}>{t.titre}</div>
-                        <div className="text-xs text-gray-500">
-                          {t.quand} · {t.detail}
+              {groupes(d.taches).map(([groupe, taches]) => (
+                <section key={groupe}>
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">{groupe}</h3>
+                  <ul className="divide-y divide-gray-100 border border-gray-200 rounded-lg">
+                    {taches.map((t) => (
+                      <li key={t.id} className={`flex items-start gap-3 px-3 py-3 ${t.actif ? "" : "bg-gray-50"}`} data-automatisme={t.id}>
+                        <div className="flex-1 min-w-0">
+                          <div className={`text-sm font-semibold ${t.actif ? "" : "text-gray-500"}`}>{t.titre}</div>
+                          <div className="text-[11px] font-semibold text-[#2b5a8f] mt-0.5">🕐 {t.quand}</div>
+                          <p className="text-xs text-gray-600 mt-1 leading-relaxed">{t.detail}</p>
+                          {t.note && <p className="text-xs text-[#b45f00] bg-[#fff4e0] rounded px-2 py-1 mt-1.5">{t.note}</p>}
                         </div>
-                      </div>
-                      <Interrupteur
-                        actif={t.actif}
-                        busy={!!busy}
-                        label={t.titre}
-                        onClick={() => charger({ action: "basculer", id: t.id, actif: !t.actif }, t.id)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
+                        <Interrupteur
+                          actif={t.actif}
+                          busy={!!busy}
+                          label={t.titre}
+                          onClick={() => charger({ action: "basculer", id: t.id, actif: !t.actif }, t.id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
 
               <section>
-                <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Règles « quand l'étiquette change »</h3>
+                <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">🏷️ Règles « quand l'étiquette change »</h3>
+                <p className="text-xs text-gray-500 mb-2">Quand quelqu'un met cette étiquette sur une fiche, le CRM fait l'action tout seul (ex. : la fiche va dans « Pas éligibles »).</p>
                 {d.regles.length === 0 ? (
                   <p className="text-sm text-gray-500">Aucune règle.</p>
                 ) : (

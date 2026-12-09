@@ -120,6 +120,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
 
   // 📥 Nouveau lead arrivé tout seul (site, formulaire Facebook…).
   const pushNewLead = onDocumentCreated({ document: "crm_leads/{leadId}", region: "europe-west9" }, async (event) => {
+    if (!(await estActif(db, "pushNewLead"))) return;
     const x = event.data?.data();
     if (!x || x.deletedAt || !AUTO_SOURCE.test(String(x.source ?? ""))) return;
     const name = String(x.name || "Nouveau client").trim();
