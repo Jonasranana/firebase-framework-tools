@@ -32,8 +32,16 @@ jobs:
         run: |
           printf '%s' "$FIREBASE_SA" | LC_ALL=C tr -cd '\11\12\15\40-\176' > "$RUNNER_TEMP/sa.json"
           python3 -m json.tool "$RUNNER_TEMP/sa.json" > /dev/null
+      - name: Interrupteur ⚡ Automatismes du CRM
+        id: gate
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GCLOUD_PROJECT: kachoto-7554c
+        run: node scripts/automatisme-actif.mjs syncPraimyEtapes
       - uses: google-github-actions/setup-gcloud@v2
+        if: steps.gate.outputs.actif != 'false'
       - name: Synchro des étapes
+        if: steps.gate.outputs.actif != 'false'
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c

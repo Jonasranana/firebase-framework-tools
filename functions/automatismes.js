@@ -8,26 +8,49 @@
 // Tout passe par la fonction appelable `automatismes`, qui refuse tout autre compte que Jonas.
 const JONAS = ["jonassitbon8@gmail.com"];
 
+// groupe : partie de la fenêtre ; quand : moment ; detail : ce que ça fait exactement, en français simple.
 const LISTE = [
-  { id: "prioritesCommerciales", titre: "☀️ Brief des appels du jour", quand: "Chaque jour à 10 h", detail: "Mail à contact@ avec les 5 clients à appeler par personne." },
-  { id: "rapportLundi", titre: "📊 Rapport du lundi", quand: "Le lundi à 8 h", detail: "Mail de bilan de la semaine." },
-  { id: "rappelMail10min", titre: "⏰ Mail « À rappeler dans 20 min »", quand: "Toutes les 2 minutes", detail: "Prévient la personne qui doit rappeler un client." },
-  { id: "rappelNrp", titre: "📞 Mail « NRP à rappeler »", quand: "Chaque jour à 9 h", detail: "Liste des fiches passées en NRP il y a 2 jours." },
-  { id: "recyclerNrp", titre: "🔁 Matin de Mebarek (NRP + 30 contacts)", quand: "Chaque jour à 9 h", detail: "Remet des NRP à rappeler et donne 30 contacts à Mebarek." },
-  { id: "smsApresNrp", titre: "💬 SMS après 2 NRP", quand: "Toutes les 30 min, lun–sam 9 h–19 h", detail: "SMS au client avec un lien pour choisir un créneau." },
-  { id: "relanceIncomplets", titre: "📝 Relance des demandes pas finies", quand: "Toutes les 15 minutes", detail: "SMS au client qui n'a pas fini le formulaire du site." },
-  { id: "demandeAvisApresPose", titre: "⭐ Demande d'avis Google après la pose", quand: "Chaque jour à 11 h 07", detail: "E-mail au client 1 à 30 jours après la pose." },
-  { id: "alarmeLeads", titre: "🚨 Alarme « pas de lead »", quand: "Toutes les 2 h, 8 h–22 h", detail: "Mail à Jonas si aucun lead de la pub depuis 24 h ou paiement refusé." },
-  { id: "importerAppelsRobot", titre: "🤖 Import des appels du robot", quand: "Toutes les 2 minutes", detail: "Remplit le tableau « Appels robot » depuis le Google Sheets." },
-  { id: "pushPlanningDemain", titre: "🗓️ Notification du planning de demain", quand: "Chaque jour à 19 h", detail: "Pré-visites et poses du lendemain sur les téléphones." },
-  { id: "rappelExcelMeta", titre: "📈 Rappel export Excel Meta", quand: "Le dimanche à 10 h", detail: "Mail pour penser à envoyer l'export d'Ads Manager." },
-  { id: "praimyZoneProfilQuotidien", titre: "🔄 Reprise des infos Praimy", quand: "Chaque jour à 6 h 30", detail: "Zone, profil et montants d'aides repris de Praimy." },
+  // ── Leads qui arrivent ──
+  { id: "notifyNewLead", groupe: "📥 Quand un lead arrive", titre: "🔔 Mail « Nouveau lead » à contact@", quand: "À chaque demande du site", detail: "Dès qu'un client remplit le site (simulateur ou « être rappelé »), un mail part sur contact@ avec son nom, son téléphone et ses réponses." },
+  { id: "notifyMetaFacebookLead", groupe: "📥 Quand un lead arrive", titre: "📘 Mail « Lead Facebook » à contact@", quand: "À chaque formulaire Facebook", detail: "Quand un prospect remplit le formulaire de la pub Facebook, un mail d'alerte part sur contact@ (une seule fois par lead). La fiche arrive dans Pac Pac dans tous les cas." },
+  { id: "pushNewLead", groupe: "📥 Quand un lead arrive", titre: "📲 Notification « Nouveau lead » sur les téléphones", quand: "À chaque lead du site ou de Facebook", detail: "Une notification s'affiche sur les téléphones et ordinateurs de l'équipe qui ont activé les notifications du CRM." },
+  { id: "sendLeadWelcomeEmail", groupe: "📥 Quand un lead arrive", titre: "✉️ Mail de bienvenue au client", quand: "À chaque demande du site (PAC)", detail: "Le client qui a fait une demande sur le site reçoit un mail d'IP5 Énergie qui confirme sa demande et explique la suite. Seulement pour la pompe à chaleur et s'il a donné son e-mail." },
+  { id: "sendLeadWelcomeSms", groupe: "📥 Quand un lead arrive", titre: "💬 SMS de confirmation au client", quand: "À chaque demande du site", detail: "Le client reçoit un SMS qui confirme sa demande (une seule fois). Ne part pas tant que Twilio n'a pas de crédit." },
+  { id: "syncLeadToMonday", groupe: "📥 Quand un lead arrive", titre: "📋 Copie des leads du site dans Monday", quand: "À chaque demande du site", detail: "Chaque demande du site est aussi créée dans le tableau Monday. Inutile si Monday ne sert plus." },
+  { id: "importerAppelsRobot", groupe: "📥 Quand un lead arrive", titre: "🤖 Import des appels du robot", quand: "Toutes les 2 minutes", detail: "Lit le Google Sheets du robot d'appel et crée une fiche dans le tableau « Appels robot » pour chaque nouveau lead, triée en bon / à vérifier / pas bon." },
+  // ── Relances des clients ──
+  { id: "smsApresNrp", groupe: "📞 Relances des clients", titre: "💬 SMS après 2 NRP", quand: "Toutes les 30 min, du lundi au samedi, 9 h – 19 h", detail: "Quand un client du site ou de Facebook passe en « NRP 2 », il reçoit un SMS avec un lien pour choisir lui-même l'heure du rappel. Son choix s'inscrit dans la fiche. Une seule fois par client. Ne part pas tant que Twilio n'a pas de crédit." },
+  { id: "relanceIncomplets", groupe: "📞 Relances des clients", titre: "📝 SMS « finissez votre demande »", quand: "Toutes les 15 minutes, 9 h – 20 h", detail: "Une personne a laissé son numéro sur le site sans finir le simulateur : 1 h après, si personne ne l'a appelée, elle reçoit un SMS pour terminer. Une seule fois. Ne part pas tant que Twilio n'a pas de crédit." },
+  { id: "demandeAvisApresPose", groupe: "📞 Relances des clients", titre: "⭐ Demande d'avis Google après la pose", quand: "Chaque jour à 11 h 07", detail: "Les clients installés depuis 1 à 30 jours reçoivent une fois un mail qui leur demande un avis Google (poses depuis le 28/11 seulement)." },
+  // ── Mails et notifications de l'équipe ──
+  { id: "prioritesCommerciales", groupe: "📧 Mails et rappels pour l'équipe", titre: "☀️ Mail « Les appels du jour »", quand: "Chaque jour à 10 h", detail: "Mail sur contact@ : pour Carole, Alexis et Mebarek, les 5 clients les plus importants à appeler aujourd'hui (rendez-vous, signés, propositions, rappels en retard, leads, NRP)." },
+  { id: "rappelMail10min", groupe: "📧 Mails et rappels pour l'équipe", titre: "⏰ Mail « À rappeler dans 20 min »", quand: "Toutes les 2 minutes", detail: "20 minutes avant un rappel programmé avec une heure, la personne qui doit rappeler (et contact@) reçoit un mail et une notification." },
+  { id: "rappelNrp", groupe: "📧 Mails et rappels pour l'équipe", titre: "📞 Mail « NRP à rappeler »", quand: "Chaque jour à 9 h", detail: "Mail avec la liste des fiches passées en NRP il y a 2 jours, pour les rappeler. Chacun reçoit aussi les siennes." },
+  { id: "pushPlanningDemain", groupe: "📧 Mails et rappels pour l'équipe", titre: "🗓️ Notification « Planning de demain »", quand: "Chaque jour à 19 h", detail: "Notification sur les téléphones avec les pré-visites et les poses du lendemain." },
+  { id: "rapportLundi", groupe: "📧 Mails et rappels pour l'équipe", titre: "📊 Rapport du lundi (pour toi)", quand: "Le lundi à 8 h", detail: "Mail à jonassitbon8@gmail.com avec les chiffres de la semaine : leads, pub Meta, appels, propositions, signés, raisons de perte et activité de chacun." },
+  { id: "alarmeLeads", groupe: "📧 Mails et rappels pour l'équipe", titre: "🚨 Alarme « pas de lead »", quand: "Toutes les 2 h, 8 h – 22 h", detail: "S'il n'arrive aucun lead de la pub depuis 24 h, ou si un paiement Meta / Finom est refusé, tu reçois un mail et un bandeau rouge s'affiche dans Pac Pac. Activer ici enlève aussi une pause en cours." },
+  { id: "rappelExcelMeta", groupe: "📧 Mails et rappels pour l'équipe", titre: "📈 Rappel « export Excel Meta »", quand: "Le dimanche à 10 h", detail: "Mail sur contact@ pour penser à envoyer à Claude l'export d'Ads Manager, qui met à jour la page « Rentabilité Meta »." },
+  { id: "journalAidesMail", groupe: "📧 Mails et rappels pour l'équipe", titre: "📰 Mail « Journal des aides »", quand: "Quand la veille des aides est publiée", detail: "Quand les actualités des aides sont publiées dans la page « Actualités aides », un mail récapitulatif part sur contact@ (une fois par jour)." },
+  // ── Rangement automatique ──
+  { id: "recyclerNrp", groupe: "🧹 Rangement automatique des fiches", titre: "🔁 Matin de Mebarek", quand: "Chaque jour à 9 h", detail: "Remet jusqu'à 30 NRP à rappeler et donne 30 contacts jamais appelés à Mebarek, dans « 1/ Leads Mebarek » (jamais les leads frais). Coupé le 8/12 car sa liste était trop longue." },
+  // ── Meta et Praimy ──
+  { id: "metaCapi", groupe: "🔗 Meta et Praimy", titre: "📈 Envoi des résultats à Meta", quand: "À chaque lead Facebook, « Intéressé » ou « Signé »", detail: "Dit à Meta quels prospects de la pub deviennent intéressés ou signés, pour que la pub trouve plus de bons clients. Aucun nom complet n'est envoyé." },
+  { id: "praimyZoneProfilQuotidien", groupe: "🔗 Meta et Praimy", titre: "🔄 Infos Praimy dans les fiches", quand: "Chaque jour à 6 h 30", detail: "Reprend de Praimy la zone, le profil de revenus et les montants d'aides (CEE, MaPrimeRénov') des clients qui ont un dossier, sans toucher au reste de la fiche." },
+  { id: "syncPraimyEtapes", groupe: "🔗 Meta et Praimy", titre: "🧭 Étapes des dossiers Praimy", quand: "Toutes les heures, 6 h – 21 h", detail: "Met à jour la colonne « 🧭 Étape » des clients Praimy d'après l'avancement de leur dossier chez Praimy (une ligne d'historique à chaque changement)." },
+  // ── Nuit : sauvegardes ──
+  { id: "syncMailboxAuto", groupe: "🌙 Boîte mail et sauvegardes", titre: "📨 Mails de contact@ rangés dans les fiches", quand: "Toutes les 15 min, 6 h – 22 h", detail: "Range les nouveaux mails reçus sur contact@ dans les fiches des clients concernés. Le bouton « Actualiser » du CRM marche toujours, même désactivé." },
+  { id: "sauvegardeCrm", groupe: "🌙 Boîte mail et sauvegardes", titre: "💾 Sauvegarde du CRM", quand: "Chaque nuit à 2 h 30", detail: "Copie toutes les fiches et tous les fichiers du CRM en lieu sûr (30 jours gardés) et vérifie que rien ne manque. À laisser activé." },
+  { id: "copieFichiersDrive", groupe: "🌙 Boîte mail et sauvegardes", titre: "📁 Fichiers clients copiés dans Google Drive", quand: "Chaque nuit à 3 h 40", detail: "Copie les nouveaux fichiers joints aux fiches dans le Drive « Sauvegardes CRM IP5 », rangés par client. Rien n'est jamais supprimé du Drive." },
+  { id: "copieDrive", groupe: "🌙 Boîte mail et sauvegardes", titre: "🗄️ Sauvegarde de la semaine dans Google Drive", quand: "Le dimanche à 4 h 15", detail: "Copie la dernière sauvegarde complète du CRM dans le Drive « Sauvegardes CRM IP5 »." },
+  { id: "purgeCorbeille", groupe: "🌙 Boîte mail et sauvegardes", titre: "🗑️ Vidage de la corbeille", quand: "Chaque nuit à 4 h 17", detail: "Supprime pour de bon les fiches restées plus de 30 jours dans la corbeille du CRM, avec leurs fichiers. Désactivé : la corbeille garde tout." },
 ];
 const IDS = new Set(LISTE.map((x) => x.id));
 // Valeur du code quand Jonas n'a rien choisi (à tenir à jour avec les constantes ACTIF des fichiers).
 const DEFAUT = { recyclerNrp: false };
 
 const ETAT = "crm_automatismes/etat";
+const CAPI = "crm_meta_capi_config/reglages";
+const ALARME = "crm_boards/alarme_leads";
 let cache = { at: 0, actif: {} };
 
 async function lireEtat(db) {
@@ -60,7 +83,14 @@ function build({ db, onCall, HttpsError, FieldValue }) {
 
     if (action === "basculer") {
       if (!IDS.has(id) || typeof actif !== "boolean") throw new HttpsError("invalid-argument", "Automatisme inconnu.");
-      await db.doc(ETAT).set({ actif: { [id]: actif }, modifie: { [id]: { par: qui, le: new Date().toISOString() } } }, { merge: true });
+      if (id === "metaCapi") {
+        // Interrupteur déjà existant des conversions Meta (lu par functions/metaCapi.js).
+        await db.doc(CAPI).set({ actif, modifiePar: qui }, { merge: true });
+      } else {
+        await db.doc(ETAT).set({ actif: { [id]: actif }, modifie: { [id]: { par: qui, le: new Date().toISOString() } } }, { merge: true });
+        // Rallumer l'alarme enlève aussi la pause « pub coupée exprès ».
+        if (id === "alarmeLeads" && actif) await db.doc(ALARME).set({ pauseJusqu: FieldValue.delete(), pauseLeveePar: qui }, { merge: true });
+      }
       cache.at = 0;
     } else if (action === "basculerRegle") {
       if (typeof id !== "string" || !id || typeof actif !== "boolean") throw new HttpsError("invalid-argument", "Règle inconnue.");
@@ -80,10 +110,22 @@ function build({ db, onCall, HttpsError, FieldValue }) {
       fois: Number(d.get("runs") ?? 0),
     }));
     regles.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+    const [capi, alarme] = await Promise.all([db.doc(CAPI).get(), db.doc(ALARME).get()]);
+    const pause = Date.parse(String(alarme.get("pauseJusqu") ?? "")) || 0;
     return {
       taches: LISTE.map((x) => {
         const def = DEFAUT[x.id] ?? true;
-        return { ...x, actif: typeof etat[x.id] === "boolean" ? etat[x.id] : def };
+        let on = typeof etat[x.id] === "boolean" ? etat[x.id] : def;
+        let note = "";
+        if (x.id === "metaCapi") {
+          on = capi.get("actif") === true;
+          if (on && !capi.get("token")) note = "Activé, mais aucun jeton Meta n'est enregistré : rien ne part.";
+        }
+        if (x.id === "alarmeLeads" && on && pause > Date.now()) {
+          on = false;
+          note = `En pause jusqu'au ${new Date(pause).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })} (« pub coupée exprès »). Activer la relance tout de suite.`;
+        }
+        return { ...x, actif: on, note };
       }),
       regles,
     };

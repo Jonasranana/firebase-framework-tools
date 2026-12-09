@@ -39,7 +39,7 @@ const ok = (cond, txt) => { res.push(`${cond ? "✅" : "❌"} ${txt}`); return c
     ok(refus, `fonction automatismes refusée à ${qui ?? "non connecté"}`);
   }
   let r = await automatismes(req("jonassitbon8@gmail.com", { action: "liste" }));
-  ok(r.taches.length === 13 && r.regles.length === 1, `Jonas voit ${r.taches.length} tâches et ${r.regles.length} règle`);
+  ok(r.taches.length === build.LISTE.length && r.regles.length === 1, `Jonas voit ${r.taches.length} automatismes et ${r.regles.length} règle`);
   ok(r.taches.find((t) => t.id === "recyclerNrp").actif === false && r.taches.find((t) => t.id === "smsApresNrp").actif === true, "état de départ = valeur du code (matin de Mebarek coupé, SMS NRP actif)");
   r = await automatismes(req("jonassitbon8@gmail.com", { action: "basculer", id: "smsApresNrp", actif: false }));
   ok(r.taches.find((t) => t.id === "smsApresNrp").actif === false, "Jonas coupe « SMS après 2 NRP »");
@@ -48,6 +48,29 @@ const ok = (cond, txt) => { res.push(`${cond ? "✅" : "❌"} ${txt}`); return c
   ok((await build.estActif(db, "recyclerNrp", false)) === true, "Jonas peut rallumer une tâche coupée dans le code (matin de Mebarek)");
   r = await automatismes(req("jonassitbon8@gmail.com", { action: "basculerRegle", id: "r1", actif: false }));
   ok(r.regles[0].actif === false && (await db.doc("crm_automations/r1").get()).get("enabled") === false, "Jonas coupe une règle « étiquette »");
+  // Alarme en pause : l'activer enlève la pause.
+  await db.doc("crm_boards/alarme_leads").set({ pauseJusqu: new Date(Date.now() + 5 * 86400000).toISOString(), active: false });
+  r = await automatismes(req("jonassitbon8@gmail.com", { action: "liste" }));
+  ok(r.taches.find((t) => t.id === "alarmeLeads").actif === false, "alarme en pause affichée « désactivée » avec sa date");
+  await automatismes(req("jonassitbon8@gmail.com", { action: "basculer", id: "alarmeLeads", actif: true }));
+  ok((await db.doc("crm_boards/alarme_leads").get()).get("pauseJusqu") === undefined, "activer l'alarme enlève la pause");
+  // Conversions Meta : même interrupteur que la page Rentabilité Meta, le jeton reste.
+  await db.doc("crm_meta_capi_config/reglages").set({ actif: true, token: "jeton-fictif" });
+  await automatismes(req("jonassitbon8@gmail.com", { action: "basculer", id: "metaCapi", actif: false }));
+  const capi = (await db.doc("crm_meta_capi_config/reglages").get()).data();
+  ok(capi.actif === false && capi.token === "jeton-fictif", "conversions Meta coupées, jeton gardé");
+  // Tâches de nuit lancées par GitHub : l'interrupteur est lu par scripts/automatisme-actif.mjs.
+  const { execFileSync } = require("child_process");
+  const fs = require("fs");
+  const porte = (id) => {
+    const out = require("path").join(require("os").tmpdir(), `gate-${id}`);
+    fs.writeFileSync(out, "");
+    execFileSync("node", [require("path").join(__dirname, "../../scripts/automatisme-actif.mjs"), id], { env: { ...process.env, GITHUB_EVENT_NAME: "schedule", GITHUB_OUTPUT: out, GCLOUD_PROJECT: "demo-ip5" }, stdio: "pipe" });
+    return fs.readFileSync(out, "utf8").trim();
+  };
+  await automatismes(req("jonassitbon8@gmail.com", { action: "basculer", id: "purgeCorbeille", actif: false }));
+  ok(porte("purgeCorbeille") === "actif=false", "vidage de la corbeille désactivé : la tâche de nuit ne tourne pas");
+  ok(porte("sauvegardeCrm") === "actif=true", "sauvegarde sans choix : elle tourne");
   console.log(res.join("\n"));
   process.exit(res.some((x) => x.startsWith("❌")) ? 1 : 0);
 })();
