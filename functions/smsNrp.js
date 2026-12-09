@@ -1,3 +1,4 @@
+const { estActif } = require("./automatismes");
 // ─────────────────────────────────────────────────────────────────────────
 // SMS après 2 NRP (« ça aussi » de Jonas, 6/12) : quand une fiche venue du site ou du
 // formulaire Facebook passe en « NRP 2 », le client reçoit UN SMS avec un lien personnel
@@ -47,7 +48,7 @@ module.exports = ({ db, logger, FieldValue, onSchedule, toE164French, sendTwilio
   const smsApresNrp = onSchedule(
     { schedule: "*/30 9-18 * * 1-6", timeZone: "Europe/Paris", region: "europe-west9", secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN], timeoutSeconds: 120 },
     async () => {
-      if (!ACTIF) return;
+      if (!(await estActif(db, "smsApresNrp", ACTIF))) return;
       const now = Date.now();
       const snap = await db.collection("crm_leads").where("status", "==", "nrp2").get();
       const leads = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
