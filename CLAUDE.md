@@ -334,6 +334,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Accès : le Google Sheets doit être partagé en lecture avec `930806777855-compute@developer.gserviceaccount.com` (compte des fonctions). Test du 8/12 : l'API Google Sheets répond, refus « pas de permission » tant que le fichier n'est pas partagé.
 - Vérifié : tri des 20 leads du 8/12 identique au tri à la main (9 bons, 4 à vérifier, 7 pas bons), 19 tests réussis, tsc 0 erreur, build OK, aperçu Tableau et Liste avec fiches fictives (couleurs vert / orange, bouton « Écouter », aucune erreur).
 - Statut : « go » de Jonas du 8/12, PR 479, version `5d69c6c`, déploiement n° 598 réussi. En attente du partage du Google Sheets par son propriétaire.
+- 9/12 : partage accepté. Vérification en lecture seule (workflow ponctuel, retiré, nombres seulement) : 40 lignes du Google Sheets importées, 40 fiches (14 bons, 10 à vérifier, 16 pas bons), dernière lecture le 9/12 à 15 h 35 (Paris). L'import tourne seul toutes les 2 minutes.
 - Même jour : le menu de gauche rangeait le tableau dans le groupe « LED » (tout tableau ajouté y va). `client/src/pages/AdminSidebar.tsx` : « 🤖 Appels robot » est placé dans « Tableau », juste sous Pac Pac.
 
 ### 2026-12-08 — Menu de gauche rangé à la souris
