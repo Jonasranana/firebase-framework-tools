@@ -22,14 +22,25 @@ function fauxDb(docsDepart) {
       set: async (v) => { docs[p] = fusion(docs[p], v); },
       update: async (v) => { docs[p] = { ...docs[p], ...v }; },
     }),
-    collection: () => ({ get: async () => ({ docs: [{ id: "r1", get: (k) => docs["crm_automations/r1"][k] }] }) }),
+    collection: (c) => {
+      const liste = () => Object.keys(docs).filter((k) => k.startsWith(c + "/")).map((k) => ({ id: k.slice(c.length + 1), get: (f) => docs[k][f] }));
+      const q = { get: async () => ({ docs: liste().sort((a, b) => String(b.get("le")).localeCompare(String(a.get("le")))) }) };
+      return {
+        ...q,
+        orderBy: () => ({ limit: () => q }),
+        add: async (v) => { const id = "i" + Object.keys(docs).length; docs[`${c}/${id}`] = v; return { id }; },
+      };
+    },
   };
 }
 class HttpsError extends Error { constructor(c, m) { super(m); this.code = c; } }
 const onCall = (_o, f) => f;
 const FieldValue = { serverTimestamp: () => 0, delete: () => SUPPR };
 const jonas = { auth: { token: { email: "jonassitbon8@gmail.com", email_verified: true } } };
-const appel = (db, data, req = jonas) => build({ db, onCall, HttpsError, FieldValue }).automatismes({ ...req, data });
+const EQUIPE = ["carol.sitbon05@gmail.com", "contact@ip5energie.com", "alexis.sitbon@gmail.com"];
+const isCrmMember = (r) => !!r.auth?.token?.email_verified && EQUIPE.includes(r.auth.token.email);
+const appel = (db, data, req = jonas) => build({ db, onCall, HttpsError, FieldValue, isCrmMember }).automatismes({ ...req, data });
+const membre = (email) => ({ auth: { token: { email, email_verified: true, name: "Carole S" } } });
 
 test("estActif : choix enregistré, sinon valeur du code", async () => {
   const db = fauxDb({ "crm_automatismes/etat": { actif: { smsApresNrp: false, recyclerNrp: true } } });
@@ -40,13 +51,21 @@ test("estActif : choix enregistré, sinon valeur du code", async () => {
   assert.strictEqual(await estActif(db, "rappelNrp"), true);
 });
 
-test("seul Jonas peut voir et basculer", async () => {
+test("l'équipe voit, seul Jonas bascule ; inconnus refusés", async () => {
   const db = fauxDb({ "crm_automatismes/etat": { actif: {} } });
-  for (const email of ["carol.sitbon05@gmail.com", "contact@ip5energie.com", "alexis.sitbon@gmail.com"]) {
-    await assert.rejects(appel(db, { action: "liste" }, { auth: { token: { email, email_verified: true } } }), /Jonas/);
+  for (const email of EQUIPE) {
+    const r = await appel(db, { action: "liste" }, membre(email));
+    assert.strictEqual(r.peutModifier, false);
+    assert.strictEqual(r.taches.length, LISTE.length);
+    for (const action of ["basculer", "basculerRegle", "ideeFaite", "ideeRetirer"]) {
+      await assert.rejects(appel(db, { action, id: "smsApresNrp", actif: false }, membre(email)), /Seul Jonas/);
+    }
   }
-  await assert.rejects(appel(db, { action: "liste" }, { auth: { token: { email: "jonassitbon8@gmail.com", email_verified: false } } }), /Jonas/);
-  await assert.rejects(appel(db, { action: "liste" }, {}), /Jonas/);
+  assert.strictEqual(db.docs["crm_automatismes/etat"].actif.smsApresNrp, undefined);
+  await assert.rejects(appel(db, { action: "liste" }, membre("inconnu@gmail.com")), /équipe/);
+  await assert.rejects(appel(db, { action: "liste" }, { auth: { token: { email: "jonassitbon8@gmail.com", email_verified: false } } }), /équipe/);
+  await assert.rejects(appel(db, { action: "liste" }, {}), /équipe/);
+  assert.strictEqual((await appel(db, { action: "liste" })).peutModifier, true);
   const r = await appel(db, { action: "basculer", id: "smsApresNrp", actif: false });
   assert.strictEqual(r.taches.find((t) => t.id === "smsApresNrp").actif, false);
   assert.strictEqual(r.taches.find((t) => t.id === "recyclerNrp").actif, false);
@@ -85,4 +104,20 @@ test("alarme en pause : affichée désactivée, l'activer enlève la pause", asy
   assert.strictEqual(db.docs["crm_boards/alarme_leads"].pauseJusqu, undefined);
   assert.strictEqual(r.taches.find((t) => t.id === "alarmeLeads").actif, true);
   assert.strictEqual(await estActif(db, "alarmeLeads", true), true);
+});
+
+test("idées : tout le monde écrit et voit, Jonas marque faite ou retire", async () => {
+  const db = fauxDb({});
+  const r = await appel(db, { action: "idee", texte: "  SMS la veille du rendez-vous  " }, membre("carol.sitbon05@gmail.com"));
+  assert.strictEqual(r.idees.length, 1);
+  assert.deepStrictEqual([r.idees[0].texte, r.idees[0].nom, r.idees[0].fait], ["SMS la veille du rendez-vous", "Carole S", false]);
+  const vu = await appel(db, { action: "liste" }, membre("alexis.sitbon@gmail.com"));
+  assert.strictEqual(vu.idees[0].texte, "SMS la veille du rendez-vous");
+  await assert.rejects(appel(db, { action: "idee", texte: " " }, membre("alexis.sitbon@gmail.com")), /idée/);
+  await assert.rejects(appel(db, { action: "idee", texte: "x".repeat(1001) }, membre("alexis.sitbon@gmail.com")), /1000/);
+  await assert.rejects(appel(db, { action: "idee", texte: "test" }, membre("inconnu@gmail.com")), /équipe/);
+  const id = r.idees[0].id;
+  assert.strictEqual((await appel(db, { action: "ideeFaite", id, actif: true })).idees[0].fait, true);
+  assert.strictEqual((await appel(db, { action: "ideeRetirer", id })).idees.length, 0);
+  await assert.rejects(appel(db, { action: "ideeFaite", id: "zz", actif: true }), /introuvable/);
 });
