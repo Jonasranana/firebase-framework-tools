@@ -35,6 +35,22 @@ const tokenRes = await fetch(sa.token_uri, {
 if (!tokenRes.ok) throw new Error(`Jeton Google refusé (${tokenRes.status}): ${await tokenRes.text()}`);
 const { access_token } = await tokenRes.json();
 
+// Interrupteur « ⚡ Automatismes » du CRM (syncMailboxAuto) : seulement pour les lancements programmés.
+if (process.env.GITHUB_EVENT_NAME === "schedule") {
+  try {
+    const e = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/crm_automatismes/etat`, {
+      headers: { Authorization: `Bearer ${access_token}` },
+    });
+    const v = e.ok ? (await e.json()).fields?.actif?.mapValue?.fields?.syncMailboxAuto?.booleanValue : undefined;
+    if (v === false) {
+      console.log("« syncMailboxAuto » désactivé dans ⚡ Automatismes du CRM : rien à faire.");
+      process.exit(0);
+    }
+  } catch (err) {
+    console.log(`Interrupteur illisible (${err.message}) : la synchro est demandée quand même.`);
+  }
+}
+
 const res = await fetch(
   `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/crm_mail_requests`,
   {

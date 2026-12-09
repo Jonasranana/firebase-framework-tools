@@ -14,6 +14,7 @@ module.exports = function buildJournalAidesMail({ db, logger, google, buildRawMe
     async (event) => {
       const n = event.data?.after?.exists ? event.data.after.data() : null;
       if (!n) return;
+      if (!(await require("./automatismes").estActif(db, "journalAidesMail"))) return;
       const day = event.params.day;
       try {
         await db.doc(`rappel_mails/journal_${day}`).create({ at: new Date().toISOString() });

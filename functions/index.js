@@ -332,6 +332,7 @@ exports.sendLeadWelcomeEmail = onDocumentCreated(
     region: "europe-west9",
   },
   async (event) => {
+    if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeEmail"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
 
@@ -383,6 +384,7 @@ exports.sendLeadWelcomeSms = onDocumentCreated(
     region: "europe-west9",
   },
   async (event) => {
+    if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeSms"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
     if (!data) return;
@@ -572,6 +574,7 @@ exports.notifyNewLead = onDocumentCreated(
     region: "europe-west9",
   },
   async (event) => {
+    if (!(await require("./automatismes").estActif(db, "notifyNewLead"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
 
@@ -746,6 +749,7 @@ exports.syncLeadToMonday = onDocumentCreated(
     region: "europe-west9",
   },
   async (event) => {
+    if (!(await require("./automatismes").estActif(db, "syncLeadToMonday"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
     if (!data) return;
