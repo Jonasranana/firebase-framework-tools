@@ -392,3 +392,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/LeadsTable.tsx` : colonne → fantôme = en-tête + cases visibles de la colonne, la vraie colonne s'efface, la colonne visée s'éclaire en bleu. Ligne → bande de couleur du groupe tout à gauche (main) ou poignée ⋮⋮ : la ligne entière suit la souris, l'original s'efface, le groupe visé s'éclaire ; lâcher dans un autre groupe y range le client (même fonction qu'avant). Le glisser natif de la poignée est remplacé par ce glisser à la souris.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur avec fiches fictives (glisser d'une colonne et d'une ligne vers « NRP » : les deux enregistrés), aperçu temporaire supprimé.
 - Statut : « go » de Jonas du 9/12.
+
+### 2026-12-10 — Pub vidéo animée Facebook / Instagram (dossier `pub-video/`)
+
+- Demande de Jonas : pub animée « qualité agence » en 9:16 et 1:1. Projet complet dans `pub-video/` (voir `pub-video/LISEZMOI.md`) : animation `index2.html` (rendu image par image Playwright + ffmpeg), musique et bruitages synthétisés (`music2.cjs`, `sfx2.cjs`, aucun son extérieur), `build3.sh` pour tout refaire.
+- 2 pubs : « Presse » (25 s, ouverture sur 4 citations réelles du 9/12/2026 : Le Figaro, Moneyvox, ICI, Sud Radio, puis « les primes CEE sont toujours là* ») et « Facture » (23 s). Décor de Noël (`noel=0` pour janvier). Chaudière qui fume remplacée par la pompe à chaleur, maison froide → chaude, photos Unsplash (licence vérifiée, logo de marque effacé), démo du formulaire, 07 49 52 52 67.
+- Version « décembre » (« Agissez avant le 31 décembre ») abandonnée : MaPrimeRénov' ne finance plus les petits travaux depuis le 9/12 (Moneyvox, Sud Radio).
+- Vérifié : images clés de chaque scène en vertical et en carré, aucune erreur de page. Rien publié, rien payé.
+- Statut : fichiers sur la branche seulement (pas de fusion dans `main`, ce n'est pas du code du site). La photo Atlantic (accord d'Atlantic selon Jonas) reste à recevoir en pièce jointe.
