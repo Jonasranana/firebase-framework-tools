@@ -2,7 +2,7 @@
 // 120 BPM. Intro dramatique (la une) → groove dès 3,5 s → refrain → montée → final sur la scène 5.
 const fs = require('fs');
 const VER = process.env.VER || 'dec'; const REF = VER === 'y27' ? 3 : 4;
-const SR = 44100, DUR = VER === 'y27' ? 24.0 : 25.0, N = Math.round(SR * DUR);
+const SR = 44100, DUR = 25.0, N = Math.round(SR * DUR);
 const dry = [new Float32Array(N), new Float32Array(N)];
 const wet = [new Float32Array(N), new Float32Array(N)]; // envoi vers la réverbération
 let seed = 98765; const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
@@ -18,7 +18,7 @@ function add(t0, len, fn, { pan = 0, gain = 1, send = 0 } = {}) {
     if (send) { wet[0][k] += v * gl * send; wet[1][k] += v * gr * send; }
   }
 }
-const G0 = VER === 'presse' ? 4.6 : VER === 'y27' ? 4.2 : 3.5, BAR = VER === 'presse' ? (21.5 - 4.6) / 9 : 2.0, B = BAR / 4; // temps, mesure, début du groove
+const G0 = VER === 'presse' ? 4.6 : VER === 'y27' ? 4.2 : 3.5, BAR = VER === 'presse' ? (21.5 - 4.6) / 9 : VER === 'y27' ? (21.5 - 4.2) / 8 : 2.0, B = BAR / 4; // temps, mesure, début du groove
 const at = (bar, beat) => G0 + bar * BAR + beat * B;
 
 // ---------- instruments ----------

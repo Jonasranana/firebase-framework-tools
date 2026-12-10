@@ -4,7 +4,7 @@ const path = require('path'); const fs = require('fs');
 (async () => {
   const [f, out] = process.argv.slice(2);
   fs.mkdirSync(out, { recursive: true });
-  const H = f === 'v' ? 1920 : 1080, FPS = 30, NF = Math.round((process.env.VER === 'y27' ? 24 : 25) * FPS), WORKERS = 3;
+  const H = f === 'v' ? 1920 : 1080, FPS = 30, NF = Math.round(25 * FPS), WORKERS = 3;
   const b = await chromium.launch();
   let errs = 0;
   await Promise.all([...Array(WORKERS)].map(async (_, w) => {

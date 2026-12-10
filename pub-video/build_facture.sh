@@ -11,5 +11,8 @@ done
 ffmpeg -loglevel error -y -i silent3_y27_v.mp4 -i mix_y27.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart out3/IP5_pub_facture_9x16.mp4
 cp silent3_y27_v.mp4 out3/IP5_pub_facture_9x16_muet.mp4
 ffmpeg -loglevel error -y -i silent3_y27_s.mp4 -i mix_y27.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart out3/IP5_pub_facture_1x1.mp4
+ffmpeg -loglevel error -y -i sfx_y27.wav -af loudnorm=I=-20:TP=-2 -ar 44100 sfxonly_y27.wav
+ffmpeg -loglevel error -y -i silent3_y27_v.mp4 -i sfxonly_y27.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart out3/IP5_pub_facture_9x16_sans_musique.mp4
+ffmpeg -loglevel error -y -i silent3_y27_s.mp4 -i sfxonly_y27.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart out3/IP5_pub_facture_1x1_sans_musique.mp4
 cp fr3_y27_v/0110.png out3/IP5_pub_facture_couverture_9x16.png
 echo FINI
