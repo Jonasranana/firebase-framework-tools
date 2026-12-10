@@ -393,3 +393,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/LeadsTable.tsx` : colonne → fantôme = en-tête + cases visibles de la colonne, la vraie colonne s'efface, la colonne visée s'éclaire en bleu. Ligne → bande de couleur du groupe tout à gauche (main) ou poignée ⋮⋮ : la ligne entière suit la souris, l'original s'efface, le groupe visé s'éclaire ; lâcher dans un autre groupe y range le client (même fonction qu'avant). Le glisser natif de la poignée est remplacé par ce glisser à la souris.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur avec fiches fictives (glisser d'une colonne et d'une ligne vers « NRP » : les deux enregistrés), aperçu temporaire supprimé.
 - Statut : « go » de Jonas du 9/12.
+
+### 2026-12-10 — Mail « Lead Formulaire Facebook » avec les réponses du client
+
+- Demande de Jonas : voir l'essentiel du client dans le mail d'alerte. `functions/metaLeadResume.js` (nouveau, + `metaLeadResume.test.js`, lancé avant chaque déploiement) : réponses du formulaire en clair (Logement, Chauffage actuel, Surface, Personnes au foyer, Projet, Rappel souhaité, autres questions à la suite), département (zone H3 signalée) et un avis rapide : ✅ Bon profil (propriétaire + fioul ou gaz), ⚠️ À vérifier (électrique, déjà une PAC, bois / autre, H3, se renseigne, réponses incomplètes), ❌ Pas éligible (locataire, appartement). L'avis est aussi dans l'objet.
+- `functions/metaLeads.js` (`sendAlert`) et `functions/index.js` (`buildLeadNotificationEmailHtml` : `extraRows`, `banner`, `ficheUrl` facultatifs ; les autres mails ne changent pas). Bouton « Ouvrir la fiche » (`/admin?lead=<id>`, déjà utilisé par les notifications).
+- Lecture seule des 6 derniers leads Facebook (questions réelles du formulaire, nombres et intitulés seulement, script retiré).
+- Vérifié : 29 tests réussis, chargement de `functions/index.js`, aperçu du mail sur téléphone avec 2 leads fictifs (bon profil, pas éligible). Aucun mail envoyé.
+- Statut : branche, en attente du go de Jonas.
