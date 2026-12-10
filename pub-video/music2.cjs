@@ -2,7 +2,7 @@
 // 120 BPM. Intro dramatique (la une) → groove dès 3,5 s → refrain → montée → final sur la scène 5.
 const fs = require('fs');
 const VER = process.env.VER || 'dec'; const REF = VER === 'y27' ? 3 : 4;
-const SR = 44100, DUR = VER === 'y27' ? 23.0 : 25.0, N = Math.round(SR * DUR);
+const SR = 44100, DUR = VER === 'y27' ? 24.0 : 25.0, N = Math.round(SR * DUR);
 const dry = [new Float32Array(N), new Float32Array(N)];
 const wet = [new Float32Array(N), new Float32Array(N)]; // envoi vers la réverbération
 let seed = 98765; const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
@@ -18,7 +18,7 @@ function add(t0, len, fn, { pan = 0, gain = 1, send = 0 } = {}) {
     if (send) { wet[0][k] += v * gl * send; wet[1][k] += v * gr * send; }
   }
 }
-const G0 = VER === 'presse' ? 4.6 : 3.5, BAR = VER === 'presse' ? (21.5 - 4.6) / 9 : 2.0, B = BAR / 4; // temps, mesure, début du groove
+const G0 = VER === 'presse' ? 4.6 : VER === 'y27' ? 4.2 : 3.5, BAR = VER === 'presse' ? (21.5 - 4.6) / 9 : 2.0, B = BAR / 4; // temps, mesure, début du groove
 const at = (bar, beat) => G0 + bar * BAR + beat * B;
 
 // ---------- instruments ----------
@@ -96,6 +96,14 @@ if (VER === 'presse') {
   glock(3.3, 84); glock(3.42, 88); glock(3.54, 91);
   riser(3.3, 1.3); for (let i = 0; i < 8; i++) { snare(4.0 + i * 0.075, 0.15 + 0.35 * i / 7); }
   chordPiano(4.0, [43, 55, 59, 62], 0.6, 0.8); bass(4.0, 31, 0.6);
+} else if (VER === 'y27') {
+  // la facture grimpe : tension qui monte (accords mineurs), puis montée vers le groove à 4,2 s
+  [[0.35, [57, 60, 64], 33, 0.45], [1.05, [58, 62, 65], 34, 0.5], [1.75, [59, 62, 66], 35, 0.6]].forEach(([t, ch, r, v]) => {
+    timpani(t, 0.35); brass(t, ch.map(x => x + 12), 0.55, v); chordPiano(t, [r + 12, ...ch], 0.65, 0.75); bass(t, r, 0.65, 0.8); });
+  crash(1.75, 0.3);
+  chordPiano(2.4, [43, 55, 59, 62], 1.7, 0.7); bass(2.4, 31, 1.7, 0.8); riser(2.6, 1.6);
+  for (let i = 0; i < 8; i++) snare(3.6 + i * 0.075, 0.15 + 0.35 * i / 7);
+  brass(3.7, [55, 59, 62, 67], 0.45, 0.5);
 } else {
 timpani(0.3, 0.45); brass(0.3, [56, 60, 63, 68], 0.9, 0.6); chordPiano(0.3, [44, 56, 60, 63], 1.0, 0.9); bass(0.3, 32, 1.0, 1.1); crash(0.3, 0.35);
 timpani(1.45, 0.4); brass(1.45, [58, 62, 65, 70], 0.5, 0.55); chordPiano(1.45, [46, 58, 62, 65], 0.5, 0.9); bass(1.45, 34, 0.5);

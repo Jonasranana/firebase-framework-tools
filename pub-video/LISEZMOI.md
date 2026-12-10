@@ -7,7 +7,7 @@ Projet de la vidéo publicitaire animée. Tout est fait en HTML/CSS/JS, rendu im
 - `index2.html` : toute l'animation (scènes, mises en page vertical/carré, fond, décor de Noël avec branches de sapin givrées, houx, boules rouge et or, micro-lumières dorées et flocons).
   - Paramètres d'adresse :
     - `?f=v` (1080×1920) ou `?f=s` (1080×1080) ;
-    - `&ver=presse` (25 s) ou `&ver=y27` (pub « Facture », 23 s) ;
+    - `&ver=presse` (25 s) ou `&ver=y27` (pub « Facture », 24 s) ;
     - `&noel=0` pour retirer le décor de Noël (version de janvier).
   - `window.seek(t)` dessine l'image à l'instant t ; aucune animation CSS, tout est calculé.
 - `music2.cjs` : musique pop-soul (120 BPM environ), intro « bande-annonce » pour `presse`, grelots de Noël (`NOEL=0` pour les couper). Variable `VER=presse|y27`. Sortie : `music_<ver>.wav`.
@@ -40,7 +40,7 @@ Vérifier avec `shots2.cjs` avant le rendu complet (images clés).
 | 18,3 – 21,5 s | Démo du formulaire sur un téléphone (Fioul → Oui → « C'est noté ! »). |
 | 21,5 – 25 s | Logo, ip5energie.fr, bouton « Je vérifie mon éligibilité », 07 49 52 52 67, « Joyeuses fêtes ». |
 
-La pub « Facture » (`y27`) commence par « Chauffé au fioul ou au gaz ? Votre facture grimpe ? ».
+La pub « Facture » (`y27`, 24 s) commence par « Chauffé au fioul ou au gaz ? » : facture « Fioul / Gaz · par mois » qui grimpe de 120 € à 240 € en rouge (halo rouge, flèche), puis « soit 2 880 € par an » et « Vous payez trop cher ? » (0 à 4,2 s). Sans logo de fournisseur d'énergie (refus du logo EDF : marque, Meta). `build_facture.sh` refait seulement cette pub.
 
 ## Règles à respecter (Meta et décisions de Jonas)
 

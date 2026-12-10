@@ -33,7 +33,7 @@ svg .g{transform-box:fill-box}
 /* facture */
 .bill{width:540px;height:560px;border-radius:34px;background:#fff;color:#0a1538;box-shadow:0 30px 70px rgba(0,0,0,.35);padding:40px 44px;overflow:hidden}
 .bill .hd{display:flex;justify-content:space-between;align-items:center}
-.bill .tag{font-weight:800;font-size:30px;letter-spacing:.18em;color:#2f6eff}
+.bill .tag{font-weight:800;font-size:28px;letter-spacing:.14em;color:#2f6eff}
 .bill .ico{width:54px;height:54px;border-radius:14px;background:#eaf0ff}
 .bill .ln{height:14px;border-radius:7px;background:#e7ebf4;margin-top:18px}
 .bill .lab{font-weight:500;font-size:32px;color:#6b7690;margin-top:30px}
@@ -106,7 +106,7 @@ svg .g{transform-box:fill-box}
 
   <!-- H : accroche 2027 (facture qui grimpe) -->
   <div id="sH" class="scene">
-    <div id="billH" class="abs"></div>
+    <div id="redglow" class="abs" style="width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,rgba(255,60,70,.62),rgba(255,60,70,0) 62%)"></div><div id="billH" class="abs"></div>
     <div id="arrowUp" class="abs"><svg viewBox="-60 -60 120 120" width="170" height="170" style="display:block">
       <circle r="56" fill="#ff5a5f"/><path d="M0 28 V-26 M-22 -6 L0 -28 L22 -6" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   </div>
@@ -254,7 +254,7 @@ const PLAN = VER === 'presse'
   ? [['P',0,4.6],['B',4.6,3.4],['C',8.0,3.3],['D',11.3,4.2],['E',15.5,2.8],['F',18.3,3.2],['G',21.5,3.5]]
   : VER === 'dec'
   ? [['A',0,3.5],['B',3.5,4.0],['C',7.5,3.5],['D',11.0,4.5],['E',15.5,3.0],['F',18.5,3.0],['G',21.5,3.5]]
-  : [['H',0,3.5],['B',3.5,4.0],['C',7.5,3.5],['D',11.0,4.5],['F',15.5,4.0],['G',19.5,3.5]];
+  : [['H',0,4.2],['B',4.2,4.0],['C',8.2,3.5],['D',11.7,4.5],['F',16.2,4.0],['G',20.2,3.8]];
 const TOTAL = PLAN[PLAN.length-1][1] + PLAN[PLAN.length-1][2];
 const ENTER = {P:'none',A:'none',H:'none',B:'fade',C:'zoomIn',D:'pushR',E:'mask',F:VER==='y27'?'mask':'fadeZoom',G:'fade'};
 const EXIT  = {P:'fadeShrink',A:'own',H:'up',B:'zoomOut',C:'pushL',D:'fadeShrink',E:'fadeZoomOut',F:'down',G:'none'};
@@ -265,8 +265,8 @@ const V = {
   quotes:{ys:[470,745,1015,1275],q:70,src:34,w:980}, pivot:[{y:760,size:90,parts:[['Bonne nouvelle'+NB+':',WH]]},{y:885,size:104,parts:[['les primes CEE',Y]]},{y:1005,size:104,parts:[['sont toujours là*',Y]]}],
   paper:{x:540,y:760,s:1}, aTxt:[{y:1300,size:100,parts:[['Agissez avant',WH]]},{y:1420,size:112,parts:[['le 31'+NB+'décembre',Y]]}],
   hTitle:[{y:340,size:100,parts:[['Chauffé au',WH],['fioul',Y]]},{y:450,size:100,parts:[['ou au',WH],['gaz'+NB+'?',Y]]}],
-  billH:{x:470,y:880,s:1}, arrowUp:{x:870,y:720,size:170},
-  hTxt:[{y:1310,size:96,parts:[['Votre facture',WH]]},{y:1420,size:110,parts:[['grimpe'+NB+'?',Y]]}],
+  billH:{x:470,y:850,s:1}, arrowUp:{x:870,y:690,size:170}, hAn:{y:1232,size:66},
+  hTxt:[{y:1372,size:98,parts:[['Vous payez',WH]]},{y:1484,size:112,parts:[['trop cher'+NB+'?',Y]]}],
   house:{x:450,y:760,w:540}, pac:{x:868,y:1010,w:250}, boiler:{w:172}, lbl:{dy:52,size:30},
   bTxt:[{y:1190,size:106,parts:[['Vous êtes',WH]]},{y:1345,size:138,parts:[['propriétaire'+NB+'?',Y]]}],
   cTitle:[{y:300,size:92,parts:[['Votre pompe',WH]]},{y:402,size:92,parts:[['à chaleur',WH]]}],
@@ -289,8 +289,8 @@ const S = {
   quotes:{ys:[210,415,620,825],q:54,src:28,w:1000}, pivot:[{y:390,size:80,parts:[['Bonne nouvelle'+NB+':',WH]]},{y:510,size:96,parts:[['les primes CEE',Y]]},{y:625,size:96,parts:[['sont toujours là*',Y]]}],
   paper:{x:540,y:420,s:0.7}, aTxt:[{y:820,size:86,parts:[['Agissez avant',WH]]},{y:930,size:96,parts:[['le 31'+NB+'décembre',Y]]}],
   hTitle:[{y:160,size:88,parts:[['Chauffé au',WH],['fioul',Y]]},{y:253,size:88,parts:[['ou au',WH],['gaz'+NB+'?',Y]]}],
-  billH:{x:450,y:590,s:0.66}, arrowUp:{x:760,y:470,size:130},
-  hTxt:[{y:880,size:84,parts:[['Votre facture',WH]]},{y:975,size:92,parts:[['grimpe'+NB+'?',Y]]}],
+  billH:{x:450,y:548,s:0.6}, arrowUp:{x:740,y:440,size:120}, hAn:{y:782,size:52},
+  hTxt:[{y:872,size:80,parts:[['Vous payez',WH]]},{y:966,size:90,parts:[['trop cher'+NB+'?',Y]]}],
   house:{x:450,y:410,w:410}, pac:{x:770,y:600,w:190}, boiler:{w:132}, lbl:{dy:36,size:24},
   bTxt:[{y:720,size:96,parts:[['Vous êtes',WH]]},{y:855,size:124,parts:[['propriétaire'+NB+'?',Y]]}],
   cTitle:[{y:150,size:84,parts:[['Votre pompe à chaleur',WH]]}],
@@ -340,10 +340,11 @@ function wordsOut(l,t,t0,st=0.06){ l.words.forEach((w,i)=>{ const p=eIn(prog(t,t
   w.style.transform=`translateY(${-p*80}px)`; w.style.opacity=1-p; w.style.filter=`blur(${p*6}px)`; }); }
 function lines(parent,cfgs){ return cfgs.map(c=>makeLine(parent,c)); }
 function showLines(ls,t,t0,mode,float=true){ ls.forEach((l,i)=>{ put(l.el,CX(l.cfg),l.cfg.y+(float?Math.sin(t*1.5+i)*3:0)); wordsIn(l,t,t0+i*0.26,0.12,mode&&mode[i]?mode[i]:'rise'); }); }
-function makeBill(host){
-  host.innerHTML=`<div class="bill"><div class="hd"><div class="tag">FACTURE</div><div class="ico"></div></div>
+const FLAME='<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="14" fill="#fff1e8"/><path d="M27 44 C 16 40, 15 30, 22 22 C 22 28, 26 29, 27 24 C 28 18, 25 13, 29 9 C 31 17, 40 22, 38 33 C 37 40, 32 44, 27 44 Z" fill="#ff7a3d"/><path d="M27 42 C 22 39, 22 34, 26 30 C 27 34, 30 33, 30 30 C 33 33, 33 39, 27 42 Z" fill="#ffd21f"/></svg>';
+function makeBill(host,o={}){
+  host.innerHTML=`<div class="bill"><div class="hd"><div class="tag">${o.tag||'FACTURE'}</div>${o.flame?FLAME:'<div class="ico"></div>'}</div>
    <div class="ln" style="width:72%"></div><div class="ln" style="width:52%"></div>
-   <div class="lab">Chauffage · par mois</div><div class="amt"></div><div class="bars"></div></div>`;
+   <div class="lab">${o.lab||'Chauffage · par mois'}</div><div class="amt"></div><div class="bars"></div></div>`;
   const bars=[...Array(6)].map(()=>{const b=document.createElement('div');b.className='bar';host.querySelector('.bars').appendChild(b);return b;});
   return {amt:host.querySelector('.amt'),bars};
 }
@@ -367,7 +368,8 @@ const quotes=QUOTES.map(([q,src])=>{const d=document.createElement('div');d.clas
   $('quotes').appendChild(d);return d;});
 const pivot=lines(sc.P,L.pivot);
 const aTxt=lines(sc.A,L.aTxt), hlW=[...document.querySelectorAll('#hl .w')];
-const hTitle=lines(sc.H,L.hTitle), hTxt=lines(sc.H,L.hTxt), billH=makeBill($('billH'));
+const hAn=makeLine(sc.H,{size:L.hAn.size,y:L.hAn.y,parts:[['soit',WH],['2'+NB+'880'+NB+'€','#ff5a5f'],['par an',WH]]});
+const hTitle=lines(sc.H,L.hTitle), hTxt=lines(sc.H,L.hTxt), billH=makeBill($('billH'),{tag:'FACTURE CHAUFFAGE',flame:true,lab:'Fioul / Gaz · par mois'});
 const bTxt=lines(sc.B,L.bTxt);
 const cTitle=lines(sc.C,L.cTitle), jus=makeLine(sc.C,{size:L.jus.size,x:L.jus.x,y:L.jus.y,parts:[['jusqu’à',WH]]}), cFin=lines(sc.C,L.cFin);
 jus.el.style.fontWeight=700;
@@ -375,7 +377,7 @@ const counter=$('counter'); counter.style.fontSize=L.counter.size+'px';
 const dTitle=lines(sc.D,L.dTitle);
 const eTitle=lines(sc.E,L.eTitle), eTxt=lines(sc.E,L.eTxt), billE=makeBill($('billE'));
 const fTitle=lines(sc.F,L.fTitle);
-const allLines=[...pivot,...aTxt,...hTitle,...hTxt,...bTxt,...cTitle,jus,...cFin,...dTitle,...eTitle,...eTxt,...fTitle];
+const allLines=[hAn,...pivot,...aTxt,...hTitle,...hTxt,...bTxt,...cTitle,jus,...cFin,...dTitle,...eTitle,...eTxt,...fTitle];
 // lignes « on s'occupe de tout »
 const R=L.rows; const rowData=[['1','Étude gratuite','Un conseiller vous rappelle sous'+NB+'24'+NB+'h'],
   ['2','Dossier d’aides',VER==='dec'&&false?'MaPrimeRénov’ + primes CEE':'Primes CEE : on monte le dossier'],['3','Installation','Par un professionnel RGE']];
@@ -644,14 +646,17 @@ const SCN={
     const ks=spring(u-1.45,1.8,7); $('stamp').style.transform=`rotate(-9deg) scale(${u<1.45?2.4:2.4-1.4*ks})`; $('stamp').style.opacity=clamp((u-1.45)/0.08);
     aTxt.forEach((l,i)=>{put(l.el,540,l.cfg.y+Math.sin(u*1.5+i)*3); wordsIn(l,u,1.75+i*0.3,0.12,i?'pop':'rise'); if(u>3.1) wordsOut(l,u,3.1+i*0.08);});
   },
-  H(u){ // 2027 : la facture grimpe
+  H(u){ // la facture qui fait mal : montant qui grimpe, puis le coût sur un an
     showLines(hTitle,u,0.1);
-    const kb=spring(u-0.35,1.5,6);
-    put($('billH'),L.billH.x,L.billH.y+(1-clamp(kb))*140+Math.sin(u*1.6)*5,{s:L.billH.s*(0.85+0.15*kb),r:lerp(-9,-3,clamp(kb))+Math.sin(u*1.2)*0.6,o:clamp((u-0.35)/0.2)});
-    const pa=eOut(prog(u,0.85,1.4)); billH.amt.textContent=Math.round(lerp(120,240,pa))+NB+'€'; billH.amt.style.color=mixC('#0a1538','#e5484d',pa);
+    const kb=spring(u-0.35,1.5,6), pa=eOut(prog(u,0.7,1.4)), climbing=pa>0&&pa<1;
+    const shake=climbing?Math.sin(u*55)*2.2:0;
+    put($('billH'),L.billH.x+shake,L.billH.y+(1-clamp(kb))*140+Math.sin(u*1.6)*5,{s:L.billH.s*(0.85+0.15*kb)*(1+0.03*pa),r:lerp(-9,-3,clamp(kb))+Math.sin(u*1.2)*0.6,o:clamp((u-0.35)/0.2)});
+    billH.amt.textContent=Math.round(lerp(120,240,pa))+NB+'€'; billH.amt.style.color=mixC('#0a1538','#e5484d',pa);
     const bh=[34,46,62,78,92,100]; billH.bars.forEach((b,i)=>{b.style.height=bh[i]*lerp(i<3?1:0.6,1,pa)*clamp(spring(u-0.5-i*0.05,1.8,6))+'%'; b.style.background=i<3?'#c9d3ea':(pa>0.3?'#ff7a7e':'#c9d3ea');});
-    const ka=spring(u-0.85,1.8,6); put($('arrowUp'),L.arrowUp.x,L.arrowUp.y-Math.abs(Math.sin((u-0.85)*3.2))*22*(u>1.2?1:0),{s:Math.max(0,ka),o:clamp((u-0.85)/0.15)});
-    showLines(hTxt,u,1.1,['rise','pop']);
+    put($('redglow'),L.billH.x,L.billH.y,{o:pa*(0.55+0.35*Math.sin(u*5)),s:(F==='v'?1:0.7)*(0.9+0.1*pa)});
+    const ka=spring(u-0.7,1.8,6); put($('arrowUp'),L.arrowUp.x,L.arrowUp.y-Math.abs(Math.sin((u-0.7)*3.2))*22*(u>1.0?1:0),{s:Math.max(0,ka),o:clamp((u-0.7)/0.15)});
+    put(hAn.el,540,L.hAn.y+Math.sin(u*1.5)*3); wordsIn(hAn,u,1.75,0.14,'pop');
+    showLines(hTxt,u,2.3,['rise','pop']);
   },
   B(u){ // propriétaire : maison froide qui se réchauffe
     const k=t0=>Math.max(0,spring(u-t0,1.8,6.5));

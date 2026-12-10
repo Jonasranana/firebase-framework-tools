@@ -2,7 +2,7 @@
 // Sortie : music.wav et sfx.wav (stéréo 44,1 kHz, 23 s)
 const fs = require('fs');
 const VER = process.env.VER || 'dec';
-const SR = 44100, DUR = VER === 'y27' ? 23.0 : 25.0, N = Math.round(SR * DUR);
+const SR = 44100, DUR = VER === 'y27' ? 24.0 : 25.0, N = Math.round(SR * DUR);
 const music = [new Float32Array(N), new Float32Array(N)];
 const sfx = [new Float32Array(N), new Float32Array(N)];
 let seed = 12345; const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
@@ -32,7 +32,7 @@ const PLAN = VER === 'presse'
   ? { P: 0, B: 4.6, C: 8.0, D: 11.3, E: 15.5, F: 18.3, G: 21.5 }
   : VER === 'dec'
   ? { A: 0, B: 3.5, C: 7.5, D: 11.0, E: 15.5, F: 18.5, G: 21.5 }
-  : { H: 0, B: 3.5, C: 7.5, D: 11.0, F: 15.5, G: 19.5 };
+  : { H: 0, B: 4.2, C: 8.2, D: 11.7, F: 16.2, G: 20.2 };
 const P = PLAN;
 // bruitages discrets : seulement aux moments clés
 { const b = P.B; chime(b + 2.0, 0.035); }

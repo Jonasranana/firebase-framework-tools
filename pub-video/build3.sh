@@ -16,5 +16,5 @@ for v in presse y27; do
   ffmpeg -loglevel error -y -i silent3_${v}_s.mp4 -i mix_$v.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart out3/IP5_pub_${n}_1x1.mp4
 done
 cp fr3_presse_v/0081.png out3/IP5_pub_presse_couverture_9x16.png
-cp fr3_y27_v/0078.png out3/IP5_pub_facture_couverture_9x16.png
+cp fr3_y27_v/0110.png out3/IP5_pub_facture_couverture_9x16.png
 echo FINI

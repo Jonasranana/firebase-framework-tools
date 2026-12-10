@@ -420,3 +420,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas : enlever les deux étoiles autour de « Joyeuses fêtes de fin d'année » (elles faisaient « étoiles de renvoi ») et corriger ce qui était mal fait. `pub-video/index2.html` : étoiles retirées ; espace entre les mots des grands titres élargi (« sont toujours là* » était collé) ; « jusqu'à » remonté au-dessus du « 100 % » en vertical (il le touchait). `pub-video/.gitignore` : les images et vidéos du rendu ne vont pas sur GitHub.
 - Vérifié : images clés des 2 pubs en vertical et en carré avec `shots2.cjs`, aucune erreur de page.
 - Statut : rendu complet lancé (« go » de Jonas du 10/12), branche seulement, rien publié.
+
+### 2026-12-10 — Pub vidéo « Facture » : ouverture qui rappelle combien on paie
+
+- Demande de Jonas (« que ça rappelle aux gens comme ils paient cher »). `pub-video/index2.html` : ouverture de 4,2 s (au lieu de 3,5) : facture « FACTURE CHAUFFAGE » avec flamme, « Fioul / Gaz · par mois », montant 120 → 240 € en rouge qui tremble en montant, halo rouge, flèche, puis « soit 2 880 € par an » et « Vous payez trop cher ? ». Pub de 24 s. `music2.cjs` (accords qui montent, groove à 4,2 s), `sfx2.cjs`, `render2.cjs`, `build3.sh` (couverture 0110) recalés ; `build_facture.sh` refait seulement cette pub.
+- Logo EDF sur la facture demandé puis refusé (marque d'un tiers, risque de refus Meta, cible fioul/gaz) : facture sans marque.
+- Vérifié : images clés en vertical et carré, aucune erreur. Pub « Presse » finale envoyée à Jonas (rendu du 10/12, photo Atlantic et décor de Noël).
+- Statut : rendu de la pub « Facture » en cours, branche seulement, rien publié.
