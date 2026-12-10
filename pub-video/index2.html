@@ -262,7 +262,7 @@ const EXIT  = {P:'fadeShrink',A:'own',H:'up',B:'zoomOut',C:'pushL',D:'fadeShrink
 // ---------- mises en page ----------
 const V = {
   logoTop:{x:540,y:140,h:76}, logoEnd:{x:540,y:430,h:200}, maxw:980,
-  quotes:{ys:[470,745,1015,1275],q:70,src:34,w:980}, pivot:[{y:760,size:90,parts:[['Bonne nouvelle'+NB+':',WH]]},{y:885,size:104,parts:[['les primes CEE',Y]]},{y:1005,size:104,parts:[['sont toujours là*',Y]]}],
+  quotes:{ys:[470,745,1015,1275],q:70,src:34,w:980}, pivot:[{y:760,size:90,parts:[['Il est encore temps'+NB+':',WH]]},{y:885,size:104,parts:[['les primes CEE',Y]]},{y:1005,size:104,parts:[['sont toujours là*',Y]]}],
   paper:{x:540,y:760,s:1}, aTxt:[{y:1300,size:100,parts:[['Agissez avant',WH]]},{y:1420,size:112,parts:[['le 31'+NB+'décembre',Y]]}],
   hTitle:[{y:340,size:100,parts:[['Chauffé au',WH],['fioul',Y]]},{y:450,size:100,parts:[['ou au',WH],['gaz'+NB+'?',Y]]}],
   billH:{x:470,y:850,s:1}, arrowUp:{x:870,y:690,size:170}, hAn:{y:1232,size:66},
@@ -286,7 +286,7 @@ const V = {
 };
 const S = {
   logoTop:{x:540,y:76,h:52}, logoEnd:{x:540,y:150,h:124}, maxw:980,
-  quotes:{ys:[210,415,620,825],q:54,src:28,w:1000}, pivot:[{y:390,size:80,parts:[['Bonne nouvelle'+NB+':',WH]]},{y:510,size:96,parts:[['les primes CEE',Y]]},{y:625,size:96,parts:[['sont toujours là*',Y]]}],
+  quotes:{ys:[210,415,620,825],q:54,src:28,w:1000}, pivot:[{y:390,size:80,parts:[['Il est encore temps'+NB+':',WH]]},{y:510,size:96,parts:[['les primes CEE',Y]]},{y:625,size:96,parts:[['sont toujours là*',Y]]}],
   paper:{x:540,y:420,s:0.7}, aTxt:[{y:820,size:86,parts:[['Agissez avant',WH]]},{y:930,size:96,parts:[['le 31'+NB+'décembre',Y]]}],
   hTitle:[{y:160,size:88,parts:[['Chauffé au',WH],['fioul',Y]]},{y:253,size:88,parts:[['ou au',WH],['gaz'+NB+'?',Y]]}],
   billH:{x:450,y:548,s:0.6}, arrowUp:{x:740,y:440,size:120}, hAn:{y:782,size:52},
@@ -594,6 +594,8 @@ function noel(t){
   vis($('xsnow'),NOEL); vis($('xstars'),NOEL); gw.style.display=NOEL?'block':'none'; vis($('fetes'),NOEL);
   $('roofLights').style.display=NOEL?'':'none'; $('wreath').style.display=NOEL?'':'none';
   if(!NOEL) return;
+  const d0=PLAN[0][2], deco=clamp((t-(d0-0.3))/0.6);
+  [$('xsnow'),$('xstars'),gw].forEach(e=>e.style.opacity=deco);
   XS.forEach(f=>{const y=((f.y+t*f.sp)%H+H)%H; f.d.style.transform=`translate(${(f.x+Math.sin(t*0.9+f.ph)*f.amp).toFixed(1)}px,${y.toFixed(1)}px)${f.isCrystal?' rotate('+(t*f.rot).toFixed(1)+'deg)':''}`; f.d.style.opacity=f.a;});
   XST.forEach(st=>{const k=Math.max(0,Math.sin(t*st.sp*2+st.ph)); st.d.style.transform=`translate(${st.x}px,${st.y}px) scale(${0.3+0.7*k}) rotate(${t*30+st.ph*20}deg)`; st.d.style.opacity=0.85*k*k;});
   gw.style.transform=`translate(0px,${L.garland.y}px)`;
@@ -633,7 +635,8 @@ const SCN={
     quotes.forEach((q,i)=>{ const t0=QT[i], p=eOut(prog(u,t0,0.45));
       const dim=u>QT[i+1]?0.55:1;
       put(q,540+(1-p)*-90+ex*(i%2?60:-60),L.quotes.ys[i]+Math.sin(u*1.4+i)*2-ex*40,{o:clamp((u-t0)/0.2)*dim*(1-ex),s:(1.06-0.06*p)*(1-0.08*ex),blur:(1-p)*10+ex*8}); });
-    let fl=0; QT.forEach(t0=>{ if(u>t0&&u<t0+0.25) fl=Math.max(fl,0.22*(1-(u-t0)/0.25)); }); $('flash').style.opacity=fl;
+    let fl=0; QT.forEach(t0=>{ if(u>t0&&u<t0+0.25) fl=Math.max(fl,0.2*(1-(u-t0)/0.25)); }); $('flash').style.opacity=fl; $('flash').style.background='#ff2a3a';
+    let jx=0; QT.forEach(t0=>{const d=u-t0; if(d>0&&d<0.2) jx+=Math.sin(d*110)*7*(1-d/0.2);}); $('quotes').style.transform=`translateX(${jx.toFixed(1)}px)`;
     pivot.forEach((l,i)=>{ put(l.el,540,l.cfg.y+Math.sin(u*1.5+i)*3); wordsIn(l,u,3.3+i*0.28,0.12,i?'pop':'rise'); });
   },
   A(u){ // la une du journal

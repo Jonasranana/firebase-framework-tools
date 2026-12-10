@@ -427,3 +427,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Logo EDF sur la facture demandé puis refusé (marque d'un tiers, risque de refus Meta, cible fioul/gaz) : facture sans marque.
 - Vérifié : images clés en vertical et carré, aucune erreur. Pub « Presse » finale envoyée à Jonas (rendu du 10/12, photo Atlantic et décor de Noël).
 - Statut : rendu de la pub « Facture » en cours, branche seulement, rien publié.
+
+### 2026-12-10 — Pub vidéo : ouverture « choc » sans décor de Noël
+
+- Demande de Jonas : la première page doit choquer (« bim, voilà ce qui se passe ») et pousser à accélérer, sans le décor de Noël ; ni « bonne nouvelle » ni « mauvaise » : on peut encore agir. `pub-video/index2.html` : décor de Noël (neige, étoiles, branches) invisible pendant l'ouverture des deux pubs, il apparaît avec la maison ; flash rouge et petite secousse à chaque citation de presse ; « Bonne nouvelle : » devient « Il est encore temps : les primes CEE sont toujours là* ».
+- Vérifié : images clés presse (vertical, carré) et facture, aucune erreur.
+- Statut : rendu complet des 2 pubs lancé, branche seulement, rien publié.
