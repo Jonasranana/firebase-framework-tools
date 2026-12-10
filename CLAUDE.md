@@ -407,3 +407,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Fichiers modifiés : `pub-video/img/pac.jpg` (1500×1500 JPEG), `pub-video/index2.html` (réglage `FRAME.C` pour 9:16 et 1:1 sans toucher aux animations ni aux textes), `pub-video/LISEZMOI.md`.
 - Vérifié : 6 images clés capturées avec `shots2.cjs` (8,5 s, 9,6 s et 10,9 s en vertical 9:16 et carré 1:1), polices 500/700/800 chargées, 0 erreur de page, PAC Atlantic centrée sans rognage. Aperçus copiés dans `02 - VIDEOS PUB/` pour validation avant le rendu complet.
 - Statut : poussé sur la branche `claude/ip5-energie-landing-8fhstc` seulement ; en attente du « go » de Jonas pour lancer le rendu vidéo complet (`build3.sh`).
+
+### 2026-12-10 — Pub vidéo : nouveau décor de Noël (suppression de l'ancienne guirlande)
+
+- Demande de Jonas : retirer la guirlande multicolore du haut qui ne faisait pas assez Noël et la remplacer par un vrai décor de Noël.
+- Fichiers modifiés : `pub-video/index2.html` (suppression de l'ancienne guirlande d'ampoules et remplacement dans les coins supérieurs par des branches de sapin givrées, houx à baies rouges, boules 3D rouge rubis et or champagne avec étoiles dorées qui se balancent doucement, micro-lumières dorées scintillantes, vrais flocons de neige cristallins à 6 branches, et lumières de toit rouge/or sur la maison — tout reste désactivable via `noel=0`), `pub-video/LISEZMOI.md`.
+- Vérifié : 8 images clés capturées avec `shots2.cjs` (2,5 s, 7,2 s, 9,6 s et 23,8 s en vertical 9:16 et carré 1:1), polices 500/700/800 chargées, 0 erreur de page, aucun chevauchement avec le logo ni avec les titres. Aperçus copiés dans `02 - VIDEOS PUB/` pour validation avant le rendu complet.
+- Statut : poussé sur la branche `claude/ip5-energie-landing-8fhstc` seulement ; en attente du « go » de Jonas.

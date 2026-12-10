@@ -4,7 +4,7 @@ Projet de la vidéo publicitaire animée. Tout est fait en HTML/CSS/JS, rendu im
 
 ## Fichiers
 
-- `index2.html` : toute l'animation (scènes, mises en page vertical/carré, fond, décor de Noël).
+- `index2.html` : toute l'animation (scènes, mises en page vertical/carré, fond, décor de Noël avec branches de sapin givrées, houx, boules rouge et or, micro-lumières dorées et flocons).
   - Paramètres d'adresse :
     - `?f=v` (1080×1920) ou `?f=s` (1080×1080) ;
     - `&ver=presse` (25 s) ou `&ver=y27` (pub « Facture », 23 s) ;
