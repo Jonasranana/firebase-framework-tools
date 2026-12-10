@@ -283,6 +283,7 @@ function buildLeadNotificationEmailHtml(data) {
     ["Nom", data.name],
     ["Téléphone", data.phone],
     ["E-mail", data.email],
+    ...(data.extraRows ?? []),
     ["Projet", data.projectType],
     ["Type de logement", data.housingType],
     ["Statut", data.ownerStatus],
@@ -301,6 +302,7 @@ function buildLeadNotificationEmailHtml(data) {
     <div style="font-family:Arial,Helvetica,sans-serif; color:${NAVY_DARK}; max-width:560px;">
       <p style="font-size:16px; font-weight:bold; margin:0 0 4px 0;">Nouveau lead — ${data.name || "sans nom"}</p>
       <p style="font-size:13px; color:#6b7280; margin:0 0 16px 0;">Reçu à l'instant via ${data.via || "le site IP5 Énergie"}.</p>
+      ${data.banner ?? ""}
       <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px; border-collapse:collapse;">
         ${rows
           .map(
@@ -317,7 +319,8 @@ function buildLeadNotificationEmailHtml(data) {
           ? `<p style="margin:20px 0 0 0;">
               <a href="tel:${String(data.phone).replace(/\s+/g, "")}" style="display:inline-block; background:${BLUE}; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:10px; font-weight:bold; font-size:13px;">
                 📞 Rappeler ${data.name || "le lead"}
-              </a>
+              </a>${data.ficheUrl ? `
+              <a href="${data.ficheUrl}" style="display:inline-block; margin-left:8px; background:#ffffff; color:${BLUE}; border:2px solid ${BLUE}; text-decoration:none; padding:8px 16px; border-radius:10px; font-weight:bold; font-size:13px;">Ouvrir la fiche</a>` : ""}
             </p>`
           : ""
       }

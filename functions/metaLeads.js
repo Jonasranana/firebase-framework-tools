@@ -106,6 +106,10 @@ module.exports = function buildMetaLeads({
 
   async function sendAlert(f, id) {
     const name = f.name;
+    // Réponses du formulaire en clair + avis rapide (demande de Jonas du 10/12).
+    const { rows, avis } = require("./metaLeadResume").resumeFacebook(f.details, f.postalCode);
+    const couleur = { bon: ["#e7f8ef", "#0f7a45"], verifier: ["#fff4e0", "#a35a00"], non: ["#fde8e8", "#b42318"] }[avis.niveau];
+    const banner = `<div style="background:${couleur[0]}; color:${couleur[1]}; border-radius:10px; padding:10px 14px; margin:0 0 14px 0; font-size:14px;"><b style="font-size:16px;">${avis.emoji} ${escapeHtmlText(avis.titre)}</b><br>${escapeHtmlText(avis.detail)}</div>`;
     const gmail = gmailClient();
     const to = GMAIL_SENDER_EMAIL.value();
     await gmail.users.messages.send({
@@ -114,13 +118,16 @@ module.exports = function buildMetaLeads({
         raw: buildRawMessage({
           to,
           from: to,
-          subject: `📘 Lead Formulaire Facebook — ${name}`,
+          subject: `📘 Lead Formulaire Facebook — ${name} · ${avis.emoji} ${avis.titre}`,
           html: buildLeadNotificationEmailHtml({
             requestType: "Formulaire Facebook",
             name: escapeHtmlText(name),
             phone: escapeHtmlText(f.phone),
             email: escapeHtmlText(f.email),
             postalCode: escapeHtmlText(f.postalCode),
+            extraRows: rows.map(([l, v]) => [escapeHtmlText(l), escapeHtmlText(v)]),
+            banner,
+            ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(id)}`,
             source: "formulaire-facebook",
             via: "le formulaire Facebook",
           }).replace(/(<\/body>|$)/i, `<p style="color:#9ca3af;font-size:11px;margin:12px 0 0 0;">Réf. ${refAlerte(id)}</p>$1`),

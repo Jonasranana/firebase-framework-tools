@@ -33,6 +33,31 @@ Mis à jour le 1/12/2026 par Claude. Production : version `5e3e86c` (PR 445). Le
 
 ## 3. Pub Meta (état au 1/12, fait par Jonas avec l'extension Claude de Chrome)
 
+### Mise à jour du 9/12 : nouveau compte publicitaire
+
+- **Ancien compte** 894246657056156 (facturation Israël) : plus aucune impression depuis le 29/11. La qualité du compte ne montre aucune infraction ; c'est un blocage de sécurité ou de paiement invisible, confirmé par le support Meta, après un paiement refusé de 4,42 €. Solde payé, nouvelle carte et entreprise vérifiée le 6/12 : sans effet. **Ses 2 campagnes sont en pause depuis le 9/12**, pour éviter une double dépense s'il est débloqué.
+- **Nouveau compte** « IP5 Energie - France », ID 2859953564419084 : France, EUR, fuseau de Paris, infos fiscales d'IP5 CONSEILS, **même Pixel 1241790268079116**. Rien à changer dans le CRM : les conversions (`functions/metaCapi.js`) passent par le Pixel et par la Page, pas par le compte publicitaire.
+  1. « PAC - Formulaire FB » : **25 €/jour**, même formulaire « PAC – Propriétaires maison – Nov 2026-V2 » (1098684746321721), 35-65 ans et plus, France hors zone H3 (649 codes postaux exclus), pub « Formulaire FB - Photo 1 ».
+  2. « PAC - Prospects - France - 2 eme campagne » : **35 €/jour**, vers ip5energie.fr/pac (UTM facebook/paid), optimisée sur l'événement « Lead » du Pixel ; Corse + 539 codes postaux H3 exclus ; pub « PAC – Aides 100 % – 31 décembre ».
+- Diffusion depuis le 9/12 vers 11 h 30 (heure d'Israël). À 14 h : 10,02 € / 317 impressions (site), 5,95 € / 57 impressions (formulaire), pas encore de prospect. Phase d'apprentissage.
+- **Règles** :
+  - ne pas toucher aux budgets, ciblages ou pubs pendant 5 à 7 jours sans accord de Jonas ;
+  - ne jamais avoir les deux comptes actifs en même temps ;
+  - montrer et attendre son « ok » avant tout « Publier / Envoyer / Payer / Valider ».
+- **Suivi** :
+  - chaque jour : impressions, dépense et prospects des 2 campagnes ;
+  - vérifier que les leads arrivent dans Pac Pac (site et formulaire) ;
+  - après l'apprentissage : une 2e pub par campagne ;
+  - plus tard : relier Instagram au nouveau compte, ajouter un 2e administrateur au Business Manager ;
+  - prévenir Jonas avant toute réactivation de l'ancien compte.
+- **Dossiers Meta** :
+  - dossier 2053143638683506, clôturé le 7/12 ;
+  - Meta Payments Support, relancé le 8/12 depuis contact@ ;
+  - formulaire « compte restreint » du 7/12, réponse sur info@ip5energie.com, boîte non reliée à Claude ;
+  - conseiller Meta Marketing Pro, relancé le 8/12.
+
+Ci-dessous, l'état au 1/12 (ancien compte) :
+
 - **Site** (campagne « PAC - Prospects - France - 2 eme campagne ») : une seule pub active, « PAC – Aides 100 % – 31 décembre » (3 formats : carré, vertical, horizontal ; sceau « Jusqu'au 31 décembre » ; toutes les améliorations IA de Meta coupées ; UTM). **35 €/jour**, limite de dépense de la campagne **1 070 €** (≈ 900 € à partir du 1/12, jusqu'au ~22-26/12).
 - **Formulaire Facebook** (campagne « PAC - Formulaire FB ») : « Formulaire FB - Photo 1 » (ancienne, IA de Meta allumée) + « Formulaire FB – 31 décembre » (nouveaux visuels, IA coupée), même formulaire « PAC – Propriétaires maison – Nov 2026-V2 » (Intention plus élevée, SMS). **25 €/jour** (au lieu de 15 €), limite **1 393 €** (≈ 775 € à partir du 1/12, jusqu'au ~31/12).
 - Pourquoi le 31 décembre : le gouvernement a annoncé (15/10, projet de budget 2027, pas encore voté) la fin de MaPrimeRénov' pour les PAC air/eau au 1/1/2027. Les visuels disent « les aides **peuvent** changer au 1er janvier ». **En janvier, retirer ces visuels** (« 31 décembre », « jusqu'à 100 % »).

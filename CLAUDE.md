@@ -334,6 +334,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Accès : le Google Sheets doit être partagé en lecture avec `930806777855-compute@developer.gserviceaccount.com` (compte des fonctions). Test du 8/12 : l'API Google Sheets répond, refus « pas de permission » tant que le fichier n'est pas partagé.
 - Vérifié : tri des 20 leads du 8/12 identique au tri à la main (9 bons, 4 à vérifier, 7 pas bons), 19 tests réussis, tsc 0 erreur, build OK, aperçu Tableau et Liste avec fiches fictives (couleurs vert / orange, bouton « Écouter », aucune erreur).
 - Statut : « go » de Jonas du 8/12, PR 479, version `5d69c6c`, déploiement n° 598 réussi. En attente du partage du Google Sheets par son propriétaire.
+- 9/12 : partage accepté. Vérification en lecture seule (workflow ponctuel, retiré, nombres seulement) : 40 lignes du Google Sheets importées, 40 fiches (14 bons, 10 à vérifier, 16 pas bons), dernière lecture le 9/12 à 15 h 35 (Paris). L'import tourne seul toutes les 2 minutes.
 - Même jour : le menu de gauche rangeait le tableau dans le groupe « LED » (tout tableau ajouté y va). `client/src/pages/AdminSidebar.tsx` : « 🤖 Appels robot » est placé dans « Tableau », juste sous Pac Pac.
 
 ### 2026-12-08 — Menu de gauche rangé à la souris
@@ -392,3 +393,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/LeadsTable.tsx` : colonne → fantôme = en-tête + cases visibles de la colonne, la vraie colonne s'efface, la colonne visée s'éclaire en bleu. Ligne → bande de couleur du groupe tout à gauche (main) ou poignée ⋮⋮ : la ligne entière suit la souris, l'original s'efface, le groupe visé s'éclaire ; lâcher dans un autre groupe y range le client (même fonction qu'avant). Le glisser natif de la poignée est remplacé par ce glisser à la souris.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur avec fiches fictives (glisser d'une colonne et d'une ligne vers « NRP » : les deux enregistrés), aperçu temporaire supprimé.
 - Statut : « go » de Jonas du 9/12.
+
+### 2026-12-10 — Mail « Lead Formulaire Facebook » avec les réponses du client
+
+- Demande de Jonas : voir l'essentiel du client dans le mail d'alerte. `functions/metaLeadResume.js` (nouveau, + `metaLeadResume.test.js`, lancé avant chaque déploiement) : réponses du formulaire en clair (Logement, Chauffage actuel, Surface, Personnes au foyer, Projet, Rappel souhaité, autres questions à la suite), département (zone H3 signalée) et un avis rapide : ✅ Bon profil (propriétaire + fioul ou gaz), ⚠️ À vérifier (électrique, déjà une PAC, bois / autre, H3, se renseigne, réponses incomplètes), ❌ Pas éligible (locataire, appartement). L'avis est aussi dans l'objet.
+- `functions/metaLeads.js` (`sendAlert`) et `functions/index.js` (`buildLeadNotificationEmailHtml` : `extraRows`, `banner`, `ficheUrl` facultatifs ; les autres mails ne changent pas). Bouton « Ouvrir la fiche » (`/admin?lead=<id>`, déjà utilisé par les notifications).
+- Lecture seule des 6 derniers leads Facebook (questions réelles du formulaire, nombres et intitulés seulement, script retiré).
+- Vérifié : 29 tests réussis, chargement de `functions/index.js`, aperçu du mail sur téléphone avec 2 leads fictifs (bon profil, pas éligible). Aucun mail envoyé.
+- Statut : branche, en attente du go de Jonas.
