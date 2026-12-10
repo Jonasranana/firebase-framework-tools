@@ -414,3 +414,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Fichiers modifiés : `pub-video/index2.html` (suppression de l'ancienne guirlande d'ampoules et remplacement dans les coins supérieurs par des branches de sapin givrées, houx à baies rouges, boules 3D rouge rubis et or champagne avec étoiles dorées qui se balancent doucement, micro-lumières dorées scintillantes, vrais flocons de neige cristallins à 6 branches, et lumières de toit rouge/or sur la maison — tout reste désactivable via `noel=0`), `pub-video/LISEZMOI.md`.
 - Vérifié : 8 images clés capturées avec `shots2.cjs` (2,5 s, 7,2 s, 9,6 s et 23,8 s en vertical 9:16 et carré 1:1), polices 500/700/800 chargées, 0 erreur de page, aucun chevauchement avec le logo ni avec les titres. Aperçus copiés dans `02 - VIDEOS PUB/` pour validation avant le rendu complet.
 - Statut : poussé sur la branche `claude/ip5-energie-landing-8fhstc` seulement ; en attente du « go » de Jonas.
+
+### 2026-12-10 — Pub vidéo : retouches avant le rendu final
+
+- Demande de Jonas : enlever les deux étoiles autour de « Joyeuses fêtes de fin d'année » (elles faisaient « étoiles de renvoi ») et corriger ce qui était mal fait. `pub-video/index2.html` : étoiles retirées ; espace entre les mots des grands titres élargi (« sont toujours là* » était collé) ; « jusqu'à » remonté au-dessus du « 100 % » en vertical (il le touchait). `pub-video/.gitignore` : les images et vidéos du rendu ne vont pas sur GitHub.
+- Vérifié : images clés des 2 pubs en vertical et en carré avec `shots2.cjs`, aucune erreur de page.
+- Statut : rendu complet lancé (« go » de Jonas du 10/12), branche seulement, rien publié.
