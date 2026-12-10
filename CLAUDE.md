@@ -400,3 +400,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Version « décembre » (« Agissez avant le 31 décembre ») abandonnée : MaPrimeRénov' ne finance plus les petits travaux depuis le 9/12 (Moneyvox, Sud Radio).
 - Vérifié : images clés de chaque scène en vertical et en carré, aucune erreur de page. Rien publié, rien payé.
 - Statut : fichiers sur la branche seulement (pas de fusion dans `main`, ce n'est pas du code du site). La photo Atlantic (accord d'Atlantic selon Jonas) reste à recevoir en pièce jointe.
+
+### 2026-12-10 — Pub vidéo : remplacement de la photo par la PAC Atlantic
+
+- Demande de Jonas : remplacer `pub-video/img/pac.jpg` par sa photo Atlantic (dossier `03 - PHOTOS & CHANTIERS`, `pompe-a-chaleur-alfea-excellia-ai-16-...`, accord d'Atlantic).
+- Fichiers modifiés : `pub-video/img/pac.jpg` (1500×1500 JPEG), `pub-video/index2.html` (réglage `FRAME.C` pour 9:16 et 1:1 sans toucher aux animations ni aux textes), `pub-video/LISEZMOI.md`.
+- Vérifié : 6 images clés capturées avec `shots2.cjs` (8,5 s, 9,6 s et 10,9 s en vertical 9:16 et carré 1:1), polices 500/700/800 chargées, 0 erreur de page, PAC Atlantic centrée sans rognage. Aperçus copiés dans `02 - VIDEOS PUB/` pour validation avant le rendu complet.
+- Statut : poussé sur la branche `claude/ip5-energie-landing-8fhstc` seulement ; en attente du « go » de Jonas pour lancer le rendu vidéo complet (`build3.sh`).

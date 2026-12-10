@@ -386,8 +386,8 @@ const rows=rowData.map(([n,tt,ss])=>{ const c=document.createElement('div'); c.c
    <svg viewBox="0 0 80 80" width="${R.chk}" height="${R.chk}" style="flex:none;overflow:visible"><circle class="cc" cx="40" cy="40" r="36" fill="#2fd47a" style="transform-origin:40px 40px"/><path class="cp" d="M23 41 L35 53 L58 29" fill="none" stroke="#0a1538" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`;
   sc.D.appendChild(c); return {c,num:c.querySelector('.num'),cc:c.querySelector('.cc'),cp:c.querySelector('.cp')}; });
 // photos
-const FRAME={ C:{pos:'50% 50%', o:'50% 52%', s0:1.42, s1:1.30, dx:-10}, D:{pos:'50% 8%', o:'56% 12%', s0:1.0, s1:1.1, dx:0} };
-if(F==='s'){ FRAME.C={pos:'50% 50%', o:'50% 52%', s0:1.22, s1:1.10, dx:-6}; FRAME.D={pos:'50% 0%', o:'56% 0%', s0:1.0, s1:1.04, dx:0}; }
+const FRAME={ C:{pos:'54% 66%', o:'54% 64%', s0:1.14, s1:1.04, dx:-5}, D:{pos:'50% 8%', o:'56% 12%', s0:1.0, s1:1.1, dx:0} };
+if(F==='s'){ FRAME.C={pos:'55% 62%', o:'55% 62%', s0:1.16, s1:1.06, dx:-4}; FRAME.D={pos:'50% 0%', o:'56% 0%', s0:1.0, s1:1.04, dx:0}; }
 ['C','D'].forEach(k=>{const im=$('photo'+k).querySelector('img'); im.style.objectPosition=FRAME[k].pos; im.style.transformOrigin=FRAME[k].o;});
 function kb(k,u,d){const f=FRAME[k],p=eIO(clamp(u/d)); return `translateX(${f.dx*p*3}px) scale(${lerp(f.s0,f.s1,p)})`;}
 function sizePhoto(el,c){ el.style.width=c.w+'px'; el.style.height=c.h+'px'; }

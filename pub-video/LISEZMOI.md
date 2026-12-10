@@ -17,7 +17,7 @@ Projet de la vidéo publicitaire animée. Tout est fait en HTML/CSS/JS, rendu im
 - `build3.sh` : fait tout (musique, bruitages, mixage, images, MP4 H.264), pour `presse` et `y27`, en vertical, carré et muet. Sortie dans `out3/`.
 - `logo.svg` : logo IP5 en blanc, tiré des tracés officiels de `client/src/pages/ip5-logo.ts`.
 - `fonts/` : Poppins 500/700/800 (licence SIL OFL, via @fontsource).
-- `img/pac.jpg` : photo Unsplash « Modern house exterior with heat pump unit », par alpha innotec (https://unsplash.com/photos/kblddocwPa0, licence Unsplash, usage commercial gratuit). Le logo de marque a été effacé.
+- `img/pac.jpg` : photo Atlantic Alféa Excellia fournie par Jonas (accord d'Atlantic confirmé par Jonas). Cadrage `FRAME.C` réglé dans `index2.html` pour vertical et carré.
 - `img/couple.jpg` : photo Unsplash « Elderly couple smiling together on a couch », par Vitaly Gariev (https://unsplash.com/photos/elderly-couple-smiling-together-on-a-couch-wiibVZwx0oQ, licence Unsplash).
 
 ## Rendu
@@ -53,6 +53,6 @@ La pub « Facture » (`y27`) commence par « Chauffé au fioul ou au gaz ? Votre
 
 ## Suite possible
 
-- Remplacer `img/pac.jpg` par la photo Atlantic (Jonas a l'accord d'Atlantic). Il doit l'envoyer en pièce jointe. Régler son cadrage dans `FRAME` (`index2.html`).
+- ~~Remplacer `img/pac.jpg` par la photo Atlantic~~ (fait le 10/12 avec la photo Alféa Excellia ; aperçus vérifiés, rendu complet à lancer après accord de Jonas).
 - Version de janvier : `noel=0` dans `render2.cjs` (adresse de la page) et `NOEL=0` pour `music2.cjs`.
 - Fichiers lourds (45 à 57 Mo, à cause du grain) : réencoder avec un `-crf` plus élevé pour WhatsApp.
