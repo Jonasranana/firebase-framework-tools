@@ -107,9 +107,9 @@ module.exports = function buildMetaLeads({
   async function sendAlert(f, id) {
     const name = f.name;
     // Réponses du formulaire en clair + avis rapide (demande de Jonas du 10/12).
-    const { rows, avis } = require("./metaLeadResume").resumeFacebook(f.details, f.postalCode);
-    const couleur = { bon: ["#e7f8ef", "#0f7a45"], verifier: ["#fff4e0", "#a35a00"], non: ["#fde8e8", "#b42318"] }[avis.niveau];
-    const banner = `<div style="background:${couleur[0]}; color:${couleur[1]}; border-radius:10px; padding:10px 14px; margin:0 0 14px 0; font-size:14px;"><b style="font-size:16px;">${avis.emoji} ${escapeHtmlText(avis.titre)}</b><br>${escapeHtmlText(avis.detail)}</div>`;
+    const R = require("./metaLeadResume");
+    const { rows, avis } = R.resumeFacebook(f.details, f.postalCode);
+    const banner = R.bandeauAvis(avis, escapeHtmlText);
     const gmail = gmailClient();
     const to = GMAIL_SENDER_EMAIL.value();
     await gmail.users.messages.send({

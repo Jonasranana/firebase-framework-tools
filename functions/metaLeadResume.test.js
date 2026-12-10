@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { resumeFacebook, departement } = require("./metaLeadResume");
+const { resumeFacebook, resumeSite, bandeauAvis, departement } = require("./metaLeadResume");
 
 const Q = {
   log: "quel_est_votre_logement_?", ch: "comment_chauffez-vous_votre_maison_aujourd'hui_?",
@@ -40,4 +40,24 @@ test("sans réponses ou question inconnue : pas d'erreur", () => {
   assert.deepEqual(r.rows[0], ["Nouvelle question", "Oui"]);
   assert.equal(departement("20100").code, "2A");
   assert.equal(departement("abc"), null);
+});
+
+test("site : bon profil, locataire, électrique, rose, rappel sans réponses", () => {
+  const bon = resumeSite({ housingType: "Maison", ownerStatus: "Propriétaire", currentHeating: "Fioul", department: "45", incomeBracket: "Bleu (très modestes)", projectTiming: "Dès que possible" });
+  assert.equal(bon.avis.niveau, "bon");
+  assert.deepEqual(bon.rows, [["Département", "45 · Loiret"]]);
+  assert.equal(resumeSite({ housingType: "Maison", ownerStatus: "Locataire", currentHeating: "Gaz" }).avis.niveau, "non");
+  assert.equal(resumeSite({ housingType: "Appartement", ownerStatus: "Propriétaire", currentHeating: "Gaz" }).avis.niveau, "non");
+  const el = resumeSite({ housingType: "Maison", ownerStatus: "Propriétaire", currentHeating: "Electrique", postalCode: "34000", incomeBracket: "Rose (aisés)" });
+  assert.equal(el.avis.niveau, "verifier");
+  assert.match(el.avis.detail, /radiateurs/);
+  assert.match(el.avis.detail, /H3/);
+  assert.match(el.avis.detail, /rose/);
+  assert.equal(resumeSite({ requestType: "Rappel" }).avis.detail, "réponses incomplètes : à demander au téléphone");
+  assert.equal(resumeSite({ ownerStatus: "Bientôt propriétaire", housingType: "Maison", currentHeating: "Gaz" }).avis.niveau, "verifier");
+});
+
+test("bandeau : texte échappé", () => {
+  const esc = (s) => String(s).replace(/</g, "&lt;");
+  assert.match(bandeauAvis({ niveau: "bon", emoji: "✅", titre: "<b>", detail: "x" }, esc), /&lt;b>/);
 });
