@@ -29,18 +29,18 @@ const thud = (t0, g = 0.5) => add(sfx, t0, 0.5, t => (Math.sin(2 * Math.PI * (40
 const sweepUp = (t0, d = 1.3, g = 0.05) => add(sfx, t0, d, t => { const p = t / d; return Math.sin(2 * Math.PI * (400 * t + 250 * t * t / d)) * Math.sin(Math.PI * p) * g; });
 const chime = (t0, g = 0.08) => [1046.5, 1318.5, 1568, 2093].forEach((f, i) => add(sfx, t0 + i * 0.07, 1.0, t => Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 4) * Math.min(1, t / 0.003) * g));
 const PLAN = VER === 'presse'
-  ? { P: 0, B: 4.6, C: 8.0, D: 11.3, E: 15.5, F: 18.3, G: 21.5 }
+  ? { P: 0, B: 5.4, C: 8.8, D: 12.1, E: 15.5, F: 18.3, G: 21.5 }
   : VER === 'dec'
   ? { A: 0, B: 3.5, C: 7.5, D: 11.0, E: 15.5, F: 18.5, G: 21.5 }
   : { H: 0, B: 4.2, C: 7.8, D: 11.1, E: 15.1, F: 18.1, G: 21.5 };
 const P = PLAN;
 // déclic d'appareil photo très discret (flashs de la scène presse)
 const shutter = (t0, g = 0.035) => { let p = 0; add(sfx, t0, 0.05, t => { const n = noise(); const h = n - p; p = n; return h * Math.exp(-t * 120) * g; }); add(sfx, t0 + 0.035, 0.04, t => { const n = noise(); const h = n - p; p = n; return h * Math.exp(-t * 150) * g * 0.7; }); };
-if (VER === 'presse') [0.15, 0.8, 1.45, 2.1].forEach(t => { shutter(t + 0.06); shutter(t + 0.2, 0.025); });
+
 // bruitages discrets : seulement aux moments clés
 { const b = P.B; chime(b + 2.0, 0.035); }
 { const c = P.C; ding(c + 1.9, 1318.5, 0.10); }
-{ const d = P.D; [1.0, 1.6, 2.2].forEach(t => tick(d + t + 0.55, 2093, 0.03)); }
+{ const d = P.D; [0.85, 0.97, 1.09].forEach(t => tick(d + t + 0.55, 2093, 0.025)); }
 if ('E' in P) { const e = P.E; tick(e + 0.9, 900, 0.04); chime(e + 1.2, 0.035); }
 { const f = P.F; tick(f + 1.0, 1200, 0.045); tick(f + 1.85, 1200, 0.045); chime(f + 2.4, 0.035); }
 

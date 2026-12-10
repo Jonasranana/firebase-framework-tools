@@ -446,3 +446,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Correction : Jonas voulait mettre de côté la pub « Facture » (« basta la facture ») et se concentrer sur la pub « Presse ». `pub-video/index2.html` : flashs d'appareil photo façon paparazzi autour des titres de presse (2 à 3 flashs blancs après chaque titre + quelques-uns au hasard, éclat blanc et rayons, chaque flash avec son propre dégradé pour qu'il s'affiche) ; voile rouge des titres adouci (0,2 → 0,12). `pub-video/sfx2.cjs` : déclic d'obturateur très discret sur les flashs. `pub-video/build_presse.sh` : refait seulement la pub « Presse », avec et sans musique.
 - La pub « Presse » profite aussi de la nouvelle facture qui baisse, de l'ouverture choc sans décor et du décor de Noël qui arrive en douceur.
 - Vérifié : images clés vertical et carré, 0 erreur. Statut : rendu « Presse » en cours, branche seulement, rien publié.
+
+### 2026-12-10 — Pub vidéo « Presse » : retours de Jonas (ton grave, maison, PAC dorée)
+
+- `pub-video/index2.html` : ouverture plus grave (flashs d'appareil photo retirés, sources des citations en rouge, zoom lent, texte qui s'efface sur place sans bouger) ; « Il est encore temps : les primes CEE sont toujours là* » affiché plus longtemps (ouverture 5,4 s) ; maison et chaudière qui apparaissent d'un seul bloc en fondu (plus de formes qui s'assemblent) ; pompe à chaleur dorée avec une lueur ; lueur dorée transparente derrière le « 100 % » au lieu de l'anneau ; « financée grâce aux aides* ! » plus gros sur 2 lignes ; « On s'occupe de tout » : les 3 lignes arrivent presque ensemble (scène raccourcie à 3,4 s). Durée totale inchangée : 25 s.
+- `music2.cjs` : ouverture presse en accords mineurs graves sans cuivres, groove à 5,4 s (8 mesures) ; `sfx2.cjs` : déclics d'obturateur retirés, minutage recalé.
+- Vérifié : images clés vertical et carré, 0 erreur. Statut : rendu « Presse » en cours, branche seulement, rien publié.

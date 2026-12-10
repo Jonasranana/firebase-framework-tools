@@ -1,7 +1,7 @@
 // Musique pop-soul « feel good », composée et synthétisée ici (aucun échantillon extérieur).
 // 120 BPM. Intro dramatique (la une) → groove dès 3,5 s → refrain → montée → final sur la scène 5.
 const fs = require('fs');
-const VER = process.env.VER || 'dec'; const REF = VER === 'y27' ? 3 : 4;
+const VER = process.env.VER || 'dec'; const REF = VER === 'y27' || VER === 'presse' ? 3 : 4;
 const SR = 44100, DUR = 25.0, N = Math.round(SR * DUR);
 const dry = [new Float32Array(N), new Float32Array(N)];
 const wet = [new Float32Array(N), new Float32Array(N)]; // envoi vers la réverbération
@@ -18,7 +18,7 @@ function add(t0, len, fn, { pan = 0, gain = 1, send = 0 } = {}) {
     if (send) { wet[0][k] += v * gl * send; wet[1][k] += v * gr * send; }
   }
 }
-const G0 = VER === 'presse' ? 4.6 : VER === 'y27' ? 4.2 : 3.5, BAR = VER === 'presse' ? (21.5 - 4.6) / 9 : VER === 'y27' ? (21.5 - 4.2) / 8 : 2.0, B = BAR / 4; // temps, mesure, début du groove
+const G0 = VER === 'presse' ? 5.4 : VER === 'y27' ? 4.2 : 3.5, BAR = VER === 'presse' ? (21.5 - 5.4) / 8 : VER === 'y27' ? (21.5 - 4.2) / 8 : 2.0, B = BAR / 4; // temps, mesure, début du groove
 const at = (bar, beat) => G0 + bar * BAR + beat * B;
 
 // ---------- instruments ----------
@@ -89,13 +89,14 @@ function sleigh(t0, vel = 1, long = false) {
 // ---------- intro : la une (0 → 3,5 s) ----------
 // La♭ (coup de la une) → Si♭ (tampon) → Sol (montée) → Do (le groove démarre)
 if (VER === 'presse') {
-  // bande-annonce : un coup à chaque citation, accords qui montent, puis « bonne nouvelle » et montée
-  const hits = [[0.15, [57, 60, 64], 33], [0.8, [53, 57, 60], 29], [1.45, [55, 59, 62], 31], [2.1, [52, 56, 59], 28]];
-  hits.forEach(([t, ch, r], i) => { timpani(t, 0.35 + i * 0.05); brass(t, ch.map(x => x + 12), 0.5, 0.45 + i * 0.05); chordPiano(t, [r + 12, ...ch], 0.6, 0.75); bass(t, r, 0.6, 0.8); if (i === 3) crash(t, 0.3); });
-  crash(3.3, 0.45); kick(3.3, 0.7); brass(3.3, [60, 64, 67, 72], 0.9, 0.6); chordPiano(3.3, [48, 60, 64, 67], 0.9, 1); bass(3.3, 36, 0.9);
-  glock(3.3, 84); glock(3.42, 88); glock(3.54, 91);
-  riser(3.3, 1.3); for (let i = 0; i < 8; i++) { snare(4.0 + i * 0.075, 0.15 + 0.35 * i / 7); }
-  chordPiano(4.0, [43, 55, 59, 62], 0.6, 0.8); bass(4.0, 31, 0.6);
+  // ouverture grave : accords mineurs graves, sans cuivres, à chaque titre
+  const hits = [[0.15, [57, 60, 64], 33], [0.8, [53, 57, 60], 29], [1.45, [50, 53, 57], 26], [2.1, [52, 56, 59], 28]];
+  hits.forEach(([t, ch, r], i) => { timpani(t, 0.4 + i * 0.05); chordPiano(t, [r + 12, ...ch.map(x => x - 12)], 0.6, 0.7); bass(t, r, 0.6, 0.9); });
+  chordPiano(2.6, [40, 52, 56, 59], 0.7, 0.5); bass(2.6, 28, 0.7, 0.7);
+  // « Il est encore temps » : on remonte doucement vers le groove (à 5,4 s)
+  chordPiano(3.3, [48, 60, 64, 67], 1.0, 0.75); bass(3.3, 36, 1.0, 0.8); glock(3.4, 84, 0.6); glock(3.55, 88, 0.6);
+  chordPiano(4.4, [43, 55, 59, 62], 1.0, 0.7); bass(4.4, 31, 1.0, 0.8); riser(4.2, 1.2);
+  for (let i = 0; i < 8; i++) snare(4.8 + i * 0.075, 0.15 + 0.35 * i / 7);
 } else if (VER === 'y27') {
   // la facture grimpe : tension qui monte (accords mineurs), puis montée vers le groove à 4,2 s
   [[0.35, [57, 60, 64], 33, 0.45], [1.05, [58, 62, 65], 34, 0.5], [1.75, [59, 62, 66], 35, 0.6]].forEach(([t, ch, r, v]) => {
