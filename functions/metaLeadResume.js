@@ -63,4 +63,37 @@ function resumeFacebook(details, postalCode) {
   return { rows, avis, rappel: r.rappel || "" };
 }
 
-module.exports = { resumeFacebook, departement };
+// Même avis pour une demande du site (simulateur ou rappel), à partir des champs de ip5_leads.
+function resumeSite(d) {
+  const dep = departement(d?.postalCode) || (d?.department ? (() => {
+    const code = String(d.department).trim().toUpperCase().padStart(2, "0");
+    return H3[code] ? { code, nom: H3[code], h3: true } : { code, nom: NOMS[code] ?? "", h3: false };
+  })() : null);
+  const rows = dep ? [["Département", `${dep.code} · ${dep.nom || "?"}${dep.h3 ? " (zone H3, bord de la Méditerranée)" : ""}`]] : [];
+  const log = sansAccent(d?.housingType), st = sansAccent(d?.ownerStatus), ch = sansAccent(d?.currentHeating);
+  const rev = sansAccent(d?.incomeBracket), quand = sansAccent(d?.projectTiming);
+  const pb = [], av = [];
+  if (/locat/.test(st)) pb.push("locataire, pas propriétaire");
+  if (/appart/.test(log)) pb.push("appartement");
+  if (/bientot/.test(st)) av.push("bientôt propriétaire (pas encore)");
+  if (/pompe a chaleur|\bpac\b/.test(ch)) av.push("a déjà une pompe à chaleur");
+  else if (/electri/.test(ch)) av.push("chauffage électrique : vérifier qu'il a des radiateurs à eau ou un plancher chauffant");
+  else if (ch && !/fioul|gaz|fuel/.test(ch)) av.push("chauffage au bois ou autre : à vérifier");
+  if (dep?.h3) av.push("zone H3 (bord de la Méditerranée)");
+  if (/rose/.test(rev)) av.push("revenus « rose » : aide CEE seule, reste à charge à prévoir");
+  if (/renseigne/.test(quand)) av.push("se renseigne seulement");
+  let avis;
+  if (pb.length) avis = { niveau: "non", emoji: "❌", titre: "Pas éligible", detail: pb.concat(av).join(" · ") };
+  else if (av.length) avis = { niveau: "verifier", emoji: "⚠️", titre: "À vérifier", detail: av.join(" · ") };
+  else if (/propri/.test(st) && /maison/.test(log) && /fioul|gaz|fuel/.test(ch)) avis = { niveau: "bon", emoji: "✅", titre: "Bon profil", detail: `propriétaire d'une maison, chauffée au ${/fioul|fuel/.test(ch) ? "fioul" : "gaz"}` };
+  else avis = { niveau: "verifier", emoji: "⚠️", titre: "À vérifier", detail: "réponses incomplètes : à demander au téléphone" };
+  return { rows, avis };
+}
+
+// Bandeau de couleur en haut du mail (texte déjà sûr : seulement nos libellés).
+function bandeauAvis(avis, esc) {
+  const c = { bon: ["#e7f8ef", "#0f7a45"], verifier: ["#fff4e0", "#a35a00"], non: ["#fde8e8", "#b42318"] }[avis.niveau];
+  return `<div style="background:${c[0]}; color:${c[1]}; border-radius:10px; padding:10px 14px; margin:0 0 14px 0; font-size:14px;"><b style="font-size:16px;">${avis.emoji} ${esc(avis.titre)}</b><br>${esc(avis.detail)}</div>`;
+}
+
+module.exports = { resumeFacebook, resumeSite, bandeauAvis, departement };

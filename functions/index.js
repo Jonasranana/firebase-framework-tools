@@ -290,7 +290,7 @@ function buildLeadNotificationEmailHtml(data) {
     ["Surface", data.surface ? `${data.surface} m²` : ""],
     ["Chauffage actuel", data.currentHeating],
     ["Code postal", data.postalCode],
-    ["Département", data.postalCode ? "" : data.department],
+    ["Département", data.postalCode || (data.extraRows ?? []).some(([l]) => l === "Département") ? "" : data.department],
     ["Foyer", data.householdSize],
     ["Revenus", data.incomeBracket],
     ["Échéance projet", data.projectTiming],
@@ -591,14 +591,23 @@ exports.notifyNewLead = onDocumentCreated(
     const gmail = google.gmail({ version: "v1", auth: oauth2Client });
 
     const contactEmail = GMAIL_SENDER_EMAIL.value();
-    const sujet = data.requestType
+    // Avis rapide + département en clair (demande de Jonas du 10/12, comme le mail des leads Facebook).
+    const R = require("./metaLeadResume");
+    const { rows: lignesAvis, avis } = R.resumeSite(data);
+    const sujet = (data.requestType
       ? `📞 Rappel demandé — ${data.name || "sans nom"}`
-      : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`;
+      : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`) + ` · ${avis.emoji} ${avis.titre}`;
+    const texte = (v) => (typeof v === "string" || typeof v === "number" ? escapeHtmlText(v) : v);
     const raw = buildRawMessage({
       to: contactEmail,
       from: contactEmail,
       subject: sujet,
-      html: buildLeadNotificationEmailHtml(data),
+      html: buildLeadNotificationEmailHtml({
+        ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, texte(v)])),
+        extraRows: lignesAvis.map(([l, v]) => [escapeHtmlText(l), escapeHtmlText(v)]),
+        banner: R.bandeauAvis(avis, escapeHtmlText),
+        ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(leadId)}`,
+      }),
     });
 
     try {
