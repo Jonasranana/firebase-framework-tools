@@ -34,6 +34,9 @@ const PLAN = VER === 'presse'
   ? { A: 0, B: 3.5, C: 7.5, D: 11.0, E: 15.5, F: 18.5, G: 21.5 }
   : { H: 0, B: 4.2, C: 7.8, D: 11.1, E: 15.1, F: 18.1, G: 21.5 };
 const P = PLAN;
+// déclic d'appareil photo très discret (flashs de la scène presse)
+const shutter = (t0, g = 0.035) => { let p = 0; add(sfx, t0, 0.05, t => { const n = noise(); const h = n - p; p = n; return h * Math.exp(-t * 120) * g; }); add(sfx, t0 + 0.035, 0.04, t => { const n = noise(); const h = n - p; p = n; return h * Math.exp(-t * 150) * g * 0.7; }); };
+if (VER === 'presse') [0.15, 0.8, 1.45, 2.1].forEach(t => { shutter(t + 0.06); shutter(t + 0.2, 0.025); });
 // bruitages discrets : seulement aux moments clés
 { const b = P.B; chime(b + 2.0, 0.035); }
 { const c = P.C; ding(c + 1.9, 1318.5, 0.10); }

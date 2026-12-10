@@ -88,6 +88,7 @@ svg .g{transform-box:fill-box}
 .quote .qs{font-weight:700;letter-spacing:.16em;color:#ffd21f;margin-top:12px}
 .quote .qr{height:2px;width:120px;margin:0 auto 18px;background:rgba(255,255,255,.35)}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.pflash{position:absolute;left:0;top:0;width:520px;height:520px;pointer-events:none;mix-blend-mode:screen}
 .flake{position:absolute;left:0;top:0;border-radius:50%;background:#fff}
 </style></head>
 <body>
@@ -111,7 +112,7 @@ svg .g{transform-box:fill-box}
   </div>
 
   <!-- P : citations de presse -->
-  <div id="sP" class="scene"><div id="quotes"></div></div>
+  <div id="sP" class="scene"><div id="flashes"></div><div id="quotes"></div></div>
 
   <!-- H : accroche 2027 (facture qui grimpe) -->
   <div id="sH" class="scene">
@@ -383,6 +384,16 @@ const quotes=QUOTES.map(([q,src])=>{const d=document.createElement('div');d.clas
   d.innerHTML=`<div class="qt" style="font-size:${L.quotes.q}px">«${NB}${q}${NB}»</div><div class="qs" style="font-size:${L.quotes.src}px">${src}</div>`;
   $('quotes').appendChild(d);return d;});
 const pivot=lines(sc.P,L.pivot);
+const FLASHES=(()=>{ let sd=4242; const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  const out=[]; const yMin=F==='v'?300:120, yMax=F==='v'?1480:930;
+  // 2 à 3 flashs juste après chaque titre, puis quelques-uns au hasard
+  [0.15,0.8,1.45,2.1].forEach((t0,i)=>{ for(let k=0;k<3;k++){ const side=k%2?1:-1;
+    out.push({t:t0+0.05+k*0.11+r()*0.05, x:540+side*(330+r()*190), y:L.quotes.ys[i]+(r()-0.5)*260, s:0.55+r()*0.6}); } });
+  for(let k=0;k<6;k++) out.push({t:0.3+r()*2.6, x:60+r()*960, y:yMin+r()*(yMax-yMin), s:0.4+r()*0.4});
+  return out.map((f,fi)=>{ const d=document.createElement('div'); d.className='pflash';
+    d.innerHTML=`<svg viewBox="-260 -260 520 520" width="520" height="520"><defs><radialGradient id="fg${fi}"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".2" stop-color="#fff" stop-opacity="1"/><stop offset=".42" stop-color="#e6efff" stop-opacity=".55"/><stop offset=".7" stop-color="#cfe0ff" stop-opacity=".18"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></radialGradient></defs>
+      <circle r="250" fill="url(#fg${fi})"/><g fill="#fff"><path d="M0 -250 L7 0 L0 250 L-7 0 Z"/><path d="M-250 0 L0 -7 L250 0 L0 7 Z"/><path d="M-120 -120 L4 -4 L120 120 L-4 4 Z" opacity=".55"/><path d="M120 -120 L4 4 L-120 120 L-4 -4 Z" opacity=".55"/></g></svg>`;
+    $('flashes').appendChild(d); return {...f,d}; }); })();
 const aTxt=lines(sc.A,L.aTxt), hlW=[...document.querySelectorAll('#hl .w')];
 const hAn=makeLine(sc.H,{size:L.hAn.size,y:L.hAn.y,parts:[['soit',WH],['2'+NB+'880'+NB+'€','#ff5a5f'],['par an',WH]]});
 const hTitle=lines(sc.H,L.hTitle), hTxt=lines(sc.H,L.hTxt), billH=makeBill($('billH'),{tag:'FACTURE CHAUFFAGE',flame:true,lab:'Fioul / Gaz · par mois'});
@@ -651,11 +662,13 @@ function sceneStyle(k,u,dur){
 const QT=[0.15,0.8,1.45,2.1];
 const SCN={
   P(u){ // citations de presse, façon bande-annonce
+    FLASHES.forEach(f=>{ const d=u-f.t, on=d>0&&d<0.22; const k=on?(d<0.03?d/0.03:Math.pow(1-(d-0.03)/0.19,2)):0;
+      f.d.style.display=on?'block':'none'; if(on) put(f.d,f.x,f.y,{s:f.s*(0.7+0.3*k),o:k,r:f.t*40}); });
     const ex=eIO(prog(u,2.95,0.45));
     quotes.forEach((q,i)=>{ const t0=QT[i], p=eOut(prog(u,t0,0.45));
       const dim=u>QT[i+1]?0.55:1;
       put(q,540+(1-p)*-90+ex*(i%2?60:-60),L.quotes.ys[i]+Math.sin(u*1.4+i)*2-ex*40,{o:clamp((u-t0)/0.2)*dim*(1-ex),s:(1.06-0.06*p)*(1-0.08*ex),blur:(1-p)*10+ex*8}); });
-    let fl=0; QT.forEach(t0=>{ if(u>t0&&u<t0+0.25) fl=Math.max(fl,0.2*(1-(u-t0)/0.25)); }); $('flash').style.opacity=fl; $('flash').style.background='#ff2a3a';
+    let fl=0; QT.forEach(t0=>{ if(u>t0&&u<t0+0.25) fl=Math.max(fl,0.12*(1-(u-t0)/0.25)); }); $('flash').style.opacity=fl; $('flash').style.background='#ff2a3a';
     let jx=0; QT.forEach(t0=>{const d=u-t0; if(d>0&&d<0.2) jx+=Math.sin(d*110)*7*(1-d/0.2);}); $('quotes').style.transform=`translateX(${jx.toFixed(1)}px)`;
     pivot.forEach((l,i)=>{ put(l.el,540,l.cfg.y+Math.sin(u*1.5+i)*3); wordsIn(l,u,3.3+i*0.28,0.12,i?'pop':'rise'); });
   },

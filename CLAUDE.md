@@ -440,3 +440,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Musique : Jonas n'aime pas la musique synthétisée. Licence Mixkit non vérifiable d'ici (site bloqué par un contrôle anti-robot), donc pas utilisée. Proposé : ajouter une musique sous licence directement dans le Gestionnaire de publicités Meta, ou un morceau dont Jonas a la licence.
 - Flashs d'appareil photo autour des titres de presse : demandés pour la pub « Presse », reportés (on se concentre sur « Facture »).
 - Vérifié : images clés vertical et carré, aucune erreur. Statut : rendu « Facture » en cours, branche seulement, rien publié.
+
+### 2026-12-10 — Pub vidéo « Presse » : flashs d'appareil photo
+
+- Correction : Jonas voulait mettre de côté la pub « Facture » (« basta la facture ») et se concentrer sur la pub « Presse ». `pub-video/index2.html` : flashs d'appareil photo façon paparazzi autour des titres de presse (2 à 3 flashs blancs après chaque titre + quelques-uns au hasard, éclat blanc et rayons, chaque flash avec son propre dégradé pour qu'il s'affiche) ; voile rouge des titres adouci (0,2 → 0,12). `pub-video/sfx2.cjs` : déclic d'obturateur très discret sur les flashs. `pub-video/build_presse.sh` : refait seulement la pub « Presse », avec et sans musique.
+- La pub « Presse » profite aussi de la nouvelle facture qui baisse, de l'ouverture choc sans décor et du décor de Noël qui arrive en douceur.
+- Vérifié : images clés vertical et carré, 0 erreur. Statut : rendu « Presse » en cours, branche seulement, rien publié.
