@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Car, FileUp, Home, Hotel, RotateCcw, Truck, Wrench } from "lucide-react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Car, ExternalLink, FileUp, Home, Hotel, Map as MapIcon, Maximize2, RotateCcw, Trash2, Truck, UserPlus, Wrench } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import {
   PARAMS_DEFAUT,
@@ -16,6 +16,13 @@ import {
 import { useSimuParams } from "@/lib/margeSimu";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { FRANCE_OUTLINE } from "@/lib/franceOutline";
+import { lienLieu, lienTrajet, lieuDe } from "@/lib/liensMaps";
+const CarteTournees = lazy(() => import("@/components/CarteTournees"));
+const AjoutClientsLoan = lazy(() => import("@/components/AjoutClientsLoan"));
+const SOURCE_BADGE: Record<string, { t: string; cls: string }> = {
+  pacpac: { t: "Pac Pac", cls: "bg-blue-50 text-blue-700" },
+  praimy: { t: "PRAIMY", cls: "bg-amber-50 text-amber-700" },
+};
 
 // ─────────────────────────────────────────────────────────────────────────
 // Page « Tournées Loan » : plan des installations de l'équipe de Loan
@@ -89,6 +96,8 @@ export default function TourneesLoan({ email }: { email: string }) {
   const [info, setInfo] = useState("");
   const [logement, setLogement] = useState<ModeLogement>("auto");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [carte, setCarte] = useState<{ sem: number | null } | null>(null);
+  const [ajout, setAjout] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
@@ -165,8 +174,13 @@ export default function TourneesLoan({ email }: { email: string }) {
       const avant = new Map(dossiers.map((d) => [d.ref, d]));
       const fusion = lus.map((d) => {
         const a = avant.get(d.ref);
-        return a ? { ...d, inclus: a.inclus, fait: a.fait || d.fait, jours: a.jours ?? null, nouvelleFiche: a.nouvelleFiche ?? false, marge: a.margeModifiee ? a.marge : d.marge, margeModifiee: !!a.margeModifiee } : d;
+        return a
+          ? { ...d, inclus: a.inclus, fait: a.fait || d.fait, jours: a.jours ?? null, nouvelleFiche: a.nouvelleFiche ?? false, marge: a.margeModifiee ? a.marge : d.marge, margeModifiee: !!a.margeModifiee, semaine: a.semaine ?? null }
+          : d;
       });
+      // Clients ajoutés depuis Pac Pac ou PRAIMY : gardés (sauf si le fichier les contient déjà).
+      const refsFichier = new Set(lus.map((d) => d.ref));
+      for (const a of dossiers) if (a.source && a.source !== "excel" && !refsFichier.has(a.ref)) fusion.push(a);
       enregistrer({ dossiers: fusion });
       setInfo(`${lus.length} dossiers importés, dont ${lus.filter((d) => d.inclus).length} « Signé » ou « Audit » mis dans le plan.`);
     } catch (e: any) {
@@ -190,6 +204,31 @@ export default function TourneesLoan({ email }: { email: string }) {
 
   const setP = (k: keyof ParamsLoan, v: any) => enregistrer({ params: { ...params, [k]: v } });
   const setD = (ref: string, patch: Partial<DossierLoan>) => enregistrer({ dossiers: dossiers.map((d) => (d.ref === ref ? { ...d, ...patch } : d)) });
+  const retirer = (ref: string) => enregistrer({ dossiers: dossiers.filter((d) => d.ref !== ref) });
+  const ajouterClients = (nv: DossierLoan[]) => {
+    const deja = new Set(dossiers.map((d) => d.ref));
+    const neufs = nv.filter((d) => !deja.has(d.ref));
+    if (neufs.length) enregistrer({ dossiers: [...dossiers, ...neufs] });
+    setAjout(false);
+    setInfo(neufs.length ? `${neufs.length} client${neufs.length > 1 ? "s" : ""} ajouté${neufs.length > 1 ? "s" : ""} au plan.` : "Ces clients étaient déjà dans le plan.");
+  };
+  const nbSemaines = (res?.tournees.length ?? 0) + 4;
+  const choixSemaine = (d: DossierLoan, cls = "") => (
+    <select
+      value={d.semaine ?? 0}
+      onChange={(e) => setD(d.ref, { semaine: Number(e.target.value) || null, inclus: true })}
+      className={`text-xs border rounded-md px-1 py-0.5 bg-white ${d.semaine ? "border-[#1f4b7f] text-[#1f4b7f] font-bold" : "border-gray-200 text-gray-600"} ${cls}`}
+      title="Choisir la semaine de la pose (Auto : le calcul choisit)"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <option value={0}>Semaine auto</option>
+      {Array.from({ length: Math.max(nbSemaines, d.semaine ?? 0) }, (_, i) => (
+        <option key={i + 1} value={i + 1}>
+          Semaine {i + 1}
+        </option>
+      ))}
+    </select>
+  );
 
   if (!loaded) return <p className="text-sm text-gray-500 py-10 text-center">Chargement…</p>;
 
@@ -214,14 +253,17 @@ export default function TourneesLoan({ email }: { email: string }) {
         <button onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-lg px-4 py-2">
           <FileUp size={16} /> {dossiers.length ? "Mettre à jour avec le fichier Excel" : "Importer le fichier Excel"}
         </button>
+        <button onClick={() => setAjout(true)} className="inline-flex items-center gap-2 bg-[#1f4b7f] hover:bg-[#173a5e] text-white text-sm font-semibold rounded-lg px-4 py-2">
+          <UserPlus size={16} /> Ajouter des clients (Pac Pac, PRAIMY)
+        </button>
       </div>
       {err && <p className="text-sm text-red-600">{err}</p>}
       {info && <p className="text-sm text-emerald-700">{info}</p>}
 
       {!dossiers.length ? (
         <div className="bg-white border-2 border-dashed border-gray-300 rounded-2xl p-12 text-center">
-          <p className="text-lg font-bold text-gray-800">Commencez par importer le fichier Excel des dossiers</p>
-          <p className="text-sm text-gray-500 mt-2">Les dossiers « Signé » et « Audit » sont mis dans le plan tout seuls.</p>
+          <p className="text-lg font-bold text-gray-800">Importez le fichier Excel ou ajoutez des clients du CRM</p>
+          <p className="text-sm text-gray-500 mt-2">Bouton « Ajouter des clients » : choisissez dans Pac Pac ou dans les Dossiers PRAIMY.</p>
         </div>
       ) : !res ? (
         <p className="text-sm text-gray-500 py-10 text-center">Calcul…</p>
@@ -345,10 +387,31 @@ export default function TourneesLoan({ email }: { email: string }) {
                         <span className="rounded-full bg-[#edf2f8] px-2 py-0.5 font-bold text-[#1f4b7f]">
                           {t.refs.length} pose{t.refs.length > 1 ? "s" : ""}
                         </span>
+                        {t.refs.length > 0 && (
+                          <>
+                            <button onClick={() => setCarte({ sem: t.n })} className="inline-flex items-center gap-1 rounded-full border border-gray-200 px-2 py-0.5 font-semibold text-gray-600 hover:bg-gray-50" title="Voir cette semaine sur la carte">
+                              <MapIcon size={12} /> Carte
+                            </button>
+                            <a
+                              href={lienTrajet(
+                                { lat: params.departLat, lng: params.departLng },
+                                t.refs.map((r) => res.lignes.find((l) => l.d.ref === r)!).filter(Boolean).map((l) => lieuDe(l.d)),
+                                params.retourWeekend,
+                              )}
+                              target="_blank"
+                              rel="noopener"
+                              className="inline-flex items-center gap-1 rounded-full border border-gray-200 px-2 py-0.5 font-semibold text-[#1a73e8] hover:bg-blue-50"
+                              title="Ouvrir le trajet de la semaine dans Google Maps"
+                            >
+                              Google Maps <ExternalLink size={11} />
+                            </a>
+                          </>
+                        )}
                         <span className="text-gray-500">coût {eur(t.cout.total)}</span>
                         <span className={`rounded-full px-2 py-0.5 font-bold ${netT >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>reste {eur(netT)}</span>
                       </span>
                     </div>
+                    {!t.refs.length && <p className="px-4 py-3 text-sm text-gray-400">Pas de pose cette semaine (les clients choisis sont prévus plus tard).</p>}
                     <table className="w-full text-sm">
                       <tbody>
                         {t.jours.map((j, i) => {
@@ -372,7 +435,10 @@ export default function TourneesLoan({ email }: { email: string }) {
                                 {j.type === "pose" ? (
                                   <>
                                     <span className="font-bold text-gray-900">{lig?.d.client ?? ""}</span>
-                                    <span className="text-gray-500"> · {lig?.d.ville}</span>
+                                    <a href={lig ? lienLieu(lieuDe(lig.d)) : "#"} target="_blank" rel="noopener" className="text-gray-500 hover:text-[#1a73e8] hover:underline" title="Ouvrir dans Google Maps">
+                                      {" "}· {lig?.d.ville}
+                                    </a>
+                                    {lig && !j.texte.includes("jour 2") && <span className="ml-2 inline-block align-middle">{choixSemaine(lig.d)}</span>}
                                     {lig && lig.jours > 1 && <span className="text-gray-400"> · {j.texte.includes("jour 2") ? "2e jour" : "1er jour"}</span>}
                                     {j.km > 150 && (
                                       <span className="block text-[11px] text-[#d97706]">
@@ -414,9 +480,19 @@ export default function TourneesLoan({ email }: { email: string }) {
             {/* Droite : la carte et le détail des coûts */}
             <aside className="space-y-3 xl:sticky xl:top-16">
               <div className="bg-white border border-[#e6eaf2] rounded-2xl p-3 shadow-sm">
-                <h2 className="text-sm font-extrabold text-gray-900">La carte</h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-extrabold text-gray-900 mr-auto">La carte</h2>
+                  <button onClick={() => setCarte({ sem: null })} className="inline-flex items-center gap-1 text-xs font-semibold text-[#1f4b7f] hover:underline">
+                    <Maximize2 size={12} /> Agrandir
+                  </button>
+                </div>
                 <p className="text-[11px] text-gray-500 mb-1">Une couleur par semaine · orange : trop loin · gris : pas dans le plan · noir : déjà posé</p>
-                <Carte res={res} params={params} ouverte={null} />
+                <button onClick={() => setCarte({ sem: null })} className="group relative block w-full rounded-xl overflow-hidden cursor-zoom-in" title="Ouvrir la grande carte">
+                  <Carte res={res} params={params} ouverte={null} />
+                  <span className="absolute inset-x-0 bottom-2 mx-auto w-max rounded-full bg-[#1f4b7f] text-white text-xs font-bold px-3 py-1 shadow opacity-90 group-hover:opacity-100">
+                    🔍 Cliquer pour ouvrir la grande carte
+                  </span>
+                </button>
               </div>
               <details className="bg-white border border-[#e6eaf2] rounded-2xl shadow-sm">
                 <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-gray-900">Les chiffres en détail</summary>
@@ -501,11 +577,13 @@ export default function TourneesLoan({ email }: { email: string }) {
                     <th className="py-2.5 px-3 text-center font-semibold">Dans le plan</th>
                     <th className="py-2.5 px-3 text-left font-semibold">Client</th>
                     <th className="py-2.5 px-3 text-left font-semibold">Quand</th>
+                    <th className="py-2.5 px-3 text-left font-semibold">Semaine</th>
                     <th className="py-2.5 px-3 text-right font-semibold">Marge</th>
                     <th className="py-2.5 px-3 text-right font-semibold">Coût Loan</th>
                     <th className="py-2.5 px-3 text-right font-semibold">Il reste</th>
                     <th className="py-2.5 px-3 text-center font-semibold">Durée</th>
                     <th className="py-2.5 px-3 text-center font-semibold">Posé</th>
+                    <th className="py-2.5 px-1" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -515,14 +593,14 @@ export default function TourneesLoan({ email }: { email: string }) {
                       <Fragment key={l.d.ref}>
                       {l.tropLoin && (i === 0 || !arr[i - 1].tropLoin) && (
                         <tr>
-                          <td colSpan={8} className="bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 uppercase">
+                          <td colSpan={10} className="bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 uppercase">
                             Trop loin pour l'instant · plus de {params.rayonMax} km et pas assez de poses dans le coin
                           </td>
                         </tr>
                       )}
                       {!l.tournee && !l.tropLoin && (i === 0 || arr[i - 1].tournee || arr[i - 1].tropLoin) && (
                         <tr>
-                          <td colSpan={8} className="bg-gray-50 px-3 py-2 text-xs font-bold text-gray-500 uppercase">Pas dans le plan · cochez la case pour en ajouter</td>
+                          <td colSpan={10} className="bg-gray-50 px-3 py-2 text-xs font-bold text-gray-500 uppercase">Pas dans le plan · cochez la case pour en ajouter</td>
                         </tr>
                       )}
                       <tr className={l.d.inclus && !l.d.fait ? "" : "text-gray-400"}>
@@ -531,6 +609,9 @@ export default function TourneesLoan({ email }: { email: string }) {
                         </td>
                         <td className="py-2 px-3">
                           <span className={`font-semibold ${l.d.inclus && !l.d.fait ? "text-gray-900" : ""}`}>{l.d.client}</span>
+                          {l.d.source && SOURCE_BADGE[l.d.source] && (
+                            <span className={`ml-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${SOURCE_BADGE[l.d.source].cls}`}>{SOURCE_BADGE[l.d.source].t}</span>
+                          )}
                           <span className="block text-xs text-gray-500">
                             {l.d.ville} ({l.d.cp.slice(0, 2)}) · {l.d.statut}
                             {l.margeCalc ? ` · ${l.margeCalc.profil} ${l.margeCalc.zone}` : l.d.categorie ? ` · ${l.d.categorie}` : ""}
@@ -550,19 +631,22 @@ export default function TourneesLoan({ email }: { email: string }) {
                             "—"
                           )}
                         </td>
+                        <td className="py-2 px-3 whitespace-nowrap">{l.d.fait ? "—" : choixSemaine(l.d)}</td>
                         <td className="py-2 px-3 text-right">
                           <input
                             type="number"
-                            value={l.d.margeModifiee ? l.d.marge ?? "" : l.marge}
-                            placeholder="?"
+                            value={l.d.margeModifiee ? l.d.marge ?? "" : l.margeCalc || l.d.marge != null ? l.marge : ""}
+                            placeholder="? €"
                             onChange={(e) => setD(l.d.ref, { marge: e.target.value === "" ? null : Number(e.target.value), margeModifiee: true })}
-                            className={`w-24 text-right border rounded-md px-1.5 py-1 ${l.d.margeModifiee ? "border-amber-400" : "border-gray-200"}`}
+                            className={`w-24 text-right border rounded-md px-1.5 py-1 ${l.d.margeModifiee ? "border-amber-400" : !l.margeCalc && l.d.marge == null ? "border-red-300 bg-red-50" : "border-gray-200"}`}
                             title={
                               l.d.margeModifiee
                                 ? "Marge corrigée à la main"
                                 : l.margeCalc
                                   ? `Simulateur : ${l.margeCalc.profil} · ${l.margeCalc.zone} · ${l.margeCalc.surface} m²${l.margeCalc.avant ? " · signé avant le 16/11 (×5)" : ""} (hors pose)`
-                                  : "Colonne Marge du fichier"
+                                  : l.d.marge == null
+                                    ? "Profil de revenus inconnu (Bleu, Jaune…) : tapez la marge"
+                                    : "Colonne Marge du fichier"
                             }
                           />
                           {l.d.margeModifiee && (
@@ -585,6 +669,17 @@ export default function TourneesLoan({ email }: { email: string }) {
                         </td>
                         <td className="py-2 px-3 text-center">
                           <input type="checkbox" className="w-4 h-4" checked={!!l.d.fait} onChange={(e) => setD(l.d.ref, { fait: e.target.checked })} />
+                        </td>
+                        <td className="py-2 px-1 text-center">
+                          {l.d.source && l.d.source !== "excel" && (
+                            <button
+                              onClick={() => confirm(`Retirer ${l.d.client} des tournées ? (la fiche dans Pac Pac ne change pas)`) && retirer(l.d.ref)}
+                              className="p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-50"
+                              title="Retirer des tournées"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
                         </td>
                       </tr>
                       </Fragment>
@@ -645,6 +740,10 @@ export default function TourneesLoan({ email }: { email: string }) {
           </details>
         </>
       )}
+      <Suspense fallback={null}>
+        {carte && res && <CarteTournees res={res} params={params} couleurs={COULEURS} semaineDepart={carte.sem} onClose={() => setCarte(null)} />}
+        {ajout && <AjoutClientsLoan email={email} geo={geo} dossiers={dossiers} onAdd={ajouterClients} onClose={() => setAjout(false)} />}
+      </Suspense>
     </div>
   );
 }
