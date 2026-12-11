@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
-import { PROFILS, SIMU_DEFAUT, ZONES, calculMarge, facteurSurface, useSimuParams, type SimuParams } from "@/lib/margeSimu";
+import { PROFILS, SIMU_DEFAUT, ZONES, calculMarge, facteurSurface, useSimuParams, type Bareme, type SimuParams } from "@/lib/margeSimu";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Page « Marges PRAIMY » : simulateur de marge d'une pompe à chaleur vendue et
@@ -45,11 +45,26 @@ const BLOCS: { titre: string; champs: Champ[] }[] = [
 export default function SimulateurMarge({ email }: { email: string }) {
   const { params, save, loaded, error } = useSimuParams(email);
   const [avant, setAvant] = useState(false);
+  // Ancien barème (MaPrimeRénov' + CEE) gardé ; bouton « 2027 » pour le nouveau (arrêté du 8/12/2026).
+  const [bareme, setBareme] = useState<Bareme>(() => {
+    try {
+      return localStorage.getItem("simu-marge-bareme") === "2027" ? "2027" : "2026";
+    } catch {
+      return "2026";
+    }
+  });
+  const choisirBareme = (b: Bareme) => {
+    setBareme(b);
+    try {
+      localStorage.setItem("simu-marge-bareme", b);
+    } catch {}
+  };
+  const b27 = bareme === "2027";
   const set = (k: keyof SimuParams, v: number) => save({ ...params, [k]: v });
 
   const lignes = useMemo(
-    () => ZONES.flatMap(({ z }) => PROFILS.map((pr) => ({ z, pr, r: calculMarge(params, z, pr.p, { avantNouvelleRegle: avant }) }))),
-    [params, avant],
+    () => ZONES.flatMap(({ z }) => PROFILS.map((pr) => ({ z, pr, r: calculMarge(params, z, pr.p, { avantNouvelleRegle: avant, bareme }) }))),
+    [params, avant, bareme],
   );
   const marges = lignes.map((l) => l.r.marge);
   const best = lignes.reduce((a, b) => (b.r.marge > a.r.marge ? b : a), lignes[0]);
@@ -80,12 +95,34 @@ export default function SimulateurMarge({ email }: { email: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">Simulateur de marge PAC</h1>
-          <p className="text-xs text-gray-500">PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce + MaPrimeRénov' · règles du 16/11/2026</p>
+          <p className="text-xs text-gray-500">
+            {b27
+              ? "PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce + forfaits de l'arrêté du 8/12/2026 · sans MaPrimeRénov' · devis signés depuis le 11/12/2026"
+              : "PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce + MaPrimeRénov' · règles du 16/11/2026"}
+          </p>
         </div>
-        <label className="text-[13px] text-gray-700 flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-1.5">
-          <input type="checkbox" checked={avant} onChange={(e) => setAvant(e.target.checked)} />
-          Devis signé avant le 16/11 (Jaune ×5)
-        </label>
+        <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5 text-[13px] font-semibold">
+          {(
+            [
+              ["2026", "Ancien barème (MPR + CEE)"],
+              ["2027", "Barème 2027 (CEE seules)"],
+            ] as [Bareme, string][]
+          ).map(([b, l]) => (
+            <button
+              key={b}
+              onClick={() => choisirBareme(b)}
+              className={`px-3 py-1.5 rounded-[10px] transition ${bareme === b ? (b === "2027" ? "bg-emerald-600 text-white" : "bg-[#1f4b7f] text-white") : "text-gray-600 hover:bg-gray-50"}`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        {!b27 && (
+          <label className="text-[13px] text-gray-700 flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-1.5">
+            <input type="checkbox" checked={avant} onChange={(e) => setAvant(e.target.checked)} />
+            Devis signé avant le 16/11 (Jaune ×5)
+          </label>
+        )}
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
 
@@ -112,6 +149,17 @@ export default function SimulateurMarge({ email }: { email: string }) {
               {champ({ k: "tva", label: "TVA", unite: "%", step: 0.1 })}
             </div>
           </div>
+          {b27 && (
+            <div>
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-emerald-700 mb-1.5">Forfaits 2027 (arrêté du 8/12)</h3>
+              <div className="space-y-1">
+                {champ({ k: "forfaitBJ", label: "Forfait Bleu · Jaune", unite: "kWhc", step: 1000 })}
+                {champ({ k: "plafondBJ", label: "Plafond Bleu · Jaune", unite: "kWhc", step: 1000 })}
+                {champ({ k: "forfaitV", label: "Forfait Violet", unite: "kWhc", step: 1000 })}
+              </div>
+              <p className="mt-1 text-[10px] text-gray-400">Rose : pas de forfait. À confirmer avec le délégataire.</p>
+            </div>
+          )}
           <button onClick={() => save(SIMU_DEFAUT)} className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800">
             <RotateCcw size={12} /> Valeurs par défaut
           </button>
@@ -200,12 +248,21 @@ export default function SimulateurMarge({ email }: { email: string }) {
 
           <details className="text-xs text-gray-500">
             <summary className="cursor-pointer select-none font-semibold text-[#1f4b7f]">ⓘ Comment c'est calculé</summary>
+            {b27 ? (
+            <p className="mt-1.5 leading-relaxed">
+              Barème 2027 (arrêté du 8 décembre 2026, JO du 10/12, devis signés depuis le 11/12/2026) : plus de MaPrimeRénov' pour la PAC seule, CEE seules. Volume = forfait Etas × facteur surface × facteur
+              zone × Coup de pouce (×5, Jaune ×3), puis forfait de l'arrêté : Bleu et Jaune + {params.forfaitBJ.toLocaleString("fr-FR")} kWh cumac, total plafonné à {params.plafondBJ.toLocaleString("fr-FR")} ; Violet + {params.forfaitV.toLocaleString("fr-FR")} sans plafond ; Rose sans
+              forfait. Conditions : remplacement d'une chaudière fioul, gaz ou charbon, PAC agréée, pas de dossier MaPrimeRénov' déposé pour cette PAC avant le 1/1/2027 (sauf refus). Chiffres repris de
+              sources professionnelles (Roy Habitat, Effy pro, 10/12/2026) : à confirmer avec le délégataire et le texte officiel. Valorisations : mêmes réglages que l'ancien barème.
+            </p>
+            ) : (
             <p className="mt-1.5 leading-relaxed">
               MaPrimeRénov' : Bleu 5 000 € · Jaune 4 000 € · Violet 3 000 € · Rose 0 €. Coup de pouce ×5, sauf Jaune ×3 (devis signés depuis le 16/11/2026). Zone : H1 ×1,2 · H2 ×1 ·
               H3 ×0,7. CEE affiché = prime annoncée au client (prix × (1 − reste à charge visé) − MaPrimeRénov', dans la limite de la prime CEE totale). Le surplus est gardé comme
               marge : la prime écrite sur le devis doit être celle que le client reçoit vraiment. Encaissé HT = (CEE total + MPR + reste à charge) / (1 + TVA). Marge = encaissé HT −
               matériel − pose. Valorisations à confirmer avec le délégataire à la signature. Sources : Anah, guide des aides 2026 ; fiche BAR-TH-171 ; arrêté du 5/11/2026.
             </p>
+            )}
           </details>
         </section>
       </div>

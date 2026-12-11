@@ -16,6 +16,13 @@ import { crmFirestore } from "@/lib/crmDb";
 //   reste à charge client = prix − MPR − CEE affiché
 //   encaissé HT = (CEE total + MPR + reste à charge) / (1 + TVA 5,5 %)
 //   marge       = encaissé HT − matériel − pose
+//
+// Barème « 2027 » (arrêté du 8 décembre 2026, JO du 10/12, devis signés depuis le
+// 11/12/2026) : plus de MaPrimeRénov' par geste, CEE seules. Au volume bonifié
+// s'ajoute un forfait : Bleu (×5) et Jaune (×3) + 358 000 kWh cumac, total plafonné à
+// 800 000 ; Violet (×5) + 690 000, sans plafond ; Rose ×5 seul. Chiffres repris de
+// sources professionnelles (texte Légifrance non lisible d'ici) : modifiables dans
+// les réglages, à confirmer avec le délégataire.
 // ─────────────────────────────────────────────────────────────────────────
 
 export type Profil = "Bleu" | "Jaune" | "Violet" | "Rose";
@@ -38,6 +45,8 @@ export const PROFILS: { p: Profil; label: string; mpr: number; plafond: number; 
 export const DATE_NOUVELLE_REGLE = "2026-11-16";
 export const bonification = (p: Profil, avantNouvelleRegle = false) => (p === "Jaune" && !avantNouvelleRegle ? 3 : 5);
 
+export type Bareme = "2026" | "2027";
+
 export type SimuParams = {
   prix: number; // prix de vente TTC
   surface: number; // m² chauffés
@@ -53,6 +62,9 @@ export type SimuParams = {
   racViolet: number;
   racRose: number;
   tva: number; // %
+  forfaitBJ: number; // barème 2027 : forfait Bleu / Jaune (kWh cumac)
+  plafondBJ: number; // barème 2027 : volume total maximum Bleu / Jaune (kWh cumac)
+  forfaitV: number; // barème 2027 : forfait Violet (kWh cumac), sans plafond
 };
 
 export const SIMU_DEFAUT: SimuParams = {
@@ -70,6 +82,9 @@ export const SIMU_DEFAUT: SimuParams = {
   racViolet: 40,
   racRose: 60,
   tva: 5.5,
+  forfaitBJ: 358000,
+  plafondBJ: 800000,
+  forfaitV: 690000,
 };
 
 export const facteurSurface = (s: number) => (s < 70 ? 0.5 : s < 90 ? 0.7 : 1);
@@ -93,13 +108,20 @@ export function calculMarge(
   sp: SimuParams,
   zone: Zone,
   p: Profil,
-  o: { prix?: number; surface?: number; avantNouvelleRegle?: boolean; sansPose?: boolean } = {},
+  o: { prix?: number; surface?: number; avantNouvelleRegle?: boolean; sansPose?: boolean; bareme?: Bareme } = {},
 ): ResultatMarge {
+  const b2027 = o.bareme === "2027";
   const prix = o.prix ?? sp.prix;
   const surface = o.surface ?? sp.surface;
   const zc = ZONES.find((x) => x.z === zone)?.coef ?? 1;
-  const prof = PROFILS.find((x) => x.p === p)!;
-  const volume = sp.etas * facteurSurface(surface) * zc * bonification(p, o.avantNouvelleRegle);
+  const prof0 = PROFILS.find((x) => x.p === p)!;
+  // Barème 2027 : plus de MaPrimeRénov' par geste pour la PAC.
+  const prof = b2027 ? { ...prof0, mpr: 0 } : prof0;
+  let volume = sp.etas * facteurSurface(surface) * zc * bonification(p, b2027 ? false : o.avantNouvelleRegle);
+  if (b2027) {
+    if (p === "Bleu" || p === "Jaune") volume = Math.min(volume + sp.forfaitBJ, sp.plafondBJ);
+    else if (p === "Violet") volume = volume + sp.forfaitV;
+  }
   const ceeTotal = (volume / 1000) * valo(sp, p);
   const ceeAffiche = Math.min(ceeTotal, Math.max(0, prix * (1 - racVise(sp, p)) - prof.mpr));
   const surplus = ceeTotal - ceeAffiche;
