@@ -345,8 +345,7 @@ export default function PraimyCRM({ email }: { email: string }) {
       {/* En-tête compact : titre, recherche, actions */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">
-          <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">Nos clients PRAIMY</h1>
-          <p className="text-xs text-gray-500">Les clients signés chez PRAIMY : on fait avancer chaque projet jusqu'à l'installation.</p>
+          <p className="text-[13px] text-gray-500">Les clients signés chez PRAIMY : on fait avancer chaque projet jusqu'à l'installation.</p>
         </div>
         <div className="relative w-full sm:w-64">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />

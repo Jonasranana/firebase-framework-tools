@@ -188,11 +188,10 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
   );
 
   return (
-    <div className="w-full px-1 sm:px-6 py-3 sm:py-6 space-y-4 sm:space-y-5">
+    <div className="w-full space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900">🗓️ Planning chantiers</h1>
-          <p className="hidden sm:block text-sm text-gray-500 mt-1">
+          <p className="hidden sm:block text-[13px] text-gray-500">
             Les {tous.length} clients signés. Glissez un client sur un jour pour lui donner une date, cliquez dessus pour tout régler. Relié au tableau Pac Pac.
           </p>
         </div>

@@ -103,8 +103,7 @@ export default function ActiviteEquipe() {
     <div className="max-w-[1400px] mx-auto space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">
-          <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">Activité de l'équipe</h1>
-          <p className="text-xs text-gray-500">Connexions, temps passé dans le CRM et pages utilisées. Visible seulement par vous.</p>
+          <p className="text-[13px] text-gray-500">Connexions, temps passé dans le CRM et pages utilisées. Visible seulement par vous.</p>
         </div>
         {PERIODES.map(([l, n]) => (
           <button

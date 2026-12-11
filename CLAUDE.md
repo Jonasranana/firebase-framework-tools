@@ -469,3 +469,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérification du barème : référence officielle confirmée (arrêté du 8 décembre 2026 modifiant les bonifications BAR-TH-171 et BAR-TH-172, JO n° 288 du 10/12/2026) mais texte Légifrance non lisible d'ici (refus 403). Date d'application « dès le 11/12/2026 » confirmée par Effy pro et Roy Habitat ; forfaits, plafond et condition MaPrimeRénov' (pas de dossier déposé pour la PAC avant le 1/1/2027, sauf refus) donnés par Roy Habitat seulement, identiques au simulateur externe montré par Jonas. Désaccord : Effy dit « devis signés depuis le 27/11 », Roy Habitat parle d'une dérogation de 14 jours. À confirmer avec le délégataire.
 - Vérifié : `npx tsc --noEmit` 0 erreur ; calcul sur les 12 cas (3 zones × 4 profils) identique à la formule de référence, ancien barème inchangé ; aperçu de la page (1500 px, réglages partagés simulés) dans les deux barèmes, aucune erreur ; `npx vite build` OK.
 - Statut : « go » de Jonas du 11/12, PR 488, version `0c4de1b`, déploiement n° 607 réussi.
+
+### 2026-12-11 — CRM : titres unifiés, nom de la page en gris, simulateur plus lisible
+
+- Demande de Jonas : titres pas tous au même endroit, nommer chaque page, case « Devis signé avant le 16/11 » mal placée, boutons du barème peu visibles.
+- `client/src/pages/AdminShell.tsx` : sous le titre de la barre du haut, petit nom gris de la page (`PAGE_KINDS` : « Tableau des clients », « Tableau » pour les tableaux ajoutés comme Appels robot, « Simulateur de marge », « Suivi des dossiers », « Programme de parrainage »…).
+- Titres en double retirés dans les pages (le nom est dans la barre du haut), description en petit gris identique partout, marges intérieures en trop retirées : `PraimyCRM`, `DossiersBets`, `ParrainageCRM`, `TourneesLoan`, `DossierRGE`, `ActiviteEquipe`, `PacPacArchive`, `PlanningChantiers`, `ActusCRM`.
+- `SimulateurMarge.tsx` : deux gros boutons « Ancien barème » / « Barème 2027 » en haut à gauche avec une ligne d'explication ; case « Devis signé avant le 16/11/2026 » rangée dans les réglages (partie « Date du devis », ancien barème seulement).
+- Pac Pac : seul le haut commun (barre du titre) change ; `LeadsCRM`, `LeadsTable`, `LeadsListe` et `crm.ts` ne sont pas touchés.
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu du simulateur 1500 px dans les deux barèmes, aucune erreur.
+- Statut : branche, en attente du go de Jonas.
