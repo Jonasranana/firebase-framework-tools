@@ -14,6 +14,7 @@ Règles communes, sans exception :
 - Tests à faire passer avant de proposer une fusion :
   `node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js functions/prioritesJour.test.js functions/recyclerNrp.test.js`
   puis `npx vite build`.
+- Couleurs du CRM (11/12) : surtout du bleu (`#1f4b7f`) ; les boutons importants qui doivent se voir en orange (`bg-[#f97316] hover:bg-[#ea580c] text-white`), pas d'orange ailleurs.
 - Répondre à Jonas **en français simple**.
 - Après chaque travail : ajouter une entrée datée au journal de `CLAUDE.md` (fichiers modifiés, tests réellement lancés, statut de mise en ligne) et mettre à jour `docs/IP5-ETAT-ET-SUITE.md`.
 

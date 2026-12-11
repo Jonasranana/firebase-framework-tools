@@ -7,6 +7,7 @@ import {
   loadGeo,
   simuler,
   versDossiers,
+  volOiseau,
   type DossierLoan,
   type Geo,
   type ModeLogement,
@@ -98,6 +99,7 @@ export default function TourneesLoan({ email }: { email: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [carte, setCarte] = useState<{ sem: number | null } | null>(null);
   const [ajout, setAjout] = useState(false);
+  const [ajoutSem, setAjoutSem] = useState<number | null>(null); // semaine où l'on ajoute un client
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
@@ -253,7 +255,7 @@ export default function TourneesLoan({ email }: { email: string }) {
         <button onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-lg px-4 py-2">
           <FileUp size={16} /> {dossiers.length ? "Mettre à jour avec le fichier Excel" : "Importer le fichier Excel"}
         </button>
-        <button onClick={() => setAjout(true)} className="inline-flex items-center gap-2 bg-[#1f4b7f] hover:bg-[#173a5e] text-white text-sm font-semibold rounded-lg px-4 py-2">
+        <button onClick={() => setAjout(true)} className="inline-flex items-center gap-2 bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-bold rounded-lg px-4 py-2 shadow-sm">
           <UserPlus size={16} /> Ajouter des clients (Pac Pac, PRAIMY)
         </button>
       </div>
@@ -269,50 +271,6 @@ export default function TourneesLoan({ email }: { email: string }) {
         <p className="text-sm text-gray-500 py-10 text-center">Calcul…</p>
       ) : (
         <>
-          {/* Les 4 chiffres qui comptent, compacts */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-            <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-2.5 shadow-sm">
-              <p className="text-xs text-gray-500">Installations prévues</p>
-              <p className="text-2xl font-extrabold text-gray-900 leading-tight">{res.total.poses}</p>
-            </div>
-            <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-2.5 shadow-sm">
-              <p className="text-xs text-gray-500">Période</p>
-              <p className="text-base font-extrabold text-gray-900 leading-tight mt-1">
-                {res.tournees.length} semaines · {jourFr(res.tournees[0]?.debut ?? params.debut)} → {jourFr(res.total.fin)}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-2.5 shadow-sm">
-              <p className="text-xs text-gray-500">Coût des tournées</p>
-              <p className="text-2xl font-extrabold text-gray-900 leading-tight">
-                {eur(res.total.cout)} <span className="text-xs font-semibold text-gray-500">· {eur(res.total.poses ? res.total.cout / res.total.poses : 0)} / pose</span>
-              </p>
-            </div>
-            <div className="rounded-2xl px-4 py-2.5 shadow-sm text-white" style={{ background: res.total.net >= 0 ? "linear-gradient(120deg,#047857,#059669)" : "linear-gradient(120deg,#b91c1c,#dc2626)" }}>
-              <p className="text-xs text-white/80">Ce qu'il nous reste</p>
-              <p className="text-2xl font-extrabold leading-tight">{eur(res.total.net)}</p>
-            </div>
-          </div>
-
-          {/* Le conseil, sur une ligne */}
-          {meilleur && (
-            <div className="rounded-xl bg-[#edf2f8] px-3 py-2 flex flex-wrap items-center gap-2 text-sm text-[#173a5e]">
-              <b>Conseil :</b>
-              <span className="flex-1 min-w-[220px]">
-                {meilleur.r.total.cout < res.total.cout - 50 ? (
-                  <>
-                    {meilleur.label} : <b>{eur(res.total.cout - meilleur.r.total.cout)}</b> d'économie, fin le {jourFr(meilleur.r.total.fin)}.
-                  </>
-                ) : (
-                  "c'est déjà l'organisation la moins chère."
-                )}
-              </span>
-              <select value={params.retourWeekend ? "1" : "0"} onChange={(e) => setP("retourWeekend", e.target.value === "1")} className="max-w-full border border-[#c5d4e6] bg-white rounded-lg px-2 py-1 text-sm font-semibold text-[#173a5e]">
-                <option value="1">Retour à {params.depart} chaque week-end</option>
-                <option value="0">Restent sur place le week-end</option>
-              </select>
-            </div>
-          )}
-
           <div className="grid xl:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start">
             {/* Gauche : le planning semaine par semaine */}
             <div className="space-y-3 min-w-0">
@@ -383,13 +341,13 @@ export default function TourneesLoan({ email }: { email: string }) {
                       <span className="text-sm text-gray-500">
                         {jourFr(t.debut)} → {jourFr(t.fin)}
                       </span>
-                      <span className="ml-auto inline-flex items-center gap-2 text-xs">
-                        <span className="rounded-full bg-[#edf2f8] px-2 py-0.5 font-bold text-[#1f4b7f]">
+                      <span className="ml-auto inline-flex flex-wrap items-center gap-2 text-xs">
+                        <span className="whitespace-nowrap rounded-full bg-[#edf2f8] px-2 py-0.5 font-bold text-[#1f4b7f]">
                           {t.refs.length} pose{t.refs.length > 1 ? "s" : ""}
                         </span>
                         {t.refs.length > 0 && (
                           <>
-                            <button onClick={() => setCarte({ sem: t.n })} className="inline-flex items-center gap-1 rounded-full border border-gray-200 px-2 py-0.5 font-semibold text-gray-600 hover:bg-gray-50" title="Voir cette semaine sur la carte">
+                            <button onClick={() => setCarte({ sem: t.n })} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-gray-200 px-2 py-0.5 font-semibold text-gray-600 hover:bg-gray-50" title="Voir cette semaine sur la carte">
                               <MapIcon size={12} /> Carte
                             </button>
                             <a
@@ -400,18 +358,79 @@ export default function TourneesLoan({ email }: { email: string }) {
                               )}
                               target="_blank"
                               rel="noopener"
-                              className="inline-flex items-center gap-1 rounded-full border border-gray-200 px-2 py-0.5 font-semibold text-[#1a73e8] hover:bg-blue-50"
+                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-gray-200 px-2 py-0.5 font-semibold text-[#1a73e8] hover:bg-blue-50"
                               title="Ouvrir le trajet de la semaine dans Google Maps"
                             >
                               Google Maps <ExternalLink size={11} />
                             </a>
                           </>
                         )}
-                        <span className="text-gray-500">coût {eur(t.cout.total)}</span>
+                        <button onClick={() => setAjoutSem(ajoutSem === t.n ? null : t.n)} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white px-2.5 py-0.5 font-bold shadow-sm" title="Ajouter un client à cette semaine">
+                          + Ajouter un client
+                        </button>
+                        <span className="text-gray-500 whitespace-nowrap">coût {eur(t.cout.total)}</span>
                         <span className={`rounded-full px-2 py-0.5 font-bold ${netT >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>reste {eur(netT)}</span>
                       </span>
                     </div>
-                    {!t.refs.length && <p className="px-4 py-3 text-sm text-gray-400">Pas de pose cette semaine (les clients choisis sont prévus plus tard).</p>}
+                    {(() => {
+                      // Est-ce que la semaine tient ? (demande de Jonas du 11/12)
+                      const pasRentre = res.lignes.filter((l) => l.d.semaine === t.n && (l.horsSemaine || !l.tournee) && !l.d.fait && l.d.inclus);
+                      const joursP = t.jours.filter((x) => x.type === "pose").length;
+                      const grosseRoute = t.jours.some((x) => x.heures >= 5);
+                      const pb: string[] = pasRentre.map((l) => `${l.d.client} ne rentre pas cette semaine${l.tournee ? ` : posé en semaine ${l.tournee}` : ""}`);
+                      if (grosseRoute) pb.push("une journée de 5 h de route ou plus");
+                      if (t.refs.length && netT < 0) pb.push("la semaine coûte plus qu'elle ne rapporte");
+                      return (
+                        <div className={`px-4 py-2 text-[13px] border-b ${pb.length ? "bg-amber-50 border-amber-100 text-amber-900" : "bg-emerald-50/60 border-emerald-100 text-emerald-800"}`}>
+                          {!t.refs.length ? (
+                            <span>Pas de pose cette semaine pour l'instant.</span>
+                          ) : pb.length ? (
+                            <span>⚠️ {pb.join(" · ")}</span>
+                          ) : (
+                            <span>✅ Ça tient : {joursP} jour{joursP > 1 ? "s" : ""} de pose sur 5, retour à {params.depart} {params.retourWeekend ? "le vendredi" : "en fin de tournée"}.</span>
+                          )}
+                        </div>
+                      );
+                    })()}
+                    {ajoutSem === t.n && (() => {
+                      // Clients proposés pour cette semaine : les plus proches des poses de la semaine d'abord.
+                      const pts = t.refs.map((r) => res.lignes.find((l) => l.d.ref === r)?.pt).filter(Boolean) as { lat: number; lng: number }[];
+                      const centre = pts.length ? { lat: pts.reduce((a, b) => a + b.lat, 0) / pts.length, lng: pts.reduce((a, b) => a + b.lng, 0) / pts.length } : { lat: params.departLat, lng: params.departLng };
+                      const dist = (p: { lat: number; lng: number } | null) => (p ? volOiseau(centre, p) * params.coefRoute : 99999);
+                      const cand = res.lignes.filter((l) => l.tournee !== t.n && !l.d.fait).sort((a, b) => dist(a.pt) - dist(b.pt));
+                      return (
+                        <div className="px-4 py-3 border-b border-orange-100 bg-orange-50/50">
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="text-sm font-bold text-gray-900 mr-auto">Ajouter un client en semaine {t.n}</span>
+                            <button onClick={() => setAjout(true)} className="text-xs font-semibold text-[#c2410c] hover:underline">
+                              Client pas dans la liste ? Le prendre dans Pac Pac / PRAIMY
+                            </button>
+                            <button onClick={() => setAjoutSem(null)} className="text-xs text-gray-500 hover:text-gray-800">Fermer</button>
+                          </div>
+                          {cand.length ? (
+                            <div className="max-h-60 overflow-y-auto divide-y divide-orange-100 rounded-lg bg-white border border-orange-100">
+                              {cand.map((l) => (
+                                <button
+                                  key={l.d.ref}
+                                  onClick={() => setD(l.d.ref, { semaine: t.n, inclus: true })}
+                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-orange-50"
+                                >
+                                  <span className="font-semibold text-gray-900">{l.d.client}</span>
+                                  <span className="text-gray-500">· {l.d.ville}</span>
+                                  <span className="ml-auto text-xs text-gray-500 whitespace-nowrap">
+                                    {l.pt ? `${Math.round(dist(l.pt))} km de la semaine` : "ville introuvable"} ·{" "}
+                                    {l.tournee ? `semaine ${l.tournee}` : l.tropLoin ? "trop loin" : !l.d.inclus ? "hors plan" : "pas placé"}
+                                  </span>
+                                  <span className="text-[#c2410c] font-bold">+</span>
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-sm text-gray-500">Tous les clients sont déjà dans cette semaine ou posés.</p>
+                          )}
+                        </div>
+                      );
+                    })()}
                     <table className="w-full text-sm">
                       <tbody>
                         {t.jours.map((j, i) => {
@@ -438,7 +457,18 @@ export default function TourneesLoan({ email }: { email: string }) {
                                     <a href={lig ? lienLieu(lieuDe(lig.d)) : "#"} target="_blank" rel="noopener" className="text-gray-500 hover:text-[#1a73e8] hover:underline" title="Ouvrir dans Google Maps">
                                       {" "}· {lig?.d.ville}
                                     </a>
-                                    {lig && !j.texte.includes("jour 2") && <span className="ml-2 inline-block align-middle">{choixSemaine(lig.d)}</span>}
+                                    {lig && !j.texte.includes("jour 2") && (
+                                      <span className="ml-2 inline-flex items-center gap-1 align-middle">
+                                        {choixSemaine(lig.d)}
+                                        <button
+                                          onClick={() => setD(lig.d.ref, { inclus: false, semaine: null })}
+                                          className="px-1.5 py-0.5 rounded text-xs text-gray-400 hover:text-red-600 hover:bg-red-50"
+                                          title="Enlever du planning (le client reste dans la liste des dossiers, case « Dans le plan » décochée)"
+                                        >
+                                          ✕
+                                        </button>
+                                      </span>
+                                    )}
                                     {lig && lig.jours > 1 && <span className="text-gray-400"> · {j.texte.includes("jour 2") ? "2e jour" : "1er jour"}</span>}
                                     {j.km > 150 && (
                                       <span className="block text-[11px] text-[#d97706]">
@@ -482,15 +512,15 @@ export default function TourneesLoan({ email }: { email: string }) {
               <div className="bg-white border border-[#e6eaf2] rounded-2xl p-3 shadow-sm">
                 <div className="flex items-center gap-2">
                   <h2 className="text-sm font-extrabold text-gray-900 mr-auto">La carte</h2>
-                  <button onClick={() => setCarte({ sem: null })} className="inline-flex items-center gap-1 text-xs font-semibold text-[#1f4b7f] hover:underline">
-                    <Maximize2 size={12} /> Agrandir
+                  <button onClick={() => setCarte({ sem: null })} className="inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold px-2.5 py-1.5 shadow-sm">
+                    <Maximize2 size={13} /> Ouvrir la carte
                   </button>
                 </div>
                 <p className="text-[11px] text-gray-500 mb-1">Une couleur par semaine · orange : trop loin · gris : pas dans le plan · noir : déjà posé</p>
                 <button onClick={() => setCarte({ sem: null })} className="group relative block w-full rounded-xl overflow-hidden cursor-zoom-in" title="Ouvrir la grande carte">
                   <Carte res={res} params={params} ouverte={null} />
-                  <span className="absolute inset-x-0 bottom-2 mx-auto w-max rounded-full bg-[#1f4b7f] text-white text-xs font-bold px-3 py-1 shadow opacity-90 group-hover:opacity-100">
-                    🔍 Cliquer pour ouvrir la grande carte
+                  <span className="absolute right-2 top-2 w-9 h-9 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white flex items-center justify-center shadow-md" aria-hidden>
+                    <Maximize2 size={17} />
                   </span>
                 </button>
               </div>
@@ -687,6 +717,55 @@ export default function TourneesLoan({ email }: { email: string }) {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Les chiffres, en bas (demande de Jonas du 11/12 : en haut, seulement le planning et la carte) */}
+          <div className="space-y-2">
+            <h2 className="text-lg font-extrabold text-gray-900">Les chiffres</h2>
+          {/* Les 4 chiffres qui comptent, compacts */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+              <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-2.5 shadow-sm">
+                <p className="text-xs text-gray-500">Installations prévues</p>
+                <p className="text-2xl font-extrabold text-gray-900 leading-tight">{res.total.poses}</p>
+              </div>
+              <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-2.5 shadow-sm">
+                <p className="text-xs text-gray-500">Période</p>
+                <p className="text-base font-extrabold text-gray-900 leading-tight mt-1">
+                  {res.tournees.length} semaines · {jourFr(res.tournees[0]?.debut ?? params.debut)} → {jourFr(res.total.fin)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-2.5 shadow-sm">
+                <p className="text-xs text-gray-500">Coût des tournées</p>
+                <p className="text-2xl font-extrabold text-gray-900 leading-tight">
+                  {eur(res.total.cout)} <span className="text-xs font-semibold text-gray-500">· {eur(res.total.poses ? res.total.cout / res.total.poses : 0)} / pose</span>
+                </p>
+              </div>
+              <div className="rounded-2xl px-4 py-2.5 shadow-sm text-white" style={{ background: res.total.net >= 0 ? "linear-gradient(120deg,#047857,#059669)" : "linear-gradient(120deg,#b91c1c,#dc2626)" }}>
+                <p className="text-xs text-white/80">Ce qu'il nous reste</p>
+                <p className="text-2xl font-extrabold leading-tight">{eur(res.total.net)}</p>
+              </div>
+            </div>
+
+            {/* Le conseil, sur une ligne */}
+            {meilleur && (
+              <div className="rounded-xl bg-[#edf2f8] px-3 py-2 flex flex-wrap items-center gap-2 text-sm text-[#173a5e]">
+                <b>Conseil :</b>
+                <span className="flex-1 min-w-[220px]">
+                  {meilleur.r.total.cout < res.total.cout - 50 ? (
+                    <>
+                      {meilleur.label} : <b>{eur(res.total.cout - meilleur.r.total.cout)}</b> d'économie, fin le {jourFr(meilleur.r.total.fin)}.
+                    </>
+                  ) : (
+                    "c'est déjà l'organisation la moins chère."
+                  )}
+                </span>
+                <select value={params.retourWeekend ? "1" : "0"} onChange={(e) => setP("retourWeekend", e.target.value === "1")} className="max-w-full border border-[#c5d4e6] bg-white rounded-lg px-2 py-1 text-sm font-semibold text-[#173a5e]">
+                  <option value="1">Retour à {params.depart} chaque week-end</option>
+                  <option value="0">Restent sur place le week-end</option>
+                </select>
+              </div>
+            )}
+
           </div>
 
           {/* Réglages et détails, repliés */}

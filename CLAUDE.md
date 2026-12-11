@@ -4,6 +4,7 @@
 - **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, pour tout : automatisations, brief, attributions, futures fonctions). Lead frais = groupe « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts ») : il va à Carole, ou à la personne attribuée si ce n'est pas Mebarek. Code commun : `estFrais` dans `functions/prioritesJour.js`.
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
 - **Pac Pac : vérifier avant chaque mise en ligne** (demande de Jonas du 8/12, « trop de problèmes à chaque modification ») : aperçu Tableau ET Liste avec fiches fictives, couleurs de ligne présentes (`data-age` vert / orange / rouge), aucune erreur dans la console. Couleurs de ligne : une seule règle, `couleurLigne` / `dateEtiquette` dans `client/src/lib/crm.ts`, utilisée par les deux vues ; ne pas la recopier ailleurs.
+- **Couleurs du CRM** (demande de Jonas du 11/12, pour tout le CRM) : le CRM reste surtout en bleu (`#1f4b7f`). Les boutons importants, qui doivent se voir (ajouter, ouvrir, action principale demandée par Jonas), sont en **orange** : `bg-[#f97316] hover:bg-[#ea580c] text-white`. Pas d'orange pour le reste.
 
 ## Journal de reprise Codex et Claude
 
@@ -489,3 +490,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/TourneesLoan.tsx` : bouton « Ajouter des clients », petite carte cliquable (« Agrandir »), boutons « Carte » et « Google Maps » par semaine, choix « Semaine auto / Semaine N » sur chaque pose et dans le tableau des dossiers, badge Pac Pac / PRAIMY, corbeille pour retirer un client ajouté, marge vide en rouge quand le profil de revenus est inconnu. L'import Excel garde les clients ajoutés depuis le CRM.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK (carte dans un fichier à part), calcul sur 6 clients fictifs (semaine 3 imposée → semaines 1–2 vides), aperçu ordinateur 1500 px et iPhone avec données fictives (grande carte, semaine seule, ajout Pac Pac et PRAIMY, semaine choisie), aucune erreur. Pac Pac non touché.
 - Statut : « go » de Jonas du 11/12, PR 490, version `80bc1cc`, déploiement n° 609 réussi.
+
+### 2026-12-11 — Tournées Loan plus simple, boutons orange pour tout le CRM
+
+- Demande de Jonas : bouton « Ajouter des clients » plus visible ; les boutons importants en orange sur tout le CRM (le reste en bleu) ; en haut seulement le planning et la carte ; pouvoir ajouter ou enlever un client dans une semaine et voir si ça tient.
+- Règle « Couleurs du CRM » ajoutée en haut de ce fichier et dans `AGENTS.md` : orange `bg-[#f97316] hover:bg-[#ea580c]` pour les boutons qui doivent se voir.
+- `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
+- Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
+- Statut : branche, en attente du go de Jonas.

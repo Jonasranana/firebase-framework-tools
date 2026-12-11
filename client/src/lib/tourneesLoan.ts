@@ -222,6 +222,7 @@ export type LigneDossier = {
   margeCalc?: { profil: Profil; zone: Zone; avant: boolean; prix: number; surface: number }; // d'où vient la marge (simulateur)
   net: number;
   tropLoin?: boolean; // au-delà du rayon et pas assez de poses dans le coin
+  horsSemaine?: boolean; // semaine choisie à la main, mais ça ne rentrait pas : posé plus tard
 };
 export type Resultat = {
   tournees: Tournee[];
@@ -513,7 +514,10 @@ export function simuler(dossiers: DossierLoan[], geo: Geo, p: ParamsLoan, logeme
     cur = p.retourWeekend ? prochainOuvre(lundiSuivant(finT)) : prochainOuvre(addDays(finT, 1));
   }
 
-  for (const l of lignes) l.net = l.marge - l.cout;
+  for (const l of lignes) {
+    l.net = l.marge - l.cout;
+    if (l.d.semaine && l.tournee && l.tournee !== l.d.semaine) l.horsSemaine = true;
+  }
   const places = lignes.filter((l) => l.tournee);
   const nonPlaces = lignes.filter((l) => l.d.inclus && !l.d.fait && !l.tournee && !l.tropLoin);
   const sum = (f: (t: Tournee) => number) => tournees.reduce((s, t) => s + f(t), 0);
