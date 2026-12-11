@@ -202,7 +202,7 @@ export default function AjoutClientsLoan({
           <button onClick={onClose} className="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">
             Annuler
           </button>
-          <button disabled={!choix.size} onClick={ajouter} className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#1f4b7f] disabled:opacity-40">
+          <button disabled={!choix.size} onClick={ajouter} className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#f97316] hover:bg-[#ea580c] shadow-sm disabled:opacity-40">
             Ajouter au plan
           </button>
         </div>
