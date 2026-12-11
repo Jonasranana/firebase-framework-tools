@@ -283,13 +283,14 @@ function buildLeadNotificationEmailHtml(data) {
     ["Nom", data.name],
     ["Téléphone", data.phone],
     ["E-mail", data.email],
+    ...(data.extraRows ?? []),
     ["Projet", data.projectType],
     ["Type de logement", data.housingType],
     ["Statut", data.ownerStatus],
     ["Surface", data.surface ? `${data.surface} m²` : ""],
     ["Chauffage actuel", data.currentHeating],
     ["Code postal", data.postalCode],
-    ["Département", data.postalCode ? "" : data.department],
+    ["Département", data.postalCode || (data.extraRows ?? []).some(([l]) => l === "Département") ? "" : data.department],
     ["Foyer", data.householdSize],
     ["Revenus", data.incomeBracket],
     ["Échéance projet", data.projectTiming],
@@ -301,6 +302,7 @@ function buildLeadNotificationEmailHtml(data) {
     <div style="font-family:Arial,Helvetica,sans-serif; color:${NAVY_DARK}; max-width:560px;">
       <p style="font-size:16px; font-weight:bold; margin:0 0 4px 0;">Nouveau lead — ${data.name || "sans nom"}</p>
       <p style="font-size:13px; color:#6b7280; margin:0 0 16px 0;">Reçu à l'instant via ${data.via || "le site IP5 Énergie"}.</p>
+      ${data.banner ?? ""}
       <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px; border-collapse:collapse;">
         ${rows
           .map(
@@ -317,7 +319,8 @@ function buildLeadNotificationEmailHtml(data) {
           ? `<p style="margin:20px 0 0 0;">
               <a href="tel:${String(data.phone).replace(/\s+/g, "")}" style="display:inline-block; background:${BLUE}; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:10px; font-weight:bold; font-size:13px;">
                 📞 Rappeler ${data.name || "le lead"}
-              </a>
+              </a>${data.ficheUrl ? `
+              <a href="${data.ficheUrl}" style="display:inline-block; margin-left:8px; background:#ffffff; color:${BLUE}; border:2px solid ${BLUE}; text-decoration:none; padding:8px 16px; border-radius:10px; font-weight:bold; font-size:13px;">Ouvrir la fiche</a>` : ""}
             </p>`
           : ""
       }
@@ -588,14 +591,23 @@ exports.notifyNewLead = onDocumentCreated(
     const gmail = google.gmail({ version: "v1", auth: oauth2Client });
 
     const contactEmail = GMAIL_SENDER_EMAIL.value();
-    const sujet = data.requestType
+    // Avis rapide + département en clair (demande de Jonas du 10/12, comme le mail des leads Facebook).
+    const R = require("./metaLeadResume");
+    const { rows: lignesAvis, avis } = R.resumeSite(data);
+    const sujet = (data.requestType
       ? `📞 Rappel demandé — ${data.name || "sans nom"}`
-      : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`;
+      : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`) + ` · ${avis.emoji} ${avis.titre}`;
+    const texte = (v) => (typeof v === "string" || typeof v === "number" ? escapeHtmlText(v) : v);
     const raw = buildRawMessage({
       to: contactEmail,
       from: contactEmail,
       subject: sujet,
-      html: buildLeadNotificationEmailHtml(data),
+      html: buildLeadNotificationEmailHtml({
+        ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, texte(v)])),
+        extraRows: lignesAvis.map(([l, v]) => [escapeHtmlText(l), escapeHtmlText(v)]),
+        banner: R.bandeauAvis(avis, escapeHtmlText),
+        ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(leadId)}`,
+      }),
     });
 
     try {

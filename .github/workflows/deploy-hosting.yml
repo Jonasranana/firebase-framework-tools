@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: 22
       - name: Vérifier les reprises Meta et Gmail
-        run: node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js functions/prioritesJour.test.js functions/recyclerNrp.test.js functions/alarmeLeads.test.js functions/smsNrp.test.js functions/appelsRobot.test.js functions/automatismes.test.js
+        run: node --test functions/metaCapi.test.js functions/metaAlertDelivery.test.js functions/prioritesJour.test.js functions/recyclerNrp.test.js functions/alarmeLeads.test.js functions/smsNrp.test.js functions/appelsRobot.test.js functions/automatismes.test.js functions/metaLeadResume.test.js
       - run: npm ci
       - run: npx vite build
       - run: node scripts/generate-sitemap.mjs
