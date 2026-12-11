@@ -478,4 +478,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `SimulateurMarge.tsx` : deux gros boutons « Ancien barème » / « Barème 2027 » en haut à gauche avec une ligne d'explication ; case « Devis signé avant le 16/11/2026 » rangée dans les réglages (partie « Date du devis », ancien barème seulement).
 - Pac Pac : seul le haut commun (barre du titre) change ; `LeadsCRM`, `LeadsTable`, `LeadsListe` et `crm.ts` ne sont pas touchés.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu du simulateur 1500 px dans les deux barèmes, aucune erreur.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « oui » de Jonas du 11/12, PR 489, version `1123ce4`, déploiement n° 608 réussi.
