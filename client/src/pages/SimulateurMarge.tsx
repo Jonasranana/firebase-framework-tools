@@ -91,38 +91,36 @@ export default function SimulateurMarge({ email }: { email: string }) {
 
   return (
     <div className="max-w-[1600px] mx-auto space-y-3 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900">
-      {/* En-tête compact */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="mr-auto">
-          <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">Simulateur de marge PAC</h1>
-          <p className="text-xs text-gray-500">
-            {b27
-              ? "PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce + forfaits de l'arrêté du 8/12/2026 · sans MaPrimeRénov' · devis signés depuis le 11/12/2026"
-              : "PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce + MaPrimeRénov' · règles du 16/11/2026"}
-          </p>
-        </div>
-        <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5 text-[13px] font-semibold">
-          {(
-            [
-              ["2026", "Ancien barème (MPR + CEE)"],
-              ["2027", "Barème 2027 (CEE seules)"],
-            ] as [Bareme, string][]
-          ).map(([b, l]) => (
+      {/* Choix du barème : bien visible, tout en haut */}
+      <div className="flex flex-wrap items-stretch gap-2">
+        {(
+          [
+            ["2026", "Ancien barème", "MaPrimeRénov' + CEE · règles du 16/11/2026"],
+            ["2027", "Barème 2027", "CEE seules · arrêté du 8/12/2026"],
+          ] as [Bareme, string, string][]
+        ).map(([b, l, d]) => {
+          const on = bareme === b;
+          const couleur = b === "2027" ? "#059669" : "#1f4b7f";
+          return (
             <button
               key={b}
               onClick={() => choisirBareme(b)}
-              className={`px-3 py-1.5 rounded-[10px] transition ${bareme === b ? (b === "2027" ? "bg-emerald-600 text-white" : "bg-[#1f4b7f] text-white") : "text-gray-600 hover:bg-gray-50"}`}
+              aria-pressed={on}
+              className={`text-left rounded-2xl border-2 px-4 py-2.5 min-w-[230px] transition shadow-sm ${on ? "text-white" : "bg-white text-gray-800 border-[#dfe5ef] hover:border-gray-300"}`}
+              style={on ? { background: couleur, borderColor: couleur } : undefined}
             >
-              {l}
+              <span className="flex items-center gap-2 text-[15px] font-extrabold">
+                <span className={`w-3.5 h-3.5 rounded-full border-2 ${on ? "bg-white border-white" : "border-gray-300"}`} />
+                {l}
+              </span>
+              <span className={`block mt-0.5 pl-[22px] text-xs ${on ? "text-white/85" : "text-gray-500"}`}>{d}</span>
             </button>
-          ))}
-        </div>
-        {!b27 && (
-          <label className="text-[13px] text-gray-700 flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-1.5">
-            <input type="checkbox" checked={avant} onChange={(e) => setAvant(e.target.checked)} />
-            Devis signé avant le 16/11 (Jaune ×5)
-          </label>
-        )}
+          );
+        })}
+        <p className="self-center text-xs text-gray-500 max-w-md">
+          PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce
+          {b27 ? " + forfaits de l'arrêté du 8/12/2026, sans MaPrimeRénov'." : " + MaPrimeRénov'."}
+        </p>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
 
@@ -149,6 +147,18 @@ export default function SimulateurMarge({ email }: { email: string }) {
               {champ({ k: "tva", label: "TVA", unite: "%", step: 0.1 })}
             </div>
           </div>
+          {!b27 && (
+            <div>
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-[#1f4b7f] mb-1.5">Date du devis</h3>
+              <label className="flex items-start gap-2 text-[13px] text-gray-700 cursor-pointer">
+                <input type="checkbox" className="mt-0.5" checked={avant} onChange={(e) => setAvant(e.target.checked)} />
+                <span>
+                  Devis signé avant le 16/11/2026
+                  <span className="block text-[10px] text-gray-400">Profil Jaune : Coup de pouce ×5 au lieu de ×3.</span>
+                </span>
+              </label>
+            </div>
+          )}
           {b27 && (
             <div>
               <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-emerald-700 mb-1.5">Forfaits 2027 (arrêté du 8/12)</h3>

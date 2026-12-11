@@ -62,10 +62,9 @@ export default function DossiersBets({ email, onOpenLead }: { email: string; onO
   ];
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-5">
-      <div className="pb-4 border-b border-gray-200">
-        <h1 className="text-2xl font-bold text-gray-900">Dossiers BETS</h1>
-        <p className="text-sm text-gray-600 mt-1">
+    <div className="max-w-6xl mx-auto space-y-4">
+      <div>
+        <p className="text-[13px] text-gray-500">
           Clients qu'on ne prend pas chez Praimy (déjà équipés d'une pompe à chaleur, non éligibles…) et qu'on envoie chez <b>Betsalel</b>, qui s'occupe ensuite de
           tout. Pour en ajouter un : dans Pac Pac, mettez son statut appel sur « En cours chez BETS ».
         </p>

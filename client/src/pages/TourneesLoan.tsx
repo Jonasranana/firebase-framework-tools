@@ -194,12 +194,11 @@ export default function TourneesLoan({ email }: { email: string }) {
   if (!loaded) return <p className="text-sm text-gray-500 py-10 text-center">Chargement…</p>;
 
   return (
-    <div className="p-1 sm:p-6 max-w-[1400px] mx-auto space-y-4 sm:space-y-6 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900 [&_input[type=checkbox]]:accent-[#0073ea]">
+    <div className="max-w-[1400px] mx-auto space-y-4 sm:space-y-6 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900 [&_input[type=checkbox]]:accent-[#0073ea]">
       {/* En-tête */}
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex-1 min-w-[260px]">
-          <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">Tournées Loan</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Qui on pose, quel jour, où dormir, et ce qu'il nous reste.</p>
+          <p className="text-[13px] text-gray-500">Qui on pose, quel jour, où dormir, et ce qu'il nous reste.</p>
         </div>
         <input
           ref={fileRef}
