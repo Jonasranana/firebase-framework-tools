@@ -402,3 +402,70 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : 29 tests réussis, chargement de `functions/index.js`, aperçu du mail sur téléphone avec 2 leads fictifs (bon profil, pas éligible). Aucun mail envoyé.
 - Statut : « oui » de Jonas du 10/12, PR 486, version `f33a00e`.
 - Même jour, « sur le même principe celui du site » : `resumeSite` et `bandeauAvis` dans `functions/metaLeadResume.js` ; `notifyNewLead` (`functions/index.js`) met l'avis dans l'objet et en bandeau, le département en clair (H3 signalée) et le bouton « Ouvrir la fiche » (`crm_leads` a le même identifiant que `ip5_leads`). Avis : ❌ locataire ou appartement ; ⚠️ bientôt propriétaire, électrique (radiateurs à vérifier), déjà une PAC, autre chauffage, H3, revenus « rose », se renseigne, réponses incomplètes (rappel) ; ✅ propriétaire d'une maison au fioul ou au gaz. Les valeurs du site sont maintenant échappées dans le mail. 31 tests, aperçu sur téléphone avec 2 demandes fictives. Aucun mail envoyé. En attente du go.
+
+### 2026-12-10 — Pub vidéo animée Facebook / Instagram (dossier `pub-video/`)
+
+- Demande de Jonas : pub animée « qualité agence » en 9:16 et 1:1. Projet complet dans `pub-video/` (voir `pub-video/LISEZMOI.md`) : animation `index2.html` (rendu image par image Playwright + ffmpeg), musique et bruitages synthétisés (`music2.cjs`, `sfx2.cjs`, aucun son extérieur), `build3.sh` pour tout refaire.
+- 2 pubs : « Presse » (25 s, ouverture sur 4 citations réelles du 9/12/2026 : Le Figaro, Moneyvox, ICI, Sud Radio, puis « les primes CEE sont toujours là* ») et « Facture » (23 s). Décor de Noël (`noel=0` pour janvier). Chaudière qui fume remplacée par la pompe à chaleur, maison froide → chaude, photos Unsplash (licence vérifiée, logo de marque effacé), démo du formulaire, 07 49 52 52 67.
+- Version « décembre » (« Agissez avant le 31 décembre ») abandonnée : MaPrimeRénov' ne finance plus les petits travaux depuis le 9/12 (Moneyvox, Sud Radio).
+- Vérifié : images clés de chaque scène en vertical et en carré, aucune erreur de page. Rien publié, rien payé.
+- Statut : fichiers sur la branche seulement (pas de fusion dans `main`, ce n'est pas du code du site). La photo Atlantic (accord d'Atlantic selon Jonas) reste à recevoir en pièce jointe.
+
+### 2026-12-10 — Pub vidéo : remplacement de la photo par la PAC Atlantic
+
+- Demande de Jonas : remplacer `pub-video/img/pac.jpg` par sa photo Atlantic (dossier `03 - PHOTOS & CHANTIERS`, `pompe-a-chaleur-alfea-excellia-ai-16-...`, accord d'Atlantic).
+- Fichiers modifiés : `pub-video/img/pac.jpg` (1500×1500 JPEG), `pub-video/index2.html` (réglage `FRAME.C` pour 9:16 et 1:1 sans toucher aux animations ni aux textes), `pub-video/LISEZMOI.md`.
+- Vérifié : 6 images clés capturées avec `shots2.cjs` (8,5 s, 9,6 s et 10,9 s en vertical 9:16 et carré 1:1), polices 500/700/800 chargées, 0 erreur de page, PAC Atlantic centrée sans rognage. Aperçus copiés dans `02 - VIDEOS PUB/` pour validation avant le rendu complet.
+- Statut : poussé sur la branche `claude/ip5-energie-landing-8fhstc` seulement ; en attente du « go » de Jonas pour lancer le rendu vidéo complet (`build3.sh`).
+
+### 2026-12-10 — Pub vidéo : nouveau décor de Noël (suppression de l'ancienne guirlande)
+
+- Demande de Jonas : retirer la guirlande multicolore du haut qui ne faisait pas assez Noël et la remplacer par un vrai décor de Noël.
+- Fichiers modifiés : `pub-video/index2.html` (suppression de l'ancienne guirlande d'ampoules et remplacement dans les coins supérieurs par des branches de sapin givrées, houx à baies rouges, boules 3D rouge rubis et or champagne avec étoiles dorées qui se balancent doucement, micro-lumières dorées scintillantes, vrais flocons de neige cristallins à 6 branches, et lumières de toit rouge/or sur la maison — tout reste désactivable via `noel=0`), `pub-video/LISEZMOI.md`.
+- Vérifié : 8 images clés capturées avec `shots2.cjs` (2,5 s, 7,2 s, 9,6 s et 23,8 s en vertical 9:16 et carré 1:1), polices 500/700/800 chargées, 0 erreur de page, aucun chevauchement avec le logo ni avec les titres. Aperçus copiés dans `02 - VIDEOS PUB/` pour validation avant le rendu complet.
+- Statut : poussé sur la branche `claude/ip5-energie-landing-8fhstc` seulement ; en attente du « go » de Jonas.
+
+### 2026-12-10 — Pub vidéo : retouches avant le rendu final
+
+- Demande de Jonas : enlever les deux étoiles autour de « Joyeuses fêtes de fin d'année » (elles faisaient « étoiles de renvoi ») et corriger ce qui était mal fait. `pub-video/index2.html` : étoiles retirées ; espace entre les mots des grands titres élargi (« sont toujours là* » était collé) ; « jusqu'à » remonté au-dessus du « 100 % » en vertical (il le touchait). `pub-video/.gitignore` : les images et vidéos du rendu ne vont pas sur GitHub.
+- Vérifié : images clés des 2 pubs en vertical et en carré avec `shots2.cjs`, aucune erreur de page.
+- Statut : rendu complet lancé (« go » de Jonas du 10/12), branche seulement, rien publié.
+
+### 2026-12-10 — Pub vidéo « Facture » : ouverture qui rappelle combien on paie
+
+- Demande de Jonas (« que ça rappelle aux gens comme ils paient cher »). `pub-video/index2.html` : ouverture de 4,2 s (au lieu de 3,5) : facture « FACTURE CHAUFFAGE » avec flamme, « Fioul / Gaz · par mois », montant 120 → 240 € en rouge qui tremble en montant, halo rouge, flèche, puis « soit 2 880 € par an » et « Vous payez trop cher ? ». Pub de 24 s. `music2.cjs` (accords qui montent, groove à 4,2 s), `sfx2.cjs`, `render2.cjs`, `build3.sh` (couverture 0110) recalés ; `build_facture.sh` refait seulement cette pub.
+- Logo EDF sur la facture demandé puis refusé (marque d'un tiers, risque de refus Meta, cible fioul/gaz) : facture sans marque.
+- Vérifié : images clés en vertical et carré, aucune erreur. Pub « Presse » finale envoyée à Jonas (rendu du 10/12, photo Atlantic et décor de Noël).
+- Statut : rendu de la pub « Facture » en cours, branche seulement, rien publié.
+
+### 2026-12-10 — Pub vidéo : ouverture « choc » sans décor de Noël
+
+- Demande de Jonas : la première page doit choquer (« bim, voilà ce qui se passe ») et pousser à accélérer, sans le décor de Noël ; ni « bonne nouvelle » ni « mauvaise » : on peut encore agir. `pub-video/index2.html` : décor de Noël (neige, étoiles, branches) invisible pendant l'ouverture des deux pubs, il apparaît avec la maison ; flash rouge et petite secousse à chaque citation de presse ; « Bonne nouvelle : » devient « Il est encore temps : les primes CEE sont toujours là* ».
+- Vérifié : images clés presse (vertical, carré) et facture, aucune erreur.
+- Statut : rendu complet des 2 pubs lancé, branche seulement, rien publié.
+
+### 2026-12-10 — Pub vidéo « Facture » : facture qui baisse refaite, décor qui arrive en douceur
+
+- Jonas : on se concentre sur la pub « Facture » ; la facture qui baisse « mal exécutée » ; le décor de Noël ne doit pas apparaître d'un coup. `pub-video/index2.html` : scène « facture qui baisse » refaite (« Avant (fioul / gaz) 240 € » barré par un trait qui se dessine, « Avec la pompe à chaleur 90 € » en vert, barres qui descendent, pastille « − 150 € par mois », mention « Par mois · exemple indicatif ») et ajoutée à la pub « Facture » (25 s : ouverture 4,2 s, maison, 100 %, on s'occupe de tout, facture qui baisse, démo, fin). Décor : branches qui descendent lentement en se balançant, neige et étoiles qui arrivent une à une, à partir de la maison ; maison construite après le départ du texte précédent (plus de rectangle blanc par-dessus). `music2.cjs`, `sfx2.cjs`, `render2.cjs` recalés (25 s) ; `build_facture.sh` sort aussi une version sans musique (sons discrets seulement).
+- Musique : Jonas n'aime pas la musique synthétisée. Licence Mixkit non vérifiable d'ici (site bloqué par un contrôle anti-robot), donc pas utilisée. Proposé : ajouter une musique sous licence directement dans le Gestionnaire de publicités Meta, ou un morceau dont Jonas a la licence.
+- Flashs d'appareil photo autour des titres de presse : demandés pour la pub « Presse », reportés (on se concentre sur « Facture »).
+- Vérifié : images clés vertical et carré, aucune erreur. Statut : rendu « Facture » en cours, branche seulement, rien publié.
+
+### 2026-12-10 — Pub vidéo « Presse » : flashs d'appareil photo
+
+- Correction : Jonas voulait mettre de côté la pub « Facture » (« basta la facture ») et se concentrer sur la pub « Presse ». `pub-video/index2.html` : flashs d'appareil photo façon paparazzi autour des titres de presse (2 à 3 flashs blancs après chaque titre + quelques-uns au hasard, éclat blanc et rayons, chaque flash avec son propre dégradé pour qu'il s'affiche) ; voile rouge des titres adouci (0,2 → 0,12). `pub-video/sfx2.cjs` : déclic d'obturateur très discret sur les flashs. `pub-video/build_presse.sh` : refait seulement la pub « Presse », avec et sans musique.
+- La pub « Presse » profite aussi de la nouvelle facture qui baisse, de l'ouverture choc sans décor et du décor de Noël qui arrive en douceur.
+- Vérifié : images clés vertical et carré, 0 erreur. Statut : rendu « Presse » en cours, branche seulement, rien publié.
+
+### 2026-12-10 — Pub vidéo « Presse » : retours de Jonas (ton grave, maison, PAC dorée)
+
+- `pub-video/index2.html` : ouverture plus grave (flashs d'appareil photo retirés, sources des citations en rouge, zoom lent, texte qui s'efface sur place sans bouger) ; « Il est encore temps : les primes CEE sont toujours là* » affiché plus longtemps (ouverture 5,4 s) ; maison et chaudière qui apparaissent d'un seul bloc en fondu (plus de formes qui s'assemblent) ; pompe à chaleur dorée avec une lueur ; lueur dorée transparente derrière le « 100 % » au lieu de l'anneau ; « financée grâce aux aides* ! » plus gros sur 2 lignes ; « On s'occupe de tout » : les 3 lignes arrivent presque ensemble (scène raccourcie à 3,4 s). Durée totale inchangée : 25 s.
+- `music2.cjs` : ouverture presse en accords mineurs graves sans cuivres, groove à 5,4 s (8 mesures) ; `sfx2.cjs` : déclics d'obturateur retirés, minutage recalé.
+- Vérifié : images clés vertical et carré, 0 erreur. Statut : rendu « Presse » en cours, branche seulement, rien publié.
+
+### 2026-12-11 — Simulateur de marge PAC : bouton « Barème 2027 » (arrêté du 8/12/2026)
+
+- Demande de Jonas : mettre le nouveau barème CEE dans le CRM, vérifié, sans enlever l'ancien, avec un bouton « 2027 ». `client/src/lib/margeSimu.ts` : option `bareme: "2026" | "2027"` dans `calculMarge` (par défaut l'ancien, donc « Tournées Loan » ne change pas) ; barème 2027 = plus de MaPrimeRénov' par geste (MPR à 0), Coup de pouce ×5 (Jaune ×3) puis forfait : Bleu et Jaune + 358 000 kWh cumac (total plafonné à 800 000), Violet + 690 000 sans plafond, Rose sans forfait ; forfaits et plafond modifiables (`forfaitBJ`, `plafondBJ`, `forfaitV`, réglages partagés `crm_boards/simulateur_marge`). `client/src/pages/SimulateurMarge.tsx` (page « Marges PRAIMY ») : boutons « Ancien barème (MPR + CEE) » / « Barème 2027 (CEE seules) » (choix gardé sur l'appareil), bloc « Forfaits 2027 » dans les réglages, explication du calcul selon le barème.
+- Vérification du barème : référence officielle confirmée (arrêté du 8 décembre 2026 modifiant les bonifications BAR-TH-171 et BAR-TH-172, JO n° 288 du 10/12/2026) mais texte Légifrance non lisible d'ici (refus 403). Date d'application « dès le 11/12/2026 » confirmée par Effy pro et Roy Habitat ; forfaits, plafond et condition MaPrimeRénov' (pas de dossier déposé pour la PAC avant le 1/1/2027, sauf refus) donnés par Roy Habitat seulement, identiques au simulateur externe montré par Jonas. Désaccord : Effy dit « devis signés depuis le 27/11 », Roy Habitat parle d'une dérogation de 14 jours. À confirmer avec le délégataire.
+- Vérifié : `npx tsc --noEmit` 0 erreur ; calcul sur les 12 cas (3 zones × 4 profils) identique à la formule de référence, ancien barème inchangé ; aperçu de la page (1500 px, réglages partagés simulés) dans les deux barèmes, aucune erreur ; `npx vite build` OK.
+- Statut : branche seulement, en attente du « go » de Jonas pour la mise en ligne.

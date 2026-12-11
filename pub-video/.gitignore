@@ -1,0 +1,10 @@
+out3/
+fr3_*/
+silent3_*
+mix_*.wav
+music_*.wav
+sfx_*.wav
+build3.log
+build_facture.log
+sfxonly_*.wav
+build_presse.log
