@@ -39,7 +39,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
-import { LEAD_STATUSES, couleurLigne } from "@/lib/crm";
+import { LEAD_STATUSES, couleurLigne, formatPhone } from "@/lib/crm";
 import { useTeam } from "@/lib/crmTeam";
 import { AddTypeList } from "./ColumnMenu";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -1062,7 +1062,7 @@ const LeadRow = memo(function LeadRow({
         ) : c.type === "phone" ? (
           <div key={c.key} data-cell={c.key} className="border-l border-[#e6e9f0] flex items-center min-w-0">
             <div className="flex-1 min-w-0 h-full">
-              <EditableCell value={l.phone} type="tel" onSave={(v) => onPatch(l.id, { phone: v })} />
+              <EditableCell value={l.phone} type="tel" display={formatPhone} onSave={(v) => onPatch(l.id, { phone: v })} />
             </div>
             {telHref(l.phone) && (
               <span className="flex gap-1 pr-1 shrink-0 opacity-0 group-hover:opacity-100">
@@ -1891,6 +1891,15 @@ export default function LeadsTable({
                     {rows.length} lead{rows.length > 1 ? "s" : ""}
                   </span>
                 </button>
+                {onAddManual && !isCollapsed && (
+                  <button
+                    onClick={() => onAddManual(readOnlyGroups ? "" : st.id)}
+                    title="Ajouter un client dans ce groupe"
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-semibold text-gray-500 hover:bg-[#edf2f8] hover:text-[#1f4b7f]"
+                  >
+                    <UserPlus size={14} strokeWidth={2.25} /> Ajouter
+                  </button>
+                )}
                 {paged && !isCollapsed && <GroupPager page={page} pages={pages} total={rows.length} color={st.color} onPage={goPage} parPage={parPage} />}
                 {!readOnlyGroups && (
                 <GroupMenu
@@ -1921,7 +1930,6 @@ export default function LeadsTable({
 
               {!isCollapsed && (
                 <div>
-                {onAddManual && <AjoutManuel color={st.color} onClick={() => onAddManual(readOnlyGroups ? "" : st.id)} haut />}
                 <div data-groupcard="" className="bg-white rounded-lg border border-[#e6e9f0] overflow-clip">
                   <div
                     className="grid text-xs font-semibold text-gray-500 bg-white border-b border-[#e6e9f0] h-10 items-center sticky top-9 z-20"

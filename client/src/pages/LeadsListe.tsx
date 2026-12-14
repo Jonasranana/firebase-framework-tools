@@ -37,8 +37,8 @@ function derniereNote(l: Lead) {
 }
 
 // Colonnes (même grille pour l'en-tête et les lignes). En mode « Par groupe », la colonne Groupe est retirée.
-const COLS_TOUT = "52px minmax(170px,1.2fr) 122px minmax(120px,0.8fr) 96px minmax(150px,1.7fr) 86px 172px 108px";
-const COLS_GROUPE = "52px minmax(170px,1.2fr) 122px 96px minmax(150px,1.9fr) 86px 172px 108px";
+const COLS_TOUT = "52px minmax(160px,1.2fr) 112px minmax(104px,0.8fr) 84px minmax(140px,1.7fr) 76px 150px 108px";
+const COLS_GROUPE = "52px minmax(160px,1.2fr) 112px 84px minmax(140px,1.9fr) 76px 150px 108px";
 
 function lireMode() {
   try {
@@ -121,7 +121,7 @@ export default function LeadsListe({
         tabIndex={0}
         onClick={() => onOpen(l.id)}
         onKeyDown={(e) => e.key === "Enter" && onOpen(l.id)}
-        className="grid items-center gap-3 px-3 py-2 cursor-pointer hover:brightness-[0.97] focus:brightness-[0.97] outline-none"
+        className="grid items-center gap-2.5 px-3 py-2 cursor-pointer hover:brightness-[0.97] focus:brightness-[0.97] outline-none"
         data-age={couleur?.niveau}
         style={{ gridTemplateColumns: cols, ...(g ? { boxShadow: `inset 6px 0 0 ${g.color}` } : {}), ...(couleur ? { background: couleur.fond } : {}) }}
       >
@@ -192,7 +192,7 @@ export default function LeadsListe({
 
   const entete = (
     <div
-      className="grid gap-3 px-3 py-2 bg-[#f6f8fb] border-b border-[#e6eaf2] text-[11px] font-bold uppercase tracking-wide text-gray-500"
+      className="grid gap-2.5 px-3 py-2 bg-[#f6f8fb] border-b border-[#e6eaf2] text-[11px] font-bold uppercase tracking-wide text-gray-500"
       style={{ gridTemplateColumns: cols }}
     >
       <span className="text-center">Arrivée</span>

@@ -527,4 +527,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Menu** (`AdminShell.tsx`, `PAGES_JONAS`) : Statistiques, Veille des aides, Documents, Artisans et Colonnes archivées visibles pour Jonas seulement.
 - **Fichiers retirés** (plus utilisés nulle part) : `client/src/pages/AutomationsDialog.tsx`, `client/src/lib/auth-utils.ts`.
 - Vérifié : tsc 0 erreur, build OK, 31 tests, chargement de `functions/index.js` ; Pac Pac Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14), aucune erreur de console.
-- Statut : go de Jonas du 14/12, en cours de mise en ligne.
+- Statut : go de Jonas du 14/12, PR 494, version `a26cdf7`, déploiement n° 613 réussi.
+
+### 2026-12-14 — Esthétique de Pac Pac et du menu (« et niveau esthétique ? »)
+
+- `AutomatismesBouton.tsx` : bouton « Automatismes » en bleu clair (ce n'est pas une action principale, règle « Couleurs du CRM »), éclair orange.
+- `AdminSidebar.tsx` : « Nouveau groupe » passe en bas du menu, en petit lien gris (plus de grand cadre pointillé en haut).
+- `LeadsCRM.tsx` : « Suivi des dossiers » → « Dossiers » (explication au survol), « Cette semaine » → « 7 jours » (même calcul) : le haut tient sur une ligne à 1440 px avec le menu ouvert (le nombre de fiches et les chiffres de la semaine étaient coupés).
+- `LeadsTable.tsx` : téléphone affiché « 06 10 00 05 85 » (affichage seulement, `formatPhone`) ; « Ajouter » à côté du nom du groupe au lieu d'une ligne à part au-dessus de chaque groupe (l'ajout en bas du groupe reste).
+- `LeadsListe.tsx` : colonnes un peu resserrées, les boutons appeler / WhatsApp / discussion ne sont plus coupés au bord droit à 1440 px.
+- Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu CRM complet (menu + barre du haut + Pac Pac) 1440 px et téléphone avec fiches fictives : Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur de console.
+- Statut : branche, en attente du go de Jonas.
