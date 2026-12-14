@@ -277,10 +277,7 @@ export default function AdminSidebar({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-3 pt-3 pb-2">
-        <NouveauGroupe onCreate={creerGroupe} />
-      </div>
-      <nav className="crm-scroll flex-1 min-h-0 overflow-y-auto px-2 pb-3 space-y-4" onDragEnd={() => (setGlisse(null), setVise(null))}>
+      <nav className="crm-scroll flex-1 min-h-0 overflow-y-auto px-2 pt-3 pb-3 space-y-4" onDragEnd={() => (setGlisse(null), setVise(null))}>
         {groupes.map((g) => (
           <section
             key={g.id}
@@ -376,6 +373,9 @@ export default function AdminSidebar({
             )}
           </section>
         ))}
+        <div className="px-1">
+          <NouveauGroupe onCreate={creerGroupe} />
+        </div>
       </nav>
       <div className="px-2 py-1.5 border-t border-gray-100">
         <Parametres items={parametres} activeId={activeId} onSelect={onSelect} />
@@ -384,7 +384,7 @@ export default function AdminSidebar({
   );
 }
 
-// Bouton du haut : créer un groupe (un titre dans le menu, où glisser des tableaux).
+// Bouton en bas du menu : créer un groupe (un titre dans le menu, où glisser des tableaux).
 function NouveauGroupe({ onCreate }: { onCreate: (titre: string) => void }) {
   const [open, setOpen] = useState(false);
   const [titre, setTitre] = useState("");
@@ -399,7 +399,7 @@ function NouveauGroupe({ onCreate }: { onCreate: (titre: string) => void }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
-          className="w-full inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#1f4b7f] bg-white border border-dashed border-[#c5d4e6] rounded-lg px-3 py-1.5 hover:bg-[#edf2f8] transition"
+          className="w-full inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-gray-400 rounded-lg px-2 py-1.5 hover:bg-[#edf2f8] hover:text-[#1f4b7f] transition"
         >
           <Plus size={14} strokeWidth={2.5} /> Nouveau groupe
         </button>

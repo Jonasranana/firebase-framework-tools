@@ -114,10 +114,10 @@ export default function AutomatismesBouton({ email }: { email: string }) {
       <button
         type="button"
         onClick={ouvrir}
-        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[#fff4e0] text-[#b45f00] hover:bg-[#ffe7bf] text-sm font-semibold"
+        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[#eef3fa] text-[#1f4b7f] hover:bg-[#e1eaf5] text-sm font-semibold"
         title="Voir les automatismes et proposer une idée"
       >
-        <Zap size={16} className="fill-current" />
+        <Zap size={16} className="text-[#f59e0b] fill-current" />
         <span className="hidden md:inline">Automatismes</span>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>

@@ -2239,7 +2239,7 @@ export default function LeadsCRM({
                 )}
                 {ordi && (
                   <div className="ml-auto inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5 text-[12px]">
-                    {([["tableau", "Tableau", "Toutes les colonnes, comme dans Monday", Table2], ["liste", "Liste", "Une ligne par client, sans défiler de gauche à droite", List], ["dossiers", "Suivi des dossiers", "Les dossiers par étape", FolderKanban]] as const).map(([k, label, aide, Icone]) => (
+                    {([["tableau", "Tableau", "Toutes les colonnes, comme dans Monday", Table2], ["liste", "Liste", "Une ligne par client, sans défiler de gauche à droite", List], ["dossiers", "Dossiers", "Suivi des dossiers : les dossiers par étape", FolderKanban]] as const).map(([k, label, aide, Icone]) => (
                       <button key={k} title={aide} onClick={() => setViewPersist(k)} className={`inline-flex items-center gap-1.5 font-bold px-2.5 py-1 rounded-md ${view === k ? "bg-white text-[#173a5e] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
                         <Icone size={14} strokeWidth={2.25} />
                         {label}
@@ -2333,7 +2333,7 @@ export default function LeadsCRM({
                 )}
                 {boardId === LEADS_BOARD_ID && (
                   <span className="ml-auto shrink-0 whitespace-nowrap text-gray-500">
-                    Cette semaine : <b className="text-[#1f4b7f]">{kpis.nouveaux}</b> nouveaux · <b className="text-[#059669]">{kpis.interesses}</b> intéressés
+                    7 jours : <b className="text-[#1f4b7f]">{kpis.nouveaux}</b> nouveaux · <b className="text-[#059669]">{kpis.interesses}</b> intéressés
                   </span>
                 )}
                 <span
