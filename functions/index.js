@@ -1912,7 +1912,9 @@ const REACTIVATION_ALLOWED_STATUSES = new Set([
   "a relancer",
   "rappel demandé",
   "me rapelle",
+  "me rappelle",
   "manque les info",
+  "manque les infos",
   "🆕 nouveau lead",
 ]);
 const INTERNAL_EMAILS = new Set([

@@ -3,6 +3,8 @@ import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/li
 // ces pages ne leur servent pas au quotidien. Demande de Jonas du 5/12.
 const EQUIPE_DIRECTION = [...STATS_VIEWERS];
 const PAGES_DIRECTION = ["gonflage", "archives", "clients", "praimy", "bets"];
+// Pages que personne d'autre n'a ouvertes en 30 jours (audit du 14/12) : visibles pour Jonas seulement.
+const PAGES_JONAS = ["stats", "actus", "documents", "artisans", "pacarchive"];
 import AutomatismesBouton from "@/components/AutomatismesBouton";
 import { useEffect, useState } from "react";
 import {
@@ -245,7 +247,7 @@ const SidebarBody = ({
 }) => (
   <div className="flex flex-col h-full">
     <div className="flex-1 min-h-0">
-      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={[...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges", "loan"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite"]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
+      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={[...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges", "loan"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite", ...PAGES_JONAS]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
     </div>
     {error && !compact && <p className="px-3 py-1 text-[11px] text-red-600">{error}</p>}
     <div className="border-t border-gray-100 p-2 space-y-0.5">
