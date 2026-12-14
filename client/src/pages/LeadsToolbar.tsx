@@ -7,12 +7,14 @@ import {
   EyeOff,
   Filter,
   FolderOpen,
+  FolderPlus,
   Layers,
   MoreHorizontal,
   Plus,
   RefreshCw,
   Search,
   Trash2,
+  UserPlus,
   X,
   ZoomIn,
   ZoomOut,
@@ -43,22 +45,23 @@ const btnOn = "inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-
 export function AddSplit({ onAddLead, onAddGroup }: { onAddLead: () => void; onAddGroup: () => void }) {
   return (
     <div className="inline-flex rounded-md overflow-hidden shadow-sm">
-      <button onClick={onAddLead} className="inline-flex items-center gap-1.5 bg-[#ff6a1a] hover:bg-[#e85a0c] text-white text-sm font-semibold px-3 py-1.5">
-        <Plus size={15} /> <span className="hidden sm:inline">Ajouter noms sociétés</span>
+      {/* Bouton principal en orange (règle « Couleurs du CRM » de Jonas, 11/12). */}
+      <button onClick={onAddLead} className="inline-flex items-center gap-1.5 bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-3 py-1.5">
+        <UserPlus size={16} strokeWidth={2.25} /> <span className="hidden sm:inline">Ajouter un client</span>
         <span className="sm:hidden">Ajouter</span>
       </button>
       <Popover>
         <PopoverTrigger asChild>
-          <button aria-label="Plus d'options" className="bg-[#ff6a1a] hover:bg-[#e85a0c] text-white px-1.5 border-l border-white/30">
+          <button aria-label="Plus d'options" className="bg-[#f97316] hover:bg-[#ea580c] text-white px-1.5 border-l border-white/30">
             <ChevronDown size={15} />
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className={`w-56 p-1.5 ${POP}`}>
-          <button onClick={onAddLead} className="w-full text-left text-sm px-2.5 py-1.5 rounded-md hover:bg-gray-100">
-            Nouvelle fiche complète
+          <button onClick={onAddLead} className="w-full flex items-center gap-2 text-left text-sm px-2.5 py-1.5 rounded-md hover:bg-gray-100">
+            <UserPlus size={15} className="text-[#1f4b7f]" /> Nouvelle fiche client
           </button>
-          <button onClick={onAddGroup} className="w-full text-left text-sm px-2.5 py-1.5 rounded-md hover:bg-gray-100">
-            Ajouter un groupe
+          <button onClick={onAddGroup} className="w-full flex items-center gap-2 text-left text-sm px-2.5 py-1.5 rounded-md hover:bg-gray-100">
+            <FolderPlus size={15} className="text-[#1f4b7f]" /> Ajouter un groupe
           </button>
         </PopoverContent>
       </Popover>
@@ -91,7 +94,7 @@ export function SearchToggle({ value, onChange }: { value: string; onChange: (v:
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && (onChange(""), (e.target as HTMLInputElement).blur())}
         placeholder="Rechercher : nom, téléphone, ville…"
-        className={`w-72 lg:w-96 text-sm font-medium rounded-full border-2 pl-9 pr-8 py-1.5 outline-none transition placeholder:text-gray-500 ${
+        className={`w-64 xl:w-72 text-sm font-medium rounded-full border-2 pl-9 pr-8 py-1.5 outline-none transition placeholder:text-gray-500 ${
           value ? "bg-white border-[#1f4b7f]" : "bg-[#edf2f8] border-[#cddaea] hover:border-[#9fb4cf] focus:bg-white focus:border-[#1f4b7f]"
         }`}
       />

@@ -2,6 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   Circle,
+  CloudUpload,
+  File as FileIcon,
+  FileArchive,
+  FileImage,
+  FileSpreadsheet,
   FileText,
   Loader2,
   Mail,
@@ -25,6 +30,17 @@ import {
   type OwnerType,
 } from "@/lib/crmDocs";
 import { formatShortDate } from "@/lib/crm";
+
+// Icône et couleur selon le type de fichier (PDF rouge, tableur vert, photo violette, archive ambre).
+function iconeFichier(name: string) {
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  if (ext === "pdf") return { I: FileText, c: "#dc2626", bg: "#fef2f2" };
+  if (["xls", "xlsx", "csv", "ods"].includes(ext)) return { I: FileSpreadsheet, c: "#059669", bg: "#ecfdf5" };
+  if (["jpg", "jpeg", "png", "gif", "webp", "heic", "heif"].includes(ext)) return { I: FileImage, c: "#7c3aed", bg: "#f5f3ff" };
+  if (["zip", "rar", "7z"].includes(ext)) return { I: FileArchive, c: "#d97706", bg: "#fffbeb" };
+  if (["doc", "docx", "odt", "txt"].includes(ext)) return { I: FileText, c: "#1f4b7f", bg: "#eff4fa" };
+  return { I: FileIcon, c: "#64748b", bg: "#f8fafc" };
+}
 
 // Panneau « Documents » d'une fiche (lead ou artisan) : envoi par
 // glisser-déposer (plusieurs fichiers à la fois, avec progression), catégories,
@@ -255,12 +271,16 @@ export default function DocumentsPanel({
                 href={d.url}
                 target="_blank"
                 rel="noreferrer"
-                className="shrink-0 w-10 h-10 rounded bg-white border border-gray-200 flex items-center justify-center overflow-hidden"
+                className="shrink-0 w-10 h-10 rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden"
+                style={isImage(d) ? undefined : { background: iconeFichier(d.name).bg }}
               >
                 {isImage(d) ? (
                   <img src={d.url} alt="" loading="lazy" className="w-full h-full object-cover" />
                 ) : (
-                  <FileText size={18} className="text-gray-400" />
+                  (() => {
+                    const { I, c } = iconeFichier(d.name);
+                    return <I size={20} strokeWidth={2} style={{ color: c }} />;
+                  })()
                 )}
               </a>
               <div className="min-w-0 flex-1">
@@ -325,9 +345,18 @@ export default function DocumentsPanel({
 
       {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
 
-      <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2b5a8f] cursor-pointer">
-        {uploads.some((u) => !u.error) ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-        Ajouter des documents (PDF, photos…) ou les glisser ici
+      {/* Zone de dépôt bien visible : bouton orange (action importante, règle du 11/12) ou fichiers glissés ici. */}
+      <label className="flex items-center gap-3 rounded-xl border-2 border-dashed border-[#cddaea] bg-[#f7f9fc] px-3 py-2.5 cursor-pointer hover:border-[#9fb4cf] hover:bg-[#eef3f9] transition-colors">
+        <span className="shrink-0 w-9 h-9 rounded-full bg-white border border-[#dde6f1] flex items-center justify-center text-[#1f4b7f]">
+          {uploads.some((u) => !u.error) ? <Loader2 size={18} className="animate-spin" /> : <CloudUpload size={18} strokeWidth={2} />}
+        </span>
+        <span className="min-w-0 flex-1 text-[11.5px] leading-tight text-gray-500">
+          <b className="block text-[12.5px] text-gray-700">Glissez vos fichiers ici</b>
+          PDF, photos, Excel… plusieurs à la fois
+        </span>
+        <span className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold px-3 py-1.5 shadow-sm">
+          <Upload size={14} strokeWidth={2.5} /> Ajouter un fichier
+        </span>
         <input
           type="file"
           multiple

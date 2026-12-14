@@ -36,6 +36,7 @@ import {
   Phone,
   Plus,
   Trash2,
+  UserPlus,
 } from "lucide-react";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
 import { LEAD_STATUSES, couleurLigne } from "@/lib/crm";
@@ -379,7 +380,7 @@ const AddRow = ({ color, onAdd, focus, nameWidth = 300 }: { color: string; onAdd
               setV("");
             }
           }}
-          placeholder="Ajouter un lead (nom + Entrée)"
+          placeholder="Ajouter un client (nom + Entrée)"
           className="w-full text-sm bg-transparent outline-none placeholder:text-gray-400"
         />
       </div>
@@ -395,7 +396,7 @@ const AjoutManuel = ({ color, onClick, haut }: { color: string; onClick: () => v
       className={`inline-flex items-center gap-1.5 text-[13px] font-bold text-[#1f4b7f] hover:bg-[#edf2f8] ${haut ? "rounded-lg border border-dashed border-[#c5d4e6] bg-white px-3 py-1" : "px-3 h-9"}`}
       style={haut ? undefined : { borderLeft: `6px solid ${color}` }}
     >
-      <Plus size={15} strokeWidth={2.5} /> Ajouter un lead
+      <UserPlus size={15} strokeWidth={2.25} /> Ajouter un client
     </button>
   </div>
 );
@@ -471,7 +472,7 @@ const GroupMenu = ({
       <PopoverContent className="w-64 p-1.5 bg-white text-gray-900 border border-gray-200 shadow-xl" align="start">
         {panel === "" && (
           <>
-            <Item icon={Plus} label="Ajouter un lead au groupe" onClick={() => { close(); onAddLead(); }} />
+            <Item icon={Plus} label="Ajouter un client au groupe" onClick={() => { close(); onAddLead(); }} />
             <Item icon={collapsed ? ChevronDown : ChevronRight} label={collapsed ? "Développer ce groupe" : "Réduire ce groupe"} onClick={() => { close(); onToggle(); }} />
             <Item icon={ChevronsDownUp} label="Réduire tous les groupes" onClick={() => { close(); onCollapseAll(); }} />
             <Item icon={ChevronsUpDown} label="Développer tous les groupes" onClick={() => { close(); onExpandAll(); }} />

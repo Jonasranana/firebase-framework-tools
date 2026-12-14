@@ -247,11 +247,12 @@ export const todayYmd = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
+const FMT_COURT = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short" });
 export function formatShortDate(iso: string): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+  return FMT_COURT.format(d);
 }
 
 export function formatDateTime(iso: string): string {
