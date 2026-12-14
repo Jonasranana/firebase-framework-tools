@@ -555,3 +555,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/LeadsToolbar.tsx` : « Grouper par » → « Grouper », badge « tous » retiré du menu Groupes, recherche un peu plus étroite : la barre d'outils tient sur une ligne à 1440 px, menu ouvert.
 - Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 et 1680 px, clair et sombre, avec 2 500 fiches fictives : Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), filtre « Rappels en retard » puis « Tout enlever », aucune erreur. Pas d'entrée « Quoi de neuf ».
 - Statut : « go » de Jonas du 14/12, avec le mode sombre, PR 496, version `b3bffe8`, déploiement n° 615 réussi.
+
+### 2026-12-14 — Alerte « pas encore appelé » retirée du haut de Pac Pac
+
+- Demande de Jonas (« ça sert à rien ») : `client/src/pages/LeadsCRM.tsx`, pastille rouge « N pas encore appelé · le plus ancien depuis … » retirée (composant `AlerteAppels` et calcul `enAttente` supprimés). Le reste du haut ne change pas.
+- Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 px avec 2 500 fiches fictives : Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur de page (seul message : appel réseau de l'aperçu vers les fonctions, bloqué ici).
+- Statut : en attente du go de Jonas.
