@@ -94,7 +94,7 @@ export function SearchToggle({ value, onChange }: { value: string; onChange: (v:
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && (onChange(""), (e.target as HTMLInputElement).blur())}
         placeholder="Rechercher : nom, téléphone, ville…"
-        className={`w-64 xl:w-72 text-sm font-medium rounded-full border-2 pl-9 pr-8 py-1.5 outline-none transition placeholder:text-gray-500 ${
+        className={`w-52 2xl:w-64 text-sm font-medium rounded-full border-2 pl-9 pr-8 py-1.5 outline-none transition placeholder:text-gray-500 ${
           value ? "bg-white border-[#1f4b7f]" : "bg-[#edf2f8] border-[#cddaea] hover:border-[#9fb4cf] focus:bg-white focus:border-[#1f4b7f]"
         }`}
       />
@@ -364,7 +364,7 @@ export function GroupByMenu({ value, onChange }: { value: string; onChange: (v: 
     <Popover>
       <PopoverTrigger asChild>
         <button className={value ? btnOn : btn}>
-          <Layers size={15} /> Grouper par{label ? ` / ${label.replace(/^\S+\s/, "")}` : ""}
+          <Layers size={15} /> Grouper{label ? ` / ${label.replace(/^\S+\s/, "")}` : ""}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className={`w-64 p-1.5 max-h-80 overflow-y-auto ${POP}`}>
@@ -422,7 +422,7 @@ export function GroupesMenu({
       <PopoverTrigger asChild>
         <button className={tous ? btn : btnOn}>
           <FolderOpen size={15} /> Groupes
-          <span className={`rounded-full px-1.5 text-[11px] font-bold ${tous ? "bg-gray-100 text-gray-600" : "bg-white text-[#c2410c]"}`}>{tous ? "tous" : `${actifs.length} / ${vis.length}`}</span>
+          {!tous && <span className="rounded-full px-1.5 text-[11px] font-bold bg-white text-[#c2410c]">{`${actifs.length} / ${vis.length}`}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" dir="ltr" className={`w-80 p-2 text-left ${POP}`}>
