@@ -379,7 +379,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `functions/automatismes.js` : `liste` et nouvelle action `idee` ouvertes aux membres du CRM (`isCrmMember` passé depuis `index.js`) ; `basculer`, `basculerRegle`, `ideeFaite`, `ideeRetirer` réservés à Jonas. Idées dans `crm_automatismes_idees` (`texte` ≤ 1 000 caractères, `par`, `nom`, `le`, `fait`), serveur seulement (règle générale `if false`, aucune règle à changer) ; « Retirer » cache l'idée sans l'effacer.
 - `client/src/components/AutomatismesBouton.tsx` : bouton visible pour toute l'équipe ; encadré « 💡 Une idée d'automatisme ? » en haut avec la liste des idées (auteur, date, « ✓ Mis en place ») ; pour les autres que Jonas, interrupteurs remplacés par un badge 🔒 Activé / Désactivé.
 - Vérifié : 25 tests (dont 6 sur les automatismes), tsc 0 erreur, build OK ; émulateur avec les règles en vigueur : Alexis, Carole et contact@ voient les 27 automatismes, leurs 4 essais de modification refusés et rien n'a changé ; idée de Carole vue par Alexis ; `crm_automatismes_idees` refusé à tous les navigateurs ; inconnu et non connecté refusés. Aperçu de la fenêtre (Carole et Jonas, ordinateur et téléphone) et de Pac Pac Tableau + Liste (couleurs présentes, aucune erreur).
-- Statut : en attente du go de Jonas.
+- Statut : « go » de Jonas du 14/12, PR 497, version `eaf59a1`, déploiement n° 616 réussi.
+- Même jour, « je vois plus le rappel de 18 h 30 » : lecture seule (workflow ponctuel `lire-rappel`, retiré, aucun nom) : 2 493 fiches, aucun rappel à 18 h 30 ; les fiches au nom cherché n'ont plus de rappel (une en « Pas éligibles »). Jonas a vu dans l'historique de la fiche qu'Alexis l'avait enlevé : pas un défaut du CRM, rien modifié.
 
 ### 2026-12-09 — Article « Chauffe-eau solaire ou chauffe-eau thermodynamique : lequel choisir ? »
 
