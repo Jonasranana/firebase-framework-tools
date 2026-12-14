@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, BellRing, FileCheck2, MoveHorizontal } from "lucide-react";
+import { AlertTriangle, BellRing, FileCheck2, MoveHorizontal, Rocket, Ban } from "lucide-react";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
 import { STATUS_RANK, formatPhone, type Lead } from "@/lib/crm";
 import { ATTRIBUE, ATTRIBUE_KEY, type LeadColumn } from "@/lib/crmColumns";
@@ -448,8 +448,8 @@ function ProgressRoad({
   return (
     <div className="mb-3 rounded-2xl border border-gray-100 bg-white p-3 shadow-sm">
       <div className="flex items-center justify-between gap-2 mb-2.5">
-        <p className="text-sm font-extrabold text-gray-800">🚀 Parcours des dossiers</p>
-        {blocked > 0 && <p className="text-xs font-bold text-red-600">⛔ {blocked} dossier{blocked > 1 ? "s" : ""} bloqué{blocked > 1 ? "s" : ""}</p>}
+        <p className="flex items-center gap-1.5 text-sm font-extrabold text-gray-800"><Rocket size={15} className="text-[#1f4b7f]" />Parcours des dossiers</p>
+        {blocked > 0 && <p className="flex items-center gap-1 text-xs font-bold text-red-600"><Ban size={13} />{blocked} dossier{blocked > 1 ? "s" : ""} bloqué{blocked > 1 ? "s" : ""}</p>}
       </div>
       <div className="grid gap-x-1" style={{ gridTemplateColumns: `repeat(${phases.length}, minmax(0, 1fr))` }}>
         {phases.map((ph, i) => (
@@ -534,9 +534,9 @@ function ProgressList({
   return (
     <div className="mb-3 rounded-2xl border border-gray-100 bg-white shadow-sm">
       <button onClick={() => setOpen((v) => !v)} className="w-full flex items-center justify-between gap-2 px-3 py-2.5">
-        <span className="text-sm font-extrabold text-gray-800">🚀 Parcours des dossiers</span>
+        <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-gray-800"><Rocket size={15} className="text-[#1f4b7f]" />Parcours des dossiers</span>
         <span className="flex items-center gap-2 text-xs font-bold">
-          {blocked > 0 && <span className="whitespace-nowrap rounded-full bg-red-50 text-red-600 px-2 py-0.5">⛔ {blocked}</span>}
+          {blocked > 0 && <span className="whitespace-nowrap rounded-full bg-red-50 text-red-600 px-2 py-0.5 inline-flex items-center gap-1"><Ban size={12} />{blocked}</span>}
           <span className="whitespace-nowrap rounded-full bg-gray-100 text-gray-600 px-2.5 py-0.5">{open ? "Fermer ▴" : "Voir ▾"}</span>
         </span>
       </button>

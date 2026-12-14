@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Car, ExternalLink, FileUp, Home, Hotel, Map as MapIcon, Maximize2, RotateCcw, Trash2, Truck, UserPlus, Wrench } from "lucide-react";
+import { Car, ExternalLink, FileUp, Home, Hotel, Map as MapIcon, Maximize2, RotateCcw, Trash2, Truck, UserPlus, Wrench, MapPin, AlertTriangle, CheckCircle2, Settings, X } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import {
   PARAMS_DEFAUT,
@@ -301,7 +301,7 @@ export default function TourneesLoan({ email }: { email: string }) {
                   Règles de la tournée : jusqu'à {params.rayonMax} km de {params.depart}, plus loin seulement en groupe
                 </summary>
             <div className="px-3 pb-3 text-sm text-gray-700 flex flex-wrap items-center gap-2">
-              <span>📍 On va jusqu'à</span>
+              <span className="inline-flex items-center gap-1"><MapPin size={14} />On va jusqu'à</span>
               <input type="number" value={params.rayonMax} onChange={(e) => setP("rayonMax", Number(e.target.value) || 0)} className="w-20 border border-gray-300 rounded-md px-2 py-1 text-right" />
               <span>km de {params.depart}. Plus loin, seulement s'il y a au moins</span>
               <input type="number" value={params.groupeMin} onChange={(e) => setP("groupeMin", Number(e.target.value) || 1)} className="w-14 border border-gray-300 rounded-md px-2 py-1 text-right" />
@@ -385,9 +385,9 @@ export default function TourneesLoan({ email }: { email: string }) {
                           {!t.refs.length ? (
                             <span>Pas de pose cette semaine pour l'instant.</span>
                           ) : pb.length ? (
-                            <span>⚠️ {pb.join(" · ")}</span>
+                            <span className="inline-flex items-start gap-1.5"><AlertTriangle size={15} className="mt-0.5 shrink-0" />{pb.join(" · ")}</span>
                           ) : (
-                            <span>✅ Ça tient : {joursP} jour{joursP > 1 ? "s" : ""} de pose sur 5, retour à {params.depart} {params.retourWeekend ? "le vendredi" : "en fin de tournée"}.</span>
+                            <span className="inline-flex items-start gap-1.5"><CheckCircle2 size={15} className="mt-0.5 shrink-0" />Ça tient : {joursP} jour{joursP > 1 ? "s" : ""} de pose sur 5, retour à {params.depart} {params.retourWeekend ? "le vendredi" : "en fin de tournée"}.</span>
                           )}
                         </div>
                       );
@@ -771,7 +771,7 @@ export default function TourneesLoan({ email }: { email: string }) {
           {/* Réglages et détails, repliés */}
           <details className="bg-white border border-gray-200 rounded-2xl group">
             <summary className="px-5 py-4 cursor-pointer select-none flex items-center gap-2 text-gray-800 font-bold">
-              ⚙️ Réglages, prix et détail des calculs
+              <Settings size={17} className="text-gray-500" /> Réglages, prix et détail des calculs
               <span className="text-sm font-normal text-gray-500">(à ouvrir si besoin)</span>
             </summary>
             <div className="px-5 pb-5 space-y-5">

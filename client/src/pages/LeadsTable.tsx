@@ -1103,7 +1103,7 @@ const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTota
           const segs = Array.from(counts.entries())
             .map(([k, n]) => {
               const o = (c.options ?? []).find((x) => x.key === k);
-              return { label: o?.label || "Vide", hex: o && o.label ? o.hex : "#c4c4c4", n };
+              return { k, label: o?.label || "Vide", hex: o && o.label ? o.hex : "#c4c4c4", n };
             })
             .sort((a, b) => b.n - a.n);
           return (
@@ -1111,7 +1111,7 @@ const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTota
               <div className="flex w-full h-6 rounded-sm overflow-hidden">
                 {segs.map((g) => (
                   <span
-                    key={g.label}
+                    key={g.k}
                     title={`${g.label} : ${g.n} (${Math.round((g.n / rows.length) * 100)} %)`}
                     style={{ background: g.hex, width: `${(g.n / rows.length) * 100}%` }}
                   />

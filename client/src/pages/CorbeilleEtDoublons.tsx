@@ -119,8 +119,8 @@ export default function CorbeilleEtDoublons({ email, onOpenLead }: { email: stri
   return (
     <div className="space-y-4">
       <div className="flex gap-2 justify-center">
-        {btn("corbeille", "🗑️ Corbeille")}
-        {btn("doublons", "👥 Doublons")}
+        {btn("corbeille", "Corbeille")}
+        {btn("doublons", "Doublons")}
       </div>
       {tab === "corbeille" && <TableauxSupprimes email={email} />}
       {tab === "corbeille" && <ColonnesSupprimees email={email} />}

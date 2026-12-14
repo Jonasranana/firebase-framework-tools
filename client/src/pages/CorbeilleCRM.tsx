@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, RotateCcw } from "lucide-react";
+import { Loader2, RotateCcw, Trash2, Paperclip } from "lucide-react";
 import { useTrashedLeads } from "@/lib/crmStore";
 import { CRM_LEADS_COLLECTION, formatPhone } from "@/lib/crm";
 import { crmFirestore } from "@/lib/crmDb";
@@ -77,7 +77,7 @@ export default function CorbeilleCRM({ email }: { email: string }) {
 
   return (
     <div className="max-w-3xl mx-auto space-y-3">
-      <h2 className="text-xl font-extrabold text-gray-900">🗑️ Corbeille</h2>
+      <h2 className="flex items-center gap-2 text-xl font-extrabold text-gray-900"><Trash2 size={20} className="text-[#1f4b7f]" />Corbeille</h2>
       <p className="text-sm text-gray-500">
         Les fiches supprimées ou fusionnées restent ici <b>30 jours</b>, puis sont effacées définitivement. D'ici là, vous pouvez les restaurer.
       </p>
@@ -116,7 +116,7 @@ export default function CorbeilleCRM({ email }: { email: string }) {
       </div>
       {docs.length > 0 && (
         <>
-          <h3 className="text-sm font-bold text-gray-700 pt-4">📎 Documents supprimés ({docs.length})</h3>
+          <h3 className="flex items-center gap-1.5 text-sm font-bold text-gray-700 pt-4"><Paperclip size={15} />Documents supprimés ({docs.length})</h3>
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100">
             {docs.map((d) => {
               const left = Math.max(0, 30 - Math.floor((Date.now() - Date.parse(d.deletedAt)) / DAY));

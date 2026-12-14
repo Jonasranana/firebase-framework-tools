@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Paperclip, CheckCircle2, AlertTriangle } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import { getEspaceProApp } from "@/lib/espacePro";
 
@@ -229,8 +230,8 @@ export default function DossierRGE({ email }: { email: string }) {
             const p = prochainPassage();
             return <p className="text-[12px] text-amber-700">⏳ Claude vérifie dans <b>{p.delai}</b> ({p.heure})</p>;
           })()}
-          {vf?.statut === "ok" && <p className="text-[12px] text-emerald-700">✓ Vérifié par Claude{vf.message ? ` : ${vf.message}` : ""}</p>}
-          {vf?.statut === "probleme" && <p className="text-[12px] font-medium text-[#b4321f]">⚠ Claude : {vf.message || "à corriger"}</p>}
+          {vf?.statut === "ok" && <p className="flex items-start gap-1 text-[12px] text-emerald-700"><CheckCircle2 size={13} className="mt-0.5 shrink-0" />Vérifié par Claude{vf.message ? ` : ${vf.message}` : ""}</p>}
+          {vf?.statut === "probleme" && <p className="flex items-start gap-1 text-[12px] font-medium text-[#b4321f]"><AlertTriangle size={13} className="mt-0.5 shrink-0" />Claude : {vf.message || "à corriger"}</p>}
           {fs.length === 0 && !v.fait && !e.sansFichier && <p className="hidden md:block text-[12px] text-gray-400">Aucun fichier</p>}
         </div>
         <div className="col-start-2 md:col-start-auto flex md:flex-col md:items-end gap-1.5">
@@ -244,7 +245,7 @@ export default function DossierRGE({ email }: { email: string }) {
                 title="Le fichier est envoyé à Claude Code pour vérification"
                 className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[12px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
               >
-                📎 {envoi === e.id ? "Envoi…" : "Ajouter un fichier"}
+                <Paperclip size={13} /> {envoi === e.id ? "Envoi…" : "Ajouter un fichier"}
               </button>
               <span className="text-[10.5px] text-gray-400 self-center md:self-auto">vérifié par Claude Code</span>
               {fs.length > 0 && vf?.statut !== "demande" && (

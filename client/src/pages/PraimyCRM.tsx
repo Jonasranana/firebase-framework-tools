@@ -223,14 +223,14 @@ function Avancement({ lead, email, dossier, leads }: { lead: Lead | null; email:
 // Groupes du tableau : ce qu'il faut faire pour le client (le plus urgent en haut).
 // Couleurs : rouge = urgent, bleu = à nous d'agir, ambre = on attend, vert = ok, gris = à ranger.
 const A_FAIRE: { k: string; titre: string; couleur: string }[] = [
-  { k: "attente", titre: "⚠️ PRAIMY attend quelque chose de nous", couleur: "#dc2626" },
+  { k: "attente", titre: "PRAIMY attend quelque chose de nous", couleur: "#dc2626" },
   { k: "propal", titre: "Proposition à envoyer ou à faire signer", couleur: "#1f4b7f" },
   { k: "mpr", titre: "Demande MaPrimeRénov' à faire", couleur: "#1f4b7f" },
   { k: "vt", titre: "Pré-visite à programmer", couleur: "#1f4b7f" },
   { k: "pose", titre: "Installation à programmer", couleur: "#1f4b7f" },
   { k: "attendre", titre: "On attend l'accord MaPrimeRénov'", couleur: "#d97706" },
   { k: "suivre", titre: "Installation calée : suivre la pose", couleur: "#059669" },
-  { k: "fini", titre: "✅ Installés", couleur: "#059669" },
+  { k: "fini", titre: "Installés", couleur: "#059669" },
   { k: "relier", titre: "Client à choisir dans Pac Pac", couleur: "#7f8794" },
 ];
 function aFaire(d: PraimyDossier, lead: Lead | null): number {
@@ -370,8 +370,7 @@ export default function PraimyCRM({ email }: { email: string }) {
           href="https://portail.praimy.fr"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white rounded-xl shadow-sm transition hover:brightness-110"
-          style={{ background: "var(--brand-grad-120)" }}
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white rounded-xl shadow-sm transition bg-[#f97316] hover:bg-[#ea580c]"
         >
           Portail PRAIMY <ExternalLink size={13} />
         </a>
@@ -381,24 +380,25 @@ export default function PraimyCRM({ email }: { email: string }) {
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {(
           [
-            ["all", `Tous les dossiers · ${stats.total}`, true],
-            ["__attente", `⚠️ PRAIMY attend de nous · ${attente}`, attente > 0],
-            ["__relier", `🔗 Client à choisir · ${aRelier}`, aRelier > 0],
-          ] as [string, string, boolean][]
+            ["all", `Tous les dossiers · ${stats.total}`, true, null],
+            ["__attente", `PRAIMY attend de nous · ${attente}`, attente > 0, AlertCircle],
+            ["__relier", `Client à choisir · ${aRelier}`, aRelier > 0, Link2],
+          ] as [string, string, boolean, typeof Link2 | null][]
         )
           .filter(([, , voir]) => voir || false)
-          .map(([k, l]) => {
+          .map(([k, l, , I]) => {
             const on = filterStatut === k;
             const rouge = k === "__attente";
             return (
               <button
                 key={k}
                 onClick={() => setFilterStatut(on && k !== "all" ? "all" : k)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold border transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border transition ${
                   on ? (rouge ? "bg-[#dc2626] text-white border-[#dc2626]" : "text-white border-transparent shadow-sm") : rouge ? "bg-red-50 text-[#b91c1c] border-red-200 hover:bg-red-100" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
                 }`}
                 style={on && !rouge ? { background: "var(--brand-grad-120)" } : undefined}
               >
+                {I && <I size={13} />}
                 {l}
               </button>
             );
