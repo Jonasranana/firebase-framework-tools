@@ -379,7 +379,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `functions/automatismes.js` : `liste` et nouvelle action `idee` ouvertes aux membres du CRM (`isCrmMember` passé depuis `index.js`) ; `basculer`, `basculerRegle`, `ideeFaite`, `ideeRetirer` réservés à Jonas. Idées dans `crm_automatismes_idees` (`texte` ≤ 1 000 caractères, `par`, `nom`, `le`, `fait`), serveur seulement (règle générale `if false`, aucune règle à changer) ; « Retirer » cache l'idée sans l'effacer.
 - `client/src/components/AutomatismesBouton.tsx` : bouton visible pour toute l'équipe ; encadré « 💡 Une idée d'automatisme ? » en haut avec la liste des idées (auteur, date, « ✓ Mis en place ») ; pour les autres que Jonas, interrupteurs remplacés par un badge 🔒 Activé / Désactivé.
 - Vérifié : 25 tests (dont 6 sur les automatismes), tsc 0 erreur, build OK ; émulateur avec les règles en vigueur : Alexis, Carole et contact@ voient les 27 automatismes, leurs 4 essais de modification refusés et rien n'a changé ; idée de Carole vue par Alexis ; `crm_automatismes_idees` refusé à tous les navigateurs ; inconnu et non connecté refusés. Aperçu de la fenêtre (Carole et Jonas, ordinateur et téléphone) et de Pac Pac Tableau + Liste (couleurs présentes, aucune erreur).
-- Statut : en attente du go de Jonas.
+- Statut : « go » de Jonas du 14/12, PR 497, version `eaf59a1`, déploiement n° 616 réussi.
+- Même jour, « je vois plus le rappel de 18 h 30 » : lecture seule (workflow ponctuel `lire-rappel`, retiré, aucun nom) : 2 493 fiches, aucun rappel à 18 h 30 ; les fiches au nom cherché n'ont plus de rappel (une en « Pas éligibles »). Jonas a vu dans l'historique de la fiche qu'Alexis l'avait enlevé : pas un défaut du CRM, rien modifié.
 
 ### 2026-12-09 — Article « Chauffe-eau solaire ou chauffe-eau thermodynamique : lequel choisir ? »
 
@@ -560,4 +561,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Demande de Jonas (« ça sert à rien ») : `client/src/pages/LeadsCRM.tsx`, pastille rouge « N pas encore appelé · le plus ancien depuis … » retirée (composant `AlerteAppels` et calcul `enAttente` supprimés). Le reste du haut ne change pas.
 - Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 px avec 2 500 fiches fictives : Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur de page (seul message : appel réseau de l'aperçu vers les fonctions, bloqué ici).
+- Statut : « go » de Jonas du 14/12, PR 497, version `eaf59a1`, déploiement n° 616 réussi.
+- Même jour, « je vois plus le rappel de 18 h 30 » : lecture seule (workflow ponctuel `lire-rappel`, retiré, aucun nom) : 2 493 fiches, aucun rappel à 18 h 30 ; les fiches au nom cherché n'ont plus de rappel (une en « Pas éligibles »). D'après l'historique de la fiche, c'est Alexis qui l'a enlevé : pas un défaut du CRM, rien modifié.
+
+### 2026-12-14 — Dossiers BETS comme Pac Pac, pages du CRM plus homogènes
+
+- Demandes de Jonas (« dossier BETS comme les tableaux récents », « tout le CRM un maximum homogène »).
+- `client/src/pages/DossiersBets.tsx` : présenté comme la Liste de Pac Pac (une carte, en-tête de colonnes Arrivée / Client + ville / Téléphone / Étape BETS / Dernière note / Contact, groupes par étape repliables avec titre en couleur et nombre, trait de couleur à gauche, étape modifiable dans une case de sa couleur, boutons appeler et WhatsApp, clic sur la ligne = fiche) ; barre blanche du haut avec les étapes en onglets (filtre) et la recherche. Même enregistrement qu'avant (statut + ligne d'historique).
+- `client/src/index.css` + `AdminShell.tsx` (`data-crm-page` sur la zone des pages) : tous les tableaux des pages du CRM ont le même en-tête (gris clair, petites majuscules) et les mêmes lignes que la Liste ; `data-tableau-libre` garde la présentation propre du Barème (`BaremeCRM.tsx`) et de l'archive Monday (`PacPacArchive.tsx`). La fiche client et Pac Pac ne sont pas touchés.
+- `PraimyCRM.tsx` : filtres, recherche, « Mettre à jour » et « Portail PRAIMY » (orange) dans la même barre blanche que Pac Pac. `RentaMeta.tsx` (Pub Meta) : bandeau « Période » bleu foncé remplacé par cette barre blanche à onglets. `ParrainageCRM.tsx` : cartes au même bord et à la même ombre.
+- Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 px et téléphone avec fiches fictives : Dossiers BETS (81 lignes, filtre par étape), Parrainage, Pub Meta, Dossiers PRAIMY (barre seulement : PRAIMY injoignable d'ici) ; Pac Pac Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14), aucune erreur de page.
 - Statut : en attente du go de Jonas.

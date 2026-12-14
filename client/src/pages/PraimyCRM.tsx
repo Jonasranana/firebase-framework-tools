@@ -341,27 +341,51 @@ export default function PraimyCRM({ email }: { email: string }) {
   const liste = filterStatut === "__attente" ? filtered.filter((d) => d.awaiting_me) : filterStatut === "__relier" ? filtered.filter((d) => !matchLead(d.reference, d.client_nom)) : filtered;
 
   return (
-    <div className="max-w-[1900px] mx-auto space-y-3">
-      {/* En-tête compact : titre, recherche, actions */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="mr-auto">
-          <p className="text-[13px] text-gray-500">Les clients signés chez PRAIMY : on fait avancer chaque projet jusqu'à l'installation.</p>
-        </div>
-        <div className="relative w-full sm:w-64">
+    <div className="space-y-2">
+      <p className="text-[13px] text-gray-500">Les clients signés chez PRAIMY : on fait avancer chaque projet jusqu'à l'installation.</p>
+      {/* Barre du haut comme Pac Pac (14/12) : filtres à gauche, recherche et actions à droite. */}
+      <div className="flex items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-x-auto no-scrollbar">
+        <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-gray-400">Dossiers</span>
+        {(
+          [
+            ["all", "Tous", stats.total, true, null],
+            ["__attente", "PRAIMY attend de nous", attente, attente > 0, AlertCircle],
+            ["__relier", "Client à choisir", aRelier, aRelier > 0, Link2],
+          ] as [string, string, number, boolean, typeof Link2 | null][]
+        )
+          .filter(([, , , voir]) => voir)
+          .map(([k, l, n, , I]) => {
+            const on = filterStatut === k;
+            const rouge = k === "__attente";
+            return (
+              <button
+                key={k}
+                onClick={() => setFilterStatut(on && k !== "all" ? "all" : k)}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${
+                  on ? (rouge ? "bg-[#dc2626] text-white shadow-sm" : "bg-[#173a5e] text-white shadow-sm") : rouge ? "text-[#b91c1c] hover:bg-red-50" : "text-gray-600 hover:bg-gray-100"
+                }`}
+              >
+                {I && <I size={14} />}
+                {l}
+                <span className={`text-[11px] font-bold rounded-full px-1.5 ${on ? "bg-white/20 text-white" : rouge ? "bg-red-100 text-[#b91c1c]" : "bg-gray-100 text-gray-500"}`}>{n}</span>
+              </button>
+            );
+          })}
+        <div className="relative ml-auto shrink-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             placeholder="Client, ville ou référence…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-[#1f4b7f]"
+            className="w-64 rounded-full border-2 border-[#e6eaf2] bg-white pl-9 pr-3 py-1.5 text-sm outline-none focus:border-[#1f4b7f]"
           />
         </div>
         <button
           onClick={mettreAJour}
           disabled={loading || refreshing}
           title="Recharger les dossiers depuis PRAIMY et recopier leurs étapes dans Pac Pac"
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-[#1f4b7f] bg-[#edf2f8] rounded-xl hover:bg-[#dde6f1] transition disabled:opacity-50"
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8] disabled:opacity-50"
         >
           <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
           Mettre à jour
@@ -370,39 +394,10 @@ export default function PraimyCRM({ email }: { email: string }) {
           href="https://portail.praimy.fr"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white rounded-xl shadow-sm transition bg-[#f97316] hover:bg-[#ea580c]"
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-white shadow-sm bg-[#f97316] hover:bg-[#ea580c]"
         >
           Portail PRAIMY <ExternalLink size={13} />
         </a>
-      </div>
-
-      {/* 3 filtres simples ; les étapes PRAIMY sont les titres de groupes dans le tableau */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        {(
-          [
-            ["all", `Tous les dossiers · ${stats.total}`, true, null],
-            ["__attente", `PRAIMY attend de nous · ${attente}`, attente > 0, AlertCircle],
-            ["__relier", `Client à choisir · ${aRelier}`, aRelier > 0, Link2],
-          ] as [string, string, boolean, typeof Link2 | null][]
-        )
-          .filter(([, , voir]) => voir || false)
-          .map(([k, l, , I]) => {
-            const on = filterStatut === k;
-            const rouge = k === "__attente";
-            return (
-              <button
-                key={k}
-                onClick={() => setFilterStatut(on && k !== "all" ? "all" : k)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border transition ${
-                  on ? (rouge ? "bg-[#dc2626] text-white border-[#dc2626]" : "text-white border-transparent shadow-sm") : rouge ? "bg-red-50 text-[#b91c1c] border-red-200 hover:bg-red-100" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
-                }`}
-                style={on && !rouge ? { background: "var(--brand-grad-120)" } : undefined}
-              >
-                {I && <I size={13} />}
-                {l}
-              </button>
-            );
-          })}
       </div>
 
       {loading ? (
@@ -428,7 +423,7 @@ export default function PraimyCRM({ email }: { email: string }) {
         </div>
       ) : (
         /* Tableau des dossiers : prend toute la hauteur, en-tête collé en haut */
-        <div className="bg-white border border-[#e6eaf2] rounded-2xl shadow-sm overflow-auto max-h-[calc(100vh-190px)]">
+        <div className="bg-white border border-[#e6eaf2] rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-auto max-h-[calc(100vh-190px)]">
           <table className="w-full text-left border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="text-[11px] font-bold text-gray-500 uppercase tracking-wide [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-[#f7f9fc] [&>th]:border-b [&>th]:border-[#e6eaf2] [&>th]:py-2.5 [&>th]:px-3">

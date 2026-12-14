@@ -114,7 +114,7 @@ export default function PacPacArchive({ email, onOpenLead }: { email: string; on
             </label>
           </div>
           <div className="bg-white border border-[#eceef3] rounded-2xl overflow-auto max-h-[calc(100vh-240px)]">
-            <table className="text-sm border-separate border-spacing-0">
+            <table data-tableau-libre="" className="text-sm border-separate border-spacing-0">
               <thead>
                 <tr>
                   <th className="sticky top-0 left-0 z-20 bg-gray-50 border-b border-r border-[#eceef3] text-left px-3 py-2 min-w-[220px]">Client</th>

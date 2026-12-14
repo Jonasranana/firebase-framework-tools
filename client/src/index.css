@@ -380,3 +380,17 @@ html.crm-sombre [data-fond-ligne][data-fond-liste] { left: 6px; }
 html.crm-sombre [data-fond-ligne="vert"] { background: #1c6b3e; }
 html.crm-sombre [data-fond-ligne="orange"] { background: #9a5a0c; }
 html.crm-sombre [data-fond-ligne="rouge"] { background: #8e2424; }
+
+/* Tableaux des pages du CRM (14/12, « tout le CRM homogène », Jonas) : même en-tête et mêmes lignes
+   que la Liste de Pac Pac. `data-tableau-libre` garde la présentation propre d'un tableau (barème, archive). */
+[data-crm-page] table:not([data-tableau-libre]) > thead > tr > th {
+  background: #f6f8fb;
+  color: #6b7280;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid #e6eaf2;
+}
+[data-crm-page] table:not([data-tableau-libre]) > tbody > tr > td { border-color: #eef1f6; }
+[data-crm-page] table:not([data-tableau-libre]) > tbody > tr:hover > td { background-color: #f7f9fc; }
