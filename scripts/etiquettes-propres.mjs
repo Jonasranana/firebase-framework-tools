@@ -19,8 +19,9 @@ const apres = avant.map((o) => {
   if (CACHER.has(t) && !o.off) { x.off = true; cach++; }
   return x;
 });
-console.log(`ETIQUETTES ${avant.length} · RENOMMEES ${ren} · CACHEES ${cach}`);
-if (ren !== 4 || cach !== 7) throw new Error("nombres inattendus, rien écrit");
+const dejaCachees = avant.filter((o) => o.off && CACHER.has(String(o.label ?? "").trim())).length;
+console.log(`ETIQUETTES ${avant.length} · RENOMMEES ${ren} · CACHEES ${cach} · DEJA CACHEES ${dejaCachees}`);
+if (ren !== 4 || cach + dejaCachees !== 7) throw new Error("nombres inattendus, rien écrit");
 if (process.env.ECRIRE !== "1") { console.log("ESSAI A BLANC"); process.exit(0); }
 await db.doc("crm_rangement/2026-12-14-etiquettes").set({ status: avant, le: new Date().toISOString() });
 await ref.update({ "config.options.status": apres, updatedBy: "automation", updatedAt: FieldValue.serverTimestamp() });
