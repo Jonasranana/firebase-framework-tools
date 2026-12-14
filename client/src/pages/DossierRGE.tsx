@@ -269,11 +269,10 @@ export default function DossierRGE({ email }: { email: string }) {
   );
 
   return (
-    <div dir="ltr" className="w-full min-h-full px-3 md:px-6 py-4 md:py-6 space-y-5 text-left bg-[#eef2f8]">
+    <div dir="ltr" className="w-full min-h-full rounded-2xl px-3 md:px-4 py-3 md:py-4 space-y-5 text-left bg-[#eef2f8]">
       <div className="rounded-xl border border-[#cfd8e6] bg-white shadow-sm p-4 md:p-5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-center">
         <div className="min-w-0">
-          <h1 className="text-xl md:text-2xl font-extrabold tracking-tight text-gray-900">Dossier RGE</h1>
-          <p className="text-[13px] md:text-sm text-gray-500 mt-1">Les pièces à réunir pour la demande de qualification RGE QualiPAC, puis le dépôt. Ajoutez chaque document sur sa ligne : Claude le vérifie et coche.</p>
+          <p className="text-[13px] text-gray-500">Les pièces à réunir pour la demande de qualification RGE QualiPAC, puis le dépôt. Ajoutez chaque document sur sa ligne : Claude le vérifie et coche.</p>
         </div>
         <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-3 text-sm">

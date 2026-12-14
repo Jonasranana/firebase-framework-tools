@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Archive, RotateCcw, Search, Trash2 } from "lucide-react";
+import { RotateCcw, Search, Trash2 } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
 import { BASE_LEAD_COLUMNS, cellValue, type ColumnsConfig, type LeadColumn } from "@/lib/crmColumns";
@@ -83,13 +83,10 @@ export default function PacPacArchive({ email, onOpenLead }: { email: string; on
   if (!cfg || !leads) return <p className="text-sm text-gray-500 py-10 text-center">Chargement…</p>;
 
   return (
-    <div className="p-6 max-w-[1500px] mx-auto space-y-4 [color-scheme:light] [&_input]:bg-white [&_input]:text-gray-900">
+    <div className="max-w-[1500px] mx-auto space-y-4 [color-scheme:light] [&_input]:bg-white [&_input]:text-gray-900">
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex-1 min-w-[280px]">
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Archive size={22} className="text-gray-400" /> Les archives de Pac Pac
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <p className="text-[13px] text-gray-500">
             Les colonnes archivées de Pac Pac, avec toutes leurs valeurs. Réactivez une colonne pour la remettre dans Pac Pac à sa place, ou supprimez-la
             définitivement.
           </p>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
-import { PROFILS, SIMU_DEFAUT, ZONES, calculMarge, facteurSurface, useSimuParams, type SimuParams } from "@/lib/margeSimu";
+import { PROFILS, SIMU_DEFAUT, ZONES, calculMarge, facteurSurface, useSimuParams, type Bareme, type SimuParams } from "@/lib/margeSimu";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Page « Marges PRAIMY » : simulateur de marge d'une pompe à chaleur vendue et
@@ -45,11 +45,26 @@ const BLOCS: { titre: string; champs: Champ[] }[] = [
 export default function SimulateurMarge({ email }: { email: string }) {
   const { params, save, loaded, error } = useSimuParams(email);
   const [avant, setAvant] = useState(false);
+  // Ancien barème (MaPrimeRénov' + CEE) gardé ; bouton « 2027 » pour le nouveau (arrêté du 8/12/2026).
+  const [bareme, setBareme] = useState<Bareme>(() => {
+    try {
+      return localStorage.getItem("simu-marge-bareme") === "2027" ? "2027" : "2026";
+    } catch {
+      return "2026";
+    }
+  });
+  const choisirBareme = (b: Bareme) => {
+    setBareme(b);
+    try {
+      localStorage.setItem("simu-marge-bareme", b);
+    } catch {}
+  };
+  const b27 = bareme === "2027";
   const set = (k: keyof SimuParams, v: number) => save({ ...params, [k]: v });
 
   const lignes = useMemo(
-    () => ZONES.flatMap(({ z }) => PROFILS.map((pr) => ({ z, pr, r: calculMarge(params, z, pr.p, { avantNouvelleRegle: avant }) }))),
-    [params, avant],
+    () => ZONES.flatMap(({ z }) => PROFILS.map((pr) => ({ z, pr, r: calculMarge(params, z, pr.p, { avantNouvelleRegle: avant, bareme }) }))),
+    [params, avant, bareme],
   );
   const marges = lignes.map((l) => l.r.marge);
   const best = lignes.reduce((a, b) => (b.r.marge > a.r.marge ? b : a), lignes[0]);
@@ -76,16 +91,36 @@ export default function SimulateurMarge({ email }: { email: string }) {
 
   return (
     <div className="max-w-[1600px] mx-auto space-y-3 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900">
-      {/* En-tête compact */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="mr-auto">
-          <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">Simulateur de marge PAC</h1>
-          <p className="text-xs text-gray-500">PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce + MaPrimeRénov' · règles du 16/11/2026</p>
-        </div>
-        <label className="text-[13px] text-gray-700 flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-1.5">
-          <input type="checkbox" checked={avant} onChange={(e) => setAvant(e.target.checked)} />
-          Devis signé avant le 16/11 (Jaune ×5)
-        </label>
+      {/* Choix du barème : bien visible, tout en haut */}
+      <div className="flex flex-wrap items-stretch gap-2">
+        {(
+          [
+            ["2026", "Ancien barème", "MaPrimeRénov' + CEE · règles du 16/11/2026"],
+            ["2027", "Barème 2027", "CEE seules · arrêté du 8/12/2026"],
+          ] as [Bareme, string, string][]
+        ).map(([b, l, d]) => {
+          const on = bareme === b;
+          const couleur = b === "2027" ? "#059669" : "#1f4b7f";
+          return (
+            <button
+              key={b}
+              onClick={() => choisirBareme(b)}
+              aria-pressed={on}
+              className={`text-left rounded-2xl border-2 px-4 py-2.5 min-w-[230px] transition shadow-sm ${on ? "text-white" : "bg-white text-gray-800 border-[#dfe5ef] hover:border-gray-300"}`}
+              style={on ? { background: couleur, borderColor: couleur } : undefined}
+            >
+              <span className="flex items-center gap-2 text-[15px] font-extrabold">
+                <span className={`w-3.5 h-3.5 rounded-full border-2 ${on ? "bg-white border-white" : "border-gray-300"}`} />
+                {l}
+              </span>
+              <span className={`block mt-0.5 pl-[22px] text-xs ${on ? "text-white/85" : "text-gray-500"}`}>{d}</span>
+            </button>
+          );
+        })}
+        <p className="self-center text-xs text-gray-500 max-w-md">
+          PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce
+          {b27 ? " + forfaits de l'arrêté du 8/12/2026, sans MaPrimeRénov'." : " + MaPrimeRénov'."}
+        </p>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
 
@@ -112,6 +147,29 @@ export default function SimulateurMarge({ email }: { email: string }) {
               {champ({ k: "tva", label: "TVA", unite: "%", step: 0.1 })}
             </div>
           </div>
+          {!b27 && (
+            <div>
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-[#1f4b7f] mb-1.5">Date du devis</h3>
+              <label className="flex items-start gap-2 text-[13px] text-gray-700 cursor-pointer">
+                <input type="checkbox" className="mt-0.5" checked={avant} onChange={(e) => setAvant(e.target.checked)} />
+                <span>
+                  Devis signé avant le 16/11/2026
+                  <span className="block text-[10px] text-gray-400">Profil Jaune : Coup de pouce ×5 au lieu de ×3.</span>
+                </span>
+              </label>
+            </div>
+          )}
+          {b27 && (
+            <div>
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-emerald-700 mb-1.5">Forfaits 2027 (arrêté du 8/12)</h3>
+              <div className="space-y-1">
+                {champ({ k: "forfaitBJ", label: "Forfait Bleu · Jaune", unite: "kWhc", step: 1000 })}
+                {champ({ k: "plafondBJ", label: "Plafond Bleu · Jaune", unite: "kWhc", step: 1000 })}
+                {champ({ k: "forfaitV", label: "Forfait Violet", unite: "kWhc", step: 1000 })}
+              </div>
+              <p className="mt-1 text-[10px] text-gray-400">Rose : pas de forfait. À confirmer avec le délégataire.</p>
+            </div>
+          )}
           <button onClick={() => save(SIMU_DEFAUT)} className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800">
             <RotateCcw size={12} /> Valeurs par défaut
           </button>
@@ -200,12 +258,21 @@ export default function SimulateurMarge({ email }: { email: string }) {
 
           <details className="text-xs text-gray-500">
             <summary className="cursor-pointer select-none font-semibold text-[#1f4b7f]">ⓘ Comment c'est calculé</summary>
+            {b27 ? (
+            <p className="mt-1.5 leading-relaxed">
+              Barème 2027 (arrêté du 8 décembre 2026, JO du 10/12, devis signés depuis le 11/12/2026) : plus de MaPrimeRénov' pour la PAC seule, CEE seules. Volume = forfait Etas × facteur surface × facteur
+              zone × Coup de pouce (×5, Jaune ×3), puis forfait de l'arrêté : Bleu et Jaune + {params.forfaitBJ.toLocaleString("fr-FR")} kWh cumac, total plafonné à {params.plafondBJ.toLocaleString("fr-FR")} ; Violet + {params.forfaitV.toLocaleString("fr-FR")} sans plafond ; Rose sans
+              forfait. Conditions : remplacement d'une chaudière fioul, gaz ou charbon, PAC agréée, pas de dossier MaPrimeRénov' déposé pour cette PAC avant le 1/1/2027 (sauf refus). Chiffres repris de
+              sources professionnelles (Roy Habitat, Effy pro, 10/12/2026) : à confirmer avec le délégataire et le texte officiel. Valorisations : mêmes réglages que l'ancien barème.
+            </p>
+            ) : (
             <p className="mt-1.5 leading-relaxed">
               MaPrimeRénov' : Bleu 5 000 € · Jaune 4 000 € · Violet 3 000 € · Rose 0 €. Coup de pouce ×5, sauf Jaune ×3 (devis signés depuis le 16/11/2026). Zone : H1 ×1,2 · H2 ×1 ·
               H3 ×0,7. CEE affiché = prime annoncée au client (prix × (1 − reste à charge visé) − MaPrimeRénov', dans la limite de la prime CEE totale). Le surplus est gardé comme
               marge : la prime écrite sur le devis doit être celle que le client reçoit vraiment. Encaissé HT = (CEE total + MPR + reste à charge) / (1 + TVA). Marge = encaissé HT −
               matériel − pose. Valorisations à confirmer avec le délégataire à la signature. Sources : Anah, guide des aides 2026 ; fiche BAR-TH-171 ; arrêté du 5/11/2026.
             </p>
+            )}
           </details>
         </section>
       </div>

@@ -96,10 +96,9 @@ export default function ActusCRM() {
   }, []);
 
   return (
-    <div className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+    <div className="max-w-3xl mx-auto">
       <div className="mb-5">
-        <h1 className="text-2xl font-extrabold text-gray-900">📰 Actualités aides</h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-[13px] text-gray-500">
           Chaque soir vers 20 h : MaPrimeRénov', primes CEE, fiche pompe à chaleur (BAR-TH-171) et réglementation, avec les sources.
         </p>
       </div>

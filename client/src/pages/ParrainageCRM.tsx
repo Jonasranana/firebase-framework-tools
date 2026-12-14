@@ -69,8 +69,7 @@ export default function ParrainageCRM({ email }: { email: string }) {
   return (
     <div className="max-w-[1300px] mx-auto space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">Parrainage</h1>
-        <p className="text-sm text-gray-600">
+        <p className="text-[13px] text-gray-500">
           Chaque client signé a son lien personnel. S'il l'envoie à un proche et que ce proche installe sa pompe à chaleur, le client touche {PRIME_PARRAIN} €. Les demandes des proches arrivent dans Pac Pac comme les autres (source « parrainage »).
         </p>
       </div>

@@ -107,6 +107,32 @@ export const PAGE_TITLES: Record<AdminPage, string> = {
   rge: "Dossier RGE",
 };
 
+// Petit nom gris sous le titre de la barre du haut : dit ce qu'est la page (demande de Jonas du 11/12).
+export const PAGE_KINDS: Record<AdminPage, string> = {
+  leads: "Tableau des clients",
+  artisans: "Tableau des artisans",
+  stats: "Statistiques",
+  documents: "Documents partagés",
+  corbeille: "Nettoyage",
+  bareme: "Plafonds de ressources",
+  equipe: "Équipe et accès",
+  devis: "Outil de devis",
+  marges: "Simulateur de marge",
+  gonflage: "Outil",
+  clients: "Archives",
+  praimy: "Suivi des dossiers",
+  archives: "Archives",
+  actus: "Veille des aides",
+  renta: "Tableau de bord de la pub",
+  planning: "Calendrier des chantiers",
+  bets: "Suivi des dossiers",
+  loan: "Planning des tournées",
+  pacarchive: "Colonnes archivées",
+  activite: "Suivi de l'équipe",
+  parrainage: "Programme de parrainage",
+  rge: "Liste des pièces",
+};
+
 const PAGES = Object.keys(PAGE_TITLES) as AdminPage[];
 
 // Page de départ : celle du lien (#leads…), sinon la dernière visitée, sinon Leads.
@@ -392,6 +418,7 @@ export default function AdminShell({
   };
   const activeId = activeItem?.id ?? items.find((i) => i.kind === "page" && i.page === page)?.id ?? "";
   const title = activeItem?.title ?? items.find((i) => i.kind === "page" && i.page === page)?.title ?? PAGE_TITLES[page];
+  const kind = activeItem?.kind === "view" ? "Tableau" : PAGE_KINDS[page];
 
   // Lien direct vers un tableau « vue » (#view-<id>) : ouvert quand le menu est chargé.
   useEffect(() => {
@@ -533,7 +560,10 @@ export default function AdminShell({
         <header className={`sticky top-0 z-20 h-14 bg-white flex items-center gap-2 sm:gap-3 px-2.5 sm:px-4 border-b border-[#eceef3]`}>
           {/* Téléphone : place de la bulle « menu » (fixe, en haut à gauche). */}
           <span aria-hidden className="md:hidden w-10 shrink-0" />
-          <h1 className="text-lg sm:text-xl font-extrabold tracking-tight truncate text-[#1f2430]">{title}</h1>
+          <div className="min-w-0 leading-tight">
+            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight truncate text-[#1f2430]">{title}</h1>
+            {kind && <p className="text-[11px] font-medium text-[#1f2430]/40 truncate">{kind}</p>}
+          </div>
           <div className="ml-auto flex items-center gap-2">
             {headerExtra}
             <AideRubrique page={activeItem?.kind === "view" ? "view" : page} />

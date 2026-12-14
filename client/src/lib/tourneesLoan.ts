@@ -26,6 +26,10 @@ export type DossierLoan = {
   nouvelleFiche?: boolean; // signé avec la nouvelle fiche CEE : on ajoute le gain réglé dans les paramètres
   margeModifiee?: boolean; // marge corrigée à la main : gardée lors d'un nouvel import
   note?: string;
+  semaine?: number | null; // semaine choisie à la main (1 = première semaine du plan) ; vide = automatique
+  source?: "excel" | "pacpac" | "praimy"; // d'où vient le client (vide = fichier Excel)
+  leadId?: string; // fiche Pac Pac liée (ajout depuis le CRM)
+  adresse?: string; // adresse complète si connue (pour Google Maps)
 };
 
 export type ParamsLoan = {
@@ -129,6 +133,14 @@ export function localiser(geo: Geo, cp: string, ville: string): Point | null {
   return d ? { lat: d[0], lng: d[1], approx: true } : null;
 }
 
+// Code postal d'une commune à partir de son nom seul (dossiers PRAIMY sans code postal).
+export function cpDeVille(geo: Geo, ville: string): string {
+  const k = cleVille(ville);
+  if (!k) return "";
+  for (const [cp, list] of Object.entries(geo.cp)) if (list.some((e) => e[0] === k)) return cp;
+  return "";
+}
+
 const R = 6371;
 export function volOiseau(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const t = Math.PI / 180;
@@ -210,6 +222,7 @@ export type LigneDossier = {
   margeCalc?: { profil: Profil; zone: Zone; avant: boolean; prix: number; surface: number }; // d'où vient la marge (simulateur)
   net: number;
   tropLoin?: boolean; // au-delà du rayon et pas assez de poses dans le coin
+  horsSemaine?: boolean; // semaine choisie à la main, mais ça ne rentrait pas : posé plus tard
 };
 export type Resultat = {
   tournees: Tournee[];
@@ -256,7 +269,7 @@ export function simuler(dossiers: DossierLoan[], geo: Geo, p: ParamsLoan, logeme
   const candidats = lignes.filter((l) => l.d.inclus && !l.d.fait && l.pt);
   if (p.rayonMax > 0)
     for (const l of candidats) {
-      if (l.kmDepart <= p.rayonMax) continue;
+      if (l.kmDepart <= p.rayonMax || l.d.semaine) continue;
       const voisins = candidats.filter((o) => km(l.pt!, o.pt!) <= p.groupeRayon).length;
       const mini = p.rayonLoin > 0 && l.kmDepart > p.rayonLoin ? p.groupeMinLoin : p.groupeMin;
       if (voisins < Math.max(1, mini)) l.tropLoin = true;
@@ -270,20 +283,34 @@ export function simuler(dossiers: DossierLoan[], geo: Geo, p: ParamsLoan, logeme
 
   // Choix du premier chantier d'une tournée : le coin où il y a le plus de travail groupé,
   // à égalité le plus loin (les longs trajets se font quand il y a de quoi remplir la semaine).
-  const graine = () => {
+  const graine = (n: number) => {
     let best: Job | null = null;
     let bestScore = -1;
-    for (const a of restants) {
+    const pool = dispo(n);
+    const choix = forces(n).length ? forces(n) : pool;
+    for (const a of choix) {
       let s = 0;
-      for (const b of restants) s += Math.max(0, 1 - h(km(a.pt, b.pt)) / 3.5) * b.jours;
+      for (const b of pool) s += Math.max(0, 1 - h(km(a.pt, b.pt)) / 3.5) * b.jours;
       s += km(base, a.pt) / 5000;
       if (s > bestScore) (bestScore = s), (best = a);
     }
     return best!;
   };
 
+  // Semaine choisie à la main : le client attend sa semaine, et passe en premier cette semaine-là.
+  // Une semaine où il n'y a que des clients prévus plus tard reste vide (aucune pose).
+  const dispo = (n: number) => restants.filter((x) => !x.d.semaine || x.d.semaine <= n);
+  const forces = (n: number) => restants.filter((x) => !!x.d.semaine && x.d.semaine <= n);
+
   let guard = 0;
   while (restants.length && guard++ < 200) {
+    const nT = tournees.length + 1;
+    if (!dispo(nT).length) {
+      const fin = addDays(cur, Math.max(0, 5 - cur.getDay()));
+      tournees.push({ n: nT, debut: iso(cur), fin: iso(fin), jours: [], sejours: [], refs: [], km: 0, cout: { equipe: 0, route: 0, logement: 0, repas: 0, total: 0 }, marge: 0, trace: [base] });
+      cur = prochainOuvre(lundiSuivant(fin));
+      continue;
+    }
     const t: Tournee = { n: tournees.length + 1, debut: iso(cur), fin: iso(cur), jours: [], sejours: [], refs: [], km: 0, cout: { equipe: 0, route: 0, logement: 0, repas: 0, total: 0 }, marge: 0, trace: [base] };
     let pos: { lat: number; lng: number; ville: string } = { ...base, ville: p.depart };
     let aLaMaison = true;
@@ -299,13 +326,16 @@ export function simuler(dossiers: DossierLoan[], geo: Geo, p: ParamsLoan, logeme
     };
 
     for (;;) {
-      if (!restants.length) break;
-      // Prochain chantier : la graine si on part du dépôt, sinon le plus proche.
+      const pool = dispo(t.n);
+      if (!pool.length) break;
+      // Prochain chantier : la graine si on part du dépôt, sinon le plus proche
+      // (d'abord les clients prévus à la main pour cette semaine).
       let next: Job;
-      if (aLaMaison) next = graine();
+      if (aLaMaison) next = graine(t.n);
       else {
-        next = restants.reduce((a, b) => (km(pos, a.pt) <= km(pos, b.pt) ? a : b));
-        if (h(km(pos, next.pt)) > 4.5) break; // trop loin : on termine la tournée
+        const f = forces(t.n);
+        next = (f.length ? f : pool).reduce((a, b) => (km(pos, a.pt) <= km(pos, b.pt) ? a : b));
+        if (!f.length && h(km(pos, next.pt)) > 4.5) break; // trop loin : on termine la tournée
       }
       const kTrajet = km(pos, next.pt);
       const hTrajet = h(kTrajet);
@@ -484,7 +514,10 @@ export function simuler(dossiers: DossierLoan[], geo: Geo, p: ParamsLoan, logeme
     cur = p.retourWeekend ? prochainOuvre(lundiSuivant(finT)) : prochainOuvre(addDays(finT, 1));
   }
 
-  for (const l of lignes) l.net = l.marge - l.cout;
+  for (const l of lignes) {
+    l.net = l.marge - l.cout;
+    if (l.d.semaine && l.tournee && l.tournee !== l.d.semaine) l.horsSemaine = true;
+  }
   const places = lignes.filter((l) => l.tournee);
   const nonPlaces = lignes.filter((l) => l.d.inclus && !l.d.fait && !l.tournee && !l.tropLoin);
   const sum = (f: (t: Tournee) => number) => tournees.reduce((s, t) => s + f(t), 0);
