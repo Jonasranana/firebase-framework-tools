@@ -517,4 +517,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Cartes : même bord `#e6eaf2` partout (Planning, Actus, Pub Meta, Statistiques, Parrainage).
 - `LeadsTable.tsx` : petit défaut corrigé dans la barre de résumé des groupes (deux segments « Vide » avec la même clé → avertissement React dans la console).
 - Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, 31 tests ; aperçu 1440 px avec fiches fictives de Planning, Dossiers PRAIMY, Parrainage, Tournées, Pub Meta, Dossier RGE, Corbeille : aucune erreur ; Pac Pac Tableau (vert 4, orange 8, rouge 3) et Liste (vert 48, orange 17), aucune erreur de console.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 14/12, PR 493, version `81b4db5`, déploiement n° 612 réussi.
+
+### 2026-12-14 — Audit du CRM (lecture seule) et corrections sans risque (« go pour les corrections sans risque »)
+
+- **Audit** (workflow ponctuel `audit-crm`, lecture seule, chiffres seulement, retiré) : sur 30 jours, Pac Pac 896 min (4 personnes), Dossier RGE 795 min, autres tableaux 138 min ; Planning, Statistiques, Veille des aides, Documents, Artisans, Gonflage : 0 min. Carole 4 min (téléphone). Pac Pac : 2 292 fiches dont ~214 « vivantes » (742 NRP > 30 j, 690 « 0/ Contacts », 646 « Pas éligibles »), 134 téléphones en double, 605 fiches sans changement depuis 60 j. 37 étiquettes dont 7 jamais utilisées ; une vingtaine de colonnes remplies sur moins de 2 % (date de pose vide partout).
+- **Étiquettes** (Firestore `crm_boards/leads_columns`, script ponctuel avec essai à blanc puis écriture, retiré) : « 4/ Propal envoyée », « Me rappelle », « 2/ Client qualifié NRP », « Signé en octobre » (espace en tête retirée) ; 7 étiquettes jamais utilisées cachées de la liste de choix (2 nouvelles, 5 l'étaient déjà). Les fiches gardent leur clé. Relu : 4 renommées, 7 cachées, 37 au total. Sauvegarde `crm_rangement/2026-12-14-etiquettes`.
+- **Code** : `client/src/lib/crm.ts` noms d'origine corrigés (« Manque les infos », « Pas éligible à la PAC », « Installation prévue », « Proposition PRAIMY à faire », « Me rappelle ») ; `functions/prioritesJour.js` (mêmes noms, expressions du brief qui reconnaissent aussi les nouveaux noms) ; `functions/index.js` (relance : « me rappelle » et « manque les infos » acceptés en plus des anciens).
+- **Menu** (`AdminShell.tsx`, `PAGES_JONAS`) : Statistiques, Veille des aides, Documents, Artisans et Colonnes archivées visibles pour Jonas seulement.
+- **Fichiers retirés** (plus utilisés nulle part) : `client/src/pages/AutomationsDialog.tsx`, `client/src/lib/auth-utils.ts`.
+- Vérifié : tsc 0 erreur, build OK, 31 tests, chargement de `functions/index.js` ; Pac Pac Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14), aucune erreur de console.
+- Statut : go de Jonas du 14/12, en cours de mise en ligne.
