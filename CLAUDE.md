@@ -498,3 +498,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
 - Statut : « go » de Jonas du 11/12, PR 491, version `bff893a`, déploiement n° 610 réussi.
+
+### 2026-12-14 — Article « Pompe à chaleur : ce que change la nouvelle prime CEE depuis le 11 décembre »
+
+- Tâche du lundi. `client/src/pages/articles-data.ts` (article du 14/12, rubrique Aides & subventions, slug `pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026`) et `client/public/images/articles/pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026.jpg` (photo IP5 recadrée en 16:9, en attendant une photo choisie par Jonas). Arrêté du 8/12/2026 (JO du 10/12), conditions (engagement à partir du 11/12, pas de dossier MaPrimeRénov' pour la même PAC avant le 1/1/2027 sauf refus), budget Anah du 9/12. Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67.
+- Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
+- Statut : branche seulement, en attente du go de Jonas.
+

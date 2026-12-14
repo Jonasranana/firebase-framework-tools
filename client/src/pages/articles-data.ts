@@ -49,6 +49,46 @@ const img = (slug: string) => `/images/articles/${slug}.jpg`;
 
 export const ARTICLES: Article[] = [
   {
+    slug: "pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026",
+    title: "Pompe à chaleur : ce que change la nouvelle prime CEE depuis le 11 décembre",
+    excerpt:
+      "Un arrêté publié au Journal officiel du 10 décembre 2026 renforce le « Coup de pouce Chauffage » pour les pompes à chaleur air/eau et géothermiques. Dans le même temps, MaPrimeRénov' ne finance plus de nouveaux petits travaux. Qui est concerné, à quelles conditions, et quels pièges éviter : le point.",
+    category: "Aides & subventions",
+    date: "2026-12-14",
+    readMinutes: 5,
+    image: img("pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026"),
+    imageAlt: "Module intérieur d'une pompe à chaleur air/eau et son vase d'expansion rouge, installés contre un mur en pierre",
+    imageCredit: "Photo IP5 Énergie",
+    keyPoints: [
+      "L'arrêté du 8 décembre 2026 modifie les bonifications CEE des pompes à chaleur air/eau (fiche BAR-TH-171) et eau/eau ou géothermiques (BAR-TH-172), pour les opérations engagées à partir du 11 décembre 2026.",
+      "Un forfait supplémentaire est prévu pour les ménages aux revenus très modestes, modestes et, c'est nouveau, intermédiaires.",
+      "Pour en bénéficier, il ne faut pas avoir déposé de demande MaPrimeRénov' pour la même pompe à chaleur avant le 1er janvier 2027 (sauf refus de l'Anah) : l'ordre des démarches compte plus que jamais.",
+    ],
+    content: [
+      { type: "p", text: "Fin novembre, nous faisions le point sur l'annonce du gouvernement : à partir de 2027, les pompes à chaleur ne seraient plus aidées par MaPrimeRénov', mais par la seule prime des certificats d'économies d'énergie (CEE). Mi-décembre, les choses se sont précisées, et plus vite que prévu. Un arrêté du 8 décembre 2026, publié au Journal officiel du 10 décembre, renforce le « Coup de pouce Chauffage » pour les pompes à chaleur dès le 11 décembre. Et le 9 décembre, le conseil d'administration de l'Anah a voté un budget 2027 dans lequel le parcours MaPrimeRénov' « par geste » n'accepte plus de nouveaux dossiers." },
+      { type: "h2", text: "Ce que dit le nouvel arrêté" },
+      { type: "p", text: "Le texte modifie les bonifications associées à deux fiches du dispositif CEE : BAR-TH-171, pour les pompes à chaleur air/eau, et BAR-TH-172, pour les pompes à chaleur eau/eau ou eau glycolée/eau (géothermie). Concrètement, la prime « Coup de pouce » est complétée par un forfait supplémentaire, plus élevé qu'auparavant, pour trois profils de ménages : très modestes, modestes et revenus intermédiaires. C'est la première fois que les revenus intermédiaires sont ciblés de cette façon par les CEE." },
+      { type: "box", title: "Les conditions à retenir", items: [
+        "L'opération doit être engagée à partir du 11 décembre 2026 : selon les professionnels du secteur, l'engagement écrit du financeur CEE (le « délégataire » ou le fournisseur d'énergie) doit dater de ce jour ou après.",
+        "Aucune demande MaPrimeRénov' ne doit avoir été déposée pour cette même pompe à chaleur avant le 1er janvier 2027, sauf si l'Anah l'a refusée.",
+        "Le logement doit être la résidence principale, et l'installateur doit être certifié RGE (qualification QualiPAC pour une pompe à chaleur).",
+        "La pompe à chaleur air/air (climatisation réversible) n'est pas concernée par le Coup de pouce Chauffage.",
+      ] },
+      { type: "h2", text: "Et MaPrimeRénov' dans tout ça ?" },
+      { type: "p", text: "Le budget 2027 voté par l'Anah le 9 décembre recentre MaPrimeRénov' sur les rénovations d'ampleur, c'est-à-dire les projets qui combinent plusieurs travaux (isolation, chauffage, ventilation…) avec un accompagnement. Le parcours « par geste », qui finançait une pompe à chaleur seule, ne prend plus de nouveaux dossiers : les crédits restants servent à solder les demandes déjà déposées. Le budget de l'État pour 2027 n'est toutefois pas encore définitivement adopté à la date de cet article, et certains montants peuvent encore évoluer." },
+      { type: "tip", title: "Bon à savoir", text: "Un devis déjà signé avant le 11 décembre n'est pas recalculé automatiquement avec le nouveau barème. Si vous êtes dans ce cas, ou si vous aviez prévu de déposer un dossier MaPrimeRénov' pour votre pompe à chaleur, parlez-en à votre installateur avant toute nouvelle démarche : déposer une demande au mauvais moment peut vous faire perdre la prime renforcée." },
+      { type: "h2", text: "Combien peut-on toucher ?" },
+      { type: "p", text: "Le montant dépend de plusieurs éléments : les revenus et la composition du foyer, la zone climatique, la surface chauffée et la performance de la pompe à chaleur installée. Le prix auquel le financeur valorise les certificats compte aussi. Les chiffres qui circulent en ligne sont des exemples, pas des montants garantis : seule une estimation sur votre situation, puis l'offre écrite du financeur CEE avant la signature, font foi." },
+      { type: "faq", items: [
+        { q: "La nouvelle prime est-elle cumulable avec MaPrimeRénov' ?", a: "Pour bénéficier du nouveau Coup de pouce, il ne faut pas avoir déposé de demande MaPrimeRénov' pour la même pompe à chaleur avant le 1er janvier 2027, sauf refus de l'Anah. Pour une pompe à chaleur seule, la prime CEE devient donc l'aide principale." },
+        { q: "Les ménages aux revenus élevés sont-ils concernés ?", a: "Le forfait supplémentaire vise les ménages très modestes, modestes et aux revenus intermédiaires. Les autres ménages peuvent toujours prétendre à une prime CEE, sans ce forfait renforcé." },
+        { q: "Peut-on cumuler la prime d'une pompe à chaleur et celle d'un chauffe-eau thermodynamique ?", a: "D'après les premières analyses du texte, les primes d'une pompe à chaleur air/eau et d'un chauffe-eau thermodynamique installés ensemble ne s'additionnent pas avec ce nouveau Coup de pouce. Une pompe à chaleur air/eau peut souvent produire l'eau chaude elle-même, avec un ballon adapté." },
+      ] },
+      { type: "p", text: "Vous envisagez de remplacer votre chaudière au fioul ou au gaz par une pompe à chaleur ? Estimez vos aides en 1 minute avec notre simulateur, ou appelez un conseiller IP5 Énergie au 07 49 52 52 67 : nous vérifions avec vous l'ordre des démarches avant toute signature. L'étude est gratuite et sans engagement." },
+      { type: "p", text: "Sources : arrêté du 8 décembre 2026 portant modification des bonifications associées aux fiches BAR-TH-171 et BAR-TH-172 (Journal officiel du 10 décembre 2026, Légifrance) ; vote du budget 2027 par le conseil d'administration de l'Anah du 9 décembre 2026 (dépêche AFP)." },
+    ],
+  },
+  {
     slug: "chauffe-eau-solaire-ou-thermodynamique",
     title: "Chauffe-eau solaire ou chauffe-eau thermodynamique : lequel choisir ?",
     excerpt:
