@@ -527,4 +527,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Menu** (`AdminShell.tsx`, `PAGES_JONAS`) : Statistiques, Veille des aides, Documents, Artisans et Colonnes archivées visibles pour Jonas seulement.
 - **Fichiers retirés** (plus utilisés nulle part) : `client/src/pages/AutomationsDialog.tsx`, `client/src/lib/auth-utils.ts`.
 - Vérifié : tsc 0 erreur, build OK, 31 tests, chargement de `functions/index.js` ; Pac Pac Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14), aucune erreur de console.
-- Statut : go de Jonas du 14/12, en cours de mise en ligne.
+- Statut : go de Jonas du 14/12, PR 494, version `a26cdf7`, déploiement n° 613 réussi.
