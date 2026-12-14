@@ -7,23 +7,12 @@ initializeApp();
 const db = getFirestore();
 const out = (t, o) => console.log(t + " " + JSON.stringify(o));
 const ini = (e) => String(e || "?").slice(0, 4);
-// A. Activité 30 jours
-const depuis = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-const act = await db.collection("crm_activite").where("jour", ">=", depuis).get();
-const pages = {}, pers = {};
-for (const d of act.docs) {
-  const x = d.data(); const p = (pers[ini(x.email)] ??= { jours: 0, min: 0, cnx: 0, ordi: 0, tel: 0 });
-  p.jours++; p.min += x.minutes || 0; p.cnx += x.connexions || 0; p.ordi += x.ordi || 0; p.tel += x.tel || 0;
-  for (const [k, v] of Object.entries(x.pages || {})) { const g = (pages[k] ??= { min: 0, gens: new Set() }); g.min += v; g.gens.add(ini(x.email)); }
-}
-out("PERSONNES", pers);
-out("PAGES", Object.fromEntries(Object.entries(pages).sort((a, b) => b[1].min - a[1].min).map(([k, v]) => [k, `${v.min} min, ${v.gens.size} pers`])));
 // B. Fiches
-const cols = (await db.doc("crm_boards/leads_columns").get()).data() || {};
-const colList = cols.columns || cols.cols || [];
+const cols = ((await db.doc("crm_boards/leads_columns").get()).data() || {}).config || {};
+const colList = cols.custom || [];
 const titre = Object.fromEntries((Array.isArray(colList) ? colList : []).map((c) => [c.key, c.title]));
-out("COLONNES_NB", { total: Array.isArray(colList) ? colList.length : Object.keys(cols), cles: Object.keys(cols).slice(0, 10) });
-const statusOpts = (Array.isArray(colList) ? colList : []).find((c) => c.key === "status")?.options || [];
+out("COLONNES_CFG", { ajoutees: colList.length, ordre: (cols.order || []).length, supprimees: (cols.deleted || []).length, corbeille: (cols.colTrash || []).length, titres: cols.titles || {}, ajouteesTitres: colList.map((c) => [c.key, c.title, c.type]) });
+const statusOpts = (cols.options || {}).status || [];
 const lab = Object.fromEntries(statusOpts.map((o) => [o.key, o.label]));
 const groupesDoc = (await db.doc("crm_boards/leads").get()).data() || {};
 const gl = Object.fromEntries((groupesDoc.groups || []).map((g) => [g.id, g.title || g.label || g.id]));
@@ -38,7 +27,7 @@ for (const d of leads.docs) {
   n++;
   const g = gl[x.group] || x.group || "?"; parGroupe[g] = (parGroupe[g] || 0) + 1;
   const s = lab[x.status] || x.status || "vide"; parStatut[s] = (parStatut[s] || 0) + 1;
-  const ch = Date.parse(x.statusChangedAt || x.updatedAt || "") || 0;
+  const tv = (v) => (v?.toDate ? v.toDate().getTime() : Date.parse(v || "") || 0); const ch = tv(x.statusChangedAt) || tv(x.updatedAt);
   if (ch && now - ch > 60 * 86400000) statutVieux[s] = (statutVieux[s] || 0) + 1;
   for (const [k, v] of Object.entries(x.fields || {})) if (v !== "" && v != null && !(Array.isArray(v) && !v.length)) remplis[k] = (remplis[k] || 0) + 1;
   if (!x.phone) sansTel++; if (!(x.notes || []).length) sansNote++;
@@ -50,12 +39,13 @@ out("GROUPES", parGroupe);
 out("ETIQUETTES", Object.fromEntries(Object.entries(parStatut).sort((a, b) => b[1] - a[1])));
 out("ETIQUETTES_SANS_CHANGEMENT_60J", statutVieux);
 out("ETIQUETTES_JAMAIS_UTILISEES", statusOpts.filter((o) => !parStatut[o.label]).map((o) => o.label));
-const rempl = (Array.isArray(colList) ? colList : []).map((c) => [c.title, Math.round(((remplis[c.key] || 0) / Math.max(1, n)) * 100) + "%", c.hidden ? "cachée" : ""]);
+out("ETIQUETTES_NB", statusOpts.length);
+const rempl = Object.entries(remplis).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round((v / Math.max(1, n)) * 100) + "%"]);
 out("COLONNES_REMPLIES", rempl);
 // C. Automatisations, menu
 const autos = await db.collection("crm_automations").get();
 out("AUTOMATIONS", { total: autos.size, actives: autos.docs.filter((d) => d.data().enabled !== false).length });
 const et = (await db.doc("crm_automatismes/etat").get()).data() || {};
 out("AUTOMATISMES_ETAT", et.actifs || et);
-const side = (await db.doc("crm_boards/sidebar").get()).data() || {};
-out("MENU", JSON.stringify(side.config?.menu || side.menu || {}).slice(0, 1500));
+const side = ((await db.doc("crm_boards/sidebar").get()).data() || {}).config || {};
+out("MENU", { menu: (side.menu || []).map((g) => [g.titre || g.title || g.id, (g.items || g.ids || []).length]), cles: Object.keys(side), items: (side.items || []).filter((x) => !x.trashedAt).map((x) => [x.label || x.title || x.id, x.kind || "", x.hidden ? "cachée" : ""]) });
