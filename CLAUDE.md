@@ -561,4 +561,5 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Demande de Jonas (« ça sert à rien ») : `client/src/pages/LeadsCRM.tsx`, pastille rouge « N pas encore appelé · le plus ancien depuis … » retirée (composant `AlerteAppels` et calcul `enAttente` supprimés). Le reste du haut ne change pas.
 - Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 px avec 2 500 fiches fictives : Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur de page (seul message : appel réseau de l'aperçu vers les fonctions, bloqué ici).
-- Statut : en attente du go de Jonas.
+- Statut : « go » de Jonas du 14/12, PR 497, version `eaf59a1`, déploiement n° 616 réussi.
+- Même jour, « je vois plus le rappel de 18 h 30 » : lecture seule (workflow ponctuel `lire-rappel`, retiré, aucun nom) : 2 493 fiches, aucun rappel à 18 h 30 ; les fiches au nom cherché n'ont plus de rappel (une en « Pas éligibles »). D'après l'historique de la fiche, c'est Alexis qui l'a enlevé : pas un défaut du CRM, rien modifié.
