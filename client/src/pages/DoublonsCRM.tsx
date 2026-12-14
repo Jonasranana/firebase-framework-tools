@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Users } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { CRM_LEADS_COLLECTION, formatPhone, phoneDigitsIntl, statusInfo, type Lead } from "@/lib/crm";
 import { CRM_DOCUMENTS_COLLECTION } from "@/lib/crmDocs";
@@ -177,11 +177,11 @@ export default function DoublonsCRM({ email, onOpenLead }: { email: string; onOp
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
-      <h2 className="text-xl font-extrabold text-gray-900">👥 Doublons</h2>
+      <h2 className="flex items-center gap-2 text-xl font-extrabold text-gray-900"><Users size={20} className="text-[#1f4b7f]" />Doublons</h2>
       <p className="text-sm text-gray-500">
         Fiches avec le même téléphone ou le même e-mail. <b>Rien n'est fusionné sans votre clic.</b> Les fiches fusionnées vont à la corbeille 30 jours.
       </p>
-      {groups.length === 0 && <p className="text-sm text-gray-400 py-8 text-center">Aucun doublon détecté 🎉</p>}
+      {groups.length === 0 && <p className="text-sm text-gray-400 py-8 text-center">Aucun doublon détecté</p>}
       {groups.slice(0, 50).map((g) => {
         const key = clusterKey(g);
         const main = picked[key] ?? bestOf(g);

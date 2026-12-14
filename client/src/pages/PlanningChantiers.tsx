@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ChevronLeft, ChevronRight, X, Phone, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, CalendarDays, ClipboardList, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, ArrowRight, Plus, type LucideIcon } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { TOTALS_VIEWERS, type Lead } from "@/lib/crm";
@@ -49,20 +49,20 @@ const etapeOf = (l: Lead): Etape => {
   if (!dateVt(l)) return "vt";
   return peutPoser(l) ? "pret" : "mpr";
 };
-const ETAPES: { key: Etape; titre: string; aide: string; ton: string }[] = [
-  { key: "vt", titre: "🔍 Pré-visite à caler", aide: "Signés sans date de pré-visite.", ton: "border-sky-300 bg-sky-50" },
-  { key: "mpr", titre: "⏳ Attend MaPrimeRénov'", aide: "Pré-visite calée, mais la CEE ne couvre pas la pose : on attend l'octroi.", ton: "border-amber-300 bg-amber-50" },
-  { key: "pret", titre: "✅ Prêt à poser", aide: "Le dossier permet d'installer : il reste à fixer la date de pose.", ton: "border-emerald-300 bg-emerald-50" },
-  { key: "pose", titre: "🔧 Pose programmée", aide: "Date de pose fixée.", ton: "border-violet-300 bg-violet-50" },
-  { key: "fait", titre: "🏁 Installés", aide: "Marqués « Installé ».", ton: "border-gray-300 bg-gray-50" },
+const ETAPES: { key: Etape; titre: string; Icone: LucideIcon; aide: string; ton: string }[] = [
+  { key: "vt", titre: "Pré-visite à caler", Icone: Search, aide: "Signés sans date de pré-visite.", ton: "border-sky-300 bg-sky-50" },
+  { key: "mpr", titre: "Attend MaPrimeRénov'", Icone: Hourglass, aide: "Pré-visite calée, mais la CEE ne couvre pas la pose : on attend l'octroi.", ton: "border-amber-300 bg-amber-50" },
+  { key: "pret", titre: "Prêt à poser", Icone: CheckCircle2, aide: "Le dossier permet d'installer : il reste à fixer la date de pose.", ton: "border-emerald-300 bg-emerald-50" },
+  { key: "pose", titre: "Pose programmée", Icone: Wrench, aide: "Date de pose fixée.", ton: "border-violet-300 bg-violet-50" },
+  { key: "fait", titre: "Installés", Icone: Flag, aide: "Marqués « Installé ».", ton: "border-gray-300 bg-gray-50" },
 ];
 
 type TypeEv = "vt" | "pose" | "depot" | "paiement";
-const TYPES: Record<TypeEv, { label: string; icone: string; couleur: string; date: string; heure?: string }> = {
-  vt: { label: "Pré-visite", icone: "🔍", couleur: "bg-sky-500", date: "dateVt", heure: "heureVt" },
-  pose: { label: "Pose", icone: "🔧", couleur: "bg-violet-500", date: "datePose", heure: "heurePose" },
-  depot: { label: "Dépôt MPR", icone: "📨", couleur: "bg-fuchsia-500", date: "dateDepotMpr" },
-  paiement: { label: "Paiement prévu", icone: "💰", couleur: "bg-indigo-500", date: "datePaiementPrevue" },
+const TYPES: Record<TypeEv, { label: string; icone: LucideIcon; couleur: string; date: string; heure?: string }> = {
+  vt: { label: "Pré-visite", icone: Search, couleur: "bg-sky-500", date: "dateVt", heure: "heureVt" },
+  pose: { label: "Pose", icone: Wrench, couleur: "bg-violet-500", date: "datePose", heure: "heurePose" },
+  depot: { label: "Dépôt MPR", icone: Send, couleur: "bg-fuchsia-500", date: "dateDepotMpr" },
+  paiement: { label: "Paiement prévu", icone: Banknote, couleur: "bg-indigo-500", date: "datePaiementPrevue" },
 };
 type Ev = { l: Lead; type: TypeEv; heure: string; alerte: boolean };
 
@@ -181,9 +181,10 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
       title={`${TYPES[ev.type].label}${ev.heure ? ` à ${ev.heure}` : ""} : ${ev.l.name}${ev.l.city ? ` (${ev.l.city})` : ""}`}
       className={`block w-full truncate rounded-md px-1.5 text-left font-bold text-white ${grand ? "py-1.5 text-xs" : "py-1 text-[11px]"} ${ev.alerte ? "bg-red-500" : ev.type === "pose" && installe(ev.l) ? "bg-gray-400" : TYPES[ev.type].couleur}`}
     >
-      {ev.type === "pose" && installe(ev.l) ? "🏁" : TYPES[ev.type].icone} {ev.heure && <span className="opacity-90">{ev.heure} </span>}
+      {(() => { const I = ev.type === "pose" && installe(ev.l) ? Flag : TYPES[ev.type].icone; return <I size={grand ? 13 : 11} className="mr-1 inline -mt-0.5" />; })()}
+      {ev.heure && <span className="opacity-90">{ev.heure} </span>}
       {ev.l.name}
-      {grand && ev.l.city && <span className="block truncate font-medium opacity-90">📍 {ev.l.city}</span>}
+      {grand && ev.l.city && <span className="flex items-center gap-1 truncate font-medium opacity-90"><MapPin size={11} className="shrink-0" />{ev.l.city}</span>}
     </button>
   );
 
@@ -201,9 +202,10 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
       {/* Aujourd'hui et demain */}
       <div className="grid gap-3 md:grid-cols-2">
         {prochains.map(({ iso, evs }, i) => (
-          <div key={iso} className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
-            <div className="mb-2 text-sm font-extrabold text-gray-900">
-              {i === 0 ? "📍 Aujourd'hui" : "➡️ Demain"} <span className="font-semibold capitalize text-gray-500">· {frJour(iso)}</span>
+          <div key={iso} className="rounded-2xl border border-[#e6eaf2] bg-white p-3 shadow-sm">
+            <div className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-gray-900">
+              {i === 0 ? <CalendarCheck size={16} className="text-[#1f4b7f]" /> : <ArrowRight size={16} className="text-[#1f4b7f]" />}
+              {i === 0 ? "Aujourd'hui" : "Demain"} <span className="font-semibold capitalize text-gray-500">· {frJour(iso)}</span>
             </div>
             {evs.length === 0 ? <p className="text-xs text-gray-400 italic">Rien de prévu.</p> : <div className="grid gap-1.5 sm:grid-cols-2">{evs.map((ev) => <Puce key={`${ev.l.id}-${ev.type}`} ev={ev} grand />)}</div>}
           </div>
@@ -216,7 +218,7 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
           return (
             <div key={e} className={`rounded-xl border px-3 py-2 flex items-center gap-2.5 ${d.ton}`}>
               <div className="text-2xl font-extrabold text-gray-900 leading-none">{compte(e)}</div>
-              <div className="text-[13px] font-bold text-gray-700 leading-tight">{d.titre}</div>
+              <div className="flex items-center gap-1.5 text-[13px] font-bold text-gray-700 leading-tight"><d.Icone size={15} className="shrink-0 text-gray-500" />{d.titre}</div>
             </div>
           );
         })}
@@ -225,12 +227,13 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
       {mobile && (
         <div className="sticky top-0 z-20 -mx-1 px-1 py-1.5 bg-gray-50/95 backdrop-blur">
           <div className="flex rounded-2xl bg-gray-200/70 p-1">
-            {([["agenda", "📅 Agenda"], ["organiser", `📋 À organiser (${compte("vt") + compte("mpr") + compte("pret") + compte("pose")})`]] as const).map(([k, label]) => (
+            {([["agenda", "Agenda", CalendarDays], ["organiser", `À organiser (${compte("vt") + compte("mpr") + compte("pret") + compte("pose")})`, ClipboardList]] as const).map(([k, label, I]) => (
               <button
                 key={k}
                 onClick={() => setOnglet(k)}
-                className={`flex-1 text-[14px] font-bold py-2 rounded-xl ${onglet === k ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}
+                className={`flex flex-1 items-center justify-center gap-1.5 text-[14px] font-bold py-2 rounded-xl ${onglet === k ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}
               >
+                <I size={16} />
                 {label}
               </button>
             ))}
@@ -239,7 +242,7 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
       )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <section className={`self-start rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden ${mobile && onglet !== "agenda" ? "hidden" : ""}`}>
+        <section className={`self-start rounded-2xl border border-[#e6eaf2] bg-white shadow-sm overflow-hidden ${mobile && onglet !== "agenda" ? "hidden" : ""}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#173a5e] to-[#2b5a8f] text-white px-4 py-2.5">
             <div className="flex items-center gap-1">
               <button onClick={() => deplacer(-1)} className="rounded-lg p-1.5 hover:bg-white/10" aria-label="Précédent">
@@ -256,7 +259,7 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
               </button>
               <div className="flex rounded-lg bg-white/10 p-0.5">
                 {(["mois", "semaine"] as const).map((v) => (
-                  <button key={v} onClick={() => setVue(v)} className={`rounded-md px-2.5 py-1 text-xs font-bold capitalize ${vue === v ? "bg-orange-500 text-white" : "text-white/80 hover:text-white"}`}>
+                  <button key={v} onClick={() => setVue(v)} className={`rounded-md px-2.5 py-1 text-xs font-bold capitalize ${vue === v ? "bg-white text-[#1f4b7f]" : "text-white/80 hover:text-white"}`}>
                     {v}
                   </button>
                 ))}
@@ -279,8 +282,8 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
             <span className="flex items-center gap-1.5 px-1 text-gray-500">
               <i className="w-3 h-3 rounded bg-red-500" /> Pose sans MPR reçue
             </span>
-            <span className="ml-auto flex items-center gap-1.5">
-              👷
+            <span className="ml-auto flex items-center gap-1.5 text-gray-500">
+              <HardHat size={15} />
               <select value={poseur} onChange={(e) => setPoseur(e.target.value)} className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold text-gray-800">
                 <option value="tous">Tous les poseurs</option>
                 {poseurs.map((p) => (
@@ -297,7 +300,7 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                 return jl.map((iso) => (
                   <div key={iso} className={`px-3 py-2.5 ${iso === today ? "bg-[#edf2f8]" : iso < today ? "opacity-60" : ""}`}>
                     <div className="mb-1.5 text-[13px] font-extrabold capitalize text-gray-900">
-                      {iso === today ? "📍 Aujourd'hui · " : ""}
+                      {iso === today ? "Aujourd'hui · " : ""}
                       {frJour(iso)}
                     </div>
                     <div className="space-y-1.5">
@@ -340,9 +343,9 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                   className={`${vue === "semaine" ? "min-h-[260px]" : "min-h-[84px]"} cursor-pointer transition hover:ring-2 hover:ring-inset hover:ring-[#c5d4e6] border-b border-r border-gray-100 p-1 ${horsMois ? "bg-gray-50/70" : weekend ? "bg-slate-50" : "bg-white"}`}
                 >
                   {vue === "mois" && (
-                    <div className={`mb-1 text-xs font-bold ${iso === today ? "inline-flex w-6 h-6 items-center justify-center rounded-full bg-orange-500 text-white" : horsMois ? "text-gray-300" : "text-gray-600"}`}>{Number(iso.slice(8))}</div>
+                    <div className={`mb-1 text-xs font-bold ${iso === today ? "inline-flex w-6 h-6 items-center justify-center rounded-full bg-[#1f4b7f] text-white" : horsMois ? "text-gray-300" : "text-gray-600"}`}>{Number(iso.slice(8))}</div>
                   )}
-                  {vue === "semaine" && iso === today && <div className="mb-1 h-1 rounded bg-orange-500" />}
+                  {vue === "semaine" && iso === today && <div className="mb-1 h-1 rounded bg-[#1f4b7f]" />}
                   <div className="space-y-1">
                     {(vue === "mois" ? evs.slice(0, 3) : evs).map((ev) => (
                       <Puce key={`${ev.l.id}-${ev.type}`} ev={ev} grand={vue === "semaine"} />
@@ -363,7 +366,8 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
             const ls = parEtape(e.key).sort((a, b) => (e.key === "pose" ? datePose(a).localeCompare(datePose(b)) : 0));
             return (
               <section key={e.key} className={`rounded-2xl border-2 ${e.ton} p-3`}>
-                <h3 className="font-extrabold text-gray-900">
+                <h3 className="flex items-center gap-1.5 font-extrabold text-gray-900">
+                  <e.Icone size={16} className="text-gray-600" />
                   {e.titre} <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-xs">{ls.length}</span>
                 </h3>
                 <p className="text-xs text-gray-600 mb-2">{e.aide}</p>
@@ -381,20 +385,20 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                         <span className="truncate font-bold text-gray-900">{l.name}</span>
                         {moisSigne(l) !== "—" && <span className="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-bold capitalize text-gray-700">signé en {moisSigne(l)}</span>}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-gray-500">
-                        {l.city && <span>📍 {l.city}</span>}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-gray-500 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1">
+                        {l.city && <span><MapPin size={11} />{l.city}</span>}
                         {l.fields.zoneProfil && <span>{l.fields.zoneProfil}</span>}
-                        {f(l, "poseur") && <span>👷 {f(l, "poseur")}</span>}
-                        {dateVt(l) && <span>🔍 {frDate(dateVt(l))}{f(l, "heureVt") && ` ${f(l, "heureVt")}`}</span>}
-                        {f(l, "dateDepotMpr") && <span>📨 {frDate(f(l, "dateDepotMpr").slice(0, 10))}</span>}
+                        {f(l, "poseur") && <span><HardHat size={11} />{f(l, "poseur")}</span>}
+                        {dateVt(l) && <span><Search size={11} />{frDate(dateVt(l))}{f(l, "heureVt") && ` ${f(l, "heureVt")}`}</span>}
+                        {f(l, "dateDepotMpr") && <span><Send size={11} />{frDate(f(l, "dateDepotMpr").slice(0, 10))}</span>}
                         {datePose(l) && (
                           <span className={datePose(l) < today && !installe(l) ? "font-bold text-red-600" : ""}>
-                            🔧 {frDate(datePose(l))}{f(l, "heurePose") && ` ${f(l, "heurePose")}`}{datePose(l) < today && !installe(l) ? " · passée, installé ?" : ""}
+                            <Wrench size={11} />{frDate(datePose(l))}{f(l, "heurePose") && ` ${f(l, "heurePose")}`}{datePose(l) < today && !installe(l) ? " · passée, installé ?" : ""}
                           </span>
                         )}
-                        {e.key === "vt" && !peutPoser(l) && <span className="font-semibold text-amber-700">⏳ MPR à attendre</span>}
-                        {e.key === "mpr" && !f(l, "dateDepotMpr") && <span className="font-semibold text-fuchsia-700">📨 dépôt MPR à noter</span>}
-                        {montantsInconnus(l) && <span className="font-semibold text-gray-600">❓ zone + profil manquant</span>}
+                        {e.key === "vt" && !peutPoser(l) && <span className="font-semibold text-amber-700"><Hourglass size={11} />MPR à attendre</span>}
+                        {e.key === "mpr" && !f(l, "dateDepotMpr") && <span className="font-semibold text-fuchsia-700"><Send size={11} />dépôt MPR à noter</span>}
+                        {montantsInconnus(l) && <span className="font-semibold text-gray-600"><HelpCircle size={11} />zone + profil manquant</span>}
                       </div>
                     </button>
                   ))}
@@ -448,7 +452,7 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                         <span className="font-extrabold text-gray-900 truncate">{ev.l.name}</span>
                         <span className="ml-auto text-xs text-gray-500 truncate">{ev.l.city}</span>
                       </div>
-                      {ev.alerte && <p className="mt-1 text-xs font-semibold text-red-600">⚠️ MaPrimeRénov' pas reçue : la CEE ne couvre pas la pose.</p>}
+                      {ev.alerte && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-red-600"><AlertTriangle size={13} />MaPrimeRénov' pas reçue : la CEE ne couvre pas la pose.</p>}
                       <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
                         {T.heure ? (
                           <label className="block">
@@ -487,16 +491,16 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                       </div>
                       <div className="mt-2.5 flex flex-wrap gap-1.5">
                         {ev.type === "pose" && !fait && (
-                          <button onClick={() => marquerInstalle(ev.l).then(() => ok("Marqué installé"))} className="rounded-lg bg-[#059669] px-2.5 py-1.5 text-xs font-bold text-white hover:brightness-110">
-                            🏁 Marquer installé
+                          <button onClick={() => marquerInstalle(ev.l).then(() => ok("Marqué installé"))} className="inline-flex items-center gap-1 rounded-lg bg-[#059669] px-2.5 py-1.5 text-xs font-bold text-white hover:brightness-110">
+                            <Flag size={13} /> Marquer installé
                           </button>
                         )}
                         <button onClick={() => setOuvert(ev.l.id)} className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
                           Fiche planning
                         </button>
                         {ev.l.phone && (
-                          <a href={`tel:${ev.l.phone.replace(/\s/g, "")}`} className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-[#1f4b7f] hover:bg-gray-50">
-                            📞 Appeler
+                          <a href={`tel:${ev.l.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-[#1f4b7f] hover:bg-gray-50">
+                            <Phone size={13} /> Appeler
                           </a>
                         )}
                         <button
@@ -511,7 +515,7 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                 })}
 
                 <div className="rounded-2xl bg-[#f7f9fc] border border-dashed border-[#c5d4e6] p-3">
-                  <p className="text-sm font-extrabold text-[#1f4b7f] mb-2">+ Ajouter un rendez-vous ce jour</p>
+                  <p className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-[#1f4b7f]"><Plus size={16} /> Ajouter un rendez-vous ce jour</p>
                   <div className="grid grid-cols-[auto_1fr] gap-2 text-sm">
                     <div className="flex rounded-lg bg-white border border-gray-200 p-0.5">
                       {([["vt", "Pré-visite"], ["pose", "Pose"]] as const).map(([k, label]) => (
@@ -539,14 +543,13 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                         setAjout({ type: ajout.type, id: "", heure: "" });
                         ok("Rendez-vous ajouté");
                       }}
-                      className="rounded-lg px-3 py-1.5 text-sm font-bold text-white disabled:opacity-40"
-                      style={{ background: "var(--brand-grad-120)" }}
+                      className="rounded-lg bg-[#f97316] px-3 py-1.5 text-sm font-bold text-white hover:bg-[#ea580c] disabled:opacity-40"
                     >
                       Enregistrer
                     </button>
                   </div>
                 </div>
-                {enregistre && <p className="text-center text-sm font-semibold text-[#059669]">✓ {enregistre}</p>}
+                {enregistre && <p className="flex items-center justify-center gap-1 text-sm font-semibold text-[#059669]"><CheckCircle2 size={15} />{enregistre}</p>}
               </div>
             </div>
           </div>
@@ -569,43 +572,44 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
               </button>
             </div>
 
-            <div className={`rounded-xl px-3 py-2 text-sm font-semibold ${montantsInconnus(sel) ? "bg-gray-100 text-gray-700" : peutPoser(sel) ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
-              {montantsInconnus(sel)
-                ? "❓ Zone + profil manquant : impossible de savoir si la CEE couvre la pose."
+            <div className={`flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${montantsInconnus(sel) ? "bg-gray-100 text-gray-700" : peutPoser(sel) ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+              {(() => { const I = montantsInconnus(sel) ? HelpCircle : peutPoser(sel) ? CheckCircle2 : Hourglass; return <I size={17} className="mt-0.5 shrink-0" />; })()}
+              <span>{montantsInconnus(sel)
+                ? "Zone + profil manquant : impossible de savoir si la CEE couvre la pose."
                 : peutPoser(sel)
-                  ? mprRecue(sel) ? "✅ MaPrimeRénov' reçue : on peut poser." : "✅ La CEE couvre la pose : on peut poser."
-                  : "⏳ La CEE ne couvre pas la pose : on attend l'octroi MaPrimeRénov' avant d'installer."}
+                  ? mprRecue(sel) ? "MaPrimeRénov' reçue : on peut poser." : "La CEE couvre la pose : on peut poser."
+                  : "La CEE ne couvre pas la pose : on attend l'octroi MaPrimeRénov' avant d'installer."}</span>
             </div>
 
             <div className="grid grid-cols-[1fr_110px] gap-2">
               <label className="block">
-                <span className="text-sm font-bold text-gray-700">🔍 Pré-visite</span>
+                <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><Search size={15} className="text-gray-500" />Pré-visite</span>
                 <input type="date" value={dateVt(sel)} onChange={(e) => poserVt(sel, e.target.value)} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-gray-900" />
               </label>
               <label className="block">
-                <span className="text-sm font-bold text-gray-700">🕘 Heure</span>
+                <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><Clock size={15} className="text-gray-500" />Heure</span>
                 <input type="time" value={f(sel, "heureVt")} onChange={(e) => enregistrer(sel, { heureVt: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-2 py-2 text-gray-900" />
               </label>
               <label className="block">
-                <span className="text-sm font-bold text-gray-700">🔧 Pose</span>
+                <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><Wrench size={15} className="text-gray-500" />Pose</span>
                 <input type="date" value={datePose(sel)} onChange={(e) => poserPose(sel, e.target.value)} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-gray-900" />
               </label>
               <label className="block">
-                <span className="text-sm font-bold text-gray-700">🕘 Heure</span>
+                <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><Clock size={15} className="text-gray-500" />Heure</span>
                 <input type="time" value={f(sel, "heurePose")} onChange={(e) => enregistrer(sel, { heurePose: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-2 py-2 text-gray-900" />
               </label>
               <label className="block col-span-2">
-                <span className="text-sm font-bold text-gray-700">📨 Dépôt du dossier MaPrimeRénov'</span>
+                <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><Send size={15} className="text-gray-500" />Dépôt du dossier MaPrimeRénov'</span>
                 <input type="date" value={f(sel, "dateDepotMpr").slice(0, 10)} onChange={(e) => enregistrer(sel, { dateDepotMpr: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-gray-900" />
               </label>
               {admin && (
                 <label className="block col-span-2">
-                  <span className="text-sm font-bold text-gray-700">💰 Paiement prévu</span>
+                  <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><Banknote size={15} className="text-gray-500" />Paiement prévu</span>
                   <input type="date" value={f(sel, "datePaiementPrevue").slice(0, 10)} onChange={(e) => enregistrer(sel, { datePaiementPrevue: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-gray-900" />
                 </label>
               )}
               <label className="block col-span-2">
-                <span className="text-sm font-bold text-gray-700">👷 Poseur</span>
+                <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><HardHat size={15} className="text-gray-500" />Poseur</span>
                 <select value={f(sel, "poseur")} onChange={(e) => enregistrer(sel, { poseur: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-gray-900">
                   <option value="">—</option>
                   {POSEUR.map((p) => (
@@ -616,22 +620,22 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => basculerMpr(sel)} className={`rounded-xl border px-3 py-2 text-sm font-bold ${mprRecue(sel) ? "border-emerald-300 bg-emerald-100 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"}`}>
-                {mprRecue(sel) ? "✅ MPR reçue" : "⏳ MPR pas reçue · cliquer si reçue"}
+              <button onClick={() => basculerMpr(sel)} className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-bold ${mprRecue(sel) ? "border-emerald-300 bg-emerald-100 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"}`}>
+                {mprRecue(sel) ? <><CheckCircle2 size={15} /> MPR reçue</> : <><Hourglass size={15} /> MPR pas reçue · cliquer si reçue</>}
               </button>
               {!installe(sel) && (
-                <button onClick={() => marquerInstalle(sel)} className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-bold text-gray-800 hover:bg-gray-50">
-                  🏁 Marquer installé
+                <button onClick={() => marquerInstalle(sel)} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-bold text-gray-800 hover:bg-gray-50">
+                  <Flag size={15} /> Marquer installé
                 </button>
               )}
             </div>
             <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3">
               {sel.phone && (
-                <a href={`tel:${sel.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-3 py-2 text-sm font-bold text-white">
+                <a href={`tel:${sel.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 rounded-xl bg-[#1f4b7f] px-3 py-2 text-sm font-bold text-white hover:bg-[#173a5e]">
                   <Phone size={15} /> {sel.phone}
                 </a>
               )}
-              <button onClick={() => onOpenLead(sel.id)} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold text-gray-800 hover:bg-gray-50">
+              <button onClick={() => onOpenLead(sel.id)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#f97316] px-3 py-2 text-sm font-bold text-white hover:bg-[#ea580c]">
                 <ExternalLink size={15} /> Ouvrir la fiche
               </button>
             </div>

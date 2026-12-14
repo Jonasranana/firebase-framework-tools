@@ -819,7 +819,7 @@ export default function StatsCRM({ email = "" }: { email?: string }) {
       </Card>
 
       {/* Le reste (profil des leads, horaires, chiffre attendu, artisans) : rangé dans « Voir plus de détails ». */}
-      <details className="group rounded-2xl border border-gray-200 bg-white/60 [&_summary::-webkit-details-marker]:hidden">
+      <details className="group rounded-2xl border border-[#e6eaf2] bg-white/60 [&_summary::-webkit-details-marker]:hidden">
         <summary className="cursor-pointer select-none list-none flex items-center justify-between gap-2 px-4 py-3 text-sm font-bold text-[#1f4b7f]">
           <span>Voir plus de détails <span className="font-normal text-gray-500">· profil des leads, horaires, chiffre attendu, artisans</span></span>
           <span className="transition-transform group-open:rotate-180">⌄</span>

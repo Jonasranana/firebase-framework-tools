@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AlertTriangle } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -147,7 +148,7 @@ export default function ActusCRM() {
         {days?.filter((d) => pick === "all" || d.id === (pick || days[0].id)).map((d) => {
           const isNew = (d.date ?? "") > seen && !d.nothingNew;
           return (
-            <section key={d.id} className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+            <section key={d.id} className="rounded-2xl border border-[#e6eaf2] bg-white shadow-sm overflow-hidden">
               <header className="px-4 sm:px-5 py-3 bg-gray-50 border-b border-gray-100 flex items-center gap-2 flex-wrap">
                 <span className="text-sm font-bold text-gray-800 capitalize">{frDate(d.date ?? d.id)}</span>
                 {isNew && <span className="text-[11px] font-bold uppercase tracking-wide bg-red-500 text-white rounded-full px-2 py-0.5">Nouveau</span>}
@@ -167,7 +168,7 @@ export default function ActusCRM() {
                             {it.category}
                           </span>
                         )}
-                        {it.importance === "haute" && <span className="text-[11px] font-bold text-red-600">⚠️ Important</span>}
+                        {it.importance === "haute" && <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600"><AlertTriangle size={12} />Important</span>}
                         {it.publishedAt && <span className="text-[11px] text-gray-400">{it.publishedAt}</span>}
                       </div>
                       {it.title && <p className="font-bold text-gray-900 leading-snug">{it.title}</p>}

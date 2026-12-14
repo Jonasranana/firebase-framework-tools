@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Target, PhoneCall, MapPin, Users, CalendarDays, Receipt, FlaskConical, Download, Siren, AlertTriangle } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { statusInfo, type Lead } from "@/lib/crm";
@@ -114,7 +115,7 @@ function MetaCapiReglages() {
     <div className="rounded-2xl border-2 border-[#dde6f1] bg-white p-4 md:p-5">
       <div className="flex flex-wrap items-start gap-3">
         <div className="mr-auto">
-          <h2 className="text-lg font-black text-gray-900">🎯 Dire à Meta qui sont les bons clients</h2>
+          <h2 className="flex items-center gap-2 text-lg font-black text-gray-900"><Target size={18} className="shrink-0 text-[#1f4b7f]" />Dire à Meta qui sont les bons clients</h2>
           <p className="text-sm text-gray-600 max-w-3xl">
             Quand un lead venu des pubs devient intéressé (propal, RDV…) puis signé, le CRM le dit à Meta. Les leads du formulaire Facebook sont reconnus exactement (ensemble « IP5 CRM »). Meta apprend à chercher des gens qui ressemblent aux clients qui signent, pas aux NRP. Les données partent chiffrées. Visible seulement par vous.
           </p>
@@ -498,7 +499,7 @@ export default function RentaMeta({ email }: { email: string }) {
 
   const [voirDepenses, setVoirDepenses] = useState(false);
   const champ = "rounded-lg border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 [color-scheme:light] px-2 py-1.5 text-sm";
-  const carte = "rounded-2xl border border-gray-200 bg-white p-4 md:p-5";
+  const carte = "rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm";
   const titre = (t: string, sous?: string) => (
     <div className="mb-3">
       <h2 className="text-base font-black text-gray-900">{t}</h2>
@@ -554,10 +555,10 @@ export default function RentaMeta({ email }: { email: string }) {
       <tr>
         <th className="text-left py-3 px-3">Client</th>
         <th className="text-left px-3">Signé en</th>
-        <th className="text-right px-3">💶 Encaissé vite (CEE){sousTitre("CEE moins la pose · 1 semaine après l'installation")}</th>
+        <th className="text-right px-3">Encaissé vite (CEE){sousTitre("CEE moins la pose · 1 semaine après l'installation")}</th>
         <th className="text-right px-3">⏳ Encaissé plus tard (MPR){sousTitre("MaPrimeRénov' moins les frais Praimy")}</th>
-        <th className="text-right px-3">💰 Total pour IP5{sousTitre("ce qu'on gagne sur le client")}</th>
-        <th className="text-center px-3">🔧 Peut-on poser ?</th>
+        <th className="text-right px-3">Total pour IP5{sousTitre("ce qu'on gagne sur le client")}</th>
+        <th className="text-center px-3">Peut-on poser ?</th>
       </tr>
     </thead>
   );
@@ -609,12 +610,12 @@ export default function RentaMeta({ email }: { email: string }) {
       </div>
       {tot.aCompleter > 0 && (
         <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">
-          ⚠️ {tot.aCompleter} signé{tot.aCompleter > 1 ? "s" : ""} sans montant : pas compté{tot.aCompleter > 1 ? "s" : ""}. Remplis « 🔗 Réf Praimy » ou « 💵 Marge nette » sur la fiche.
+          <AlertTriangle size={15} className="mr-1 inline -mt-0.5" />{tot.aCompleter} signé{tot.aCompleter > 1 ? "s" : ""} sans montant : pas compté{tot.aCompleter > 1 ? "s" : ""}. Remplis « 🔗 Réf Praimy » ou « 💵 Marge nette » sur la fiche.
         </p>
       )}
 
       {/* Export Meta : semaine par semaine, alerte, campagnes, import */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <div className="flex flex-wrap items-start gap-3 mb-3">
           <div className="mr-auto">
             <h2 className="text-lg font-black text-gray-900">Ce que dit Meta, semaine par semaine</h2>
@@ -622,15 +623,15 @@ export default function RentaMeta({ email }: { email: string }) {
               {dernierJour ? `Export Meta importé jusqu'au ${jourFr(dernierJour)}` : "Aucun export Meta importé pour l'instant"} · Renvoyez l'export depuis le début : tout est remplacé, rien n'est compté deux fois.
             </p>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold text-white shadow-md hover:brightness-110" style={{ background: "linear-gradient(120deg,#173a5e,#2b5a8f)" }}>
-            📥 Importer l'export Meta
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold text-white shadow-md bg-[#f97316] hover:bg-[#ea580c]">
+            <Download size={16} /> Importer l'export Meta
             <input type="file" accept=".xls,.xml,.csv,text/csv,application/vnd.ms-excel" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importer(f); e.target.value = ""; }} />
           </label>
         </div>
         {importMsg && <p className="mb-3 rounded-lg bg-[#edf2f8] px-3 py-2 text-sm font-semibold text-[#1f4b7f]">{importMsg}</p>}
         {alerte && (
           <div className="mb-3 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            <b>🚨 Le coût par lead a explosé :</b> {alerte.cpl === Infinity ? "aucun lead" : eur(alerte.cpl)} la semaine du {new Date(alerte.der.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, contre {eur(alerte.refCpl)} les semaines d'avant.
+            <Siren size={15} className="mr-1 inline -mt-0.5" /><b>Le coût par lead a explosé :</b> {alerte.cpl === Infinity ? "aucun lead" : eur(alerte.cpl)} la semaine du {new Date(alerte.der.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, contre {eur(alerte.refCpl)} les semaines d'avant.
             <span className="block mt-0.5 text-red-700">Pistes : changer les pubs (les mêmes depuis longtemps fatiguent), baisser le budget de la campagne en cause, relancer le formulaire Facebook.</span>
           </div>
         )}
@@ -698,7 +699,7 @@ export default function RentaMeta({ email }: { email: string }) {
 
       {email.toLowerCase() === "jonassitbon8@gmail.com" && <MetaCapiReglages />}
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-lg font-black text-gray-900">Pourquoi on perd des leads</h2>
         <p className="text-sm text-gray-600 mb-3">
           Raison choisie quand un lead passe en « perdu » (leads arrivés sur la période). {pertes.sansRaison > 0 && `${pertes.sansRaison} lead${pertes.sansRaison > 1 ? "s" : ""} perdu${pertes.sansRaison > 1 ? "s" : ""} sans raison (avant la mise en place, ou « plus tard »).`}
@@ -734,7 +735,7 @@ export default function RentaMeta({ email }: { email: string }) {
         )}
       </div>
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-lg font-black text-gray-900">Quelle pub marche ?</h2>
         <p className="text-sm text-gray-600 mb-3">Les demandes du site sur la période, rangées par annonce Meta : combien de leads, combien avancent, combien signent.</p>
         {parPub.length === 0 ? (
@@ -781,7 +782,7 @@ export default function RentaMeta({ email }: { email: string }) {
       </div>
 
       <div className="rounded-2xl border-2 border-[#dde6f1] bg-white p-4 md:p-5">
-        <h2 className="text-lg font-black text-gray-900">📞 Landing ou formulaire : qui décroche, qui va jusqu'au devis</h2>
+        <h2 className="flex items-center gap-2 text-lg font-black text-gray-900"><PhoneCall size={18} className="shrink-0 text-[#1f4b7f]" />Landing ou formulaire : qui décroche, qui va jusqu'au devis</h2>
         <p className="text-sm text-gray-600 mb-3">Leads arrivés sur la période choisie en haut. « A décroché » = on a pu parler au client (étiquette autre que NRP / À appeler / Mauvais numéro).</p>
         {qualite.length === 0 ? (
           <p className="text-sm text-gray-500">Aucun lead de la landing ou du formulaire sur cette période.</p>
@@ -825,8 +826,8 @@ export default function RentaMeta({ email }: { email: string }) {
         <p className="mt-2 text-[11px] text-gray-500">« Ont décroché » en % des leads appelés ; « pas bons » et « propositions » en % des leads. Propositions = à faire, envoyées ou à signer.</p>
       </div>
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
-        <h2 className="text-lg font-black text-gray-900">📍 Pages par département</h2>
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
+        <h2 className="flex items-center gap-2 text-lg font-black text-gray-900"><MapPin size={18} className="shrink-0 text-[#1f4b7f]" />Pages par département</h2>
         <p className="text-sm text-gray-600 mb-3">
           Une page par département éligible ({DEPARTEMENTS.length} pages), par exemple <code className="bg-gray-100 rounded px-1">ip5energie.fr/pac/essonne</code> ou{" "}
           <code className="bg-gray-100 rounded px-1">ip5energie.fr/pac/91</code>. Pour une pub Meta ciblée sur un département, mettre ce lien dans la pub. Demandes de la période :
@@ -892,7 +893,7 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
 
           <div className="rounded-2xl border-2 border-gray-200 bg-gray-50 p-4 md:p-5">
-            <h2 className="text-lg font-black text-gray-700">👥 Autres clients signés</h2>
+            <h2 className="flex items-center gap-2 text-lg font-black text-gray-700"><Users size={18} className="shrink-0 text-[#1f4b7f]" />Autres clients signés</h2>
             <p className="text-sm text-gray-600 mb-3">
               Pas venus de la pub (anciens clients LED, bouche-à-oreille, ancien fichier…) : <b>ils ne comptent pas</b> dans le bénéfice.
               Si l'un d'eux vient en fait de la pub, clique sur « ➕ Vient de la pub ».
@@ -914,7 +915,7 @@ export default function RentaMeta({ email }: { email: string }) {
         {/* Droite : mois par mois, site / formulaire, dépenses */}
         <div className="space-y-4">
           <div className={carte}>
-            {titre("📅 Mois par mois")}
+            {titre("Mois par mois")}
             <table className={`w-full text-sm ${lignesCol}`}>
               <thead className="text-gray-500 text-xs border-b">
                 <tr><th className="text-left py-2">Mois</th><th className="text-right">Pub</th><th className="text-right">Leads</th><th className="text-right">Signés</th><th className="text-right">Bénéfice</th></tr>
@@ -956,7 +957,7 @@ export default function RentaMeta({ email }: { email: string }) {
       <div className={carte}>
         <button onClick={() => setVoirDepenses((v) => !v)} className="w-full flex items-center justify-between text-left">
           <span>
-            <span className="text-base font-black text-gray-900">🧾 Dépenses pub enregistrées</span>
+            <span className="flex items-center gap-2 text-base font-black text-gray-900"><Receipt size={16} className="shrink-0 text-[#1f4b7f]" />Dépenses pub enregistrées</span>
             <span className="block text-xs text-gray-500">{depenses.length} lignes · {eur(depenses.reduce((x, d) => x + d.montant, 0))} au total · ajouter une dépense</span>
           </span>
           <span className="text-gray-400 text-sm">{voirDepenses ? "▲ masquer" : "▼ voir"}</span>
@@ -996,8 +997,8 @@ export default function RentaMeta({ email }: { email: string }) {
       </div>
         </div>
       </div>
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
-        <h2 className="text-base font-black text-gray-900">🧪 Test des deux titres de /pac</h2>
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
+        <h2 className="flex items-center gap-2 text-base font-black text-gray-900"><FlaskConical size={16} className="shrink-0 text-[#1f4b7f]" />Test des deux titres de /pac</h2>
         <p className="text-sm text-gray-600 mb-3">Chaque visiteur voit l'un des deux titres, au hasard. On garde celui qui donne le plus de demandes (attendre au moins 300 visites par titre avant de décider).</p>
         <div className="grid gap-2 md:grid-cols-2">
           {(
@@ -1023,7 +1024,7 @@ export default function RentaMeta({ email }: { email: string }) {
           })}
         </div>
       </div>
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-base font-black text-gray-900">Ce que font les visiteurs de la page /pac</h2>
         <p className="text-sm text-gray-600 mb-3">Compteur anonyme, une fois par visite. Le pourcentage est calculé sur les visiteurs arrivés sur la page.</p>
         {!vus.page ? (
@@ -1052,7 +1053,7 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-base font-black text-gray-900">Où les visiteurs quittent le formulaire du site</h2>
         <p className="text-sm text-gray-600 mb-3">Nombre de visiteurs qui voient chaque étape du simulateur du site (compteur anonyme, une fois par visite).</p>
         {!vus.arrivee ? (

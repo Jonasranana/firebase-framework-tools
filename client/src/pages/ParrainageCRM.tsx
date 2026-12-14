@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Check, Copy, MessageSquare } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { statusInfo, type Lead } from "@/lib/crm";
@@ -83,7 +84,7 @@ export default function ParrainageCRM({ email }: { email: string }) {
       </div>
 
       {/* Filleuls */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-4">
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 shadow-sm">
         <h2 className="text-base font-black text-gray-900">Les proches envoyés par nos clients</h2>
         {filleuls.length === 0 ? (
           <p className="mt-1 text-sm text-gray-500">Pas encore de filleul. Envoyez le lien aux clients signés ci-dessous.</p>
@@ -126,7 +127,7 @@ export default function ParrainageCRM({ email }: { email: string }) {
       </div>
 
       {/* Parrains */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-4">
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 shadow-sm">
         <h2 className="text-base font-black text-gray-900">Proposer le parrainage aux clients signés</h2>
         <p className="text-sm text-gray-600">Le bon moment : juste après la pose, quand le client est content. Le SMS contient son lien personnel.</p>
         <div className="mt-2 overflow-x-auto">
@@ -150,8 +151,8 @@ export default function ParrainageCRM({ email }: { email: string }) {
                     <td className="text-gray-500">{propose ? jour(propose) : "jamais"}</td>
                     <td className="text-right whitespace-nowrap">
                       {l.phone && (
-                        <a href={lienSms(l.phone, texte)} onClick={() => partager(l, "SMS")} className="md:hidden rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f]">
-                          💬 SMS
+                        <a href={lienSms(l.phone, texte)} onClick={() => partager(l, "SMS")} className="md:hidden inline-flex items-center gap-1 rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f]">
+                          <MessageSquare size={13} /> SMS
                         </a>
                       )}
                       <button
@@ -161,9 +162,9 @@ export default function ParrainageCRM({ email }: { email: string }) {
                           partager(l, "SMS copié");
                         }}
                         title={texte}
-                        className="hidden md:inline rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f] hover:bg-[#dde6f1]"
+                        className="hidden md:inline-flex items-center gap-1 rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f] hover:bg-[#dde6f1]"
                       >
-                        {copie === l.id ? "✓ Copié" : "💬 Copier le SMS"}
+                        {copie === l.id ? <><Check size={13} /> Copié</> : <><Copy size={13} /> Copier le SMS</>}
                       </button>
                     </td>
                   </tr>

@@ -508,4 +508,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Fiche, bloc Documents** (`DocumentsPanel.tsx`) : zone de dépôt en pointillés avec un bouton orange « Ajouter un fichier », icône et couleur par type (PDF rouge, Excel vert, photo violet, archive ambre).
 - **Barre du haut** (`MailSyncStatus.tsx`) : « Boîte contact@ il y a … » → « Mails il y a … », texte seulement sur grand écran (toujours affiché en cas d'erreur).
 - Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, 31 tests ; aperçu 1440 px avec 2 500 fiches fictives : Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14), aucune erreur de page ni de console ; bloc Documents avec 5 documents fictifs.
+- Statut : « go » de Jonas du 14/12, PR 492, version `8b12154`, déploiement n° 611 réussi.
+
+### 2026-12-14 — Autres pages du CRM au même style que Pac Pac (« oui fais pareil sur les autres pages »)
+
+- Émojis d'interface remplacés par des icônes lucide (titres, boutons, puces, étiquettes de formulaire) dans `PlanningChantiers.tsx`, `PraimyCRM.tsx`, `ParrainageCRM.tsx`, `RentaMeta.tsx`, `DossiersBoard.tsx` (Suivi des dossiers), `TourneesLoan.tsx`, `DossierRGE.tsx`, `CorbeilleCRM.tsx`, `CorbeilleEtDoublons.tsx`, `DoublonsCRM.tsx`, `ActusCRM.tsx`. Les données (noms d'étapes, notes, étiquettes) ne changent pas.
+- Boutons importants en orange (règle « Couleurs du CRM ») : « Ouvrir la fiche » et « Enregistrer » du Planning, « Portail PRAIMY », « Importer l'export Meta ». Orange retiré là où il ne servait pas d'action (jour d'aujourd'hui et choix Mois / Semaine du Planning → bleu).
+- Cartes : même bord `#e6eaf2` partout (Planning, Actus, Pub Meta, Statistiques, Parrainage).
+- `LeadsTable.tsx` : petit défaut corrigé dans la barre de résumé des groupes (deux segments « Vide » avec la même clé → avertissement React dans la console).
+- Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, 31 tests ; aperçu 1440 px avec fiches fictives de Planning, Dossiers PRAIMY, Parrainage, Tournées, Pub Meta, Dossier RGE, Corbeille : aucune erreur ; Pac Pac Tableau (vert 4, orange 8, rouge 3) et Liste (vert 48, orange 17), aucune erreur de console.
 - Statut : branche, en attente du go de Jonas.
