@@ -508,4 +508,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Fiche, bloc Documents** (`DocumentsPanel.tsx`) : zone de dépôt en pointillés avec un bouton orange « Ajouter un fichier », icône et couleur par type (PDF rouge, Excel vert, photo violet, archive ambre).
 - **Barre du haut** (`MailSyncStatus.tsx`) : « Boîte contact@ il y a … » → « Mails il y a … », texte seulement sur grand écran (toujours affiché en cas d'erreur).
 - Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, 31 tests ; aperçu 1440 px avec 2 500 fiches fictives : Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14), aucune erreur de page ni de console ; bloc Documents avec 5 documents fictifs.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 14/12, PR 492, version `8b12154`, déploiement n° 611 réussi.
