@@ -402,10 +402,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Lecture seule des 6 derniers leads Facebook (questions réelles du formulaire, nombres et intitulés seulement, script retiré).
 - Vérifié : 29 tests réussis, chargement de `functions/index.js`, aperçu du mail sur téléphone avec 2 leads fictifs (bon profil, pas éligible). Aucun mail envoyé.
 - Statut : « oui » de Jonas du 10/12, PR 486, version `f33a00e`.
-<<<<<<< HEAD
 - Même jour, « sur le même principe celui du site » : `resumeSite` et `bandeauAvis` dans `functions/metaLeadResume.js` ; `notifyNewLead` (`functions/index.js`) met l'avis dans l'objet et en bandeau, le département en clair (H3 signalée) et le bouton « Ouvrir la fiche » (`crm_leads` a le même identifiant que `ip5_leads`). Avis : ❌ locataire ou appartement ; ⚠️ bientôt propriétaire, électrique (radiateurs à vérifier), déjà une PAC, autre chauffage, H3, revenus « rose », se renseigne, réponses incomplètes (rappel) ; ✅ propriétaire d'une maison au fioul ou au gaz. Les valeurs du site sont maintenant échappées dans le mail. 31 tests, aperçu sur téléphone avec 2 demandes fictives. Aucun mail envoyé. Statut : go de Jonas du 10/12, PR 487, version `aced691`, déploiement n° 606 réussi.
-=======
-- Même jour, « sur le même principe celui du site » : `resumeSite` et `bandeauAvis` dans `functions/metaLeadResume.js` ; `notifyNewLead` (`functions/index.js`) met l'avis dans l'objet et en bandeau, le département en clair (H3 signalée) et le bouton « Ouvrir la fiche » (`crm_leads` a le même identifiant que `ip5_leads`). Avis : ❌ locataire ou appartement ; ⚠️ bientôt propriétaire, électrique (radiateurs à vérifier), déjà une PAC, autre chauffage, H3, revenus « rose », se renseigne, réponses incomplètes (rappel) ; ✅ propriétaire d'une maison au fioul ou au gaz. Les valeurs du site sont maintenant échappées dans le mail. 31 tests, aperçu sur téléphone avec 2 demandes fictives. Aucun mail envoyé. En attente du go.
 
 ### 2026-12-10 — Pub vidéo animée Facebook / Instagram (dossier `pub-video/`)
 
@@ -501,4 +498,3 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
 - Statut : branche, en attente du go de Jonas.
->>>>>>> origin/main
