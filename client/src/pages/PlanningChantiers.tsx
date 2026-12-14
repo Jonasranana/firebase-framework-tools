@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ChevronLeft, ChevronRight, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, CalendarDays, ClipboardList, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, ArrowRight, Plus, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, CalendarDays, ClipboardList, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, ArrowRight, Plus, Truck, type LucideIcon } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { TOTALS_VIEWERS, type Lead } from "@/lib/crm";
 import { POSEUR } from "@/lib/crmColumns";
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 import { ceeSeule, mprRecue, isSigne, moisSigne } from "@/lib/chantiers";
+import type { PrevuLoan } from "@/lib/tourneesLoan";
 
 // ─────────────────────────────────────────────────────────────────────────
 // « Planning chantiers » : tous les clients signés, dans un calendrier (mois ou
@@ -66,7 +67,7 @@ const TYPES: Record<TypeEv, { label: string; icone: LucideIcon; couleur: string;
 };
 type Ev = { l: Lead; type: TypeEv; heure: string; alerte: boolean };
 
-export default function PlanningChantiers({ email, onOpenLead }: { email: string; onOpenLead: (id: string) => void }) {
+export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { email: string; onOpenLead: (id: string) => void; prevusLoan?: PrevuLoan[] }) {
   const { data: allLeads } = useLeads();
   const { version: colsVersion } = useColumnsConfig(email, "leads");
   const admin = TOTALS_VIEWERS.includes(email.toLowerCase());
@@ -85,6 +86,7 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
   const [jourOuvert, setJourOuvert] = useState<string | null>(null);
   const [ajout, setAjout] = useState<{ type: "vt" | "pose"; id: string; heure: string }>({ type: "vt", id: "", heure: "" });
   const [enregistre, setEnregistre] = useState("");
+  const [voirLoan, setVoirLoan] = useState(true);
 
   // Clients signés (étiquettes « Signé en … ») + ceux déjà passés en pose / installés.
   const tous = useMemo(
@@ -112,6 +114,20 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
     for (const evs of Array.from(m.values())) evs.sort((a, b) => (a.heure || "99").localeCompare(b.heure || "99"));
     return m;
   }, [clients, types, admin]);
+
+  // Poses prévues par la tournée de Loan (calcul de la page Tournées) : en pointillé, tant que la fiche n'a pas cette date.
+  const loanParJour = useMemo(() => {
+    const m = new Map<string, PrevuLoan[]>();
+    if (!voirLoan) return m;
+    for (const p of prevusLoan ?? []) {
+      const l = p.leadId ? (allLeads ?? []).find((x) => x.id === p.leadId) : undefined;
+      if (l && (datePose(l) === p.date || installe(l))) continue;
+      if (poseur !== "tous" && l && poseurOf(l) !== poseur) continue;
+      m.set(p.date, [...(m.get(p.date) ?? []), p]);
+    }
+    return m;
+  }, [prevusLoan, allLeads, voirLoan, poseur]);
+  const leadDe = (p: PrevuLoan) => (p.leadId ? (allLeads ?? []).find((x) => x.id === p.leadId) : undefined);
 
   // Jours affichés : mois complet (semaines entières) ou une semaine.
   const jours = useMemo(() => {
@@ -188,6 +204,22 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
     </button>
   );
 
+  const PuceLoan = ({ p, grand }: { p: PrevuLoan; grand?: boolean }) => (
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+        setJourOuvert(p.date);
+        setAjout({ type: "vt", id: "", heure: "" });
+      }}
+      title={`Tournée de Loan (semaine ${p.semaine}), pose prévue : ${p.client} (${p.ville}). Pas encore inscrite dans la fiche.`}
+      className={`block w-full truncate rounded-md border border-dashed border-cyan-500 bg-cyan-50 px-1.5 text-left font-bold text-cyan-800 ${grand ? "py-1.5 text-xs" : "py-1 text-[11px]"}`}
+    >
+      <Truck size={grand ? 13 : 11} className="mr-1 inline -mt-0.5" />
+      {p.client}
+      {grand && <span className="flex items-center gap-1 truncate font-medium opacity-90"><MapPin size={11} className="shrink-0" />{p.ville} · prévu</span>}
+    </button>
+  );
+
   return (
     <div className="w-full space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -243,23 +275,23 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <section className={`self-start rounded-2xl border border-[#e6eaf2] bg-white shadow-sm overflow-hidden ${mobile && onglet !== "agenda" ? "hidden" : ""}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#173a5e] to-[#2b5a8f] text-white px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white text-[#1f4b7f] border-b border-[#e6eaf2] px-4 py-2.5">
             <div className="flex items-center gap-1">
-              <button onClick={() => deplacer(-1)} className="rounded-lg p-1.5 hover:bg-white/10" aria-label="Précédent">
+              <button onClick={() => deplacer(-1)} className="rounded-lg p-1.5 hover:bg-[#edf2f8]" aria-label="Précédent">
                 <ChevronLeft size={20} />
               </button>
-              <button onClick={() => deplacer(1)} className="rounded-lg p-1.5 hover:bg-white/10" aria-label="Suivant">
+              <button onClick={() => deplacer(1)} className="rounded-lg p-1.5 hover:bg-[#edf2f8]" aria-label="Suivant">
                 <ChevronRight size={20} />
               </button>
-              <h2 className={`ml-2 text-lg font-extrabold ${vue === "mois" ? "capitalize" : ""}`}>{titre}</h2>
+              <h2 className={`ml-2 text-lg font-extrabold text-gray-900 ${vue === "mois" ? "capitalize" : ""}`}>{titre}</h2>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => setRef(today)} className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold hover:bg-white/25">
+              <button onClick={() => setRef(today)} className="rounded-lg border border-[#c5d4e6] px-2.5 py-1 text-xs font-bold hover:bg-[#edf2f8]">
                 Aujourd'hui
               </button>
-              <div className="flex rounded-lg bg-white/10 p-0.5">
+              <div className="flex rounded-lg bg-[#edf2f8] p-0.5">
                 {(["mois", "semaine"] as const).map((v) => (
-                  <button key={v} onClick={() => setVue(v)} className={`rounded-md px-2.5 py-1 text-xs font-bold capitalize ${vue === v ? "bg-white text-[#1f4b7f]" : "text-white/80 hover:text-white"}`}>
+                  <button key={v} onClick={() => setVue(v)} className={`rounded-md px-2.5 py-1 text-xs font-bold capitalize ${vue === v ? "bg-[#1f4b7f] text-white" : "text-[#1f4b7f]/70 hover:text-[#1f4b7f]"}`}>
                     {v}
                   </button>
                 ))}
@@ -279,6 +311,15 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                   <i className={`w-3 h-3 rounded ${TYPES[t].couleur}`} /> {TYPES[t].label}
                 </button>
               ))}
+            {prevusLoan && (
+              <button
+                onClick={() => setVoirLoan(!voirLoan)}
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${voirLoan ? "border-gray-300 bg-white text-gray-800" : "border-gray-200 bg-gray-100 text-gray-400 line-through"}`}
+                title="Poses calculées par la tournée de Loan, pas encore inscrites dans la fiche"
+              >
+                <i className="w-3 h-3 rounded border border-dashed border-cyan-500 bg-cyan-50" /> Tournée de Loan (prévu)
+              </button>
+            )}
             <span className="flex items-center gap-1.5 px-1 text-gray-500">
               <i className="w-3 h-3 rounded bg-red-500" /> Pose sans MPR reçue
             </span>
@@ -295,7 +336,7 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
           {mobile ? (
             <div className="divide-y divide-gray-100">
               {(() => {
-                const jl = jours.filter((iso) => (vue === "semaine" || Number(iso.slice(5, 7)) - 1 === moisRef) && (evenements.get(iso)?.length ?? 0) > 0);
+                const jl = jours.filter((iso) => (vue === "semaine" || Number(iso.slice(5, 7)) - 1 === moisRef) && ((evenements.get(iso)?.length ?? 0) > 0 || (loanParJour.get(iso)?.length ?? 0) > 0));
                 if (!jl.length) return <p className="px-4 py-10 text-center text-sm text-gray-400">Aucun rendez-vous sur cette période.</p>;
                 return jl.map((iso) => (
                   <div key={iso} className={`px-3 py-2.5 ${iso === today ? "bg-[#edf2f8]" : iso < today ? "opacity-60" : ""}`}>
@@ -306,6 +347,9 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                     <div className="space-y-1.5">
                       {(evenements.get(iso) ?? []).map((ev) => (
                         <Puce key={`${ev.l.id}-${ev.type}`} ev={ev} grand />
+                      ))}
+                      {(loanParJour.get(iso) ?? []).map((p) => (
+                        <PuceLoan key={`loan-${p.ref}`} p={p} grand />
                       ))}
                     </div>
                   </div>
@@ -327,6 +371,8 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
               const horsMois = vue === "mois" && Number(iso.slice(5, 7)) - 1 !== moisRef;
               const weekend = i % 7 >= 5;
               const evs = evenements.get(iso) ?? [];
+              const lp = loanParJour.get(iso) ?? [];
+              const place = vue === "mois" ? Math.max(0, 3 - evs.length) : lp.length;
               return (
                 <div
                   key={iso}
@@ -350,7 +396,10 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                     {(vue === "mois" ? evs.slice(0, 3) : evs).map((ev) => (
                       <Puce key={`${ev.l.id}-${ev.type}`} ev={ev} grand={vue === "semaine"} />
                     ))}
-                    {vue === "mois" && evs.length > 3 && <p className="text-[10px] font-bold text-[#1f4b7f] px-1">+ {evs.length - 3} autre{evs.length > 4 ? "s" : ""}</p>}
+                    {lp.slice(0, place).map((p) => (
+                      <PuceLoan key={`loan-${p.ref}`} p={p} grand={vue === "semaine"} />
+                    ))}
+                    {vue === "mois" && evs.length + lp.length > 3 && <p className="text-[10px] font-bold text-[#1f4b7f] px-1">+ {evs.length + lp.length - 3} autre{evs.length + lp.length > 4 ? "s" : ""}</p>}
                   </div>
                 </div>
               );
@@ -441,7 +490,7 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
               </div>
 
               <div className="p-4 space-y-3">
-                {evs.length === 0 && <p className="text-sm text-gray-400 text-center py-3">Aucun rendez-vous ce jour-là.</p>}
+                {evs.length === 0 && !(loanParJour.get(jourOuvert)?.length) && <p className="text-sm text-gray-400 text-center py-3">Aucun rendez-vous ce jour-là.</p>}
                 {evs.map((ev) => {
                   const T = TYPES[ev.type];
                   const fait = ev.type === "pose" && installe(ev.l);
@@ -509,6 +558,37 @@ export default function PlanningChantiers({ email, onOpenLead }: { email: string
                         >
                           Retirer du jour
                         </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {(loanParJour.get(jourOuvert) ?? []).map((p) => {
+                  const l = leadDe(p);
+                  return (
+                    <div key={`loan-${p.ref}`} className="rounded-2xl border border-dashed border-cyan-400 bg-cyan-50/60 p-3">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-cyan-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Tournée de Loan · semaine {p.semaine}</span>
+                        <span className="font-extrabold text-gray-900 truncate">{p.client}</span>
+                        <span className="ml-auto text-xs text-gray-500 truncate">{p.ville}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-gray-600">Pose prévue par le calcul de la tournée, pas encore inscrite dans la fiche.</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {l ? (
+                          <>
+                            <button
+                              onClick={() => poserPose(l, p.date)?.then(() => ok("Pose inscrite dans la fiche"))}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#f97316] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#ea580c]"
+                            >
+                              <CalendarCheck size={13} /> Fixer la pose ce jour{datePose(l) ? ` (au lieu du ${frDate(datePose(l))})` : ""}
+                            </button>
+                            <button onClick={() => setOuvert(l.id)} className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                              Fiche planning
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-xs text-gray-500">Client du fichier Excel, sans fiche Pac Pac liée.</span>
+                        )}
                       </div>
                     </div>
                   );

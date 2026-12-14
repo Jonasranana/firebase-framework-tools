@@ -38,9 +38,8 @@ const DocumentsPage = lazy(() => import("./DocumentsPage"));
 const TeamPage = lazy(() => import("./TeamPage"));
 const PraimyCRM = lazy(() => import("./PraimyCRM"));
 const RentaMeta = lazy(() => import("./RentaMeta"));
-const PlanningChantiers = lazy(() => import("./PlanningChantiers"));
+const Chantiers = lazy(() => import("./Chantiers"));
 const DossiersBets = lazy(() => import("./DossiersBets"));
-const TourneesLoan = lazy(() => import("./TourneesLoan"));
 const SimulateurMarge = lazy(() => import("./SimulateurMarge"));
 const PacPacArchive = lazy(() => import("./PacPacArchive"));
 const ActiviteEquipe = lazy(() => import("./ActiviteEquipe"));
@@ -1017,12 +1016,6 @@ export default function OutilDevis() {
         {p === "marges" && (TOTALS_VIEWERS.includes(email.toLowerCase()) ? <SimulateurMarge email={email} /> : <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée aux administrateurs.</p>)}
         {p === "clients" && narrow(<ClientsCRM email={email} />)}
         {p === "praimy" && <PraimyCRM email={email} />}
-        {p === "loan" &&
-          (TOTALS_VIEWERS.includes(email.toLowerCase()) ? (
-            <TourneesLoan email={email} />
-          ) : (
-            <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée aux administrateurs.</p>
-          ))}
         {p === "parrainage" && <ParrainageCRM email={email} />}
         {p === "rge" && (NEWS_VIEWERS.includes(email.toLowerCase()) ? <DossierRGE email={email} /> : <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée à la direction.</p>)}
         {p === "activite" &&
@@ -1053,10 +1046,11 @@ export default function OutilDevis() {
             }}
           />
         )}
-        {p === "planning" &&
+        {(p === "planning" || p === "loan") &&
           (NEWS_VIEWERS.includes(email.toLowerCase()) ? (
-            <PlanningChantiers
+            <Chantiers
               email={email}
+              ongletDepart={p === "loan" ? "tournees" : undefined}
               onOpenLead={(id) => {
                 try {
                   sessionStorage.setItem("crm-open-lead", id);

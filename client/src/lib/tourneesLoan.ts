@@ -690,3 +690,10 @@ export function versDossiers(rows: string[][]): DossierLoan[] {
   }
   return out;
 }
+
+// Pose prévue par la tournée de Loan (calcul), affichée dans le calendrier des chantiers.
+export type PrevuLoan = { date: string; client: string; ville: string; leadId?: string; semaine: number; ref: string };
+export const prevusDe = (res: Resultat | null): PrevuLoan[] =>
+  (res?.lignes ?? [])
+    .filter((l) => l.tournee && l.date && !l.d.fait && l.d.inclus)
+    .map((l) => ({ date: l.date!, client: l.d.client, ville: l.d.ville, leadId: l.d.leadId, semaine: l.tournee!, ref: l.d.ref }));

@@ -77,6 +77,8 @@ const PARAMETRES: AdminPageKey[] = ["activite", "actus", "documents", "corbeille
 const COULEURS_GROUPES = ["#0ea5e9", "#6366f1", "#c026d3", "#0e7490", "#475569"]; // jamais vert, ambre ni rouge (réservés aux statuts)
 
 const POP = "bg-white text-gray-900 border border-gray-200 shadow-xl";
+// Planning et Tournées réunis (14/12) : ancien nom enregistré dans le menu → nouveau nom.
+const nom = (i: SideItem) => (i.kind === "page" && i.page === "planning" && i.title === "Planning chantiers" ? "Chantiers et tournées" : i.title);
 const visible = (i: SideItem, hidden: string[]) => !i.archived && !i.deletedAt && !hidden.includes(i.page);
 
 const replie = (id: string) => {
@@ -258,7 +260,7 @@ export default function AdminSidebar({
                   <button
                     key={it.id}
                     onClick={() => onSelect(it)}
-                    title={`${g.titre} · ${it.title}`}
+                    title={`${g.titre} · ${nom(it)}`}
                     className={`w-full flex justify-center py-2.5 rounded-md ${it.id === activeId ? "bg-[#fff0e6] text-[#c2410c]" : "text-gray-500 hover:bg-orange-50"}`}
                   >
                     <Icon size={18} />
@@ -353,7 +355,7 @@ export default function AdminSidebar({
                           className={`flex-1 min-w-0 flex items-center gap-2.5 text-[13.5px] pl-3 pr-2 py-[6px] cursor-pointer ${actif ? "font-semibold text-[#c2410c]" : "font-medium text-gray-600"}`}
                         >
                           <Icon size={16} strokeWidth={1.75} className={`shrink-0 ${actif ? "" : "text-gray-400"}`} />
-                          <span className="truncate">{it.title}</span>
+                          <span className="truncate">{nom(it)}</span>
                         </a>
                         <MenuPerso
                           titre={it.title}
@@ -581,7 +583,7 @@ function Parametres({
               className={`w-full flex items-center gap-2.5 text-left text-sm font-semibold px-2.5 py-1.5 rounded-md ${actif ? "bg-[#fff0e6] text-[#c2410c]" : "text-gray-700 hover:bg-gray-100"}`}
             >
               <Icon size={16} className="shrink-0 text-gray-400" />
-              <span className="truncate">{it.title}</span>
+              <span className="truncate">{nom(it)}</span>
             </button>
           );
         })}
