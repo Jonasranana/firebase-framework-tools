@@ -978,6 +978,7 @@ const LeadRow = memo(function LeadRow({
       className={`group grid items-stretch border-b border-[#e6e9f0] h-9 ${selected ? "bg-blue-50" : ageBg ? "hover:brightness-95" : "hover:bg-gray-50"}`}
       style={{ gridTemplateColumns: template, background: ageBg }}
     >
+      {ageBg && age && <span aria-hidden data-fond-ligne={age} className="hidden" />}
       {cols.map((c, i) => {
         const horsEcran = (k: number) => k < cols.length && cols[k].type !== "name" && (k < colA || k > colB);
         if (horsEcran(i)) {
@@ -994,6 +995,7 @@ const LeadRow = memo(function LeadRow({
             className={`sticky left-0 z-10 group-hover:bg-gray-50 flex items-center gap-1 pr-1 border-r border-[#e6e9f0] ${selected ? "bg-blue-50" : "bg-white"} shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]`}
             style={{ borderLeft: `6px solid ${color}`, background: ageBg }}
           >
+            {ageBg && age && <span aria-hidden data-fond-ligne={age} className="hidden" />}
             {draggable && (
               // Bande de couleur du groupe, tout à gauche : la main apparaît ici, on attrape la ligne.
               <span

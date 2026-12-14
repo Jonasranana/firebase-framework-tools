@@ -125,6 +125,7 @@ export default function LeadsListe({
         data-age={couleur?.niveau}
         style={{ gridTemplateColumns: cols, ...(g ? { boxShadow: `inset 6px 0 0 ${g.color}` } : {}), ...(couleur ? { background: couleur.fond } : {}) }}
       >
+        {couleur && <span aria-hidden data-fond-ligne={couleur.niveau} data-fond-liste="" className="hidden" />}
         <span className="flex justify-center">
           <ArriveeBadge createdAt={l.createdAt} compact />
         </span>

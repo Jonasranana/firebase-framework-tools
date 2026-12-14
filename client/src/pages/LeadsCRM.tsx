@@ -20,8 +20,7 @@ import {
   SendHorizonal,
   Filter,
   HardDrive,
-  ChevronsUp,
-  ChevronsDown,
+  ChevronDown,
   Table2,
   List,
   FolderKanban,
@@ -909,8 +908,11 @@ function RelancesBouton({ leads, email, onOpen }: { leads: Lead[]; email: string
   return (
     <PopRelances>
       <PopRelancesTrigger asChild>
-        <button className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-bold text-[#b45309] hover:bg-amber-100">
-          <RefreshCw size={13} strokeWidth={2.5} /> {liste.length} relance{liste.length > 1 ? "s" : ""} à faire{propal ? ` · dont ${propal} propal${propal > 1 ? "s" : ""}` : ""}
+        <button
+          title={`${liste.length} relance${liste.length > 1 ? "s" : ""} à faire${propal ? `, dont ${propal} proposition${propal > 1 ? "s" : ""}` : ""}`}
+          className="shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[12.5px] font-bold text-[#b45309] hover:bg-amber-100"
+        >
+          <RefreshCw size={13} strokeWidth={2.5} /> {liste.length} relance{liste.length > 1 ? "s" : ""}
         </button>
       </PopRelancesTrigger>
       <PopRelancesContent dir="ltr" align="start" className="w-[440px] max-w-[94vw] p-0 bg-white shadow-xl border border-[#e6eaf2]">
@@ -1469,26 +1471,6 @@ export default function LeadsCRM({
   const [rangerOnly, setRangerOnly] = useState(false);
   const [liste, setListe] = useState<ListeCarole | "">("");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  // « Réduire le haut » (remis à la demande de Jonas, 7/12 ; d'abord demandé par Mebarek) : cache les lignes
-  // « Groupe » et « À traiter » pour laisser plus de place aux fiches. Mémorisé sur l'appareil.
-  const [hautReduit, setHautReduit] = useState(() => {
-    try {
-      return localStorage.getItem("crm-haut-reduit") === "1";
-    } catch {
-      return false;
-    }
-  });
-  const basculerHaut = () =>
-    setHautReduit((v) => {
-      try {
-        localStorage.setItem("crm-haut-reduit", v ? "0" : "1");
-      } catch {
-        /* non essentiel */
-      }
-      // Le tableau recalcule sa hauteur (il prend la place libérée).
-      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
-      return !v;
-    });
   const [openId, setOpenId] = useState<string | null>(null);
   // « + Ajouter un lead » : groupe où la fenêtre de saisie ajoute la fiche (null = fermée).
   const [ajoutDans, setAjoutDans] = useState<string | null>(null);
@@ -2208,144 +2190,129 @@ export default function LeadsCRM({
 
   const attribCol = boardId === LEADS_BOARD_ID ? LEAD_COLUMNS.find((c) => c.key === ATTRIBUE_KEY) : undefined;
   const attribCount = (name: string) => (leads ?? []).filter((l) => l.fields[ATTRIBUE_KEY] === name).length;
+  // Menu « À traiter » (barre d'outils) : à appeler, rappels en retard, à ranger, listes, chiffres de la semaine.
+    const pacpac = boardId === LEADS_BOARD_ID;
+    const filtresTraiter = [
+      { k: "appeler", t: "À appeler", I: PhoneCall, v: kpis.aAppeler, c: "#1f2430", on: statusFilter === "a_appeler", f: () => setStatusFilter(statusFilter === "a_appeler" ? "" : "a_appeler"), aide: "Les fiches avec l'étiquette « À appeler »." },
+      { k: "rappels", t: "Rappels en retard", I: AlarmClock, v: rappelsCount, c: rappelsCount ? "#dc2626" : "#1f2430", on: rappelsOnly, f: () => setRappelsOnly(!rappelsOnly), aide: "Rappels prévus à une date déjà passée." },
+      { k: "ranger", t: "À ranger", I: Brush, v: rangerCount, c: rangerCount ? "#b45309" : "#1f2430", on: rangerOnly, f: () => setRangerOnly(!rangerOnly), aide: "Fiches pas à jour : rappel oublié depuis plus de 14 jours, client posé pas encore marqué « Installé », dossier avancé sans nouvelle depuis 14 jours." },
+    ];
+    const actifTraiter = filtresTraiter.find((x) => x.on);
+    const listeActive = liste ? LISTES_CAROLE.find((x) => x.key === liste) : undefined;
+    const libelleTraiter = actifTraiter?.t ?? listeActive?.titre;
   return (
     <div>
-      {/* Haut de Pac Pac (refait le 5/12 à la demande de Jonas : « brouillon ») : un seul bloc blanc,
-          ligne 1 = vue + personnes + nombre de fiches, ligne 2 = groupes, ligne 3 = ce qui est à traiter. */}
+      {/* Haut de Pac Pac (refait le 14/12 à la demande de Jonas : « trop fourni ») : une seule ligne.
+          Personnes, alertes (seulement s'il y en a), menu « À traiter », vue et nombre de fiches.
+          Les groupes sont dans le menu « Groupes » de la barre d'outils. */}
       {(() => {
         const ordi = !isMobile && (view === "tableau" || view === "dossiers" || view === "liste");
-        const ligneGroupes = !hautReduit && (view === "tableau" || view === "liste") && !grouping && groups.some((g) => !g.archived);
-        if (!attribCol && !ordi && !ligneGroupes) return null;
+        if (!attribCol && !ordi) return null;
         const onglet = (actif: boolean) =>
           `inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${actif ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`;
         const compte = (actif: boolean) => `text-[11px] font-bold rounded-full px-1.5 ${actif ? "bg-white/20 text-white" : "bg-gray-100 text-gray-500"}`;
         return (
-          <div className="mb-2 rounded-xl border border-[#e6eaf2] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] divide-y divide-[#eef1f6]">
-            {(attribCol || ordi) && (
-              <div className="flex items-center gap-1 px-2 py-1.5 overflow-x-auto no-scrollbar">
-                {attribCol && (
-                  <div className="flex items-center gap-1 shrink-0">
-                    {ordi && <span className="shrink-0 w-[68px] text-[11px] font-bold uppercase tracking-wide text-gray-400">Personne</span>}
-                    {[{ key: "", label: "Tout le monde" }, ...(attribCol.options ?? []).filter((x) => !x.off).map((x) => ({ key: x.key, label: x.label }))].map((t) => {
-                      const actif = attribTab === t.key;
-                      return (
-                        <button key={t.key || "all"} onClick={() => setAttribTab(t.key)} className={onglet(actif)} title={t.key ? `Les clients attribués à ${t.label}` : "Tous les clients du tableau"}>
-                          {t.label}
-                          {t.key ? <span className={compte(actif)}>{attribCount(t.key)}</span> : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {ordi && (
-                  <div className="ml-auto inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5 text-[12px]">
-                    {([["tableau", "Tableau", "Toutes les colonnes, comme dans Monday", Table2], ["liste", "Liste", "Une ligne par client, sans défiler de gauche à droite", List], ["dossiers", "Dossiers", "Suivi des dossiers : les dossiers par étape", FolderKanban]] as const).map(([k, label, aide, Icone]) => (
-                      <button key={k} title={aide} onClick={() => setViewPersist(k)} className={`inline-flex items-center gap-1.5 font-bold px-2.5 py-1 rounded-md ${view === k ? "bg-white text-[#173a5e] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
-                        <Icone size={14} strokeWidth={2.25} />
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {ordi && (
-                  <button
-                    type="button"
-                    onClick={basculerHaut}
-                    title={hautReduit ? "Réafficher les groupes et les chiffres à traiter" : "Cacher les groupes et les chiffres pour voir plus de fiches"}
-                    className={`shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[12.5px] font-bold shadow-sm transition-colors ${
-                      hautReduit
-                        ? "bg-[#e2583e] text-white hover:bg-[#c94a32]"
-                        : "bg-[#1f4b7f] text-white hover:bg-[#173a5e]"
-                    }`}
-                  >
-                    {hautReduit ? <ChevronsDown size={15} strokeWidth={2.5} /> : <ChevronsUp size={15} strokeWidth={2.5} />}
-                    {hautReduit ? "Afficher le haut" : "Réduire le haut"}
+          <div data-haut-pacpac="" className="mb-2 flex items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-x-auto no-scrollbar">
+            {ordi && attribCol && <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-gray-400">Personne</span>}
+            {attribCol &&
+              [{ key: "", label: "Tout le monde" }, ...(attribCol.options ?? []).filter((x) => !x.off).map((x) => ({ key: x.key, label: x.label }))].map((t) => {
+                const actif = attribTab === t.key;
+                return (
+                  <button key={t.key || "all"} onClick={() => setAttribTab(t.key)} className={`shrink-0 ${onglet(actif)}`} title={t.key ? `Les clients attribués à ${t.label}` : "Tous les clients du tableau"}>
+                    {t.label}
+                    {t.key ? <span className={compte(actif)}>{attribCount(t.key)}</span> : null}
                   </button>
-                )}
-                {ordi && (
-                  <span className="shrink-0 text-[12px] font-semibold text-gray-400 whitespace-nowrap">
-                    {filtered.length === (leads?.length ?? 0) ? `${filtered.length.toLocaleString("fr-FR")} fiches` : `${filtered.length.toLocaleString("fr-FR")} sur ${(leads?.length ?? 0).toLocaleString("fr-FR")} fiches`}
-                  </span>
-                )}
-              </div>
-            )}
-            {/* Groupes : un clic n'affiche que ce groupe, « Tous » remet tout. */}
-            {ligneGroupes && (
-              <div className="flex items-center gap-1 px-2 py-1.5 overflow-x-auto no-scrollbar">
-                {ordi && <span className="shrink-0 w-[68px] text-[11px] font-bold uppercase tracking-wide text-gray-400">Groupe</span>}
-                {[{ id: "", title: "Tous", color: "" }, ...groups.filter((g) => !g.archived)].map((g) => {
-                  const actif = g.id ? groupesChoisis.length === 1 && groupesChoisis[0] === g.id : !choixGroupes;
-                  return (
-                    <button
-                      key={g.id || "tous"}
-                      onClick={() => setGroupesChoisis(!g.id || actif ? [] : [g.id])}
-                      className={onglet(actif)}
-                      title={g.id ? `N'afficher que le groupe « ${g.title} »` : "Afficher tous les groupes"}
-                    >
-                      {g.color && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: g.color, boxShadow: actif ? "0 0 0 2px rgba(255,255,255,0.6)" : undefined }} />}
-                      {g.title}
-                      {g.id ? <span className={compte(actif)}>{comptesGroupes[g.id] ?? 0}</span> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {/* À traiter : alertes et compteurs cliquables (filtrent le tableau). Légende des couleurs au survol. */}
-            {ordi && !hautReduit && (
-              <div className="flex items-center gap-2 px-2 py-1.5 overflow-x-auto no-scrollbar text-[12px]">
-                <span className="shrink-0 w-[68px] text-[11px] font-bold uppercase tracking-wide text-gray-400 -mr-2">À traiter</span>
+                );
+              })}
+            {ordi && (
+              <>
+                {/* Alerte « pas encore appelés » : n'apparaît que s'il y en a. */}
+                <span className="ml-1.5" />
                 <AlerteAppels leads={enAttente} onOpen={setOpenId} />
-                {boardId === LEADS_BOARD_ID && <RelancesBouton leads={leads ?? []} email={email} onOpen={setOpenId} />}
-                {boardId === LEADS_BOARD_ID &&
-                  [
-                    { t: "À appeler", I: PhoneCall, v: kpis.aAppeler, c: "#1f2430", on: statusFilter === "a_appeler", f: () => setStatusFilter(statusFilter === "a_appeler" ? "" : "a_appeler") },
-                    { t: "Rappels en retard", I: AlarmClock, v: rappelsCount, c: rappelsCount ? "#dc2626" : "#1f2430", on: rappelsOnly, f: () => setRappelsOnly(!rappelsOnly) },
-                    { t: "À ranger", I: Brush, v: rangerCount, c: rangerCount ? "#b45309" : "#1f2430", on: rangerOnly, f: () => setRangerOnly(!rangerOnly), aide: "Fiches pas à jour : rappel oublié depuis plus de 14 jours, client posé pas encore marqué « Installé », dossier avancé sans nouvelle depuis 14 jours. Mettez-les à jour pour que les chiffres soient justes." },
-                  ].map((k) => (
-                    <button
-                      key={k.t}
-                      onClick={k.f}
-                      title={"aide" in k ? k.aide : "Cliquer pour n'afficher que ces fiches"}
-                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 bg-white hover:border-[#c9d4f5] ${k.on ? "border-[#173a5e] ring-1 ring-[#173a5e]" : "border-[#eceef3]"}`}
-                    >
-                      <k.I size={13} strokeWidth={2.25} className="text-[#1f4b7f]" />
-                      <span className="font-semibold text-[#6b7280]">{k.t}</span>
-                      <span className="font-extrabold" style={{ color: k.c }}>{k.v.toLocaleString("fr-FR")}</span>
+                {pacpac && (
+                  <>
+                  <PopRelances>
+                    <PopRelancesTrigger asChild>
+                      <button
+                        className={`shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold ${
+                          libelleTraiter ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"
+                        }`}
+                        title="Filtrer les fiches à traiter : à appeler, rappels en retard, à ranger, listes"
+                      >
+                        <ListChecks size={14} strokeWidth={2.25} />
+                        {libelleTraiter ? `À traiter : ${libelleTraiter}` : "À traiter"}
+                        {!libelleTraiter && rappelsCount > 0 && <span className="rounded-full bg-red-100 px-1.5 text-[11px] font-bold text-[#dc2626]">{rappelsCount}</span>}
+                        <ChevronDown size={13} className="opacity-60" />
+                      </button>
+                    </PopRelancesTrigger>
+                    <PopRelancesContent dir="ltr" align="start" className="w-[320px] max-w-[94vw] p-1.5 bg-white shadow-xl border border-[#e6eaf2]">
+                      {filtresTraiter.map((x) => (
+                        <button
+                          key={x.k}
+                          onClick={() => {
+                            if (!x.on) { setStatusFilter(""); setRappelsOnly(false); setRangerOnly(false); setListe(""); }
+                            x.f();
+                          }}
+                          title={x.aide}
+                          className={`flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] ${x.on ? "bg-[#edf2f8]" : "hover:bg-gray-50"}`}
+                        >
+                          <x.I size={15} strokeWidth={2.25} className="text-[#1f4b7f]" />
+                          <span className="mr-auto font-semibold text-gray-700">{x.t}</span>
+                          <span className="font-extrabold" style={{ color: x.c }}>{x.v.toLocaleString("fr-FR")}</span>
+                          {x.on && <Check size={14} className="text-[#173a5e]" />}
+                        </button>
+                      ))}
+                      <div className="mt-1 border-t border-gray-100 pt-1.5 px-1">
+                        <p className="px-1.5 pb-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">Listes</p>
+                        {LISTES_CAROLE.map((x) => {
+                          const on = liste === x.key;
+                          return (
+                            <button
+                              key={x.key}
+                              onClick={() => { setStatusFilter(""); setRappelsOnly(false); setRangerOnly(false); setListe(on ? "" : x.key); }}
+                              className={`flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-[12.5px] ${on ? "bg-[#edf2f8]" : "hover:bg-gray-50"}`}
+                            >
+                              <span className="mr-auto text-gray-700">{x.titre}</span>
+                              <span className="font-bold text-gray-500">{listesCount[x.key]}</span>
+                              {on && <Check size={14} className="text-[#173a5e]" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-1 border-t border-gray-100 px-2.5 pt-2 pb-1 text-[12px] text-gray-500 space-y-1.5">
+                        <p>7 derniers jours : <b className="text-[#1f4b7f]">{kpis.nouveaux}</b> nouveaux · <b className="text-[#059669]">{kpis.interesses}</b> intéressés</p>
+                        <p className="flex items-center gap-1.5">
+                          <i data-age-legend="vert" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.vert }} /> moins de 6 j
+                          <i data-age-legend="orange" className="ml-1.5 w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.orange }} /> 6 à 14 j
+                          <i data-age-legend="rouge" className="ml-1.5 w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.rouge }} /> 15 j et plus
+                        </p>
+                        <p className="text-[11px] text-gray-400">Couleur de la ligne : temps depuis le dernier changement d'étiquette ou d'étape.</p>
+                      </div>
+                      {libelleTraiter && (
+                        <button
+                          onClick={() => { setStatusFilter(""); setRappelsOnly(false); setRangerOnly(false); setListe(""); }}
+                          className="mt-1 w-full rounded-md border border-gray-200 py-1.5 text-[12px] font-bold text-[#1f4b7f] hover:bg-[#edf2f8]"
+                        >
+                          Tout enlever
+                        </button>
+                      )}
+                    </PopRelancesContent>
+                  </PopRelances>
+                  <RelancesBouton leads={leads ?? []} email={email} onOpen={setOpenId} />
+                  </>
+                )}
+                <div className="ml-auto inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5 text-[12px]">
+                  {([["tableau", "Tableau", "Toutes les colonnes, comme dans Monday", Table2], ["liste", "Liste", "Une ligne par client, sans défiler de gauche à droite", List], ["dossiers", "Dossiers", "Suivi des dossiers : les dossiers par étape", FolderKanban]] as const).map(([k, label, aide, Icone]) => (
+                    <button key={k} title={aide} onClick={() => setViewPersist(k)} className={`inline-flex items-center gap-1.5 font-bold px-2.5 py-1 rounded-md ${view === k ? "bg-white text-[#173a5e] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
+                      <Icone size={14} strokeWidth={2.25} />
+                      {label}
                     </button>
                   ))}
-                {boardId === LEADS_BOARD_ID && (
-                  <label className="relative shrink-0 inline-flex items-center">
-                  <ListChecks size={13} strokeWidth={2.25} className="pointer-events-none absolute left-2.5 text-[#1f4b7f]" />
-                  <select
-                    value={liste}
-                    onChange={(e) => setListe(e.target.value as ListeCarole | "")}
-                    title="Listes de fiches à traiter en priorité (calculées en direct)"
-                    className={`shrink-0 w-[11.5rem] rounded-full border pl-7 pr-2.5 py-0.5 bg-white text-[12px] font-semibold text-[#6b7280] cursor-pointer ${liste ? "border-[#173a5e] ring-1 ring-[#173a5e] text-[#173a5e]" : "border-[#eceef3]"}`}
-                  >
-                    <option value="">Listes ({LISTES_CAROLE.reduce((n, x) => n + listesCount[x.key], 0)})</option>
-                    {LISTES_CAROLE.map((x) => (
-                      <option key={x.key} value={x.key}>
-                        {x.titre} ({listesCount[x.key]})
-                      </option>
-                    ))}
-                  </select>
-                  </label>
-                )}
-                {boardId === LEADS_BOARD_ID && (
-                  <span className="ml-auto shrink-0 whitespace-nowrap text-gray-500">
-                    7 jours : <b className="text-[#1f4b7f]">{kpis.nouveaux}</b> nouveaux · <b className="text-[#059669]">{kpis.interesses}</b> intéressés
-                  </span>
-                )}
-                <span
-                  className={`${boardId === LEADS_BOARD_ID ? "" : "ml-auto "}shrink-0 inline-flex items-center gap-1 text-[11px] text-gray-400 whitespace-nowrap cursor-help`}
-                  title="Couleur de la ligne : temps depuis le dernier changement de statut ou d'étape. Vert : moins de 6 jours. Orange : 6 à 14 jours. Rouge : 15 jours et plus (contacts froids et dossiers terminés : pas de couleur)."
-                >
-                  <i data-age-legend="vert" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.vert }} />
-                  <i data-age-legend="orange" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.orange }} />
-                  <i data-age-legend="rouge" className="w-2.5 h-2.5 rounded-sm" style={{ background: AGE_COLORS.rouge }} />
-                  Couleurs ⓘ
+                </div>
+                <span className="ml-1 shrink-0 text-[12px] font-semibold text-gray-400 whitespace-nowrap">
+                  {filtered.length === (leads?.length ?? 0) ? `${filtered.length.toLocaleString("fr-FR")} fiches` : `${filtered.length.toLocaleString("fr-FR")} sur ${(leads?.length ?? 0).toLocaleString("fr-FR")} fiches`}
                 </span>
-              </div>
+              </>
             )}
           </div>
         );
@@ -2376,8 +2343,8 @@ export default function LeadsCRM({
         <SortMenu sorts={sorts} onChange={setSorts} />
         {view === "tableau" && <ColumnsMenu visible={visibleCols} onChange={setVisibleCols} />}
         <GroupByMenu value={groupBy} onChange={setGroupBy} />
-        {/* Le menu « Groupes » fait doublon avec la ligne « Groupe » du haut : seulement quand le haut est réduit. */}
-        {(view === "tableau" || view === "liste") && !grouping && (hautReduit || isMobile) && (
+        {/* Groupes : dans ce menu (la ligne « Groupe » du haut est retirée le 14/12). */}
+        {(view === "tableau" || view === "liste") && !grouping && (
           <GroupesMenu groups={groups} counts={comptesGroupes} choisis={groupesChoisis} onChange={setGroupesChoisis} mesGroupes={mesGroupes} />
         )}
         {/* « Exporter en Excel » est dans « … » (plus de bouton en double). */}

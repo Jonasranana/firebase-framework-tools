@@ -369,3 +369,14 @@ html.crm-sombre .bg-black\/40,
 html.crm-sombre .bg-black\/80 { filter: invert(1) hue-rotate(180deg); }
 html.crm-sombre [data-garder-couleurs] img { filter: none; }
 html.crm-sombre .leaflet-container img { filter: none; }
+
+/* Mode sombre : les fonds vert / orange / rouge des lignes de Pac Pac (Tableau et Liste) gardent
+   de vraies couleurs (pas des couleurs inversées). Le fond est posé sur un calque à part
+   ([data-fond-ligne], ajouté seulement quand la ligne a une couleur), remis à l'endroit. */
+html.crm-sombre [data-age]:has(> [data-fond-ligne]) { background: transparent !important; position: relative; isolation: isolate; }
+html.crm-sombre [data-namecell]:has(> [data-fond-ligne]) { background: transparent !important; isolation: isolate; }
+html.crm-sombre [data-fond-ligne] { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; filter: invert(1) hue-rotate(180deg); }
+html.crm-sombre [data-fond-ligne][data-fond-liste] { left: 6px; }
+html.crm-sombre [data-fond-ligne="vert"] { background: #1c6b3e; }
+html.crm-sombre [data-fond-ligne="orange"] { background: #9a5a0c; }
+html.crm-sombre [data-fond-ligne="rouge"] { background: #8e2424; }
