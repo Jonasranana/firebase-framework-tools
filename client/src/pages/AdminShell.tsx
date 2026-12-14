@@ -102,7 +102,7 @@ export const PAGE_TITLES: Record<AdminPage, string> = {
   archives: "Archives Monday",
   actus: "Actualités aides",
   renta: "Pub Meta",
-  planning: "Planning chantiers",
+  planning: "Chantiers et tournées",
   bets: "Dossiers BETS",
   loan: "Tournées Loan",
   pacarchive: "Les archives de Pac Pac",
@@ -128,7 +128,7 @@ export const PAGE_KINDS: Record<AdminPage, string> = {
   archives: "Archives",
   actus: "Veille des aides",
   renta: "Tableau de bord de la pub",
-  planning: "Calendrier des chantiers",
+  planning: "Calendrier des chantiers et tournées de Loan",
   bets: "Suivi des dossiers",
   loan: "Planning des tournées",
   pacarchive: "Colonnes archivées",
@@ -255,7 +255,7 @@ const SidebarBody = ({
 }) => (
   <div className="flex flex-col h-full">
     <div className="flex-1 min-h-0">
-      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={[...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges", "loan"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite", ...PAGES_JONAS]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
+      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={["loan", ...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite", ...PAGES_JONAS]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
     </div>
     {error && !compact && <p className="px-3 py-1 text-[11px] text-red-600">{error}</p>}
     <div className="border-t border-gray-100 p-2 space-y-0.5">
@@ -427,7 +427,9 @@ export default function AdminShell({
       save({ ...config, folders: config.folders.map((f) => ({ ...f, items: f.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) })) }),
   };
   const activeId = activeItem?.id ?? items.find((i) => i.kind === "page" && i.page === page)?.id ?? "";
-  const title = activeItem?.title ?? items.find((i) => i.kind === "page" && i.page === page)?.title ?? PAGE_TITLES[page];
+  const titleBrut = activeItem?.title ?? items.find((i) => i.kind === "page" && i.page === page)?.title ?? PAGE_TITLES[page];
+  // Planning et Tournées réunis (14/12) : ancien nom enregistré dans le menu → nouveau nom.
+  const title = titleBrut === "Planning chantiers" ? PAGE_TITLES.planning : titleBrut;
   const kind = activeItem?.kind === "view" ? "Tableau" : PAGE_KINDS[page];
 
   // Lien direct vers un tableau « vue » (#view-<id>) : ouvert quand le menu est chargé.
