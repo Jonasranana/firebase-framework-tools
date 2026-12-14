@@ -517,4 +517,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Cartes : même bord `#e6eaf2` partout (Planning, Actus, Pub Meta, Statistiques, Parrainage).
 - `LeadsTable.tsx` : petit défaut corrigé dans la barre de résumé des groupes (deux segments « Vide » avec la même clé → avertissement React dans la console).
 - Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, 31 tests ; aperçu 1440 px avec fiches fictives de Planning, Dossiers PRAIMY, Parrainage, Tournées, Pub Meta, Dossier RGE, Corbeille : aucune erreur ; Pac Pac Tableau (vert 4, orange 8, rouge 3) et Liste (vert 48, orange 17), aucune erreur de console.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 14/12, PR 493, version `81b4db5`, déploiement n° 612 réussi.
