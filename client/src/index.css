@@ -351,3 +351,21 @@ html.crm-v2 ::-webkit-scrollbar-thumb:hover, html.crm-v2 ::-webkit-scrollbar-thu
   --brand-grad-120: linear-gradient(120deg, #173a5e, #2b5a8f);
   --brand-or: #fde68a;
 }
+
+/* ── Mode sombre du CRM (classe crm-sombre sur <html>, posée par AdminShell) ──
+   Toute la page est inversée (clair ↔ sombre, mêmes teintes), puis photos, vidéos et cartes
+   sont remises à l'endroit. Couvre toutes les pages, fenêtres et menus du CRM. */
+html.crm-sombre { background: #fff; filter: invert(0.9) hue-rotate(180deg); }
+html.crm-sombre body { background: #fff; }
+html.crm-sombre img,
+html.crm-sombre video,
+html.crm-sombre canvas,
+html.crm-sombre iframe,
+html.crm-sombre .leaflet-container,
+html.crm-sombre [data-garder-couleurs],
+html.crm-sombre .bg-black\/20,
+html.crm-sombre .bg-black\/30,
+html.crm-sombre .bg-black\/40,
+html.crm-sombre .bg-black\/80 { filter: invert(1) hue-rotate(180deg); }
+html.crm-sombre [data-garder-couleurs] img { filter: none; }
+html.crm-sombre .leaflet-container img { filter: none; }

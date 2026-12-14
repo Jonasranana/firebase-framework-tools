@@ -537,4 +537,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `LeadsTable.tsx` : téléphone affiché « 06 10 00 05 85 » (affichage seulement, `formatPhone`) ; « Ajouter » à côté du nom du groupe au lieu d'une ligne à part au-dessus de chaque groupe (l'ajout en bas du groupe reste).
 - `LeadsListe.tsx` : colonnes un peu resserrées, les boutons appeler / WhatsApp / discussion ne sont plus coupés au bord droit à 1440 px.
 - Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu CRM complet (menu + barre du haut + Pac Pac) 1440 px et téléphone avec fiches fictives : Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur de console.
+- Statut : « go » de Jonas du 14/12, PR 495, version `8c8a3fd`, déploiement n° 614 réussi.
+
+### 2026-12-14 — Mode sombre pour tout le CRM
+
+- Demande de Jonas. L'ancien mode sombre (`crm-dark`, retiré le 3/11 : couleurs recopiées une par une, beaucoup d'oublis, peu lisible) n'est pas repris.
+- `client/src/lib/crmTheme.ts` : `useAdminTheme()` renvoie `[theme, basculer]` ; choix gardé sur l'appareil (`crm-sombre` = "1") ; classe `crm-sombre` sur `<html>` seulement dans le CRM (retirée en le quittant).
+- `client/src/index.css` : `html.crm-sombre` inverse toute la page (`invert(0.9) hue-rotate(180deg)`, mêmes teintes), donc toutes les pages, fiches, fenêtres et menus passent en sombre ; photos, vidéos, cartes, voiles derrière les fenêtres (`bg-black/…`) et `[data-garder-couleurs]` (bandeau du logo) restent dans leurs vraies couleurs.
+- `client/src/pages/AdminShell.tsx` : bouton lune / soleil dans la barre du haut (ordinateur) et « Mode sombre / Mode clair » dans le menu du profil (téléphone et ordinateur).
+- Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 px et téléphone avec fiches fictives en sombre : Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), fiche ouverte, menu du profil, choix gardé après rechargement, retour au clair. Avertissement « même clé » (`L135`) à l'ouverture d'une fiche après la Liste : déjà présent sans le mode sombre, aucune ligne en double à l'écran, non corrigé ici.
 - Statut : branche, en attente du go de Jonas.

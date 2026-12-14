@@ -22,7 +22,9 @@ import {
   UserPlus,
   LogOut,
   Menu,
+  Moon,
   Percent,
+  Sun,
   Users,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -162,7 +164,7 @@ export function rememberPage(p: AdminPage, item?: SideItem | null) {
 
 // Pastille « Connecté en tant que … » (barre du haut) : photo de profil, nom,
 // poste, et menu (modifier mon profil, équipe et accès, déconnexion).
-const UserChip = ({ name, email, onNavigate, onSignOut }: { name: string; email: string; onNavigate: (p: AdminPage, item?: SideItem) => void; onSignOut: () => void }) => {
+const UserChip = ({ name, email, onNavigate, onSignOut, sombre, onTheme }: { name: string; email: string; onNavigate: (p: AdminPage, item?: SideItem) => void; onSignOut: () => void; sombre: boolean; onTheme: () => void }) => {
   const team = useTeam();
   const me = team?.find((m) => m.email === email.toLowerCase());
   const shownName = me?.name || name;
@@ -204,6 +206,12 @@ const UserChip = ({ name, email, onNavigate, onSignOut }: { name: string; email:
               className="w-full flex items-center gap-2 text-left text-sm font-semibold text-gray-700 hover:bg-gray-100 rounded-lg px-2.5 py-2"
             >
               <UserPlus size={15} /> Équipe et accès
+            </button>
+            <button
+              onClick={onTheme}
+              className="w-full flex items-center gap-2 text-left text-sm font-semibold text-gray-700 hover:bg-gray-100 rounded-lg px-2.5 py-2"
+            >
+              {sombre ? <Sun size={15} /> : <Moon size={15} />} {sombre ? "Mode clair" : "Mode sombre"}
             </button>
             <button
               onClick={onSignOut}
@@ -335,7 +343,7 @@ export default function AdminShell({
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  useAdminTheme();
+  const [theme, basculerTheme] = useAdminTheme();
   // Design du CRM (pour tout le monde) : classe .crm-v2 sur la page, styles dans index.css.
   useEffect(() => {
     document.documentElement.classList.add("crm-v2");
@@ -486,6 +494,7 @@ export default function AdminShell({
         {/* En-tête de marque : logo IP5 Énergie en blanc sur un bandeau dégradé (comme Monday). */}
         {/* En-tête de marque orange (gardé aussi avec le nouveau design, à la demande d'Alexis). */}
         <div
+          data-garder-couleurs=""
           className={`relative flex items-center h-20 text-white overflow-hidden ${compact ? "justify-center" : "pl-5 pr-2 justify-between"}`}
           style={{ background: "linear-gradient(120deg,#173a5e 0%,#2b5a8f 100%)" }}
         >
@@ -527,7 +536,7 @@ export default function AdminShell({
       <Sheet open={drawer} onOpenChange={setDrawer}>
         <SheetContent side="left" className="w-72 p-0" dir="ltr">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          <div className="relative h-20 flex items-center gap-2.5 px-5 text-white overflow-hidden" style={{ background: "linear-gradient(120deg,#173a5e 0%,#2b5a8f 100%)" }}>
+          <div data-garder-couleurs="" className="relative h-20 flex items-center gap-2.5 px-5 text-white overflow-hidden" style={{ background: "linear-gradient(120deg,#173a5e 0%,#2b5a8f 100%)" }}>
             <LogoIP5 className="!h-12 !text-white" />
             <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/90 bg-white/15 rounded-full px-2 py-0.5">CRM</span>
             <span className="absolute inset-x-0 bottom-0 h-1" style={{ background: "linear-gradient(90deg,#ffd166,#ffffff80,#ffd166)" }} />
@@ -571,8 +580,17 @@ export default function AdminShell({
             <AideRubrique page={activeItem?.kind === "view" ? "view" : page} />
             <AutomatismesBouton email={email} />
             <MailSyncStatus email={email} />
+            <button
+              type="button"
+              onClick={basculerTheme}
+              title={theme === "sombre" ? "Passer en mode clair" : "Passer en mode sombre"}
+              aria-label={theme === "sombre" ? "Passer en mode clair" : "Passer en mode sombre"}
+              className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full text-[#1f4b7f] hover:bg-[#eef3fa]"
+            >
+              {theme === "sombre" ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             <PushBell email={email} onNavigate={(p) => onNavigate(p as AdminPage)} />
-            <UserChip name={userName || email} email={email} onNavigate={onNavigate} onSignOut={onSignOut} />
+            <UserChip name={userName || email} email={email} onNavigate={onNavigate} onSignOut={onSignOut} sombre={theme === "sombre"} onTheme={basculerTheme} />
           </div>
         </header>
         <main className={`flex-1 min-w-0 p-2 sm:p-4 ${page === "leads" ? "md:px-5 md:pt-3 md:pb-5" : "md:p-6"}`}>{waitingView ? (
