@@ -9,6 +9,19 @@ import {
 } from "@/lib/crm";
 import { crmFirestore } from "@/lib/crmDb";
 import { chrono } from "@/lib/chrono";
+import { ecrireCopie, lireCopie } from "@/lib/copieFiches";
+import { getEspaceProApp } from "@/lib/espacePro";
+
+// Compte connecté (pour ne jamais montrer la copie d'un autre compte sur le même ordinateur).
+async function uidConnecte(): Promise<string> {
+  try {
+    const app = await getEspaceProApp();
+    const { getAuth } = await import("firebase/auth");
+    return getAuth(app as any).currentUser?.uid ?? "";
+  } catch {
+    return "";
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────────
 // Magasin de données partagé : une seule écoute Firestore par collection,
@@ -19,7 +32,7 @@ import { chrono } from "@/lib/chrono";
 // partiel : seules les fiches les plus récentes sont arrivées (premier chargement sans cache), la suite arrive.
 type State<T> = { data: T[] | null; error: string; partiel?: boolean };
 
-function createStore<T>(collectionName: string, map: (id: string, d: Record<string, any>) => T, premiers = 0) {
+function createStore<T>(collectionName: string, map: (id: string, d: Record<string, any>) => T, premiers = 0, copieCle = "") {
   let state: State<T> = { data: null, error: "" };
   const listeners = new Set<() => void>();
   let cache = new Map<string, T>();
@@ -31,7 +44,41 @@ function createStore<T>(collectionName: string, map: (id: string, d: Record<stri
     listeners.forEach((l) => l());
   };
 
+  // Copie rapide sur l'appareil (voir copieFiches.ts) : lue dès le départ, en parallèle de Firebase.
+  let uid = "";
+  let montreCopie = false;
+  let minuterieCopie: ReturnType<typeof setTimeout> | null = null;
+  let derniereCopie = 0;
+  let completRecu = false;
+  const garderCopie = (list: T[]) => {
+    if (!copieCle || !uid || minuterieCopie) return;
+    // Au plus une fois par minute, quand l'ordinateur est libre : écrire la copie ne doit jamais ralentir l'écran.
+    const attente = derniereCopie ? Math.max(5_000, 60_000 - (Date.now() - derniereCopie)) : 5_000;
+    minuterieCopie = setTimeout(() => {
+      minuterieCopie = null;
+      const go = () => {
+        derniereCopie = Date.now();
+        void ecrireCopie(copieCle, uid, state.data ?? list);
+      };
+      const ric = (window as any).requestIdleCallback as ((f: () => void, o?: { timeout: number }) => void) | undefined;
+      if (ric) ric(go, { timeout: 10_000 });
+      else go();
+    }, attente);
+  };
+
   const start = async () => {
+    if (copieCle) {
+      void uidConnecte().then(async (u) => {
+        uid = u;
+        if (!u) return;
+        if (completRecu && state.data) garderCopie(state.data);
+        const d = await lireCopie<T>(copieCle, u);
+        if (!d || state.data !== null || !listeners.size) return;
+        montreCopie = true;
+        emit({ data: d, error: "" });
+        chrono.depuisOuverture("fiches-copie", d.length);
+      });
+    }
     try {
       const { m, db } = await crmFirestore();
       if (!listeners.size) return; // plus personne n'écoute entre-temps
@@ -45,7 +92,8 @@ function createStore<T>(collectionName: string, map: (id: string, d: Record<stri
         stopPartiel = m.onSnapshot(
           m.query(m.collection(db, collectionName), m.orderBy("createdAt", "desc"), m.limit(premiers)),
           (snap) => {
-            if (complet || snap.empty) return;
+            // Déjà affiché avec la copie complète : inutile de la remplacer par une liste plus courte.
+            if (complet || snap.empty || montreCopie) return;
             emit({ data: snap.docs.map((d) => map(d.id, d.data())), error: "", partiel: true });
             if (collectionName === CRM_LEADS_COLLECTION) chrono.depuisOuverture("fiches-premieres", snap.size);
           },
@@ -77,6 +125,8 @@ function createStore<T>(collectionName: string, map: (id: string, d: Record<stri
             stopPartiel = null;
           }
           emit({ data: list, error: "" });
+          completRecu = true;
+          garderCopie(list);
           // Chronomètre invisible : arrivée des fiches (depuis le cache de l'appareil, puis depuis le serveur).
           if (collectionName === CRM_LEADS_COLLECTION) {
             chrono.depuisOuverture("fiches-arrivees", list.length);
@@ -120,7 +170,7 @@ function createStore<T>(collectionName: string, map: (id: string, d: Record<stri
   };
 }
 
-const leadsStore = createStore<Lead>(CRM_LEADS_COLLECTION, leadFromDoc, 300);
+const leadsStore = createStore<Lead>(CRM_LEADS_COLLECTION, leadFromDoc, 300, "fiches");
 const artisansStore = createStore<Artisan>(CRM_ARTISANS_COLLECTION, artisanFromDoc);
 
 // Fiches actives / fiches à la corbeille, dérivées du même flux (mises en cache

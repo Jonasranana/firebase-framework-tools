@@ -22,6 +22,14 @@ import {
   HardDrive,
   ChevronsUp,
   ChevronsDown,
+  Table2,
+  List,
+  FolderKanban,
+  PhoneCall,
+  AlarmClock,
+  Brush,
+  ListChecks,
+  RefreshCw,
 } from "lucide-react";
 import {
   Sheet,
@@ -902,7 +910,7 @@ function RelancesBouton({ leads, email, onOpen }: { leads: Lead[]; email: string
     <PopRelances>
       <PopRelancesTrigger asChild>
         <button className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-bold text-[#b45309] hover:bg-amber-100">
-          🔁 {liste.length} relance{liste.length > 1 ? "s" : ""} à faire{propal ? ` · dont ${propal} propal${propal > 1 ? "s" : ""}` : ""}
+          <RefreshCw size={13} strokeWidth={2.5} /> {liste.length} relance{liste.length > 1 ? "s" : ""} à faire{propal ? ` · dont ${propal} propal${propal > 1 ? "s" : ""}` : ""}
         </button>
       </PopRelancesTrigger>
       <PopRelancesContent dir="ltr" align="start" className="w-[440px] max-w-[94vw] p-0 bg-white shadow-xl border border-[#e6eaf2]">
@@ -2231,8 +2239,9 @@ export default function LeadsCRM({
                 )}
                 {ordi && (
                   <div className="ml-auto inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5 text-[12px]">
-                    {([["tableau", "📋 Tableau", "Toutes les colonnes, comme dans Monday"], ["liste", "📃 Liste", "Une ligne par client, sans défiler de gauche à droite"], ["dossiers", "📁 Suivi des dossiers", "Les dossiers par étape"]] as const).map(([k, label, aide]) => (
-                      <button key={k} title={aide} onClick={() => setViewPersist(k)} className={`font-bold px-2.5 py-1 rounded-md ${view === k ? "bg-white text-[#173a5e] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
+                    {([["tableau", "Tableau", "Toutes les colonnes, comme dans Monday", Table2], ["liste", "Liste", "Une ligne par client, sans défiler de gauche à droite", List], ["dossiers", "Suivi des dossiers", "Les dossiers par étape", FolderKanban]] as const).map(([k, label, aide, Icone]) => (
+                      <button key={k} title={aide} onClick={() => setViewPersist(k)} className={`inline-flex items-center gap-1.5 font-bold px-2.5 py-1 rounded-md ${view === k ? "bg-white text-[#173a5e] shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
+                        <Icone size={14} strokeWidth={2.25} />
                         {label}
                       </button>
                     ))}
@@ -2289,34 +2298,38 @@ export default function LeadsCRM({
                 {boardId === LEADS_BOARD_ID && <RelancesBouton leads={leads ?? []} email={email} onOpen={setOpenId} />}
                 {boardId === LEADS_BOARD_ID &&
                   [
-                    { t: "À appeler", v: kpis.aAppeler, c: "#1f2430", on: statusFilter === "a_appeler", f: () => setStatusFilter(statusFilter === "a_appeler" ? "" : "a_appeler") },
-                    { t: "Rappels en retard", v: rappelsCount, c: rappelsCount ? "#dc2626" : "#1f2430", on: rappelsOnly, f: () => setRappelsOnly(!rappelsOnly) },
-                    { t: "🧹 À ranger", v: rangerCount, c: rangerCount ? "#b45309" : "#1f2430", on: rangerOnly, f: () => setRangerOnly(!rangerOnly), aide: "Fiches pas à jour : rappel oublié depuis plus de 14 jours, client posé pas encore marqué « Installé », dossier avancé sans nouvelle depuis 14 jours. Mettez-les à jour pour que les chiffres soient justes." },
+                    { t: "À appeler", I: PhoneCall, v: kpis.aAppeler, c: "#1f2430", on: statusFilter === "a_appeler", f: () => setStatusFilter(statusFilter === "a_appeler" ? "" : "a_appeler") },
+                    { t: "Rappels en retard", I: AlarmClock, v: rappelsCount, c: rappelsCount ? "#dc2626" : "#1f2430", on: rappelsOnly, f: () => setRappelsOnly(!rappelsOnly) },
+                    { t: "À ranger", I: Brush, v: rangerCount, c: rangerCount ? "#b45309" : "#1f2430", on: rangerOnly, f: () => setRangerOnly(!rangerOnly), aide: "Fiches pas à jour : rappel oublié depuis plus de 14 jours, client posé pas encore marqué « Installé », dossier avancé sans nouvelle depuis 14 jours. Mettez-les à jour pour que les chiffres soient justes." },
                   ].map((k) => (
                     <button
                       key={k.t}
                       onClick={k.f}
                       title={"aide" in k ? k.aide : "Cliquer pour n'afficher que ces fiches"}
-                      className={`shrink-0 inline-flex items-baseline gap-1.5 rounded-full border px-2.5 py-0.5 bg-white hover:border-[#c9d4f5] ${k.on ? "border-[#173a5e] ring-1 ring-[#173a5e]" : "border-[#eceef3]"}`}
+                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 bg-white hover:border-[#c9d4f5] ${k.on ? "border-[#173a5e] ring-1 ring-[#173a5e]" : "border-[#eceef3]"}`}
                     >
+                      <k.I size={13} strokeWidth={2.25} className="text-[#1f4b7f]" />
                       <span className="font-semibold text-[#6b7280]">{k.t}</span>
                       <span className="font-extrabold" style={{ color: k.c }}>{k.v.toLocaleString("fr-FR")}</span>
                     </button>
                   ))}
                 {boardId === LEADS_BOARD_ID && (
+                  <label className="relative shrink-0 inline-flex items-center">
+                  <ListChecks size={13} strokeWidth={2.25} className="pointer-events-none absolute left-2.5 text-[#1f4b7f]" />
                   <select
                     value={liste}
                     onChange={(e) => setListe(e.target.value as ListeCarole | "")}
                     title="Listes de fiches à traiter en priorité (calculées en direct)"
-                    className={`shrink-0 w-auto max-w-[17rem] rounded-full border px-2.5 py-0.5 bg-white text-[12px] font-semibold text-[#6b7280] cursor-pointer ${liste ? "border-[#173a5e] ring-1 ring-[#173a5e] text-[#173a5e]" : "border-[#eceef3]"}`}
+                    className={`shrink-0 w-[11.5rem] rounded-full border pl-7 pr-2.5 py-0.5 bg-white text-[12px] font-semibold text-[#6b7280] cursor-pointer ${liste ? "border-[#173a5e] ring-1 ring-[#173a5e] text-[#173a5e]" : "border-[#eceef3]"}`}
                   >
-                    <option value="">📋 Listes ({LISTES_CAROLE.reduce((n, x) => n + listesCount[x.key], 0)})</option>
+                    <option value="">Listes ({LISTES_CAROLE.reduce((n, x) => n + listesCount[x.key], 0)})</option>
                     {LISTES_CAROLE.map((x) => (
                       <option key={x.key} value={x.key}>
                         {x.titre} ({listesCount[x.key]})
                       </option>
                     ))}
                   </select>
+                  </label>
                 )}
                 {boardId === LEADS_BOARD_ID && (
                   <span className="ml-auto shrink-0 whitespace-nowrap text-gray-500">
@@ -2363,18 +2376,11 @@ export default function LeadsCRM({
         <SortMenu sorts={sorts} onChange={setSorts} />
         {view === "tableau" && <ColumnsMenu visible={visibleCols} onChange={setVisibleCols} />}
         <GroupByMenu value={groupBy} onChange={setGroupBy} />
-        {(view === "tableau" || view === "liste") && !grouping && (
+        {/* Le menu « Groupes » fait doublon avec la ligne « Groupe » du haut : seulement quand le haut est réduit. */}
+        {(view === "tableau" || view === "liste") && !grouping && (hautReduit || isMobile) && (
           <GroupesMenu groups={groups} counts={comptesGroupes} choisis={groupesChoisis} onChange={setGroupesChoisis} mesGroupes={mesGroupes} />
         )}
-        <span aria-hidden className="hidden sm:block w-px h-5 bg-gray-200 mx-1 shrink-0" />
-        <button
-          type="button"
-          onClick={exportCsv}
-          title="Exporter toutes les fiches visibles en fichier Excel / CSV"
-          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 shadow-sm transition-colors"
-        >
-          <HardDrive size={14} className="text-[#0073ea]" /> Exporter CSV
-        </button>
+        {/* « Exporter en Excel » est dans « … » (plus de bouton en double). */}
         <MoreMenu onExport={exportCsv} count={filtered.length} zoom={zoom} onZoom={changeZoom} />
         {views.length > 0 && (
           <select

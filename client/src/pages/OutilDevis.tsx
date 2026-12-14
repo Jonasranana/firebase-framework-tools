@@ -952,6 +952,8 @@ export default function OutilDevis() {
   };
 
   const signOut = async () => {
+    // La copie rapide des fiches reste sur l'appareil seulement tant qu'on est connecté.
+    await import("@/lib/copieFiches").then((c) => c.effacerCopies()).catch(() => {});
     if (authApi) await authApi.signOut(authApi.authInstance);
   };
 

@@ -2,7 +2,9 @@
 // on voit d'un coup d'œil les leads les plus récents, notamment dans le groupe NRP (demande de Jonas, 30/11).
 // Vert : aujourd'hui / hier · bleu : moins d'une semaine · ambre : moins d'un mois · gris : plus ancien.
 const J = 86400000;
-const jourParis = (t: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(t);
+// Un seul formateur pour toutes les lignes (en créer un par ligne coûtait cher à l'ouverture du tableau).
+const FMT = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" });
+const jourParis = (t: number) => FMT.format(t);
 
 export function arrivee(createdAt: string, now = Date.now()) {
   const t = Date.parse(createdAt);
