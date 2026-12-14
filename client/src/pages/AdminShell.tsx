@@ -593,7 +593,7 @@ export default function AdminShell({
             <UserChip name={userName || email} email={email} onNavigate={onNavigate} onSignOut={onSignOut} sombre={theme === "sombre"} onTheme={basculerTheme} />
           </div>
         </header>
-        <main className={`flex-1 min-w-0 p-2 sm:p-4 ${page === "leads" ? "md:px-5 md:pt-3 md:pb-5" : "md:p-6"}`}>{waitingView ? (
+        <main data-crm-page="" className={`flex-1 min-w-0 p-2 sm:p-4 ${page === "leads" ? "md:px-5 md:pt-3 md:pb-5" : "md:p-6"}`}>{waitingView ? (
             <BrandLoader />
           ) : (
             <>

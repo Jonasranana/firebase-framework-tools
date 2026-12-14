@@ -564,19 +564,20 @@ export default function RentaMeta({ email }: { email: string }) {
   );
 
   return (
-    <div className="w-full space-y-4 pb-10">
+    <div className="w-full space-y-3 pb-10">
       {/* Période */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3 shadow-md" style={{ background: "linear-gradient(120deg,#173a5e,#2b5a8f)" }}>
-        <span className="text-base font-black text-white mr-2">Période</span>
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+        <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-gray-400">Période</span>
         {PERIODES.map(([label, f]) => {
           const [a, b] = f();
+          const on = a === du && b === au;
           return (
-            <button key={label} onClick={() => setPeriode([a, b])} className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition ${a === du && b === au ? "bg-white text-[#173a5e] border-white shadow" : "bg-white/10 text-white border-white/25 hover:bg-white/20"}`}>
+            <button key={label} onClick={() => setPeriode([a, b])} className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${on ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}>
               {label}
             </button>
           );
         })}
-        <span className="ml-auto flex items-center gap-2 text-sm font-semibold text-white/80">
+        <span className="ml-auto flex items-center gap-2 text-[13px] font-semibold text-gray-500">
           du <input type="date" value={du} onChange={(e) => e.target.value && setPeriode([e.target.value, au])} className={champ} />
           au <input type="date" value={au} onChange={(e) => e.target.value && setPeriode([du, e.target.value])} className={champ} />
         </span>

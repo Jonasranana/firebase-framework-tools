@@ -84,7 +84,7 @@ export default function ParrainageCRM({ email }: { email: string }) {
       </div>
 
       {/* Filleuls */}
-      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-[#e6eaf2] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
         <h2 className="text-base font-black text-gray-900">Les proches envoyés par nos clients</h2>
         {filleuls.length === 0 ? (
           <p className="mt-1 text-sm text-gray-500">Pas encore de filleul. Envoyez le lien aux clients signés ci-dessous.</p>
@@ -127,7 +127,7 @@ export default function ParrainageCRM({ email }: { email: string }) {
       </div>
 
       {/* Parrains */}
-      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-[#e6eaf2] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
         <h2 className="text-base font-black text-gray-900">Proposer le parrainage aux clients signés</h2>
         <p className="text-sm text-gray-600">Le bon moment : juste après la pose, quand le client est content. Le SMS contient son lien personnel.</p>
         <div className="mt-2 overflow-x-auto">

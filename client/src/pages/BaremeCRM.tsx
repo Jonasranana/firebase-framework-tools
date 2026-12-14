@@ -59,7 +59,7 @@ function Table({ region, n, hit }: { region: Region; n: number; hit: number }) {
   return (
     <section>
       <div className="overflow-x-auto rounded-2xl shadow-sm border border-gray-200 bg-white">
-        <table className="w-full min-w-[720px] border-separate border-spacing-0 text-center">
+        <table data-tableau-libre="" className="w-full min-w-[720px] border-separate border-spacing-0 text-center">
           <thead>
             <tr>
               <th rowSpan={2} className="bg-[#1f4b7f] text-white text-sm font-bold px-4 py-2 w-44 rounded-tl-2xl">
