@@ -67,7 +67,8 @@ import { ROOT_ADMINS, memberName } from "@/lib/crmTeam";
 import LeadsTable, { ColumnsMenu, StatusEditContext, useVisibleColumns } from "./LeadsTable";
 import { useIsMobile } from "@/hooks/use-mobile";
 import DocumentsPanel from "./DocumentsPanel";
-const PvPose = lazy(() => import("@/components/PvPose"));
+import { FORMULAIRES, formulaireDe } from "@/lib/formulaires";
+const FormulaireTerrain = lazy(() => import("@/components/FormulaireTerrain"));
 import {
   CRM_BOARDS_COLLECTION,
   CRM_LEADS_COLLECTION,
@@ -453,7 +454,7 @@ const LeadSheet = ({
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [previewSpace, setPreviewSpace] = useState(false);
-  const [pvOuvert, setPvOuvert] = useState(false);
+  const [formOuvert, setFormOuvert] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [praimyBusy, setPraimyBusy] = useState(false);
   const [praimySuccess, setPraimySuccess] = useState(false);
@@ -822,20 +823,26 @@ const LeadSheet = ({
           {lead && <MessageSender key={lead.id} lead={lead} />}
 
           {lead && (
-            <button
-              onClick={() => setPvOuvert(true)}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold bg-[#f97316] hover:bg-[#ea580c] text-white"
-            >
-              <ClipboardCheck size={16} /> Remplir le PV de pose
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              {FORMULAIRES.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setFormOuvert(f.id)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold bg-[#f97316] hover:bg-[#ea580c] text-white"
+                >
+                  <ClipboardCheck size={16} /> {f.nom}
+                </button>
+              ))}
+            </div>
           )}
-          {lead && pvOuvert && (
+          {lead && formOuvert && formulaireDe(formOuvert) && (
             <Suspense fallback={null}>
-              <PvPose
-                key={lead.id}
+              <FormulaireTerrain
+                key={`${formOuvert}-${lead.id}`}
+                def={formulaireDe(formOuvert)!}
                 lead={lead}
                 email={email}
-                onClose={() => setPvOuvert(false)}
+                onClose={() => setFormOuvert(null)}
                 enregistrerFiche={(patch) => patchLead(lead.id, email, patch)}
               />
             </Suspense>

@@ -45,6 +45,7 @@ const PacPacArchive = lazy(() => import("./PacPacArchive"));
 const ActiviteEquipe = lazy(() => import("./ActiviteEquipe"));
 const ParrainageCRM = lazy(() => import("./ParrainageCRM"));
 const DossierRGE = lazy(() => import("./DossierRGE"));
+const Terrain = lazy(() => import("./Terrain"));
 const ActusCRM = lazy(() => import("./ActusCRM"));
 import Nouveautes from "@/components/Nouveautes";
 
@@ -1017,6 +1018,17 @@ export default function OutilDevis() {
         {p === "clients" && narrow(<ClientsCRM email={email} />)}
         {p === "praimy" && <PraimyCRM email={email} />}
         {p === "parrainage" && <ParrainageCRM email={email} />}
+        {p === "terrain" && (
+          <Terrain
+            email={email}
+            onOpenLead={(id) => {
+              try {
+                sessionStorage.setItem("crm-open-lead", id);
+              } catch {}
+              navigate("leads");
+            }}
+          />
+        )}
         {p === "rge" && (NEWS_VIEWERS.includes(email.toLowerCase()) ? <DossierRGE email={email} /> : <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée à la direction.</p>)}
         {p === "activite" &&
           (email.toLowerCase() === "jonassitbon8@gmail.com" ? (

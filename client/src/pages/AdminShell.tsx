@@ -87,7 +87,8 @@ export type AdminPage =
   | "pacarchive"
   | "activite"
   | "parrainage"
-  | "rge";
+  | "rge"
+  | "terrain";
 
 export const PAGE_TITLES: Record<AdminPage, string> = {
   leads: "Pac Pac",
@@ -112,6 +113,7 @@ export const PAGE_TITLES: Record<AdminPage, string> = {
   activite: "Activité de l'équipe",
   parrainage: "Parrainage",
   rge: "Dossier RGE",
+  terrain: "Terrain",
 };
 
 // Petit nom gris sous le titre de la barre du haut : dit ce qu'est la page (demande de Jonas du 11/12).
@@ -138,6 +140,7 @@ export const PAGE_KINDS: Record<AdminPage, string> = {
   activite: "Suivi de l'équipe",
   parrainage: "Programme de parrainage",
   rge: "Liste des pièces",
+  terrain: "Pré-visites et PV de pose",
 };
 
 const PAGES = Object.keys(PAGE_TITLES) as AdminPage[];
