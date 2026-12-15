@@ -1,0 +1,31 @@
+name: Relier PRAIMY (ponctuel)
+on:
+  push:
+    branches: [claude/optimistic-lamport-tc88wi]
+    paths: [scripts/praimy-relier.json]
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix functions
+      - name: Prepare service account credentials
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SA" | LC_ALL=C tr -cd '\11\12\15\40-\176' > "$RUNNER_TEMP/sa.json"
+          python3 -m json.tool "$RUNNER_TEMP/sa.json" > /dev/null
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Synchro des étapes
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GCLOUD_PROJECT: kachoto-7554c
+        run: |
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet
+          export PRAIMY_API_KEY=$(gcloud secrets versions access latest --secret=PRAIMY_API_KEY --project kachoto-7554c | tr -d '\r\n ')
+          echo "::add-mask::$PRAIMY_API_KEY"
+          node scripts/praimy-relier.mjs
