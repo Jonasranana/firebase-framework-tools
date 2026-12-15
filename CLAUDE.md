@@ -662,4 +662,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/AdminShell.tsx` : `PAGES_RETIREES` = Clients (copie Monday), Station de gonflage, Artisans, cachées du menu pour tout le monde (rien d'effacé, pages et données gardées) ; « Archives Monday » visible pour Jonas seulement (rubrique « Paramètres » du menu).
 - Automatisme « Copie des leads du site dans Monday » : déjà coupé dans `crm_automatismes/etat` (vérifié, laissé coupé). Page publique /gonflage et espace artisans non touchés.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; aperçu du menu (Jonas) et Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur de page.
-- Statut : en cours de mise en ligne.
+- Statut : « go » de Jonas du 15/12, PR 506, version `ca94eec`, déploiement n° 625 réussi.
