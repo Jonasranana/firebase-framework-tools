@@ -628,4 +628,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Site : `AvisSection` (`ip5-sections.tsx`) refaite : « Avis Google · Ce que disent nos clients », remise sur /pac, /pompe-a-chaleur, /aides, /realisations, /solaire ; ne s'affiche pas tant qu'il n'y a aucun avis à montrer. Mention sous les avis : « Sélection d'avis de 4 et 5 étoiles laissés par nos clients sur Google, recopiés sans modification » + lien « Voir tous nos avis sur Google ».
 - À ce jour, un seul avis dans contact@ (13/10, 5 étoiles sans texte, laissé par Jonas) : rien ne s'affichera jusqu'au premier avis client écrit.
 - Vérifié : 34 tests (dont 3 nouveaux), chargement de `functions/index.js` (`importerAvisGoogle`, `avisSite`), tsc 0 erreur, build OK ; iPhone simulé : sans avis → aucune section ; avec 2 avis fictifs → 2 cartes sur /pac et /pompe-a-chaleur, aucune erreur. Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
-- Statut : branche, en attente du go de Jonas.
+- Statut : « oui » de Jonas du 15/12, PR 504, version `edbe587`, déploiement n° 623 réussi.
