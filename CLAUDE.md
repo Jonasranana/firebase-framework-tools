@@ -498,7 +498,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Règle « Couleurs du CRM » ajoutée en haut de ce fichier et dans `AGENTS.md` : orange `bg-[#f97316] hover:bg-[#ea580c]` pour les boutons qui doivent se voir.
 - `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
-- Statut : branche, en attente du go de Jonas.
+- Statut : PR 507, en attente du go de Jonas.
 
 ### 2026-12-14 — CRM plus rapide, haut de Pac Pac plus simple, icônes homogènes
 
@@ -687,4 +687,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - À l'envoi : photos (« Photos du chantier ») puis PDF au nom d'IP5 (« Dossier CEE / MaPrimeRénov' », photos en annexe) rangés dans les Documents (Storage `crm/leads/<id>/`, index `crm_documents`, mêmes droits que l'ajout de fichier) ; ligne « 📋 PV de pose » dans l'historique ; case cochée par défaut : `pipeline` = « Installé », `datePose` = date de pose, `suiviPraimy` + « installe » (la demande d'avis Google part ensuite si l'automatisme est activé). Coupure réseau : « Réessayer » ne renvoie pas ce qui est déjà parti. Aucune règle Firestore ou Storage à changer.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; parcours complet sur iPhone simulé (Firebase simulé) : liste des manques, 3 photos, signatures, coupure réseau puis reprise sans doublon (3 photos + 1 PDF), mise à jour de la fiche attendue, brouillon effacé ; PDF relu (3 pages) ; bouton dans la fiche (ordinateur 1440 px), aucune erreur ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Limite : sans aucun réseau, le PV ne part pas (il attend « Réessayer », page ouverte). À essayer par Loan sur un vrai chantier.
-- Statut : branche, en attente du go de Jonas.
+- Statut : PR 507, en attente du go de Jonas.
