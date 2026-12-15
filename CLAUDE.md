@@ -629,3 +629,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - À ce jour, un seul avis dans contact@ (13/10, 5 étoiles sans texte, laissé par Jonas) : rien ne s'affichera jusqu'au premier avis client écrit.
 - Vérifié : 34 tests (dont 3 nouveaux), chargement de `functions/index.js` (`importerAvisGoogle`, `avisSite`), tsc 0 erreur, build OK ; iPhone simulé : sans avis → aucune section ; avec 2 avis fictifs → 2 cartes sur /pac et /pompe-a-chaleur, aucune erreur. Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Statut : « oui » de Jonas du 15/12, PR 504, version `edbe587`, déploiement n° 623 réussi.
+
+### 2026-12-15 — Doublons de Pac Pac fusionnés (« fait ce que t'as à faire » de Jonas, partie B de l'audit)
+
+- Lecture seule d'abord (workflow ponctuel, retiré, chiffres seulement) : 134 clients en double (même téléphone ou e-mail), 283 fiches, 149 en trop ; dans 110 cas une copie est dans « Pas éligibles » ou « NRP de plus de 30 jours ».
+- **95 doublons simples fusionnés** (une seule copie avec notes de l'équipe, documents ou dossier avancé) : fiche gardée = copie traitée le plus récemment par une personne (groupe et étiquette inchangés), complétée par les champs vides, notes et documents des autres copies ; ligne « 🧹 Rangement : fusion… » signée « automation » ; 95 fiches en trop à la corbeille (30 jours, `mergedInto`). Essai à blanc puis écriture, relu : 95 gardées, 95 en corbeille. Sauvegarde de chaque fiche avant : `crm_rangement/2026-12-15-doublons/fiches/*` (190).
+- **39 doublons restent à trier à la main** (notes sur plusieurs copies, ou dossier avancé, dont un signé) : menu « Corbeille et doublons » → onglet « Doublons ».
