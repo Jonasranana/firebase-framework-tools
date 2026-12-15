@@ -1,0 +1,312 @@
+[
+{
+"jour": "2026-11-16",
+"campagne": "PAC - Prospects - France",
+"depense": 59.96,
+"leads": 2,
+"impressions": 2718,
+"couverture": 1460,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-16",
+"campagne": "PAC - Prospects - France - 2 eme campagne",
+"depense": 24.39,
+"leads": 1,
+"impressions": 663,
+"couverture": 479,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-17",
+"campagne": "PAC - Prospects - France",
+"depense": 83.48,
+"leads": 1,
+"impressions": 2787,
+"couverture": 1661,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-17",
+"campagne": "PAC - Prospects - France - 2 eme campagne",
+"depense": 5.94,
+"leads": 0,
+"impressions": 141,
+"couverture": 116,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-18",
+"campagne": "PAC - Prospects - France",
+"depense": 74.32,
+"leads": 4,
+"impressions": 2586,
+"couverture": 1582,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-19",
+"campagne": "PAC - Prospects - France",
+"depense": 80.32,
+"leads": 2,
+"impressions": 2522,
+"couverture": 1698,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-20",
+"campagne": "PAC - Prospects - France",
+"depense": 69.54,
+"leads": 1,
+"impressions": 2096,
+"couverture": 1386,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-21",
+"campagne": "PAC - Prospects - France",
+"depense": 48.57,
+"leads": 0,
+"impressions": 2384,
+"couverture": 1516,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-22",
+"campagne": "PAC - Prospects - France",
+"depense": 98.12,
+"leads": 0,
+"impressions": 2653,
+"couverture": 1847,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-23",
+"campagne": "PAC - Prospects - France",
+"depense": 86.59,
+"leads": 2,
+"impressions": 2568,
+"couverture": 1567,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-24",
+"campagne": "PAC - Prospects - France",
+"depense": 81.01,
+"leads": 1,
+"impressions": 2769,
+"couverture": 1491,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-25",
+"campagne": "PAC - Prospects - France",
+"depense": 74.92,
+"leads": 1,
+"impressions": 1940,
+"couverture": 1085,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-26",
+"campagne": "PAC - Prospects - France",
+"depense": 72.47,
+"leads": 0,
+"impressions": 1969,
+"couverture": 1231,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-27",
+"campagne": "PAC - Prospects - France",
+"depense": 54.86,
+"leads": 1,
+"impressions": 1044,
+"couverture": 651,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-27",
+"campagne": "PAC - Formulaire FB",
+"depense": 60.71,
+"leads": 3,
+"impressions": 658,
+"couverture": 569,
+"budget": 25.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-28",
+"campagne": "PAC - Prospects - France",
+"depense": 23.05,
+"leads": 0,
+"impressions": 523,
+"couverture": 335,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-28",
+"campagne": "PAC - Formulaire FB",
+"depense": 60.26,
+"leads": 3,
+"impressions": 468,
+"couverture": 422,
+"budget": 25.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-29",
+"campagne": "PAC - Prospects - France",
+"depense": 2.35,
+"leads": 0,
+"impressions": 48,
+"couverture": 41,
+"budget": 35.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-11-29",
+"campagne": "PAC - Formulaire FB",
+"depense": 2.07,
+"leads": 0,
+"impressions": 21,
+"couverture": 20,
+"budget": 25.0,
+"statut": "inactive"
+},
+{
+"jour": "2026-12-09",
+"campagne": "PAC - Prospects - France - 2 eme campagne",
+"depense": 29.45,
+"leads": 0,
+"impressions": 1266,
+"couverture": 901,
+"budget": 35.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-09",
+"campagne": "PAC - Formulaire FB",
+"depense": 27.36,
+"leads": 1,
+"impressions": 371,
+"couverture": 310,
+"budget": 25.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-10",
+"campagne": "PAC - Prospects - France - 2 eme campagne",
+"depense": 36.65,
+"leads": 1,
+"impressions": 1595,
+"couverture": 1194,
+"budget": 35.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-10",
+"campagne": "PAC - Formulaire FB",
+"depense": 30.48,
+"leads": 1,
+"impressions": 475,
+"couverture": 333,
+"budget": 25.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-11",
+"campagne": "PAC - Prospects - France - 2 eme campagne",
+"depense": 42.35,
+"leads": 1,
+"impressions": 1756,
+"couverture": 1307,
+"budget": 35.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-11",
+"campagne": "PAC - Formulaire FB",
+"depense": 23.49,
+"leads": 0,
+"impressions": 196,
+"couverture": 146,
+"budget": 25.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-12",
+"campagne": "PAC - Prospects - France - 2 eme campagne",
+"depense": 17.09,
+"leads": 0,
+"impressions": 1047,
+"couverture": 762,
+"budget": 35.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-12",
+"campagne": "PAC - Formulaire FB",
+"depense": 11.37,
+"leads": 0,
+"impressions": 151,
+"couverture": 120,
+"budget": 25.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-13",
+"campagne": "PAC - Prospects - France - 2 eme campagne",
+"depense": 37.62,
+"leads": 0,
+"impressions": 2305,
+"couverture": 1615,
+"budget": 35.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-13",
+"campagne": "PAC - Formulaire FB",
+"depense": 38.71,
+"leads": 2,
+"impressions": 479,
+"couverture": 338,
+"budget": 25.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-14",
+"campagne": "PAC - Prospects - France - 2 eme campagne",
+"depense": 32.03,
+"leads": 0,
+"impressions": 2040,
+"couverture": 1414,
+"budget": 35.0,
+"statut": "active"
+},
+{
+"jour": "2026-12-14",
+"campagne": "PAC - Formulaire FB",
+"depense": 34.64,
+"leads": 2,
+"impressions": 363,
+"couverture": 308,
+"budget": 25.0,
+"statut": "active"
+}
+]
