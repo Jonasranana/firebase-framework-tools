@@ -30,7 +30,8 @@ export type AdminPageKey =
   | "pacarchive"
   | "activite"
   | "parrainage"
-  | "rge";
+  | "rge"
+  | "terrain";
 
 // Définition d'un tableau « vue » : un tableau de leads avec ses propres
 // filtres, tri, groupement et colonnes (enregistrés dans le tableau).
@@ -96,7 +97,7 @@ export const DEFAULT_SIDEBAR: SideConfig = {
       id: "f_crm",
       title: "CRM IP5",
       color: "#fb275d",
-      items: [item("planning", "Planning chantiers"), item("bets", "Dossiers BETS"), item("loan", "Tournées Loan"), item("renta", "Pub Meta"), item("actus", "Actualités aides"), item("documents", "Documents"), item("stats", "Équipe & leads"), item("bareme", "Barème"), item("corbeille", "Corbeille et doublons"), item("rge", "Dossier RGE")],
+      items: [item("planning", "Planning chantiers"), item("bets", "Dossiers BETS"), item("loan", "Tournées Loan"), item("renta", "Pub Meta"), item("actus", "Actualités aides"), item("documents", "Documents"), item("stats", "Équipe & leads"), item("bareme", "Barème"), item("corbeille", "Corbeille et doublons"), item("rge", "Dossier RGE"), item("terrain", "Terrain")],
     },
     { id: "f_pac", title: "PRAIMY", color: "#fdab3d", items: [item("marges", "Marges PRAIMY"), item("praimy", "Dossiers PRAIMY")] },
     { id: "f_autres", title: "Autres métiers", color: "#9d50dd", items: [item("gonflage", "Station de gonflage")] },

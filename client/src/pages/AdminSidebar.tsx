@@ -2,6 +2,7 @@ import { useState } from "react";
 import type React from "react";
 import {
   Activity,
+  ClipboardCheck,
   Handshake,
   Archive,
   BarChart3,
@@ -59,11 +60,14 @@ const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
   activite: Activity,
   parrainage: Handshake,
   rge: BadgeCheck,
+  terrain: ClipboardCheck,
 };
 
 // Groupes fixes du menu, dans l'ordre d'usage.
 const GROUPES: { id: string; titre: string; couleur: string; pages: AdminPageKey[] }[] = [
   { id: "g_tableau", titre: "Tableau", couleur: "#1f4b7f", pages: ["leads", "parrainage"] },
+  // Formulaires de chantier (pré-visite, PV de pose) : rubrique à part (demande de Jonas du 15/12).
+  { id: "g_terrain", titre: "Terrain", couleur: "#ea580c", pages: ["terrain"] },
   { id: "g_bets", titre: "BETS", couleur: "#4f46e5", pages: ["bets"] },
   { id: "g_praimy", titre: "PRAIMY", couleur: "#7c3aed", pages: ["praimy", "marges", "bareme"] },
   { id: "g_loan", titre: "Loan · Chantiers", couleur: "#0891b2", pages: ["planning", "loan"] },
@@ -72,6 +76,8 @@ const GROUPES: { id: string; titre: string; couleur: string; pages: AdminPageKey
   // Tableaux de l'activité LED (ex. « Tableau pour Dépôt ») : les tableaux ajoutés avant le nouveau menu.
   { id: "g_led", titre: "LED", couleur: "#eab308", pages: [] },
 ];
+// Rubriques créées après que le menu a été rangé à la souris : elles s'ajoutent seules.
+const GROUPES_NOUVEAUX = ["g_terrain"];
 // Rangé dans « Paramètres » (en bas à gauche).
 const PARAMETRES: AdminPageKey[] = ["activite", "actus", "documents", "corbeille", "pacarchive", "archives", "clients", "gonflage", "artisans"];
 const COULEURS_GROUPES = ["#0ea5e9", "#6366f1", "#c026d3", "#0e7490", "#475569"]; // jamais vert, ambre ni rouge (réservés aux statuts)
@@ -136,6 +142,12 @@ export default function AdminSidebar({
     if (!config.menu?.length) return defauts;
     const menu = config.menu.map((g) => ({ ...g, items: g.items.filter((id) => parId.has(id)) }));
     const places = new Set(menu.flatMap((g) => g.items));
+    // Nouvelle rubrique à part (pas encore dans le menu rangé) : ajoutée en 2e position.
+    for (const id of GROUPES_NOUVEAUX) {
+      const d = defauts.find((g) => g.id === id);
+      if (!d || menu.some((g) => g.id === id) || d.items.every((x) => places.has(x))) continue;
+      menu.splice(Math.min(1, menu.length), 0, { ...d, items: [] });
+    }
     for (const d of defauts) {
       for (const id of d.items) {
         if (places.has(id)) continue;
