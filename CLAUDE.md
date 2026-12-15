@@ -498,7 +498,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Règle « Couleurs du CRM » ajoutée en haut de ce fichier et dans `AGENTS.md` : orange `bg-[#f97316] hover:bg-[#ea580c]` pour les boutons qui doivent se voir.
 - `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 15/12, PR 503.
 
 ### 2026-12-14 — CRM plus rapide, haut de Pac Pac plus simple, icônes homogènes
 
@@ -611,4 +611,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Demande de Jonas (« import meta met le en bas », « que ça ressemble vraiment à un truc qui montre tout ce qui peut nous aider, bien expliqué »). `client/src/pages/RentaMeta.tsx`, onglet « Pubs et dépense » : 1) « Le point des 7 derniers jours » (dépense, prospects, coût par prospect, évolution par rapport aux 7 jours d'avant, campagnes en route et budget par jour, formulaire contre site) ; 2) « Jour par jour, sur 30 jours » (dépense et prospects, détail au survol) ; 3) une carte Formulaire Facebook et une carte Site (dépensé, prospects Meta, coût par prospect, arrivés dans Pac Pac, signés, coût des 1 000 affichages) ; 4) « Les campagnes » en cartes (En route / Arrêtée, budget, dernier jour actif) ; 5) « Semaine par semaine » ; 6) « Quelle pub amène des clients ? » ; 7) en bas « D'où viennent ces chiffres » (mise à jour automatique Windsor, petit lexique) avec un petit bouton gris « Importer un export Meta à la main ». Aucun calcul de rentabilité modifié.
 - Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 px et téléphone avec chiffres Meta fictifs (8 parties, pas de défilement horizontal, aucune erreur de page) ; Pac Pac Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14).
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 15/12, PR 502, version `3a054f5`, déploiement n° 621 réussi.
+
+### 2026-12-15 — Page /pac plus claire et plus rassurante (préparée)
+
+- Remarque de Jonas : « il est moche et il donne pas confiance ». `client/src/pages/CampagnePAC.tsx` : sur téléphone, haut de page clair (fond bleu très pâle, titre bleu nuit, « 100 % d'aides » en orange, pastille « Entreprise française · Paris 9e » ou le département), sans la photo assombrie ; carte du simulateur blanche avec en-tête bleu (plus de verre sombre, `QuickShell` et `Simulator` sans `glass`) ; 3 gages clairs (aides déduites du devis, on monte tous les dossiers, entreprise familiale) ; nouveau bloc « Qui sommes-nous ? » (`IdentiteIP5` : IP5 Conseils, 45 rue de Maubeuge 75009 Paris, SIREN 890 293 277, téléphone). Ordinateur : même photo en fond, carte blanche, bloc « Qui sommes-nous ? » sous le haut.
+- Mentions « Certifié RGE », « Conseiller RGE », « Artisans certifiés RGE » remplacées par « Entreprise française » (dossier RGE d'IP5 pas encore validé) ; `ip5-sections.tsx` : même changement dans le simulateur. Restent à décider avec Jonas : « Pose par un artisan RGE QualiPAC » (méthode, aides, description des pages départements) et les 3 avis clients de `REVIEWS` (origine inconnue).
+- Même jour, « enlève les faux avis » (Jonas) : les 3 avis inventés (`REVIEWS`, section `AvisSection` « Ils ont sauté le pas ») sont retirés du site entier : /pac, /pompe-a-chaleur, /aides, /realisations, /solaire (`ip5-sections.tsx`, `CampagnePAC.tsx`, `PompeAChaleur.tsx`, `Aides.tsx`, `Realisations.tsx`, `CampagneSolaire.tsx`). Vérifié : les 5 pages s'affichent sans erreur et sans la section.
+- Vérifié : tsc 0 erreur, build OK, 31 tests ; iPhone simulé (réseau extérieur coupé) : 4 choix visibles, Fioul → Maison → Propriétaire → surface → coordonnées ; ordinateur 1440 px ; aucune erreur de page. Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : « go » de Jonas du 15/12, PR 503.
+
