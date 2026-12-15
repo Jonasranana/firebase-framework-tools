@@ -175,6 +175,7 @@ export default function FormulaireTerrain({
   email,
   onClose,
   enregistrerFiche,
+  dansLaPage = false,
 }: {
   def: FormDef;
   // Client du CRM, ou client tapé à la main (libre = true : pas de fiche à mettre à jour).
@@ -183,6 +184,8 @@ export default function FormulaireTerrain({
   email: string;
   onClose: () => void;
   enregistrerFiche?: (patch: Record<string, unknown>) => Promise<void>;
+  // true : affiché directement dans la page (rubrique Terrain), sans fenêtre ni fond assombri.
+  dansLaPage?: boolean;
 }) {
   const cle = `crm-form-${def.id}:${lead.id}`;
   const depart = useMemo<Valeurs>(() => {
@@ -325,17 +328,13 @@ export default function FormulaireTerrain({
     }
   };
 
-  return (
-    <Dialog open onOpenChange={(o) => !o && !envoi && onClose()}>
-      <DialogContent
-        className="!flex flex-col p-0 gap-0 max-w-xl w-full h-[100dvh] sm:h-[92vh] overflow-y-auto bg-[#f4f6fa] sm:rounded-2xl [&>button:last-child]:hidden"
-        dir="ltr"
-        onInteractOutside={(e) => e.preventDefault()}
-      >
-        <div className="sticky top-0 z-10 shrink-0 bg-[#1f4b7f] text-white px-4 py-3 flex items-center gap-2">
+  const Titre = dansLaPage ? "h2" : DialogTitle;
+  const corps = (
+      <>
+        <div className={`${dansLaPage ? "" : "sticky top-0 z-10 "}shrink-0 bg-[#1f4b7f] text-white px-4 py-3 flex items-center gap-2`}>
           <ClipboardCheck size={18} />
           <div className="min-w-0 flex-1">
-            <DialogTitle className="text-base font-bold leading-tight">{def.nom}</DialogTitle>
+            <Titre className="text-base font-bold leading-tight">{def.nom}</Titre>
             <p className="text-xs text-blue-100 truncate">
               {v.clientNom || lead.name}
               {libre ? " · client hors CRM" : ""}
@@ -505,6 +504,25 @@ export default function FormulaireTerrain({
             </button>
           </div>
         )}
+      </>
+  );
+
+  if (dansLaPage) {
+    return (
+      <div className="rounded-2xl border border-[#e6eaf2] bg-[#f4f6fa] overflow-clip" dir="ltr" data-formulaire-dans-la-page>
+        {corps}
+      </div>
+    );
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !envoi && onClose()}>
+      <DialogContent
+        className="!flex flex-col p-0 gap-0 max-w-xl w-full h-[100dvh] sm:h-[92vh] overflow-y-auto bg-[#f4f6fa] sm:rounded-2xl [&>button:last-child]:hidden"
+        dir="ltr"
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        {corps}
       </DialogContent>
     </Dialog>
   );
