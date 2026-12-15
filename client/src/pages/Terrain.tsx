@@ -5,8 +5,8 @@
 // tapé librement pour un client qui n'est pas dans le CRM. En bas, les
 // derniers formulaires envoyés (PDF rangés dans les Documents).
 // ─────────────────────────────────────────────────────────────────────────
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { ClipboardCheck, ExternalLink, FileText, Search, UserPlus, UserRound } from "lucide-react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { ClipboardCheck, ExternalLink, FileText, Link2, Loader2, Search, UserPlus, UserRound, X } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { CRM_DOCUMENTS_COLLECTION } from "@/lib/crmDocs";
@@ -23,6 +23,28 @@ const sansAccent = (s: string) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
 const chiffres = (s: string) => String(s ?? "").replace(/\D/g, "");
+
+// Recherche d'un client de Pac Pac : téléphone (4 chiffres), début des mots du nom, ou ville.
+function chercherClients(q: string, clients: Lead[], min = 2): Lead[] {
+  const t = sansAccent(q.trim());
+  if (t.length < min) return [];
+  const tc = chiffres(q);
+  const mots = t.split(/\s+/).filter(Boolean);
+  const res: { l: Lead; score: number }[] = [];
+  for (const l of clients) {
+    const nom = sansAccent(l.name);
+    const ville = sansAccent(l.city);
+    let score = -1;
+    if (tc.length >= 4 && chiffres(l.phone).includes(tc)) score = 3;
+    else if (mots.every((m) => nom.split(/[\s-]+/).some((w) => w.startsWith(m)))) score = 2;
+    else if (mots.every((m) => nom.includes(m) || ville.startsWith(m))) score = 1;
+    if (score >= 0) res.push({ l, score });
+  }
+  return res
+    .sort((a, b) => b.score - a.score || (a.l.updatedAt < b.l.updatedAt ? 1 : -1))
+    .slice(0, 8)
+    .map((x) => x.l);
+}
 
 const AIDE: Record<string, string> = {
   previsite: "Avant le devis : logement, chauffage, emplacement, électricité, photos.",
@@ -50,8 +72,10 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   const { data: leads } = useLeads();
   const [formId, setFormId] = useState<string>(FORMULAIRES[0].id);
   const [q, setQ] = useState("");
-  const [ouvert, setOuvert] = useState<{ lead: Lead; libre: boolean } | null>(null);
+  const [ouvert, setOuvert] = useState<{ lead: Lead; libre: boolean; formId: string } | null>(null);
+  const zoneForm = useRef<HTMLDivElement>(null);
   const [envois, setEnvois] = useState<Envoi[] | null>(null);
+  const [aRattacher, setARattacher] = useState<string | null>(null);
 
   // Derniers formulaires envoyés (index des Documents).
   useEffect(() => {
@@ -99,34 +123,62 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   }, []);
 
   const clients = useMemo(() => (leads ?? []).filter((l) => !l.board || l.board === "leads"), [leads]);
-  const suggestions = useMemo(() => {
-    const t = sansAccent(q.trim());
-    if (t.length < 2) return [];
-    const tc = chiffres(q);
-    const mots = t.split(/\s+/).filter(Boolean);
-    const res: { l: Lead; score: number }[] = [];
-    for (const l of clients) {
-      const nom = sansAccent(l.name);
-      const ville = sansAccent(l.city);
-      let score = -1;
-      if (tc.length >= 4 && chiffres(l.phone).includes(tc)) score = 3;
-      else if (mots.every((m) => nom.split(/[\s-]+/).some((w) => w.startsWith(m)))) score = 2;
-      else if (mots.every((m) => nom.includes(m) || ville.startsWith(m))) score = 1;
-      if (score >= 0) res.push({ l, score });
-    }
-    return res
-      .sort((a, b) => b.score - a.score || (a.l.updatedAt < b.l.updatedAt ? 1 : -1))
-      .slice(0, 8)
-      .map((x) => x.l);
-  }, [q, clients]);
+  const suggestions = useMemo(() => chercherClients(q, clients, 1), [q, clients]);
 
   const def = formulaireDe(formId)!;
-  const ouvrir = (lead: Lead, libre: boolean) => setOuvert({ lead, libre });
+  const defOuvert = ouvert ? formulaireDe(ouvert.formId)! : def;
+  // Le formulaire s'affiche dans la page, juste sous la recherche.
+  const ouvrir = (lead: Lead, libre: boolean) => {
+    setOuvert({ lead, libre, formId });
+    setQ("");
+    setTimeout(() => zoneForm.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+  // Entrée : la fiche dont le nom correspond exactement, sinon le nom tapé (client hors CRM).
+  const valider = () => {
+    const nom = q.trim();
+    if (!nom) return;
+    const exact = suggestions.find((l) => sansAccent(l.name).trim() === sansAccent(nom));
+    ouvrir(exact ?? clientLibre(nom), !exact);
+  };
 
   // Fiche ouverte depuis la page : mise à jour avec la même fonction que le reste du CRM.
   const enregistrerFiche = (id: string) => async (patch: Record<string, unknown>) => {
     const { m, db } = await crmFirestore();
     await m.updateDoc(m.doc(db, CRM_LEADS_COLLECTION, id), { ...patch, crmOwned: true, updatedAt: m.serverTimestamp(), updatedBy: email });
+  };
+
+  // Rattache un formulaire rempli « hors CRM » à une fiche de Pac Pac : le PDF et
+  // ses photos (même ownerId terrain_…) passent dans les Documents de la fiche,
+  // une note s'ajoute, et la date de visite est reportée (pré-visite). Le passage
+  // en « Installé » du PV de pose n'est fait que si la case est cochée.
+  const rattacher = async (e: Envoi, lead: Lead, installe: boolean) => {
+    const f = formulaireDe(e.formulaire);
+    const { m, db } = await crmFirestore();
+    const snap = await m.getDocs(m.query(m.collection(db, CRM_DOCUMENTS_COLLECTION), m.where("ownerId", "==", e.ownerId)));
+    for (const d of snap.docs) {
+      await m.updateDoc(d.ref, {
+        ownerId: lead.id,
+        ownerName: lead.name || e.client,
+        formulaireLibre: false,
+        rattacheDe: e.ownerId,
+        rattachePar: email,
+        rattacheLe: m.serverTimestamp(),
+      });
+    }
+    const v = { date: e.date };
+    const patch: Record<string, unknown> = {
+      ...(e.date && f?.patch ? f.patch(v, lead) : {}),
+      ...(e.date && installe && f?.caseFinale ? f.caseFinale.patch(v, lead) : {}),
+      notes: m.arrayUnion({
+        id: Math.random().toString(36).slice(2, 10),
+        text: `📎 ${f?.nom ?? "Formulaire"} du ${dateFr(e.date) || dateFr(e.at)} rattaché(e) à la fiche (rempli au nom de « ${e.client} », ${snap.size} fichier${snap.size > 1 ? "s" : ""}).`,
+        by: email,
+        at: new Date().toISOString(),
+        kind: "note",
+      }),
+    };
+    await enregistrerFiche(lead.id)(patch);
+    setARattacher(null);
   };
 
   return (
@@ -158,13 +210,18 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Nom, ville ou téléphone du client"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                valider();
+              }
+            }}
+            placeholder="Nom, ville ou téléphone du client (ou un nouveau nom)"
             className="w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 py-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-[#1f4b7f]/30"
             data-recherche-client
           />
         </div>
-        {q.trim().length > 0 && q.trim().length < 2 && <p className="text-xs text-gray-400">Tapez au moins 2 lettres.</p>}
-        {q.trim().length >= 2 && (
+        {q.trim().length >= 1 && (
           <ul className="rounded-xl border border-gray-100 divide-y divide-gray-100 overflow-hidden">
             {suggestions.map((l) => (
               <li key={l.id}>
@@ -183,7 +240,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
                 <UserPlus size={16} className="text-[#f97316] shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-gray-800 truncate">« {q.trim()} »</span>
-                  <span className="block text-xs text-gray-500">{suggestions.length ? "Un autre client, pas dans le CRM" : "Pas dans le CRM : remplir quand même"}</span>
+                  <span className="block text-xs text-gray-500">{suggestions.length ? "Nouveau client, pas dans le CRM (touche Entrée)" : "Pas dans le CRM : commencer avec ce nom (touche Entrée)"}</span>
                 </span>
                 <span className="shrink-0 text-xs font-bold text-[#f97316]">{def.nom} →</span>
               </button>
@@ -191,6 +248,26 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
           </ul>
         )}
       </section>
+
+      <div ref={zoneForm} className="scroll-mt-20">
+        {ouvert && (
+          <Suspense fallback={<p className="text-sm text-gray-400 p-4">Ouverture du formulaire…</p>}>
+            <FormulaireTerrain
+              key={`${ouvert.formId}-${ouvert.lead.id}`}
+              def={defOuvert}
+              lead={ouvert.lead}
+              libre={ouvert.libre}
+              email={email}
+              dansLaPage
+              onClose={() => {
+                setOuvert(null);
+                setQ("");
+              }}
+              enregistrerFiche={ouvert.libre ? undefined : enregistrerFiche(ouvert.lead.id)}
+            />
+          </Suspense>
+        )}
+      </div>
 
       <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4">
         <h2 className="text-sm font-bold text-[#1f4b7f] mb-2">Derniers formulaires envoyés</h2>
@@ -201,7 +278,8 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
         ) : (
           <ul className="divide-y divide-gray-100">
             {envois.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 py-2">
+              <li key={e.id} className="py-2">
+                <div className="flex items-center gap-3">
                 <FileText size={16} className="text-red-500 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-gray-800 truncate">
@@ -218,10 +296,23 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
                     Fiche
                   </button>
                 )}
+                {e.libre && (
+                  <button
+                    onClick={() => setARattacher(aRattacher === e.id ? null : e.id)}
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white px-2.5 py-1 text-xs font-bold"
+                    data-rattacher
+                  >
+                    <Link2 size={13} /> Rattacher à une fiche
+                  </button>
+                )}
                 {e.url && (
                   <a href={e.url} target="_blank" rel="noreferrer" className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-[#1f4b7f] hover:underline">
                     PDF <ExternalLink size={12} />
                   </a>
+                )}
+                </div>
+                {aRattacher === e.id && (
+                  <Rattacher envoi={e} clients={clients} onFermer={() => setARattacher(null)} onChoisir={(l, inst) => rattacher(e, l, inst)} />
                 )}
               </li>
             ))}
@@ -229,22 +320,113 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
         )}
       </section>
 
-      {ouvert && (
-        <Suspense fallback={null}>
-          <FormulaireTerrain
-            key={`${formId}-${ouvert.lead.id}`}
-            def={def}
-            lead={ouvert.lead}
-            libre={ouvert.libre}
-            email={email}
-            onClose={() => {
-              setOuvert(null);
-              setQ("");
-            }}
-            enregistrerFiche={ouvert.libre ? undefined : enregistrerFiche(ouvert.lead.id)}
-          />
-        </Suspense>
+    </div>
+  );
+}
+
+// Petit panneau sous la ligne : on cherche la fiche (2 lettres), on la choisit, on valide.
+function Rattacher({
+  envoi,
+  clients,
+  onFermer,
+  onChoisir,
+}: {
+  envoi: Envoi;
+  clients: Lead[];
+  onFermer: () => void;
+  onChoisir: (l: Lead, installe: boolean) => Promise<void>;
+}) {
+  const [q, setQ] = useState(envoi.client);
+  const [choisi, setChoisi] = useState<Lead | null>(null);
+  const [installe, setInstalle] = useState(false);
+  const [envoi_, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const f = formulaireDe(envoi.formulaire);
+  const res = useMemo(() => chercherClients(q, clients), [q, clients]);
+
+  const valider = async () => {
+    if (!choisi) return;
+    setEnvoi(true);
+    setErreur("");
+    try {
+      await onChoisir(choisi, installe);
+    } catch (err) {
+      console.error(err);
+      setErreur("Le rattachement n'a pas abouti (réseau ?). Réessayez : ce qui est déjà rattaché reste rattaché.");
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  return (
+    <div className="mt-2 ml-7 rounded-xl border border-orange-200 bg-orange-50/50 p-3 space-y-2" data-panneau-rattacher>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-gray-700">À quelle fiche de Pac Pac rattacher ce {f?.nom ?? "formulaire"} ?</p>
+        <button onClick={onFermer} className="text-gray-400 hover:text-gray-600" aria-label="Fermer">
+          <X size={15} />
+        </button>
+      </div>
+      {choisi ? (
+        <div className="flex items-center gap-2 rounded-lg bg-white border border-gray-200 px-3 py-2">
+          <UserRound size={15} className="text-[#1f4b7f] shrink-0" />
+          <span className="min-w-0 flex-1 text-sm">
+            <span className="font-semibold text-gray-800">{choisi.name || "Sans nom"}</span>
+            <span className="text-gray-500">{[choisi.city, choisi.phone && formatPhone(choisi.phone)].filter(Boolean).map((x) => ` · ${x}`).join("")}</span>
+          </span>
+          <button onClick={() => setChoisi(null)} className="text-xs font-bold text-[#1f4b7f] hover:underline">
+            Changer
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="relative">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              value={q}
+              onChange={(ev) => setQ(ev.target.value)}
+              placeholder="Nom, ville ou téléphone"
+              className="w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1f4b7f]/30"
+              data-recherche-rattacher
+            />
+          </div>
+          {q.trim().length < 2 ? (
+            <p className="text-xs text-gray-400">Tapez au moins 2 lettres.</p>
+          ) : res.length === 0 ? (
+            <p className="text-xs text-gray-500">Aucune fiche trouvée. Créez d'abord le client dans Pac Pac, puis revenez ici.</p>
+          ) : (
+            <ul className="rounded-lg border border-gray-100 bg-white divide-y divide-gray-100 overflow-hidden">
+              {res.map((l) => (
+                <li key={l.id}>
+                  <button onClick={() => setChoisi(l)} className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-[#eef3fa]" data-suggestion-rattacher>
+                    <UserRound size={15} className="text-[#1f4b7f] shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-gray-800 truncate">{l.name || "Sans nom"}</span>
+                      <span className="block text-xs text-gray-500 truncate">{[l.city, l.phone && formatPhone(l.phone)].filter(Boolean).join(" · ")}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
+      {choisi && f?.caseFinale && (
+        <label className="flex items-start gap-2 text-xs text-gray-700">
+          <input type="checkbox" checked={installe} onChange={(ev) => setInstalle(ev.target.checked)} className="mt-0.5" />
+          <span>{f.caseFinale.label}</span>
+        </label>
+      )}
+      {choisi && (
+        <button
+          onClick={valider}
+          disabled={envoi_}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-60 text-white px-3 py-1.5 text-sm font-bold"
+          data-valider-rattacher
+        >
+          {envoi_ ? <Loader2 size={14} className="animate-spin" /> : <Link2 size={14} />} Rattacher à cette fiche
+        </button>
+      )}
+      {erreur && <p className="text-xs text-red-600">{erreur}</p>}
     </div>
   );
 }
