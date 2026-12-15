@@ -26,7 +26,6 @@ import {
   AvisSection,
   FinalCTA,
   SectionHead,
-  GLASS_CSS,
   FRENCH_PHONE_REGEX,
   submitCallbackRequest,
   trackStep,
@@ -141,6 +140,19 @@ const inputClass =
 // Carte au même format que le simulateur (en-tête bleu nuit « Simulateur
 // d'aides 2026 ») : le passage de la question rapide au simulateur complet
 // se fait sans changement visuel.
+// Qui nous sommes : la vraie société, joignable, avec son adresse (confiance).
+const IdentiteIP5 = ({ className = "" }: { className?: string }) => (
+  <div className={`rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-[13px] text-slate-600 shadow-sm lg:border-white/15 lg:bg-white/5 lg:text-white/75 ${className}`}>
+    <p className="font-bold text-[#0f2a47] lg:text-white">Qui sommes-nous ?</p>
+    <p className="mt-1 leading-relaxed">
+      <b className="text-slate-800 lg:text-white">IP5 Énergie</b> (société IP5 Conseils) est une entreprise familiale française, installée au
+      45 rue de Maubeuge, 75009 Paris (SIREN 890 293 277). Un conseiller vous rappelle lui-même, vous explique vos aides et monte
+      vos dossiers. Une question ?{" "}
+      <a href="tel:+33749525267" className="font-bold text-[#1f4b7f] underline underline-offset-2 lg:text-amber-200">07 49 52 52 67</a>
+    </p>
+  </div>
+);
+
 const QuickShell = ({
   children,
   onBack,
@@ -150,9 +162,8 @@ const QuickShell = ({
   onBack?: () => void;
   badge: string;
 }) => (
-  <div className="ip5-glass rounded-[1.75rem] max-w-md xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left text-white bg-gradient-to-b from-white/[0.14] to-[#0b1a2c]/40 backdrop-blur-2xl border border-white/20 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.25)]">
-    <style>{GLASS_CSS}</style>
-    <div className="relative bg-white/[0.06] border-b border-white/10 px-5 pt-3 pb-3 sm:pt-4 sm:pb-4 text-white">
+  <div className="rounded-[1.75rem] max-w-md xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left bg-white border border-slate-200/80 shadow-[0_24px_60px_-28px_rgba(11,26,44,0.45)]">
+    <div className="relative bg-gradient-to-br from-[#173a5e] via-[#1d4e89] to-[#2b5a8f] px-5 pt-3 pb-3 sm:pt-4 sm:pb-4 text-white">
       <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" aria-hidden="true"></div>
       <div className="flex items-center justify-between gap-3">
         {onBack ? (
@@ -189,7 +200,7 @@ const QuickShell = ({
 // Test de deux titres (A : actuel, B : nouveau) : chaque visiteur voit toujours le même, tiré au hasard.
 const TitrePac = () => {
   const [t] = useState(choisirTitrePac);
-  const fort = "text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200";
+  const fort = "text-transparent bg-clip-text bg-gradient-to-r from-[#e8590c] to-[#f59f00] lg:from-amber-300 lg:to-yellow-200";
   return t === "B" ? (
     <>
       Remplacez votre chaudière fioul ou gaz,{" "}
@@ -238,7 +249,7 @@ const QuickStart = ({ source }: { source: string }) => {
   }, [done, source]);
 
   if (mode === "simulation") {
-    return <Simulator source={source} tone="pro" initialHeating={heating} glass />;
+    return <Simulator source={source} tone="pro" initialHeating={heating} />;
   }
 
   const trackCall = () => {
@@ -436,17 +447,17 @@ const QuickStart = ({ source }: { source: string }) => {
           ))}
         </div>
         <div className="mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
-          <button type="button" onClick={() => setMode("rappel")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-white/85 hover:text-white hover:bg-white/10 transition-colors">
+          <button type="button" onClick={() => setMode("rappel")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#1f4b7f] hover:bg-slate-100 transition-colors">
             <Clock size={15} /> Être rappelé(e)
           </button>
-          <span className="text-white/30">·</span>
-          <a href="tel:+33749525267" onClick={trackCall} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-white/85 hover:text-white hover:bg-white/10 transition-colors">
+          <span className="text-slate-300">·</span>
+          <a href="tel:+33749525267" onClick={trackCall} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#1f4b7f] hover:bg-slate-100 transition-colors">
             <Phone size={15} /> 07 49 52 52 67
           </a>
         </div>
         <p className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-4 text-[12px] font-semibold text-slate-400">
           <span className="flex items-center gap-1"><Lock size={13} /> Données protégées</span>
-          <span className="flex items-center gap-1"><BadgeCheck size={13} /> Conseiller RGE</span>
+          <span className="flex items-center gap-1"><BadgeCheck size={13} /> Entreprise française</span>
         </p>
       </QuickShell>
     );
@@ -454,7 +465,7 @@ const QuickStart = ({ source }: { source: string }) => {
 
   // Électrique ou autre : une seule question en plus, les radiateurs.
   const choix =
-    "w-full flex items-center gap-3.5 px-4 py-3.5 text-left rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-white/40 hover:bg-white/10 active:bg-white/15 transition-colors";
+    "w-full flex items-center gap-3.5 px-4 py-3.5 text-left rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-[#2b5a8f]/50 hover:bg-slate-50 active:bg-slate-100 transition-colors";
   const repondre = (r: "oui" | "nsp" | "non") => {
     compterEtape(source, `radiateurs_${r}`);
     if (r === "non") setSansRadiateurs(true);
@@ -473,7 +484,7 @@ const QuickStart = ({ source }: { source: string }) => {
           <a href="tel:+33749525267" onClick={trackCall} className={`${goldBtn} mt-5`}>
             <Phone size={19} /> 07 49 52 52 67
           </a>
-          <button type="button" onClick={() => setSansRadiateurs(false)} className="mt-3 text-[14px] font-semibold text-white/80 hover:text-white underline underline-offset-4">
+          <button type="button" onClick={() => setSansRadiateurs(false)} className="mt-3 text-[14px] font-semibold text-[#1f4b7f] underline underline-offset-4">
             Je me suis trompé, j'ai des radiateurs à eau
           </button>
         </div>
@@ -488,12 +499,12 @@ const QuickStart = ({ source }: { source: string }) => {
       </p>
       <div className="space-y-2.5">
         <button type="button" onClick={() => repondre("oui")} className={choix}>
-          <CheckCircle2 size={20} className="text-amber-300 flex-shrink-0" />
+          <CheckCircle2 size={20} className="text-emerald-600 flex-shrink-0" />
           <span className="flex-1 font-bold text-[#0f2a47] dark:text-white">Oui</span>
           <ArrowRight size={18} className="text-slate-300" />
         </button>
         <button type="button" onClick={() => repondre("non")} className={choix}>
-          <span className="w-5 h-5 rounded-full border-2 border-white/50 flex-shrink-0" aria-hidden="true"></span>
+          <span className="w-5 h-5 rounded-full border-2 border-slate-300 flex-shrink-0" aria-hidden="true"></span>
           <span className="flex-1">
             <span className="block font-bold text-[#0f2a47] dark:text-white">Non</span>
             <span className="block text-[13px] text-slate-500 dark:text-slate-400">Radiateurs électriques, poêle, climatisation…</span>
@@ -501,7 +512,7 @@ const QuickStart = ({ source }: { source: string }) => {
           <ArrowRight size={18} className="text-slate-300" />
         </button>
         <button type="button" onClick={() => repondre("nsp")} className={choix}>
-          <HelpCircle size={20} className="text-white/70 flex-shrink-0" />
+          <HelpCircle size={20} className="text-slate-400 flex-shrink-0" />
           <span className="flex-1 font-bold text-[#0f2a47] dark:text-white">Je ne sais pas</span>
           <ArrowRight size={18} className="text-slate-300" />
         </button>
@@ -643,7 +654,7 @@ const SectionDepartement = ({ d }: { d: Departement }) => {
 const TitreDepartement = ({ d }: { d: Departement }) => (
   <>
     Pompe à chaleur {d.dans} : jusqu'à{" "}
-    <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">100&nbsp;% d'aides</span>
+    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e8590c] to-[#f59f00] lg:from-amber-300 lg:to-yellow-200">100&nbsp;% d'aides</span>
   </>
 );
 
@@ -678,33 +689,25 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
       {/* ── HERO calé sur l'annonce : angle AIDES. Téléphone : photo + titre,
           puis tout de suite la question rapide. Ordinateur : photo en fond,
           texte à gauche, question à droite (comme l'accueil). ── */}
-      <section className="relative pt-16 pb-12 lg:pt-36 lg:pb-24 overflow-hidden bg-[#0b1a2c]">
+      <section className="relative pt-16 pb-10 lg:pt-36 lg:pb-24 overflow-hidden bg-gradient-to-b from-[#eaf1f9] to-white lg:bg-none lg:bg-[#0b1a2c]">
         <div className="hidden lg:block absolute inset-0" aria-hidden="true">
           <img src="/images/hero-pac.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" fetchPriority="high" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0b1a2c] via-[#0b1a2c]/85 to-[#0b1a2c]/40"></div>
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0b1a2c]/80 to-transparent"></div>
         </div>
 
-        <div className="lg:hidden relative h-[200px] overflow-hidden bg-[#0b1a2c]">
-          <img
-            src="/images/hero-pac.jpg"
-            alt="Pompe à chaleur installée par IP5 Énergie"
-            className="absolute inset-0 w-full h-full object-cover"
-            fetchPriority="high"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0b1a2c]/30 via-[#0b1a2c]/50 to-[#0b1a2c]"></div>
-          <div className="absolute inset-x-0 bottom-0 px-5 pb-14 text-white animate-in fade-in slide-in-from-bottom-3 duration-700">
-            <span className={`${Date.now() < FIN_AIDES_2026 ? "hidden" : "inline-flex"} items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3`}>
-              <ShieldCheck size={14} className="text-amber-200" /> {dep ? `${dep.nom} (${dep.code}) · Aides 2026` : "Aides 2026 : MaPrimeRénov' + CEE"}
-            </span>
-            <h1 className="text-[26px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
-              {titre}
-            </h1>
-            <Bandeau31 className="mt-2.5 text-[13px] py-1.5" />
-          </div>
+        {/* Téléphone : fond clair, l'entreprise d'abord, puis le titre et la question. */}
+        <div className="lg:hidden px-5 pt-4 pb-4 animate-in fade-in slide-in-from-bottom-3 duration-700">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-3 py-1 text-[12px] font-semibold text-[#1f4b7f] shadow-sm">
+            <ShieldCheck size={14} className="text-emerald-600" /> Entreprise française · {dep ? `${dep.nom} (${dep.code})` : "Paris 9e"}
+          </p>
+          <h1 className="mt-2.5 text-[26px] leading-[1.12] font-extrabold tracking-tight text-[#0f2a47]">
+            {titre}
+          </h1>
+          <Bandeau31 className="mt-2.5 text-[13px] py-1.5" />
         </div>
 
-        <div className="max-w-7xl 2xl:max-w-[min(90vw,1900px)] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 relative z-10 -mt-10 lg:mt-0">
+        <div className="max-w-7xl 2xl:max-w-[min(90vw,1900px)] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 relative z-10">
           <div className="lg:grid lg:grid-cols-12 gap-14 2xl:gap-20 items-center">
             <div className="hidden lg:block lg:col-span-6 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
@@ -737,7 +740,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
               <p className="mt-6 flex items-center gap-x-6 gap-y-1.5 flex-wrap text-sm text-white/80">
                 <span className="flex items-center gap-1.5"><CheckCircle2 className="text-amber-200" size={16} /> Étude gratuite</span>
                 <span className="flex items-center gap-1.5"><CheckCircle2 className="text-amber-200" size={16} /> Sans engagement</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="text-amber-200" size={16} /> Artisans certifiés RGE</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="text-amber-200" size={16} /> Entreprise française</span>
               </p>
             </div>
 
@@ -746,19 +749,20 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
             </div>
           </div>
 
-          {/* Téléphone : 3 gages sous le formulaire. */}
+          {/* Téléphone : 3 gages sous le formulaire, puis qui nous sommes. */}
           <ul className="lg:hidden mt-5 grid grid-cols-3 gap-2 text-center">
             {[
-              { icon: ShieldCheck, label: "Certifié RGE" },
               { icon: HandCoins, label: "Aides déduites du devis" },
+              { icon: ShieldCheck, label: "On monte tous les dossiers" },
               { icon: Users, label: "Entreprise familiale" },
             ].map((g) => (
-              <li key={g.label} className="flex flex-col items-center gap-1.5 rounded-xl bg-white/5 border border-white/10 px-1.5 py-2.5">
-                <g.icon size={18} className="text-amber-200" />
-                <span className="text-[11.5px] font-semibold leading-tight text-white/85">{g.label}</span>
+              <li key={g.label} className="flex flex-col items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-1.5 py-2.5 shadow-sm">
+                <g.icon size={18} className="text-[#1f4b7f]" />
+                <span className="text-[11.5px] font-semibold leading-tight text-slate-700">{g.label}</span>
               </li>
             ))}
           </ul>
+          <IdentiteIP5 className="mt-4 lg:mt-10 lg:max-w-3xl lg:mx-auto" />
         </div>
       </section>
 

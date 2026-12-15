@@ -2261,7 +2261,7 @@ export const Simulator = ({
         {inQuestions && (
           <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-center gap-4 text-[11px] font-semibold text-slate-400">
             <span className="flex items-center gap-1"><Lock size={12} /> Données protégées</span>
-            <span className="flex items-center gap-1"><BadgeCheck size={12} /> Conseiller RGE</span>
+            <span className="flex items-center gap-1"><BadgeCheck size={12} /> Entreprise française</span>
           </div>
         )}
       </div>
