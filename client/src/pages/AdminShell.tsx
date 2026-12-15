@@ -127,7 +127,7 @@ export const PAGE_KINDS: Record<AdminPage, string> = {
   praimy: "Suivi des dossiers",
   archives: "Archives",
   actus: "Veille des aides",
-  renta: "Tableau de bord de la pub",
+  renta: "Pubs, clients signés, leads, page /pac et équipe",
   planning: "Calendrier des chantiers et tournées de Loan",
   bets: "Suivi des dossiers",
   loan: "Planning des tournées",
@@ -255,7 +255,7 @@ const SidebarBody = ({
 }) => (
   <div className="flex flex-col h-full">
     <div className="flex-1 min-h-0">
-      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={["loan", ...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite", ...PAGES_JONAS]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
+      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={["loan", "stats", ...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite", ...PAGES_JONAS]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
     </div>
     {error && !compact && <p className="px-3 py-1 text-[11px] text-red-600">{error}</p>}
     <div className="border-t border-gray-100 p-2 space-y-0.5">

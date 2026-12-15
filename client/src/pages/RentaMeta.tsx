@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Target, PhoneCall, MapPin, Users, CalendarDays, Receipt, FlaskConical, Download, Siren, AlertTriangle } from "lucide-react";
+import { Target, PhoneCall, MapPin, Users, CalendarDays, Receipt, FlaskConical, Download, Siren, AlertTriangle, BarChart3, Globe, Settings } from "lucide-react";
+import StatsCRM from "@/pages/StatsCRM";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { statusInfo, type Lead } from "@/lib/crm";
@@ -188,11 +189,40 @@ function MetaCapiReglages() {
   );
 }
 
+// Onglets de la page : une partie à la fois, pour que la page reste lisible.
+const ONGLETS = [
+  { id: "pubs", label: "Pubs et dépense", icone: BarChart3, aide: "Ce que dit Meta : dépense, prospects et coût par prospect, campagne par campagne et pub par pub." },
+  { id: "clients", label: "Clients signés", icone: Receipt, aide: "Les clients venus de la pub, ce qu'ils rapportent, et les dépenses de pub saisies à la main." },
+  { id: "leads", label: "Leads", icone: PhoneCall, aide: "Site ou formulaire Facebook : qui décroche, qui va jusqu'au devis, et pourquoi on perd des leads." },
+  { id: "site", label: "Page /pac", icone: Globe, aide: "Ce que font les visiteurs de la page /pac : où ils quittent le formulaire, pages par département, test des titres." },
+  { id: "equipe", label: "Équipe", icone: Users, aide: "Tous les leads de Pac Pac (pub et autres) : réactivité de l'équipe, appels, rappels, sources." },
+  { id: "reglages", label: "Réglages Meta", icone: Settings, aide: "Envoi des bons clients à Meta (API Conversions). Réservé à Jonas." },
+] as const;
+type Onglet = (typeof ONGLETS)[number]["id"];
+
 export default function RentaMeta({ email }: { email: string }) {
   const { data: allLeads } = useLeads();
   // Charge les étiquettes du tableau Pac Pac (noms des statuts ajoutés, ex. « Signé en novembre »).
   const { version: colsVersion } = useColumnsConfig(email, "leads");
   const [[du, au], setPeriode] = useState<[string, string]>(PERIODES[4][1]());
+  const estJonas = email.toLowerCase() === "jonassitbon8@gmail.com";
+  const [onglet, setOnglet] = useState<Onglet>(() => {
+    try {
+      const o = localStorage.getItem("crm-pubmeta-onglet") as Onglet | null;
+      if (o && ONGLETS.some((x) => x.id === o) && (o !== "reglages" || email.toLowerCase() === "jonassitbon8@gmail.com")) return o;
+    } catch {
+      /* stockage indisponible */
+    }
+    return "pubs";
+  });
+  const choisirOnglet = (o: Onglet) => {
+    setOnglet(o);
+    try {
+      localStorage.setItem("crm-pubmeta-onglet", o);
+    } catch {
+      /* stockage indisponible */
+    }
+  };
   const [depenses, setDepenses] = useState<Depense[]>([]);
   const [erreur, setErreur] = useState("");
   // Compteur anonyme du formulaire du site (site_entonnoir/<jour>) : combien de visiteurs voient chaque étape.
@@ -565,6 +595,8 @@ export default function RentaMeta({ email }: { email: string }) {
 
   return (
     <div className="w-full space-y-3 pb-10">
+      {onglet !== "equipe" && (
+      <>
       {/* Période */}
       <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
         <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-gray-400">Période</span>
@@ -615,6 +647,22 @@ export default function RentaMeta({ email }: { email: string }) {
         </p>
       )}
 
+      </>
+      )}
+      {/* Onglets : une partie à la fois */}
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+        <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-gray-400">Voir</span>
+        {ONGLETS.filter((o) => o.id !== "reglages" || estJonas).map((o) => (
+          <button key={o.id} onClick={() => choisirOnglet(o.id)} title={o.aide} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${onglet === o.id ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}>
+            <o.icone size={14} className="shrink-0" />
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p className="-mt-1 px-1 text-xs text-gray-500">{ONGLETS.find((o) => o.id === onglet)?.aide}</p>
+
+      {onglet === "pubs" && (
+      <>
       {/* Export Meta : semaine par semaine, alerte, campagnes, import */}
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <div className="flex flex-wrap items-start gap-3 mb-3">
@@ -697,9 +745,17 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+      </>
+      )}
 
-      {email.toLowerCase() === "jonassitbon8@gmail.com" && <MetaCapiReglages />}
+      {onglet === "reglages" && (
+      <>
+      {estJonas && <MetaCapiReglages />}
+      </>
+      )}
 
+      {onglet === "leads" && (
+      <>
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-lg font-black text-gray-900">Pourquoi on perd des leads</h2>
         <p className="text-sm text-gray-600 mb-3">
@@ -735,7 +791,11 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+      </>
+      )}
 
+      {onglet === "pubs" && (
+      <>
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-lg font-black text-gray-900">Quelle pub marche ?</h2>
         <p className="text-sm text-gray-600 mb-3">Les demandes du site sur la période, rangées par annonce Meta : combien de leads, combien avancent, combien signent.</p>
@@ -781,7 +841,11 @@ export default function RentaMeta({ email }: { email: string }) {
           <code className="break-all bg-gray-100 rounded px-1">utm_source=facebook&utm_medium=paid&utm_campaign={"{{campaign.name}}"}&utm_content={"{{ad.name}}"}&utm_term={"{{adset.name}}"}</code>
         </p>
       </div>
+      </>
+      )}
 
+      {onglet === "leads" && (
+      <>
       <div className="rounded-2xl border-2 border-[#dde6f1] bg-white p-4 md:p-5">
         <h2 className="flex items-center gap-2 text-lg font-black text-gray-900"><PhoneCall size={18} className="shrink-0 text-[#1f4b7f]" />Landing ou formulaire : qui décroche, qui va jusqu'au devis</h2>
         <p className="text-sm text-gray-600 mb-3">Leads arrivés sur la période choisie en haut. « A décroché » = on a pu parler au client (étiquette autre que NRP / À appeler / Mauvais numéro).</p>
@@ -826,7 +890,11 @@ export default function RentaMeta({ email }: { email: string }) {
         )}
         <p className="mt-2 text-[11px] text-gray-500">« Ont décroché » en % des leads appelés ; « pas bons » et « propositions » en % des leads. Propositions = à faire, envoyées ou à signer.</p>
       </div>
+      </>
+      )}
 
+      {onglet === "site" && (
+      <>
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-black text-gray-900"><MapPin size={18} className="shrink-0 text-[#1f4b7f]" />Pages par département</h2>
         <p className="text-sm text-gray-600 mb-3">
@@ -865,7 +933,11 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+      </>
+      )}
 
+      {onglet === "clients" && (
+      <>
       <div className="grid lg:grid-cols-3 gap-4 items-start">
         {/* Gauche : 1) clients venus de la pub (comptés), 2) les autres signés (pas comptés) */}
         <div className="lg:col-span-2 space-y-4">
@@ -998,6 +1070,10 @@ export default function RentaMeta({ email }: { email: string }) {
       </div>
         </div>
       </div>
+      </>
+      )}
+      {onglet === "site" && (
+      <>
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="flex items-center gap-2 text-base font-black text-gray-900"><FlaskConical size={16} className="shrink-0 text-[#1f4b7f]" />Test des deux titres de /pac</h2>
         <p className="text-sm text-gray-600 mb-3">Chaque visiteur voit l'un des deux titres, au hasard. On garde celui qui donne le plus de demandes (attendre au moins 300 visites par titre avant de décider).</p>
@@ -1080,7 +1156,10 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+      </>
+      )}
 
+      {onglet === "equipe" && <StatsCRM email={email} />}
     </div>
   );
 }

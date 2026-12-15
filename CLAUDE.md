@@ -579,4 +579,16 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Lien entre les deux : les poses calculées par la tournée (`prevusDe` dans `lib/tourneesLoan.ts`) apparaissent dans le calendrier en pointillé cyan « Tournée de Loan (prévu) » (filtre à cocher), tant que la fiche n'a pas cette date ; clic → journée avec « Fixer la pose ce jour » (même enregistrement que le calendrier : `datePose` + « Pose programmée »). Dans les tournées, chaque pose d'un client lié à Pac Pac a « Fixer dans la fiche » ou « Date dans la fiche » (vert). Les clients du fichier Excel sans fiche restent seulement dans la tournée.
 - `OutilDevis.tsx` : pages `planning` et `loan` → `Chantiers` (`loan` ouvre l'onglet Tournées) ; `AdminShell.tsx` / `AdminSidebar.tsx` : « Tournées Loan » retiré du menu, « Planning chantiers » affiché « Chantiers et tournées ». `PlanningChantiers.tsx` : barre du calendrier en blanc (comme le reste du CRM).
 - Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 px avec fiches et tournée fictives : 8 poses prévues dans le calendrier, « Fixer dans la fiche » écrit `datePose` + « Pose programmée » sur la bonne fiche puis affiche « Date dans la fiche », la puce disparaît du calendrier, fenêtre du jour avec « Fixer la pose ce jour » ; Pac Pac Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14), aucune erreur de page.
-- Statut : en attente du go de Jonas.
+- Statut : « go » de Jonas du 14/12, PR 499, version `414c11c`, déploiement n° 618 réussi.
+
+### 2026-12-15 — Pub Meta : leads de Pac Pac comparés à Meta (lecture seule)
+
+- Chiffres Meta lus avec Windsor.ai (branché le 15/12 sur le compte Windsor de contact@, essai de 30 jours, lecture seule), compte « IP5 Energie - France », du 9 au 15/12 : formulaire 185,52 € / 6 prospects ; site 204,91 € / 400 clics / 2 prospects.
+- Pac Pac (workflow ponctuel `comparer-meta`, retiré, chiffres seulement) depuis le 9/12 : 5 formulaires Facebook ; site 3 demandes complètes (2 landing, 1 simulateur) + 3 demandes pas finies (à la corbeille). Entonnoir /pac depuis le 9/12 : 304 visites, 29 choix du chauffage, 23 simulations, 20 arrivées aux coordonnées, 3 envois.
+- Conclusion : le Pixel compte à peu près juste ; la page /pac perd 9 visiteurs sur 10 au premier écran et 17 sur 20 à l'étape des coordonnées. Rien modifié.
+
+### 2026-12-15 — Pub Meta en onglets, « Équipe & leads » rangé dedans
+
+- Demande de Jonas : page Pub Meta propre et organisée, « Équipe & leads » dedans. `client/src/pages/RentaMeta.tsx` : période et chiffres clés en haut, puis onglets « Pubs et dépense », « Clients signés », « Leads », « Page /pac », « Équipe » (l'ancienne page `StatsCRM`), « Réglages Meta » (Jonas seulement) ; onglet gardé sur l'appareil (`crm-pubmeta-onglet`) ; le haut (période, chiffres) est caché sur l'onglet Équipe, qui a sa propre période. Aucun calcul modifié. `AdminShell.tsx` : « Équipe & leads » (`stats`) retiré du menu pour tous.
+- Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 px des 6 onglets (titres attendus, aucune erreur de page ; seuls messages : appels réseau de l'aperçu vers les fonctions, bloqués ici) ; Pac Pac Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14).
+- Statut : branche, en attente du go de Jonas.
