@@ -194,6 +194,10 @@ html.crm-dark .crm-soft { background: var(--soft-dark) !important; }
   mask-repeat: no-repeat;
   animation: ip5-shine 1.9s ease-in-out infinite;
 }
+@keyframes ip5-barre {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
 @keyframes ip5-shine {
   0% { -webkit-mask-position: 130% 0; mask-position: 130% 0; }
   100% { -webkit-mask-position: -30% 0; mask-position: -30% 0; }

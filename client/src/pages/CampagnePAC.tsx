@@ -122,10 +122,10 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
 // Une couleur par énergie, au style des tuiles du simulateur (ordinateur).
 // Téléphone : `doux` = pastille claire et icône de couleur, bien distinctes entre elles.
 const HEATING_OPTIONS = [
-  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500", doux: "bg-orange-50 text-orange-700" },
-  { value: "Gaz", label: "Gaz", icon: Flame, tint: "from-[#4a7fc1] to-[#1d4e89]", doux: "bg-sky-50 text-sky-700" },
-  { value: "Electrique", label: "Électrique", icon: Zap, tint: "from-yellow-300 to-yellow-500", doux: "bg-violet-50 text-violet-700" },
-  { value: "Autre", label: "Autre", icon: HelpCircle, tint: "from-slate-400 to-slate-600", doux: "bg-slate-100 text-slate-600" },
+  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500", doux: "from-orange-400 to-orange-600" },
+  { value: "Gaz", label: "Gaz", icon: Flame, tint: "from-[#4a7fc1] to-[#1d4e89]", doux: "from-sky-400 to-sky-600" },
+  { value: "Electrique", label: "Électrique", icon: Zap, tint: "from-yellow-300 to-yellow-500", doux: "from-violet-400 to-violet-600" },
+  { value: "Autre", label: "Autre", icon: HelpCircle, tint: "from-slate-400 to-slate-600", doux: "from-slate-400 to-slate-600" },
 ];
 
 const INITIAL_CALLBACK: CallbackRequest = {
@@ -434,7 +434,7 @@ const QuickStart = ({ source }: { source: string }) => {
         </p>
         {/* Téléphone : une liste nette, comme dans une application. */}
         <div className="lg:hidden mt-5 space-y-2.5">
-          {HEATING_OPTIONS.map(({ value, label, icon: Icon, doux }) => (
+          {HEATING_OPTIONS.map(({ value, label, icon: Icon, doux }, i) => (
             <button
               key={value}
               type="button"
@@ -443,11 +443,12 @@ const QuickStart = ({ source }: { source: string }) => {
                 trackStep(source, 1, { currentHeating: value });
                 if (value === "Fioul" || value === "Gaz") setMode("simulation");
               }}
-              className="w-full flex items-center gap-3.5 rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-left active:bg-slate-50 active:border-[#1f4b7f] transition-colors"
+              className="w-full flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(15,42,71,0.06)] active:scale-[0.98] active:bg-slate-50 active:border-[#1f4b7f] transition-all animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both"
+              style={{ animationDelay: `${80 + i * 70}ms` }}
               data-choix-chauffage
             >
-              <span className={`w-10 h-10 shrink-0 rounded-lg ${doux} flex items-center justify-center`}>
-                <Icon size={20} strokeWidth={2} />
+              <span className={`w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br ${doux} text-white flex items-center justify-center shadow-sm`}>
+                <Icon size={20} strokeWidth={2.2} />
               </span>
               <span className="flex-1 font-semibold text-[16px] text-[#0f2a47]">{label}</span>
               <ChevronRight size={18} className="text-slate-400" />

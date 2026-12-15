@@ -725,3 +725,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/site-chrome.tsx` : menu du téléphone « Écrire sur WhatsApp » sous « Appeler » ; pied de page sans la marge de l'ancienne barre.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; iPhone simulé (réseau extérieur coupé) : 4 choix visibles d'un coup, ni barre du bas, ni étoile, ni bandeau 31/12 ; Fioul → logement → Retour → choix du chauffage ; Gaz → Maison → Propriétaire → surface → coordonnées ; menu avec WhatsApp ; pas de défilement horizontal, aucune erreur ; ordinateur 1440 px identique ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Statut : « go » de Jonas du 15/12, PR 511, version `484702a`, déploiement n° 630 réussi.
+
+### 2026-12-15 — /pac sur téléphone : couleur et animations remises (préparé)
+
+- Remarque de Jonas après la PR 511 : « il manque de la couleur … faut quand même un peu de couleur et de jolie animation ». Téléphone seulement, ordinateur inchangé ; style sérieux gardé (en-tête blanc, Retour, pas d'étoile, pas de bandeau, pas de barre du bas).
+- `client/src/pages/CampagnePAC.tsx` : choix du chauffage avec icônes en dégradé (Fioul orange, Gaz bleu ciel, Électrique violet, Autre gris), lignes qui arrivent une à une en glissant, léger enfoncement au toucher.
+- `client/src/pages/ip5-sections.tsx` : barre de progression dorée (dégradé ambre → orange) plus épaisse, avec un reflet qui passe (`ip5-barre`, `client/src/index.css`) ; icônes des réponses de nouveau en couleur ; petits dessins de chaque question remis sur téléphone, plus petits (80 px).
+- Vérifié : tsc 0 erreur, build OK, 34 tests ; iPhone simulé (réseau extérieur coupé) : 4 choix visibles, parcours Gaz → Maison → Propriétaire → surface → coordonnées, pas de défilement horizontal, aucune erreur ; ordinateur 1440 px identique ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : branche, en attente du go de Jonas.
