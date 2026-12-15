@@ -1378,7 +1378,10 @@ export default function LeadsCRM({
   boardView,
   boardId = LEADS_BOARD_ID,
   onBoardViewChange,
+  vueFixe,
 }: {
+  // Page qui montre une partie de Pac Pac dans le même tableau (Dossiers BETS, 15/12) : fiches filtrées, groupées par une colonne.
+  vueFixe?: { filtre: (l: Lead) => boolean; groupBy: string };
   // Tableau de leads à part (créé depuis le menu) ; par défaut Pac Pac.
   boardId?: string;
   email: string;
@@ -1388,7 +1391,8 @@ export default function LeadsCRM({
 }) {
   const { data: allLeads, error: storeError, partiel } = useLeads();
   const leads = useMemo(
-    () => (allLeads ? allLeads.filter((l) => (l.board || LEADS_BOARD_ID) === boardId) : allLeads),
+    () => (allLeads ? allLeads.filter((l) => (l.board || LEADS_BOARD_ID) === boardId && (!vueFixe || vueFixe.filtre(l))) : allLeads),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [allLeads, boardId],
   );
   // Ouverture d'une fiche depuis une notification (liste « 🔔 Notifs ») quand Pac Pac est déjà affiché.
@@ -1423,6 +1427,7 @@ export default function LeadsCRM({
   const [view, setView] = useState<"tableau" | "liste" | "colonnes" | "mobile" | "dossiers">(() => {
     try {
       if (isMobile) return localStorage.getItem("crm-mobile-simple") !== "0" ? "mobile" : "tableau";
+      if (vueFixe) return "tableau";
       return localStorage.getItem("crm-leads-view") === "liste" ? "liste" : "tableau";
     } catch {
       return isMobile ? "mobile" : "tableau";
@@ -1443,7 +1448,7 @@ export default function LeadsCRM({
   // Onglets « Mes clients — … » : clients attribués à quelqu'un (colonne « Attribué à »), tableau Pac Pac seulement.
   const [attribTab, setAttribTab] = useState("");
   const [sorts, setSorts] = useState<LeadSort[]>(boardView?.sorts ?? []);
-  const [groupBy, setGroupBy] = useState(boardView?.groupBy ?? "");
+  const [groupBy, setGroupBy] = useState(boardView?.groupBy ?? vueFixe?.groupBy ?? "");
   const [rappelsOnly, setRappelsOnly] = useState(false);
   const [rangerOnly, setRangerOnly] = useState(false);
   const [liste, setListe] = useState<ListeCarole | "">("");
@@ -1465,7 +1470,7 @@ export default function LeadsCRM({
   // Jonas, 6/12) : remplies sur moins de 3 % des fiches. « Masquer » → « Tout afficher » les remet,
   // et ce choix est gardé (le repère empêche de les recacher).
   useEffect(() => {
-    if (!leads || leads.length < 50) return;
+    if (!leads || leads.length < 50 || vueFixe) return;
     const repere = `crm-cols-vides-cachees:${boardId}`;
     try {
       if (localStorage.getItem(repere)) return;

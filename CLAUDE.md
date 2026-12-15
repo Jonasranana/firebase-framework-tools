@@ -641,3 +641,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Script ponctuel par workflow (essai à blanc puis écriture), retiré, chiffres seulement. **246 « À appeler » de « 0/ Contacts » sans changement depuis plus de 60 jours** → nouveau groupe **« 🗄️ Anciens contacts »** (`contacts_anciens`, ajouté à `crm_boards/leads` après « NRP de plus de 30 jours ») ; étiquette et attribution inchangées, ligne « 🧹 Rangement » signée « automation ». Aucune fiche avec un rappel prévu. Relu : 246/246. Sauvegarde `crm_rangement/2026-12-15-anciennes/fiches/*`.
 - NRP de plus de 60 jours hors « NRP de plus de 30 jours » : aucun (déjà rangés le 6/12). Le brief, le matin de Mebarek et les relances ne lisent pas ce nouveau groupe.
 - Contrôle de la fusion des doublons du jour : aucune des 95 copies mises à la corbeille n'avait un dossier avancé.
+
+### 2026-12-15 — Dossiers BETS et Dossiers PRAIMY au format du tableau de Pac Pac (préparé)
+
+- Demande de Jonas (« dossiers bets et dossier praimy j'aimerais que ça soit dans le même format que tableau »).
+- `client/src/pages/DossiersBets.tsx` : la page affiche le vrai tableau de Pac Pac (`LeadsCRM`) limité aux clients BETS (même règle `estBets`), groupé par étiquette (« Statut Appel ») ; mêmes colonnes, couleurs, fiches et étiquettes modifiables. `client/src/pages/LeadsCRM.tsx` : prop `vueFixe` (filtre + groupement), Tableau par défaut, pas de masquage automatique des colonnes vides calculé sur ce sous-ensemble.
+- `client/src/pages/PraimyCRM.tsx` : un groupe par chose à faire (titre en couleur repliable, nombre de dossiers), carte avec en-tête de colonnes, bande de couleur à gauche, cases séparées par un trait, étape PRAIMY dans une case de couleur (lien vers le portail). Mêmes données et actions qu'avant.
+- Vérifié : tsc 0 erreur, build OK, 34 tests ; aperçu 1440 px : BETS (210 fiches fictives, groupes, couleurs vert 5 / orange 6 / rouge 31), PRAIMY (14 dossiers fictifs, réponse PRAIMY simulée) ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur.
+- Statut : branche, en attente du go de Jonas.
