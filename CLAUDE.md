@@ -498,7 +498,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Règle « Couleurs du CRM » ajoutée en haut de ce fichier et dans `AGENTS.md` : orange `bg-[#f97316] hover:bg-[#ea580c]` pour les boutons qui doivent se voir.
 - `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 15/12, PR 500, version `ba93a6e`, déploiement n° 619 réussi.
 
 ### 2026-12-14 — CRM plus rapide, haut de Pac Pac plus simple, icônes homogènes
 
@@ -591,4 +591,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Demande de Jonas : page Pub Meta propre et organisée, « Équipe & leads » dedans. `client/src/pages/RentaMeta.tsx` : période et chiffres clés en haut, puis onglets « Pubs et dépense », « Clients signés », « Leads », « Page /pac », « Équipe » (l'ancienne page `StatsCRM`), « Réglages Meta » (Jonas seulement) ; onglet gardé sur l'appareil (`crm-pubmeta-onglet`) ; le haut (période, chiffres) est caché sur l'onglet Équipe, qui a sa propre période. Aucun calcul modifié. `AdminShell.tsx` : « Équipe & leads » (`stats`) retiré du menu pour tous.
 - Vérifié : tsc 0 erreur, build OK, 31 tests ; aperçu 1440 px des 6 onglets (titres attendus, aucune erreur de page ; seuls messages : appels réseau de l'aperçu vers les fonctions, bloqués ici) ; Pac Pac Tableau (vert 3, orange 10, rouge 3) et Liste (vert 46, orange 14).
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 15/12, PR 500, version `ba93a6e`, déploiement n° 619 réussi.
