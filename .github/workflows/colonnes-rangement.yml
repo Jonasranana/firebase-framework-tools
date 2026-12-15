@@ -1,8 +1,8 @@
-name: Colonnes vides (lecture seule)
+name: Colonnes rangement
 on:
   push:
     branches: [claude/optimistic-lamport-tc88wi]
-    paths: [.github/workflows/colonnes-vides.yml]
+    paths: [scripts/colonnes-rangement.json]
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -22,4 +22,4 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
-        run: node scripts/colonnes-vides.mjs
+        run: node scripts/colonnes-rangement.mjs
