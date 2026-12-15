@@ -635,3 +635,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Lecture seule d'abord (workflow ponctuel, retiré, chiffres seulement) : 134 clients en double (même téléphone ou e-mail), 283 fiches, 149 en trop ; dans 110 cas une copie est dans « Pas éligibles » ou « NRP de plus de 30 jours ».
 - **95 doublons simples fusionnés** (une seule copie avec notes de l'équipe, documents ou dossier avancé) : fiche gardée = copie traitée le plus récemment par une personne (groupe et étiquette inchangés), complétée par les champs vides, notes et documents des autres copies ; ligne « 🧹 Rangement : fusion… » signée « automation » ; 95 fiches en trop à la corbeille (30 jours, `mergedInto`). Essai à blanc puis écriture, relu : 95 gardées, 95 en corbeille. Sauvegarde de chaque fiche avant : `crm_rangement/2026-12-15-doublons/fiches/*` (190).
 - **39 doublons restent à trier à la main** (notes sur plusieurs copies, ou dossier avancé, dont un signé) : menu « Corbeille et doublons » → onglet « Doublons ».
+
+### 2026-12-15 — Fiches anciennes rangées (« fais la suite de l'audit, les fiches anciennes »)
+
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré, chiffres seulement. **246 « À appeler » de « 0/ Contacts » sans changement depuis plus de 60 jours** → nouveau groupe **« 🗄️ Anciens contacts »** (`contacts_anciens`, ajouté à `crm_boards/leads` après « NRP de plus de 30 jours ») ; étiquette et attribution inchangées, ligne « 🧹 Rangement » signée « automation ». Aucune fiche avec un rappel prévu. Relu : 246/246. Sauvegarde `crm_rangement/2026-12-15-anciennes/fiches/*`.
+- NRP de plus de 60 jours hors « NRP de plus de 30 jours » : aucun (déjà rangés le 6/12). Le brief, le matin de Mebarek et les relances ne lisent pas ce nouveau groupe.
+- Contrôle de la fusion des doublons du jour : aucune des 95 copies mises à la corbeille n'avait un dossier avancé.
