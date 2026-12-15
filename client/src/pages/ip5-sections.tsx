@@ -40,7 +40,6 @@ import {
   SiteHeader,
   SiteFooter,
   WhatsAppButton,
-  MobileActionBar,
   AIChatWidget,
   useFrenchPageMeta,
 } from "./site-chrome";
@@ -962,6 +961,26 @@ export function CreneauAppel({ jeton }: { jeton?: string } = {}) {
   );
 }
 
+// En-tête du simulateur sur téléphone : sobre, comme un logiciel (fond blanc,
+// retour à gauche, fine barre de progression). L'ordinateur garde son en-tête bleu.
+export const EnteteSimuMobile = ({ onBack, progress }: { onBack?: () => void; progress: number }) => (
+  <div className="lg:hidden px-4 pt-3 pb-3 border-b border-slate-200 bg-white">
+    <div className="flex items-center justify-between h-8">
+      {onBack ? (
+        <button type="button" onClick={onBack} className="-ml-1.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[15px] font-semibold text-[#1f4b7f] active:bg-slate-100">
+          <ArrowLeft size={18} /> Retour
+        </button>
+      ) : (
+        <span className="text-[15px] font-bold text-[#0f2a47]">Simulation des aides</span>
+      )}
+      <span className="text-[12.5px] font-medium text-slate-400">Gratuit · sans engagement</span>
+    </div>
+    <div className="mt-2.5 h-1 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+      <div className="h-full rounded-full bg-[#1f4b7f] transition-[width] duration-500 ease-out" style={{ width: `${Math.max(4, Math.min(100, progress))}%` }}></div>
+    </div>
+  </div>
+);
+
 // --- Habillage du simulateur ---
 // Chaque réponse a sa couleur : le parcours est plus vivant et plus lisible,
 // comme un vrai tunnel de vente d'agence.
@@ -1009,10 +1028,10 @@ const Choice = ({
 }) => {
   const t = TINTS[tint];
   const base =
-    "group relative w-full bg-white border-2 touch-manipulation select-none transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2b5a8f] animate-in fade-in slide-in-from-bottom-1 active:scale-[0.98]";
+    "group relative w-full bg-white border-2 max-lg:border touch-manipulation select-none transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2b5a8f] animate-in fade-in slide-in-from-bottom-1 active:scale-[0.98]";
   const state = picked
     ? `${t.ring} ring-2 ring-offset-0 ${t.soft} shadow-lg scale-[1.02]`
-    : `border-slate-200 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`;
+    : `border-slate-200 max-lg:border-slate-300 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`;
   const check = picked && (
     <span
       className={`absolute top-2 right-2 w-6 h-6 rounded-full bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow`}
@@ -1024,7 +1043,7 @@ const Choice = ({
   const style = { animationDelay: `${Math.round(delay / 3)}ms`, animationDuration: "220ms" };
   if (layout === "number")
     return (
-      <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl py-5 flex flex-col items-center justify-center`}>
+      <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl py-5 max-lg:py-4 flex flex-col items-center justify-center`}>
         <span className={`text-2xl font-extrabold ${picked ? "text-gray-900" : "text-gray-700"}`}>{title}</span>
         {hint && <span className="text-[10px] font-semibold text-gray-400 mt-0.5">{hint}</span>}
         {picked && <span className={`absolute inset-x-3 bottom-1.5 h-1 rounded-full bg-gradient-to-r ${t.icon}`}></span>}
@@ -1032,10 +1051,10 @@ const Choice = ({
     );
   if (layout === "tile")
     return (
-      <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl p-5 pt-6 flex flex-col items-center text-center`}>
+      <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl p-5 pt-6 max-lg:p-4 flex flex-col items-center text-center`}>
         {check}
         {Icon && (
-          <span className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow-md mb-3 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
+          <span className={`w-16 h-16 max-lg:w-12 max-lg:h-12 rounded-2xl max-lg:rounded-xl bg-gradient-to-br ${t.icon} max-lg:bg-none max-lg:bg-slate-100 text-white max-lg:text-[#1f4b7f] flex items-center justify-center shadow-md max-lg:shadow-none mb-3 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
             <Icon size={30} strokeWidth={1.9} />
           </span>
         )}
@@ -1045,10 +1064,10 @@ const Choice = ({
       </button>
     );
   return (
-    <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl p-4 flex items-center gap-3.5 text-left`}>
+    <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl p-4 max-lg:py-3.5 flex items-center gap-3.5 text-left`}>
       {check}
       {Icon ? (
-        <span className={`w-12 h-12 rounded-xl bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow-sm flex-shrink-0 transition-transform duration-300 group-hover:scale-110`}>
+        <span className={`w-12 h-12 max-lg:w-10 max-lg:h-10 rounded-xl max-lg:rounded-lg bg-gradient-to-br ${t.icon} max-lg:bg-none max-lg:bg-slate-100 text-white max-lg:text-[#1f4b7f] flex items-center justify-center shadow-sm max-lg:shadow-none flex-shrink-0 transition-transform duration-300 group-hover:scale-110`}>
           <Icon size={22} strokeWidth={1.9} />
         </span>
       ) : (
@@ -1107,8 +1126,11 @@ export const Simulator = ({
   tone = "default",
   initialHeating = "",
   glass = false,
+  onExit,
 }: {
   source?: string;
+  // Retour depuis la 1re question (ex. revenir au choix du chauffage sur /pac).
+  onExit?: () => void;
   // « glass » : bulle transparente (verre dépoli) pour les bandeaux bleu nuit.
   glass?: boolean;
   // Chauffage déjà choisi avant le simulateur (question rapide de /pac) : la question n'est pas reposée.
@@ -2115,7 +2137,7 @@ export const Simulator = ({
   return (
     <div
       ref={carteRef}
-      className={`rounded-[1.75rem] max-w-md w-full mx-auto relative overflow-hidden ${
+      className={`rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] w-full mx-auto relative overflow-hidden max-lg:!border-0 max-lg:!shadow-none ${
         glass
           ? "ip5-glass bg-gradient-to-b from-white/[0.14] to-[#0b1a2c]/40 backdrop-blur-2xl border border-white/20 text-white shadow-[0_30px_90px_-30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.25)]"
           : "bg-white border border-slate-200/80 shadow-[0_28px_80px_-24px_rgba(11,26,44,0.55),0_10px_40px_-18px_rgba(251,191,36,0.35)]"
@@ -2130,8 +2152,13 @@ export const Simulator = ({
         @keyframes ip5-shine { 0% { transform: translateX(-100%) } 100% { transform: translateX(200%) } }
       `}</style>
 
+      {/* Téléphone : en-tête sobre (retour, fine progression). */}
+      <EnteteSimuMobile
+        progress={progressPct}
+        onBack={(step > 1 || earlyContact) && inQuestions ? prevStep : inQuestions && onExit ? onExit : undefined}
+      />
       {/* En-tête du simulateur : titre, étape et barre de progression en segments. */}
-      <div className={`relative overflow-hidden px-5 pt-4 pb-4 text-white ${glass ? "bg-white/[0.06] border-b border-white/10" : "bg-gradient-to-br from-[#173a5e] via-[#1d4e89] to-[#2b5a8f]"}`}>
+      <div className={`hidden lg:block relative overflow-hidden px-5 pt-4 pb-4 text-white ${glass ? "bg-white/[0.06] border-b border-white/10" : "bg-gradient-to-br from-[#173a5e] via-[#1d4e89] to-[#2b5a8f]"}`}>
         <div className="absolute -bottom-12 -left-6 w-28 h-28 rounded-full bg-amber-300/15 blur-2xl" aria-hidden="true"></div>
         <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" aria-hidden="true"></div>
         <div className="relative flex items-center justify-between gap-3">
@@ -2177,7 +2204,7 @@ export const Simulator = ({
         )}
       </div>
 
-      <div className="p-5 pt-5 md:p-7">
+      <div className="p-5 pt-5 max-lg:px-4 max-lg:pt-6 md:p-7">
         {!pro && inQuestions && !earlyContact && (
           <p className="text-center text-xs font-bold text-slate-400 -mt-1 mb-3">
             {step <= 2 ? "🚀 C'est parti !" : step <= 5 ? "💪 Vous êtes à mi-chemin" : "🏁 Dernière ligne droite"}
@@ -2187,7 +2214,7 @@ export const Simulator = ({
         {reward && showProgress && step <= TOTAL_QUESTIONS && (
           <div
             key={`r-${step}-${earlyContact}`}
-            className="flex items-center gap-2.5 bg-amber-50 border border-amber-200 text-[#0f2a47] text-[13px] font-semibold rounded-2xl px-3 py-2.5 mb-4 animate-in fade-in slide-in-from-top-1 duration-200"
+            className="max-lg:hidden flex items-center gap-2.5 bg-amber-50 border border-amber-200 text-[#0f2a47] text-[13px] font-semibold rounded-2xl px-3 py-2.5 mb-4 animate-in fade-in slide-in-from-top-1 duration-200"
             role="status"
           >
             <span className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-white flex items-center justify-center flex-shrink-0 shadow-sm" style={{ animation: "ip5-pop .3s ease-out both" }}>
@@ -2233,7 +2260,7 @@ export const Simulator = ({
         ) : (
           <div key={`s-${step}-${earlyContact}`} className={`animate-in fade-in ${stepAnim} duration-200`}>
             {step !== TOTAL_QUESTIONS + 1 && !earlyContact && (
-              <div className="[&>div]:h-28 [&>div]:mb-4 md:[&>div]:h-32">
+              <div className="max-lg:hidden [&>div]:h-28 [&>div]:mb-4 md:[&>div]:h-32">
                 <StepIllustration step={step} surface={formData.surface} />
               </div>
             )}
@@ -2242,7 +2269,7 @@ export const Simulator = ({
         )}
 
         {inQuestions && (
-          <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-center gap-4 text-[11px] font-semibold text-slate-400">
+          <div className="hidden lg:flex mt-5 pt-4 border-t border-slate-100 items-center justify-center gap-4 text-[11px] font-semibold text-slate-400">
             <span className="flex items-center gap-1"><Lock size={12} /> Données protégées</span>
             <span className="flex items-center gap-1"><BadgeCheck size={12} /> Entreprise française</span>
           </div>
@@ -2350,7 +2377,6 @@ export const PageLayout = ({
       <div className={hideFloating ? "hidden" : undefined}>
         <WhatsAppButton />
       </div>
-      <MobileActionBar />
     </div>
   );
 };

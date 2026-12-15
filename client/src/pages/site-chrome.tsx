@@ -243,6 +243,15 @@ export const SiteHeader = () => {
               <Phone size={18} /> Appeler le 07 49 52 52 67
             </a>
             <a
+              href={whatsappHref()}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="mt-2 flex items-center justify-center gap-2 py-3.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[#1a9e4b] dark:text-green-400 font-semibold"
+            >
+              <MessageCircle size={18} /> Écrire sur WhatsApp
+            </a>
+            <a
               href="/espace-pro"
               onClick={() => setIsMobileMenuOpen(false)}
               className="mt-2 flex items-center justify-center gap-2 py-3 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium"
@@ -266,8 +275,7 @@ export const SiteHeader = () => {
 };
 
 export const SiteFooter = () => (
-  // pb-28 sur mobile : laisse la place à la barre d'actions fixée en bas d'écran.
-  <footer className="bg-[#0b1a2c] text-slate-400 pt-14 pb-24 lg:py-16">
+  <footer className="bg-[#0b1a2c] text-slate-400 pt-14 pb-10 lg:py-16">
     <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
         <div className="col-span-2">
