@@ -663,3 +663,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Automatisme « Copie des leads du site dans Monday » : déjà coupé dans `crm_automatismes/etat` (vérifié, laissé coupé). Page publique /gonflage et espace artisans non touchés.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; aperçu du menu (Jonas) et Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur de page.
 - Statut : « go » de Jonas du 15/12, PR 506, version `ca94eec`, déploiement n° 625 réussi.
+
+### 2026-12-15 — Audit du CRM terminé
+
+- Dernier point (« garde le Planning », Jonas) : le Planning reste, dans « Chantiers et tournées » avec les tournées de Loan. Rien modifié.
+- Audit du 14/12 entièrement traité : corrections sans risque (PR 494), doublons (95 fusionnés, 39 à trier à la main), fiches anciennes (246 rangées), colonnes presque vides (6 archivées, 4 en fin de tableau), menu allégé (PR 506), Planning gardé.
