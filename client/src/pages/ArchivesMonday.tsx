@@ -478,7 +478,7 @@ export default function ArchivesMonday({ email = "" }: { email?: string }) {
   if (current) return <BoardView board={current} onBack={() => setCurrent(null)} email={email} />;
 
   return (
-    <div className="space-y-4 max-w-6xl mx-auto">
+    <div className="space-y-4 w-full">
       <div>
         <h2 className="text-xl font-extrabold text-gray-900">📦 Archives Monday</h2>
         <p className="text-sm text-gray-500">Copie complète de Monday, en lecture seule : colonnes, étiquettes, commentaires et fichiers.</p>

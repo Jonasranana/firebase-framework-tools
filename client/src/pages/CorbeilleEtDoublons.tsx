@@ -25,7 +25,7 @@ function TableauxSupprimes({ email }: { email: string }) {
     });
   const left = (iso: string) => Math.max(0, 30 - Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
   return (
-    <div className="max-w-3xl mx-auto bg-white rounded-xl border border-gray-200 p-4">
+    <div className="w-full bg-white rounded-xl border border-gray-200 p-4">
       <h3 className="text-sm font-bold text-gray-800 mb-2">Tableaux supprimés du menu</h3>
       <ul className="divide-y divide-gray-100">
         {trashed.map((t) => (
@@ -67,7 +67,7 @@ function ColonnesTableau({ boardId, title, email }: { boardId: string; title: st
   const list = cfg.colTrash ?? [];
   if (!list.length) return null;
   return (
-    <div className="max-w-3xl mx-auto bg-white rounded-xl border border-gray-200 p-4">
+    <div className="w-full bg-white rounded-xl border border-gray-200 p-4">
       <h3 className="text-sm font-bold text-gray-800 mb-2">Colonnes — {title}</h3>
       <ul className="divide-y divide-gray-100">
         {list.map((e) => (

@@ -97,7 +97,7 @@ export default function ActusCRM() {
   }, []);
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="w-full">
       <div className="mb-5">
         <p className="text-[13px] text-gray-500">
           Chaque soir vers 20 h : MaPrimeRénov', primes CEE, fiche pompe à chaleur (BAR-TH-171) et réglementation, avec les sources.

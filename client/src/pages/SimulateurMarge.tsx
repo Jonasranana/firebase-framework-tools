@@ -90,7 +90,7 @@ export default function SimulateurMarge({ email }: { email: string }) {
   );
 
   return (
-    <div className="max-w-[1600px] mx-auto space-y-3 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900">
+    <div className="w-full space-y-3 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900">
       {/* Choix du barème : bien visible, tout en haut */}
       <div className="flex flex-wrap items-stretch gap-2">
         {(

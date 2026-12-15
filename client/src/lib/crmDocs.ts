@@ -16,6 +16,7 @@ export const DOC_CATEGORIES = [
   "Devis / contrat",
   "Photos du chantier",
   "Dossier CEE / MaPrimeRénov'",
+  "Entretien et SAV",
   "Assurance / RGE",
   "Autre",
 ] as const;
