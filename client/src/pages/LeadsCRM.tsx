@@ -1,6 +1,6 @@
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import BrandLoader from "@/components/BrandLoader";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   Phone,
   MessageCircle,
@@ -29,6 +29,7 @@ import {
   Brush,
   ListChecks,
   RefreshCw,
+  ClipboardCheck,
 } from "lucide-react";
 import {
   Sheet,
@@ -66,6 +67,7 @@ import { ROOT_ADMINS, memberName } from "@/lib/crmTeam";
 import LeadsTable, { ColumnsMenu, StatusEditContext, useVisibleColumns } from "./LeadsTable";
 import { useIsMobile } from "@/hooks/use-mobile";
 import DocumentsPanel from "./DocumentsPanel";
+const PvPose = lazy(() => import("@/components/PvPose"));
 import {
   CRM_BOARDS_COLLECTION,
   CRM_LEADS_COLLECTION,
@@ -451,6 +453,7 @@ const LeadSheet = ({
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [previewSpace, setPreviewSpace] = useState(false);
+  const [pvOuvert, setPvOuvert] = useState(false);
   const [error, setError] = useState("");
   const [praimyBusy, setPraimyBusy] = useState(false);
   const [praimySuccess, setPraimySuccess] = useState(false);
@@ -817,6 +820,26 @@ const LeadSheet = ({
           )}
 
           {lead && <MessageSender key={lead.id} lead={lead} />}
+
+          {lead && (
+            <button
+              onClick={() => setPvOuvert(true)}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold bg-[#f97316] hover:bg-[#ea580c] text-white"
+            >
+              <ClipboardCheck size={16} /> Remplir le PV de pose
+            </button>
+          )}
+          {lead && pvOuvert && (
+            <Suspense fallback={null}>
+              <PvPose
+                key={lead.id}
+                lead={lead}
+                email={email}
+                onClose={() => setPvOuvert(false)}
+                enregistrerFiche={(patch) => patchLead(lead.id, email, patch)}
+              />
+            </Suspense>
+          )}
 
           {lead && (
             <DocumentsPanel
