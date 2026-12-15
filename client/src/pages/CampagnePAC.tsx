@@ -5,6 +5,7 @@ import {
   Clock,
   Phone,
   ChevronDown,
+  ChevronRight,
   ArrowRight,
   BadgeCheck,
   Droplet,
@@ -33,6 +34,7 @@ import {
   compterEtape,
   choisirTitrePac,
   CreneauAppel,
+  EnteteSimuMobile,
   type CallbackRequest,
 } from "./ip5-sections";
 import { DEPARTEMENTS, trouverDepartement, type Departement } from "@/lib/departements";
@@ -117,12 +119,13 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
   );
 };
 
-// Une couleur par énergie, au style des tuiles du simulateur.
+// Une couleur par énergie, au style des tuiles du simulateur (ordinateur).
+// Téléphone : `doux` = pastille claire et icône de couleur, bien distinctes entre elles.
 const HEATING_OPTIONS = [
-  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500" },
-  { value: "Gaz", label: "Gaz", icon: Flame, tint: "from-[#4a7fc1] to-[#1d4e89]" },
-  { value: "Electrique", label: "Électrique", icon: Zap, tint: "from-yellow-300 to-yellow-500" },
-  { value: "Autre", label: "Autre", icon: HelpCircle, tint: "from-slate-400 to-slate-600" },
+  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500", doux: "bg-orange-50 text-orange-700" },
+  { value: "Gaz", label: "Gaz", icon: Flame, tint: "from-[#4a7fc1] to-[#1d4e89]", doux: "bg-sky-50 text-sky-700" },
+  { value: "Electrique", label: "Électrique", icon: Zap, tint: "from-yellow-300 to-yellow-500", doux: "bg-violet-50 text-violet-700" },
+  { value: "Autre", label: "Autre", icon: HelpCircle, tint: "from-slate-400 to-slate-600", doux: "bg-slate-100 text-slate-600" },
 ];
 
 const INITIAL_CALLBACK: CallbackRequest = {
@@ -157,13 +160,16 @@ const QuickShell = ({
   children,
   onBack,
   badge,
+  progress = 6,
 }: {
   children: React.ReactNode;
   onBack?: () => void;
   badge: string;
+  progress?: number;
 }) => (
-  <div className="rounded-[1.75rem] max-w-md xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left bg-white border border-slate-200/80 shadow-[0_24px_60px_-28px_rgba(11,26,44,0.45)]">
-    <div className="relative bg-gradient-to-br from-[#173a5e] via-[#1d4e89] to-[#2b5a8f] px-5 pt-3 pb-3 sm:pt-4 sm:pb-4 text-white">
+  <div className="rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left bg-white border border-slate-200/80 max-lg:border-0 shadow-[0_24px_60px_-28px_rgba(11,26,44,0.45)] max-lg:shadow-none">
+    <EnteteSimuMobile onBack={onBack} progress={progress} />
+    <div className="hidden lg:block relative bg-gradient-to-br from-[#173a5e] via-[#1d4e89] to-[#2b5a8f] px-5 pt-3 pb-3 sm:pt-4 sm:pb-4 text-white">
       <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" aria-hidden="true"></div>
       <div className="flex items-center justify-between gap-3">
         {onBack ? (
@@ -189,7 +195,7 @@ const QuickShell = ({
         <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
       </p>
     </div>
-    <div className="px-4 py-4 sm:p-7">{children}</div>
+    <div className="px-4 pt-6 pb-6 sm:p-7">{children}</div>
   </div>
 );
 
@@ -249,7 +255,7 @@ const QuickStart = ({ source }: { source: string }) => {
   }, [done, source]);
 
   if (mode === "simulation") {
-    return <Simulator source={source} tone="pro" initialHeating={heating} />;
+    return <Simulator source={source} tone="pro" initialHeating={heating} onExit={() => { setMode(""); setHeating(""); }} />;
   }
 
   const trackCall = () => {
@@ -426,7 +432,29 @@ const QuickStart = ({ source }: { source: string }) => {
         <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
           Un clic pour estimer vos aides.
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-4 sm:mt-5">
+        {/* Téléphone : une liste nette, comme dans une application. */}
+        <div className="lg:hidden mt-5 space-y-2.5">
+          {HEATING_OPTIONS.map(({ value, label, icon: Icon, doux }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => {
+                setHeating(value);
+                trackStep(source, 1, { currentHeating: value });
+                if (value === "Fioul" || value === "Gaz") setMode("simulation");
+              }}
+              className="w-full flex items-center gap-3.5 rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-left active:bg-slate-50 active:border-[#1f4b7f] transition-colors"
+              data-choix-chauffage
+            >
+              <span className={`w-10 h-10 shrink-0 rounded-lg ${doux} flex items-center justify-center`}>
+                <Icon size={20} strokeWidth={2} />
+              </span>
+              <span className="flex-1 font-semibold text-[16px] text-[#0f2a47]">{label}</span>
+              <ChevronRight size={18} className="text-slate-400" />
+            </button>
+          ))}
+        </div>
+        <div className="hidden lg:grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-4 sm:mt-5">
           {HEATING_OPTIONS.map(({ value, label, icon: Icon, tint }) => (
             <button
               key={value}
@@ -446,7 +474,7 @@ const QuickStart = ({ source }: { source: string }) => {
             </button>
           ))}
         </div>
-        <div className="mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
+        <div className="mt-5 lg:mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
           <button type="button" onClick={() => setMode("rappel")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#1f4b7f] hover:bg-slate-100 transition-colors">
             <Clock size={15} /> Être rappelé(e)
           </button>
@@ -455,7 +483,7 @@ const QuickStart = ({ source }: { source: string }) => {
             <Phone size={15} /> 07 49 52 52 67
           </a>
         </div>
-        <p className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-4 text-[12px] font-semibold text-slate-400">
+        <p className="hidden lg:flex mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 items-center justify-center gap-4 text-[12px] font-semibold text-slate-400">
           <span className="flex items-center gap-1"><Lock size={13} /> Données protégées</span>
           <span className="flex items-center gap-1"><BadgeCheck size={13} /> Entreprise française</span>
         </p>
@@ -689,25 +717,17 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
       {/* ── HERO calé sur l'annonce : angle AIDES. Téléphone : photo + titre,
           puis tout de suite la question rapide. Ordinateur : photo en fond,
           texte à gauche, question à droite (comme l'accueil). ── */}
-      <section className="relative pt-16 pb-10 lg:pt-36 lg:pb-24 overflow-hidden bg-gradient-to-b from-[#eaf1f9] to-white lg:bg-none lg:bg-[#0b1a2c]">
+      <section className="relative pt-16 pb-10 lg:pt-36 lg:pb-24 overflow-hidden bg-white lg:bg-[#0b1a2c]">
         <div className="hidden lg:block absolute inset-0" aria-hidden="true">
           <img src="/images/hero-pac.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" fetchPriority="high" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0b1a2c] via-[#0b1a2c]/85 to-[#0b1a2c]/40"></div>
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0b1a2c]/80 to-transparent"></div>
         </div>
 
-        {/* Téléphone : fond clair, l'entreprise d'abord, puis le titre et la question. */}
-        <div className="lg:hidden px-5 pt-4 pb-4 animate-in fade-in slide-in-from-bottom-3 duration-700">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-3 py-1 text-[12px] font-semibold text-[#1f4b7f] shadow-sm">
-            <ShieldCheck size={14} className="text-emerald-600" /> Entreprise française · {dep ? `${dep.nom} (${dep.code})` : "Paris 9e"}
-          </p>
-          <h1 className="mt-2.5 text-[26px] leading-[1.12] font-extrabold tracking-tight text-[#0f2a47]">
-            {titre}
-          </h1>
-          <Bandeau31 className="mt-2.5 text-[13px] py-1.5" />
-        </div>
+        {/* Téléphone : seulement le simulateur, en plein écran (le titre reste pour Google). */}
+        <h1 className="sr-only lg:hidden">{titre}</h1>
 
-        <div className="max-w-7xl 2xl:max-w-[min(90vw,1900px)] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 relative z-10">
+        <div className="max-w-7xl 2xl:max-w-[min(90vw,1900px)] mx-auto max-lg:px-0 px-4 sm:px-6 lg:px-8 2xl:px-12 relative z-10">
           <div className="lg:grid lg:grid-cols-12 gap-14 2xl:gap-20 items-center">
             <div className="hidden lg:block lg:col-span-6 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
@@ -750,7 +770,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
           </div>
 
           {/* Téléphone : 3 gages sous le formulaire, puis qui nous sommes. */}
-          <ul className="lg:hidden mt-5 grid grid-cols-3 gap-2 text-center">
+          <ul className="lg:hidden mt-5 px-4 grid grid-cols-3 gap-2 text-center">
             {[
               { icon: HandCoins, label: "Aides déduites du devis" },
               { icon: ShieldCheck, label: "On monte tous les dossiers" },
@@ -762,7 +782,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
               </li>
             ))}
           </ul>
-          <IdentiteIP5 className="mt-4 lg:mt-10 lg:max-w-3xl lg:mx-auto" />
+          <IdentiteIP5 className="mt-4 max-lg:mx-4 lg:mt-10 lg:max-w-3xl lg:mx-auto" />
         </div>
       </section>
 
