@@ -348,7 +348,7 @@ export default function FormulaireTerrain({
         </div>
 
         {fini ? (
-          <div className="p-6 text-center space-y-3">
+          <div className="p-6 text-center space-y-3 w-full max-w-md mx-auto">
             <div className="mx-auto w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
               <Check size={28} />
             </div>
@@ -364,7 +364,7 @@ export default function FormulaireTerrain({
             </button>
           </div>
         ) : (
-          <div className="p-3 space-y-3 pb-8">
+          <div className={dansLaPage ? "p-3 lg:p-4 pb-8 grid gap-3 items-start lg:grid-cols-2" : "p-3 space-y-3 pb-8"}>
             {def.sections.map((s) => {
               const champs = s.champs.filter((c) => visible(c, v));
               return (
@@ -473,7 +473,7 @@ export default function FormulaireTerrain({
             </section>
 
             {def.caseFinale && !libre && (
-              <label className="flex items-start gap-2 rounded-2xl border border-[#e6eaf2] bg-white p-3 text-sm text-gray-700">
+              <label className="lg:col-span-2 flex items-start gap-2 rounded-2xl border border-[#e6eaf2] bg-white p-3 text-sm text-gray-700">
                 <input type="checkbox" className="mt-1" checked={caseCochee} onChange={(e) => setCaseCochee(e.target.checked)} />
                 <span>
                   {def.caseFinale.label}
@@ -483,7 +483,7 @@ export default function FormulaireTerrain({
             )}
 
             {essaye && manques.length > 0 && (
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              <div className="lg:col-span-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                 <p className="font-bold">Il manque encore :</p>
                 <ul className="list-disc pl-5">
                   {manques.map((x) => (
@@ -492,12 +492,12 @@ export default function FormulaireTerrain({
                 </ul>
               </div>
             )}
-            {erreur && <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{erreur}</p>}
+            {erreur && <p className="lg:col-span-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{erreur}</p>}
 
             <button
               onClick={envoyer}
               disabled={envoi || ajoutEnCours > 0}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-3.5 text-base font-bold bg-[#f97316] hover:bg-[#ea580c] text-white disabled:opacity-60"
+              className="lg:col-span-2 w-full inline-flex items-center justify-center gap-2 rounded-xl py-3.5 text-base font-bold bg-[#f97316] hover:bg-[#ea580c] text-white disabled:opacity-60"
             >
               {envoi ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
               {envoi ? etape : erreur ? "Réessayer" : `Valider et envoyer`}

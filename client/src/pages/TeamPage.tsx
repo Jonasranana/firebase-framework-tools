@@ -173,7 +173,7 @@ export default function TeamPage({ email, onOpenLead }: { email: string; onOpenL
   );
 
   return (
-    <div className={`[color-scheme:light] ${admin ? "max-w-[1400px] mx-auto" : "max-w-2xl mx-auto"}`}>
+    <div className={`[color-scheme:light] w-full`}>
       <p className="text-sm text-gray-500 mb-4">
         Les personnes ci-dessous peuvent se connecter à ce CRM avec leur compte Google.
         {admin ? " Cliquez sur une personne pour voir ses accès et son activité." : " Vous pouvez modifier votre profil ; seuls les administrateurs ajoutent ou retirent quelqu'un."}

@@ -76,7 +76,7 @@ export default function CorbeilleCRM({ email }: { email: string }) {
   if (!data) return <Loader2 className="animate-spin text-gray-400 mx-auto my-10" />;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-3">
+    <div className="w-full space-y-3">
       <h2 className="flex items-center gap-2 text-xl font-extrabold text-gray-900"><Trash2 size={20} className="text-[#1f4b7f]" />Corbeille</h2>
       <p className="text-sm text-gray-500">
         Les fiches supprimées ou fusionnées restent ici <b>30 jours</b>, puis sont effacées définitivement. D'ici là, vous pouvez les restaurer.

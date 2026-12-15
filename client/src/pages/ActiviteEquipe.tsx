@@ -100,7 +100,7 @@ export default function ActiviteEquipe() {
   const total = personnes.reduce((s, p) => s + p.minutes, 0);
 
   return (
-    <div className="max-w-[1400px] mx-auto space-y-3">
+    <div className="w-full space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">
           <p className="text-[13px] text-gray-500">Connexions, temps passé dans le CRM et pages utilisées. Visible seulement par vous.</p>

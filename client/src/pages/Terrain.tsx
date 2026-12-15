@@ -49,6 +49,9 @@ function chercherClients(q: string, clients: Lead[], min = 2): Lead[] {
 const AIDE: Record<string, string> = {
   previsite: "Avant le devis : logement, chauffage, emplacement, électricité, photos.",
   pv_pose: "Après la pose : matériel, contrôles, photos et signatures.",
+  entretien: "Visite d'entretien : contrôles, état de la pompe, prochain passage.",
+  sav: "Dépannage : panne, code erreur, réparation, ce qu'il reste à faire.",
+  rapport_photo: "Juste des photos du chantier, avec un commentaire.",
 };
 
 // Client tapé à la main, absent du CRM : ses fichiers sont rangés à part.
@@ -182,27 +185,28 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   };
 
   return (
-    <div className="space-y-4 max-w-3xl">
-      <p className="text-sm text-gray-500">Les formulaires de chantier, à remplir sur le téléphone. Le PDF et les photos vont dans les Documents du client.</p>
+    <div className="space-y-4 w-full">
+      <p className="hidden sm:block text-sm text-gray-500">Les formulaires de chantier, à remplir sur le téléphone. Le PDF et les photos vont dans les Documents du client.</p>
 
       <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4 space-y-3">
         <h2 className="text-sm font-bold text-[#1f4b7f]">1. Le formulaire</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
           {FORMULAIRES.map((f) => (
             <button
               key={f.id}
               onClick={() => setFormId(f.id)}
-              className={`text-left rounded-2xl border-2 p-3 transition ${formId === f.id ? "border-[#1f4b7f] bg-[#eef3fa]" : "border-gray-200 bg-white hover:border-[#1f4b7f]/40"}`}
+              className={`text-left rounded-2xl border-2 p-2.5 sm:p-3 transition ${formId === f.id ? "border-[#1f4b7f] bg-[#eef3fa]" : "border-gray-200 bg-white hover:border-[#1f4b7f]/40"}`}
             >
-              <span className="flex items-center gap-2 font-bold text-[#1f4b7f]">
+              <span className="flex items-center gap-2 text-sm sm:text-base font-bold text-[#1f4b7f]">
                 <ClipboardCheck size={17} /> {f.nom}
               </span>
-              <span className="block mt-1 text-xs text-gray-500">{AIDE[f.id]}</span>
+              <span className="hidden sm:block mt-1 text-xs text-gray-500">{AIDE[f.id]}</span>
             </button>
           ))}
         </div>
       </section>
 
+      <div className="grid gap-4 lg:grid-cols-2 items-start">
       <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4 space-y-3">
         <h2 className="text-sm font-bold text-[#1f4b7f]">2. Le client</h2>
         <div className="relative">
@@ -216,7 +220,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
                 valider();
               }
             }}
-            placeholder="Nom, ville ou téléphone du client (ou un nouveau nom)"
+            placeholder="Nom, ville ou téléphone (ou un nouveau nom)"
             className="w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 py-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-[#1f4b7f]/30"
             data-recherche-client
           />
@@ -249,27 +253,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
         )}
       </section>
 
-      <div ref={zoneForm} className="scroll-mt-20">
-        {ouvert && (
-          <Suspense fallback={<p className="text-sm text-gray-400 p-4">Ouverture du formulaire…</p>}>
-            <FormulaireTerrain
-              key={`${ouvert.formId}-${ouvert.lead.id}`}
-              def={defOuvert}
-              lead={ouvert.lead}
-              libre={ouvert.libre}
-              email={email}
-              dansLaPage
-              onClose={() => {
-                setOuvert(null);
-                setQ("");
-              }}
-              enregistrerFiche={ouvert.libre ? undefined : enregistrerFiche(ouvert.lead.id)}
-            />
-          </Suspense>
-        )}
-      </div>
-
-      <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4">
+      <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4 lg:max-h-[420px] lg:overflow-y-auto">
         <h2 className="text-sm font-bold text-[#1f4b7f] mb-2">Derniers formulaires envoyés</h2>
         {envois === null ? (
           <p className="text-sm text-gray-400">Chargement…</p>
@@ -319,6 +303,27 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
           </ul>
         )}
       </section>
+      </div>
+
+      <div ref={zoneForm} className="scroll-mt-20">
+        {ouvert && (
+          <Suspense fallback={<p className="text-sm text-gray-400 p-4">Ouverture du formulaire…</p>}>
+            <FormulaireTerrain
+              key={`${ouvert.formId}-${ouvert.lead.id}`}
+              def={defOuvert}
+              lead={ouvert.lead}
+              libre={ouvert.libre}
+              email={email}
+              dansLaPage
+              onClose={() => {
+                setOuvert(null);
+                setQ("");
+              }}
+              enregistrerFiche={ouvert.libre ? undefined : enregistrerFiche(ouvert.lead.id)}
+            />
+          </Suspense>
+        )}
+      </div>
 
     </div>
   );

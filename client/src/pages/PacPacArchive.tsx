@@ -83,7 +83,7 @@ export default function PacPacArchive({ email, onOpenLead }: { email: string; on
   if (!cfg || !leads) return <p className="text-sm text-gray-500 py-10 text-center">Chargement…</p>;
 
   return (
-    <div className="max-w-[1500px] mx-auto space-y-4 [color-scheme:light] [&_input]:bg-white [&_input]:text-gray-900">
+    <div className="w-full space-y-4 [color-scheme:light] [&_input]:bg-white [&_input]:text-gray-900">
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex-1 min-w-[280px]">
           <p className="text-[13px] text-gray-500">

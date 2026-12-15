@@ -127,7 +127,7 @@ export default function BaremeCRM() {
   const champ = "block w-full text-base font-semibold bg-white text-gray-900 border-2 border-[#cddaea] rounded-xl px-3 py-2 outline-none focus:border-[#1f4b7f]";
 
   return (
-    <div className="max-w-5xl mx-auto space-y-3">
+    <div className="w-full space-y-3">
       {/* Titre + choix de la zone (un seul tableau à la fois, tout tient à l'écran) */}
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="mr-auto text-2xl font-extrabold text-[#1e2a44] tracking-tight">

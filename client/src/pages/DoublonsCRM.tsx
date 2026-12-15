@@ -176,7 +176,7 @@ export default function DoublonsCRM({ email, onOpenLead }: { email: string; onOp
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       <h2 className="flex items-center gap-2 text-xl font-extrabold text-gray-900"><Users size={20} className="text-[#1f4b7f]" />Doublons</h2>
       <p className="text-sm text-gray-500">
         Fiches avec le même téléphone ou le même e-mail. <b>Rien n'est fusionné sans votre clic.</b> Les fiches fusionnées vont à la corbeille 30 jours.
