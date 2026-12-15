@@ -975,8 +975,10 @@ export const EnteteSimuMobile = ({ onBack, progress }: { onBack?: () => void; pr
       )}
       <span className="text-[12.5px] font-medium text-slate-400">Gratuit · sans engagement</span>
     </div>
-    <div className="mt-2.5 h-1 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
-      <div className="h-full rounded-full bg-[#1f4b7f] transition-[width] duration-500 ease-out" style={{ width: `${Math.max(4, Math.min(100, progress))}%` }}></div>
+    <div className="mt-2.5 h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+      <div className="relative h-full rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 overflow-hidden transition-[width] duration-500 ease-out" style={{ width: `${Math.max(4, Math.min(100, progress))}%` }}>
+        <span className="ip5-anim absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/80 to-transparent" style={{ animation: "ip5-barre 2.2s ease-in-out infinite" }}></span>
+      </div>
     </div>
   </div>
 );
@@ -1054,7 +1056,7 @@ const Choice = ({
       <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl p-5 pt-6 max-lg:p-4 flex flex-col items-center text-center`}>
         {check}
         {Icon && (
-          <span className={`w-16 h-16 max-lg:w-12 max-lg:h-12 rounded-2xl max-lg:rounded-xl bg-gradient-to-br ${t.icon} max-lg:bg-none max-lg:bg-slate-100 text-white max-lg:text-[#1f4b7f] flex items-center justify-center shadow-md max-lg:shadow-none mb-3 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
+          <span className={`w-16 h-16 max-lg:w-12 max-lg:h-12 rounded-2xl max-lg:rounded-xl bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow-md max-lg:shadow-sm mb-3 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
             <Icon size={30} strokeWidth={1.9} />
           </span>
         )}
@@ -1067,7 +1069,7 @@ const Choice = ({
     <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl p-4 max-lg:py-3.5 flex items-center gap-3.5 text-left`}>
       {check}
       {Icon ? (
-        <span className={`w-12 h-12 max-lg:w-10 max-lg:h-10 rounded-xl max-lg:rounded-lg bg-gradient-to-br ${t.icon} max-lg:bg-none max-lg:bg-slate-100 text-white max-lg:text-[#1f4b7f] flex items-center justify-center shadow-sm max-lg:shadow-none flex-shrink-0 transition-transform duration-300 group-hover:scale-110`}>
+        <span className={`w-12 h-12 max-lg:w-10 max-lg:h-10 rounded-xl max-lg:rounded-lg bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow-sm flex-shrink-0 transition-transform duration-300 group-hover:scale-110`}>
           <Icon size={22} strokeWidth={1.9} />
         </span>
       ) : (
@@ -2260,7 +2262,7 @@ export const Simulator = ({
         ) : (
           <div key={`s-${step}-${earlyContact}`} className={`animate-in fade-in ${stepAnim} duration-200`}>
             {step !== TOTAL_QUESTIONS + 1 && !earlyContact && (
-              <div className="max-lg:hidden [&>div]:h-28 [&>div]:mb-4 md:[&>div]:h-32">
+              <div className="[&>div]:h-20 [&>div]:mb-3 lg:[&>div]:h-28 lg:[&>div]:mb-4 md:[&>div]:h-32">
                 <StepIllustration step={step} surface={formData.surface} />
               </div>
             )}
