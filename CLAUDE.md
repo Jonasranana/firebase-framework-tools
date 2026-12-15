@@ -668,3 +668,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Dernier point (« garde le Planning », Jonas) : le Planning reste, dans « Chantiers et tournées » avec les tournées de Loan. Rien modifié.
 - Audit du 14/12 entièrement traité : corrections sans risque (PR 494), doublons (95 fusionnés, 39 à trier à la main), fiches anciennes (246 rangées), colonnes presque vides (6 archivées, 4 en fin de tableau), menu allégé (PR 506), Planning gardé.
+
+### 2026-12-15 — 39 doublons restants triés (« trie les 39 doublons qui restent », Jonas)
+
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré, chiffres seulement. **20 groupes fusionnés** (25 fiches en trop à la corbeille, 30 jours, `mergedInto`) : toutes les notes de toutes les copies gardées (relu : 20/20), fiche gardée = celle au dossier avancé (4 cas), sinon la plus récemment traitée par une personne ; rappel à venir repris s'il manquait ; étiquette et groupe des autres copies écrits dans la ligne « 🧹 Rangement : fusion… ». Sauvegarde `crm_rangement/2026-12-15-doublons-2/fiches/*`.
+- **19 laissés pour un tri à la main** (onglet « Doublons ») : 3 avec 2 dossiers avancés ou plus, 16 où les noms diffèrent (souvent deux personnes avec le même téléphone, ex. un couple).
