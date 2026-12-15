@@ -662,4 +662,29 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/AdminShell.tsx` : `PAGES_RETIREES` = Clients (copie Monday), Station de gonflage, Artisans, cachées du menu pour tout le monde (rien d'effacé, pages et données gardées) ; « Archives Monday » visible pour Jonas seulement (rubrique « Paramètres » du menu).
 - Automatisme « Copie des leads du site dans Monday » : déjà coupé dans `crm_automatismes/etat` (vérifié, laissé coupé). Page publique /gonflage et espace artisans non touchés.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; aperçu du menu (Jonas) et Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur de page.
-- Statut : en cours de mise en ligne.
+- Statut : « go » de Jonas du 15/12, PR 506, version `ca94eec`, déploiement n° 625 réussi.
+
+### 2026-12-15 — Audit du CRM terminé
+
+- Dernier point (« garde le Planning », Jonas) : le Planning reste, dans « Chantiers et tournées » avec les tournées de Loan. Rien modifié.
+- Audit du 14/12 entièrement traité : corrections sans risque (PR 494), doublons (95 fusionnés, 39 à trier à la main), fiches anciennes (246 rangées), colonnes presque vides (6 archivées, 4 en fin de tableau), menu allégé (PR 506), Planning gardé.
+
+### 2026-12-15 — 39 doublons restants triés (« trie les 39 doublons qui restent », Jonas)
+
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré, chiffres seulement. **20 groupes fusionnés** (25 fiches en trop à la corbeille, 30 jours, `mergedInto`) : toutes les notes de toutes les copies gardées (relu : 20/20), fiche gardée = celle au dossier avancé (4 cas), sinon la plus récemment traitée par une personne ; rappel à venir repris s'il manquait ; étiquette et groupe des autres copies écrits dans la ligne « 🧹 Rangement : fusion… ». Sauvegarde `crm_rangement/2026-12-15-doublons-2/fiches/*`.
+- **19 laissés pour un tri à la main** (onglet « Doublons ») : 3 avec 2 dossiers avancés ou plus, 16 où les noms diffèrent (souvent deux personnes avec le même téléphone, ex. un couple).
+
+### 2026-12-15 — Dossiers PRAIMY : étapes cochées, rapprochement vérifié (« relie les dossiers PRAIMY et coche les étapes »)
+
+- Script ponctuel par workflow (clé PRAIMY lue dans Secret Manager, PRAIMY seulement lu ; essai à blanc puis écriture), retiré, chiffres seulement.
+- 78 dossiers PRAIMY : 54 déjà reliés à leur fiche. **Avancement coché sur 20 fiches** (`fields.suiviPraimy`, jamais rien décoché) d'après l'étape PRAIMY : 20 « Propal envoyée », 13 « Propal signée » ; ligne « ✅ Avancement coché d'après PRAIMY » signée « automation ». Relu : 20/20. Sauvegarde `crm_rangement/2026-12-15-praimy/fiches/*`.
+- **Aucun rapprochement automatique** : l'API PRAIMY ne donne que le nom et la ville (ni téléphone ni e-mail) et aucun nom ne désigne une seule fiche sans doute (3 douteux, 21 sans fiche au même nom). Sur les 24 dossiers non reliés : 10 abandonnés, 9 devis, 5 à relier à la main (2 signés, 2 en signature, 1 en audit) avec « Choisir le client dans Pac Pac ».
+
+### 2026-12-15 — PV de pose dans la fiche client (préparé)
+
+- Demande de Jonas (un « Kizeo » dans le CRM, « fais le PV de pose en premier »). `client/src/components/PvPose.tsx` (nouveau, chargé au clic) et `client/src/lib/pvPose.ts` (questions, contrôles, PDF) ; `LeadsCRM.tsx` : bouton orange « Remplir le PV de pose » dans la fiche, au-dessus des Documents.
+- Formulaire pour téléphone : client (prérempli), pose (date, technicien = poseur de la fiche, marque, modèle, puissance, n° de série extérieure / intérieure, ballon, ancien chauffage et ce qu'il devient), 10 contrôles Oui / Non (« Tout mettre à Oui »), photos par rubrique (unité extérieure et plaque signalétique obligatoires, réduites à 1 600 px), réception sans réserve / avec réserves, observations, signatures du client et du technicien au doigt. Liste « Il manque encore » avant l'envoi. Réponses écrites gardées sur l'appareil jusqu'à l'envoi (`crm-pv-pose:<id>`).
+- À l'envoi : photos (« Photos du chantier ») puis PDF au nom d'IP5 (« Dossier CEE / MaPrimeRénov' », photos en annexe) rangés dans les Documents (Storage `crm/leads/<id>/`, index `crm_documents`, mêmes droits que l'ajout de fichier) ; ligne « 📋 PV de pose » dans l'historique ; case cochée par défaut : `pipeline` = « Installé », `datePose` = date de pose, `suiviPraimy` + « installe » (la demande d'avis Google part ensuite si l'automatisme est activé). Coupure réseau : « Réessayer » ne renvoie pas ce qui est déjà parti. Aucune règle Firestore ou Storage à changer.
+- Vérifié : tsc 0 erreur, build OK, 34 tests ; parcours complet sur iPhone simulé (Firebase simulé) : liste des manques, 3 photos, signatures, coupure réseau puis reprise sans doublon (3 photos + 1 PDF), mise à jour de la fiche attendue, brouillon effacé ; PDF relu (3 pages) ; bouton dans la fiche (ordinateur 1440 px), aucune erreur ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Limite : sans aucun réseau, le PV ne part pas (il attend « Réessayer », page ouverte). À essayer par Loan sur un vrai chantier.
+- Statut : PR 507, en attente du go de Jonas.
