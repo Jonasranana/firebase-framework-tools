@@ -1,8 +1,8 @@
-name: Lire crm_meta_jours (lecture seule)
+name: Chiffres Meta via Windsor
 on:
   push:
     branches: [claude/optimistic-lamport-tc88wi]
-    paths: [.github/workflows/lire-meta-jours.yml]
+    paths: [scripts/meta-windsor.json]
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -22,4 +22,4 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
-        run: node scripts/lire-meta-jours.mjs
+        run: node scripts/meta-windsor.mjs
