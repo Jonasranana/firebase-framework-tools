@@ -498,7 +498,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Règle « Couleurs du CRM » ajoutée en haut de ce fichier et dans `AGENTS.md` : orange `bg-[#f97316] hover:bg-[#ea580c]` pour les boutons qui doivent se voir.
 - `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
-- Statut : « go » de Jonas du 15/12, PR 503.
+- Statut : branche, en attente du go de Jonas.
 
 ### 2026-12-14 — CRM plus rapide, haut de Pac Pac plus simple, icônes homogènes
 
@@ -616,8 +616,16 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 ### 2026-12-15 — Page /pac plus claire et plus rassurante (préparée)
 
 - Remarque de Jonas : « il est moche et il donne pas confiance ». `client/src/pages/CampagnePAC.tsx` : sur téléphone, haut de page clair (fond bleu très pâle, titre bleu nuit, « 100 % d'aides » en orange, pastille « Entreprise française · Paris 9e » ou le département), sans la photo assombrie ; carte du simulateur blanche avec en-tête bleu (plus de verre sombre, `QuickShell` et `Simulator` sans `glass`) ; 3 gages clairs (aides déduites du devis, on monte tous les dossiers, entreprise familiale) ; nouveau bloc « Qui sommes-nous ? » (`IdentiteIP5` : IP5 Conseils, 45 rue de Maubeuge 75009 Paris, SIREN 890 293 277, téléphone). Ordinateur : même photo en fond, carte blanche, bloc « Qui sommes-nous ? » sous le haut.
-- Mentions « Certifié RGE », « Conseiller RGE », « Artisans certifiés RGE » remplacées par « Entreprise française » (dossier RGE d'IP5 pas encore validé) ; `ip5-sections.tsx` : même changement dans le simulateur. Restent à décider avec Jonas : « Pose par un artisan RGE QualiPAC » (méthode, aides, description des pages départements) et les 3 avis clients de `REVIEWS` (origine inconnue).
+- Mentions « Certifié RGE », « Conseiller RGE », « Artisans certifiés RGE » remplacées par « Entreprise française » (dossier RGE d'IP5 pas encore validé) ; `ip5-sections.tsx` : même changement dans le simulateur. « Pose par un artisan RGE QualiPAC » (méthode, aides, description des pages départements) : à garder, consigne de Jonas du 15/12 (« n'enlève PAS la phrase RGE QualiPAC »). Restaient aussi les 3 avis clients de `REVIEWS` (origine inconnue).
 - Même jour, « enlève les faux avis » (Jonas) : les 3 avis inventés (`REVIEWS`, section `AvisSection` « Ils ont sauté le pas ») sont retirés du site entier : /pac, /pompe-a-chaleur, /aides, /realisations, /solaire (`ip5-sections.tsx`, `CampagnePAC.tsx`, `PompeAChaleur.tsx`, `Aides.tsx`, `Realisations.tsx`, `CampagneSolaire.tsx`). Vérifié : les 5 pages s'affichent sans erreur et sans la section.
 - Vérifié : tsc 0 erreur, build OK, 31 tests ; iPhone simulé (réseau extérieur coupé) : 4 choix visibles, Fioul → Maison → Propriétaire → surface → coordonnées ; ordinateur 1440 px ; aucune erreur de page. Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
-- Statut : « go » de Jonas du 15/12, PR 503.
+- Statut : « go » de Jonas du 15/12, PR 503, version `2447da3`, déploiement n° 622 réussi.
 
+
+### 2026-12-15 — Vrais avis Google sur le site (préparé)
+
+- Demande de Jonas (« mets les vrais avis Google dès qu'on en reçoit », « si c'est un bon avis »). `functions/avisGoogle.js` (+ `avisGoogle.test.js`, lancé avant chaque déploiement) : `importerAvisGoogle` toutes les 6 h (Paris) lit dans contact@ les mails de Google « … a laissé un avis sur IP5 ÉNERGIE » (note, nom, texte) et les range dans `site_avis/<id du mail>` (serveur seulement, règle générale `if false`). `avisSite` (HTTP, comme `choisirCreneau`) renvoie au site au plus 6 avis : clients seulement (pas l'équipe : Sitbon, Mebarek, Loan, IP5), 4 ou 5 étoiles, avec un texte ; nom affiché « Prénom N. ». Interrupteur dans ⚡ Automatismes (« ⭐ Vrais avis Google sur le site »).
+- Site : `AvisSection` (`ip5-sections.tsx`) refaite : « Avis Google · Ce que disent nos clients », remise sur /pac, /pompe-a-chaleur, /aides, /realisations, /solaire ; ne s'affiche pas tant qu'il n'y a aucun avis à montrer. Mention sous les avis : « Sélection d'avis de 4 et 5 étoiles laissés par nos clients sur Google, recopiés sans modification » + lien « Voir tous nos avis sur Google ».
+- À ce jour, un seul avis dans contact@ (13/10, 5 étoiles sans texte, laissé par Jonas) : rien ne s'affichera jusqu'au premier avis client écrit.
+- Vérifié : 34 tests (dont 3 nouveaux), chargement de `functions/index.js` (`importerAvisGoogle`, `avisSite`), tsc 0 erreur, build OK ; iPhone simulé : sans avis → aucune section ; avec 2 avis fictifs → 2 cartes sur /pac et /pompe-a-chaleur, aucune erreur. Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : branche, en attente du go de Jonas.

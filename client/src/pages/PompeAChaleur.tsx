@@ -6,6 +6,7 @@ import {
   AvantagesSection,
   MarquesSection,
   AidesSection,
+  AvisSection,
   FinalCTA,
 } from "./ip5-sections";
 import {
@@ -37,6 +38,7 @@ const PompeAChaleur = () => (
     <MarquesSection />
     <PacInstallationSection />
     <AidesSection />
+    <AvisSection />
     <PacFaqSection />
     <FinalCTA />
   </PageLayout>
