@@ -152,7 +152,7 @@ const QuickShell = ({
 }) => (
   <div className="ip5-glass rounded-[1.75rem] max-w-md xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left text-white bg-gradient-to-b from-white/[0.14] to-[#0b1a2c]/40 backdrop-blur-2xl border border-white/20 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.25)]">
     <style>{GLASS_CSS}</style>
-    <div className="relative bg-white/[0.06] border-b border-white/10 px-5 pt-4 pb-4 text-white">
+    <div className="relative bg-white/[0.06] border-b border-white/10 px-5 pt-3 pb-3 sm:pt-4 sm:pb-4 text-white">
       <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" aria-hidden="true"></div>
       <div className="flex items-center justify-between gap-3">
         {onBack ? (
@@ -172,13 +172,13 @@ const QuickShell = ({
           {badge}
         </span>
       </div>
-      <p className="mt-3 flex items-center gap-3 text-[11.5px] text-white/80">
+      <p className="mt-2 sm:mt-3 flex items-center gap-3 text-[11.5px] text-white/80">
         <span className="flex items-center gap-1"><Clock size={12} /> 1 minute</span>
         <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Gratuit</span>
         <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
       </p>
     </div>
-    <div className="p-5 sm:p-7">{children}</div>
+    <div className="px-4 py-4 sm:p-7">{children}</div>
   </div>
 );
 
@@ -412,10 +412,10 @@ const QuickStart = ({ source }: { source: string }) => {
     return (
       <QuickShell badge="C'est parti !">
         <h3 className={title}>Comment chauffez-vous votre logement&nbsp;?</h3>
-        <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5">
-          Pour estimer vos aides MaPrimeRénov' et CEE.
+        <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Un clic pour estimer vos aides.
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-4 sm:mt-5">
           {HEATING_OPTIONS.map(({ value, label, icon: Icon, tint }) => (
             <button
               key={value}
@@ -426,10 +426,10 @@ const QuickStart = ({ source }: { source: string }) => {
                 // Fioul ou gaz : directement les questions, sans écran intermédiaire.
                 if (value === "Fioul" || value === "Gaz") setMode("simulation");
               }}
-              className="group flex flex-col items-center gap-2.5 py-4 sm:py-6 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all"
+              className="group flex flex-row sm:flex-col items-center gap-2.5 px-3 py-3 sm:px-0 sm:py-6 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all"
             >
-              <span className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br ${tint} text-white flex items-center justify-center shadow-md`}>
-                <Icon size={28} />
+              <span className={`w-11 h-11 sm:w-16 sm:h-16 shrink-0 rounded-xl sm:rounded-2xl bg-gradient-to-br ${tint} text-white flex items-center justify-center shadow-md`}>
+                <Icon className="w-[22px] h-[22px] sm:w-7 sm:h-7" />
               </span>
               <span className="font-bold text-[17px] text-[#0f2a47] dark:text-white">{label}</span>
             </button>
@@ -685,7 +685,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0b1a2c]/80 to-transparent"></div>
         </div>
 
-        <div className="lg:hidden relative h-[250px] overflow-hidden bg-[#0b1a2c]">
+        <div className="lg:hidden relative h-[200px] overflow-hidden bg-[#0b1a2c]">
           <img
             src="/images/hero-pac.jpg"
             alt="Pompe à chaleur installée par IP5 Énergie"
@@ -697,10 +697,10 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
             <span className={`${Date.now() < FIN_AIDES_2026 ? "hidden" : "inline-flex"} items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3`}>
               <ShieldCheck size={14} className="text-amber-200" /> {dep ? `${dep.nom} (${dep.code}) · Aides 2026` : "Aides 2026 : MaPrimeRénov' + CEE"}
             </span>
-            <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
+            <h1 className="text-[26px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
               {titre}
             </h1>
-            <Bandeau31 className="mt-3 text-[13.5px]" />
+            <Bandeau31 className="mt-2.5 text-[13px] py-1.5" />
           </div>
         </div>
 

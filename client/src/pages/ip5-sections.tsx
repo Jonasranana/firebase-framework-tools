@@ -1184,6 +1184,18 @@ export const Simulator = ({
     compterEtape(effectiveSource, "arrivee");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // À chaque nouvelle question : si le haut du simulateur est passé sous le menu (on a fait défiler pour
+  // répondre), on le remonte en douceur, pour que la question et son titre se voient (surtout sur téléphone).
+  const carteRef = useRef<HTMLDivElement>(null);
+  const premiereEtape = useRef(true);
+  useEffect(() => {
+    if (premiereEtape.current) {
+      premiereEtape.current = false;
+      return;
+    }
+    const haut = carteRef.current?.getBoundingClientRect().top;
+    if (haut !== undefined && haut < 72) window.scrollBy({ top: haut - 80, behavior: "smooth" });
+  }, [step, earlyContact]);
   useEffect(() => {
     if (isCalculating || step > TOTAL_QUESTIONS) compterEtape(effectiveSource, "resultat");
     else compterEtape(effectiveSource, earlyContact ? "coordonnees" : `q${step}`);
@@ -1382,7 +1394,7 @@ export const Simulator = ({
     return Math.round(formData.surface * baseMultiplier);
   };
 
-  const contactFields = () => (
+  const contactFields = (avecEmail = true) => (
     <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -1450,6 +1462,7 @@ export const Simulator = ({
                   <p className="text-red-600 text-xs mt-1">{errors.phone}</p>
                 )}
               </div>
+              {avecEmail && (
               <div>
                 <label htmlFor="lead-email" className="sr-only">
                   Adresse e-mail
@@ -1471,6 +1484,7 @@ export const Simulator = ({
                   <p className="text-red-600 text-xs mt-1">{errors.email}</p>
                 )}
               </div>
+              )}
 
               {/* Honeypot anti-spam : caché aux humains, rempli par les bots */}
               <div className="hidden" aria-hidden="true">
@@ -1616,16 +1630,22 @@ export const Simulator = ({
     if (earlyContact) {
       return (
         <div>
-          <div className="mx-auto mb-3 w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-white flex items-center justify-center shadow-md" style={{ animation: "ip5-pop .5s ease-out both" }}>
-            <Gift size={24} />
-          </div>
-          <h3 className={Q}>Où vous envoyer votre estimation&nbsp;?</h3>
+          {formData.housingType === "Maison" && (formData.ownerStatus === "Propriétaire" || formData.ownerStatus === "Bientôt propriétaire") ? (
+            <p className="mx-auto mb-3 flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[13px] font-bold text-emerald-800">
+              <CheckCircle2 size={15} /> Bonne nouvelle : votre maison peut bénéficier des aides
+            </p>
+          ) : (
+            <div className="mx-auto mb-3 w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-white flex items-center justify-center shadow-md" style={{ animation: "ip5-pop .5s ease-out both" }}>
+              <Gift size={24} />
+            </div>
+          )}
+          <h3 className={Q}>À qui envoyer votre estimation&nbsp;?</h3>
           <p className={SUB}>
-            Encore quelques questions rapides ensuite. Un conseiller pourra
-            vous rappeler si besoin.
+            Un conseiller IP5 vous rappelle pour vous l'expliquer, gratuitement et
+            sans engagement. Ensuite, encore quelques questions rapides.
           </p>
           <form onSubmit={saveEarlyContact} className="space-y-3" noValidate>
-            {contactFields()}
+            {contactFields(false)}
             <Button type="submit" className={`w-full ${CTA}`}>
               Continuer <ArrowRight size={18} />
             </Button>
@@ -2111,6 +2131,7 @@ export const Simulator = ({
 
   return (
     <div
+      ref={carteRef}
       className={`rounded-[1.75rem] max-w-md w-full mx-auto relative overflow-hidden ${
         glass
           ? "ip5-glass bg-gradient-to-b from-white/[0.14] to-[#0b1a2c]/40 backdrop-blur-2xl border border-white/20 text-white shadow-[0_30px_90px_-30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.25)]"
