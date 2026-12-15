@@ -176,23 +176,6 @@ const DEPARTMENTS = [
   "95 - Val-d'Oise",
 ];
 
-export const REVIEWS = [
-  {
-    name: "Martine D.",
-    location: "44 - Loire-Atlantique",
-    text: "Passée du fioul à la pompe à chaleur en janvier. Facture divisée par deux dès le premier hiver, et IP5 a géré toutes les démarches MaPrimeRénov' pour nous.",
-  },
-  {
-    name: "Karim B.",
-    location: "69 - Rhône",
-    text: "Installation propre et rapide, techniciens ponctuels. On sent une vraie différence de confort, la chaleur est beaucoup plus homogène qu'avec nos anciens radiateurs.",
-  },
-  {
-    name: "Sophie & Laurent P.",
-    location: "33 - Gironde",
-    text: "Nous hésitions à cause du coût, mais avec les aides déduites du devis, le reste à charge était bien plus bas que prévu. Suivi sérieux du début à la fin.",
-  },
-];
 
 // Les 6 modèles de pompes à chaleur air/eau installés par IP5 Énergie.
 // Caractéristiques reprises des fiches techniques constructeur ; le modèle
@@ -2884,60 +2867,6 @@ export const RealisationsSection = () => (
             </div>
             <figcaption className="text-[13px] md:text-sm text-slate-600 dark:text-slate-300 px-3.5 py-3 leading-snug">
               {photo.caption}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-    </div>
-  </section>
-);
-
-// Section « avis clients ».
-export const AvisSection = () => (
-  <section id="avis" className="py-14 md:py-24 bg-white dark:bg-slate-950">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <SectionHead
-        kicker="Avis clients"
-        title="Ils ont sauté le pas"
-        subtitle="Des propriétaires partout en France nous ont fait confiance."
-      />
-
-      <div className="grid md:grid-cols-3 gap-5 md:gap-8">
-        {REVIEWS.map((review) => (
-          <figure
-            key={review.name}
-            className="relative bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col"
-          >
-            <div
-              className="flex gap-1 mb-4 text-yellow-400"
-              aria-label="Note de 5 étoiles sur 5"
-            >
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} size={16} fill="currentColor" />
-              ))}
-            </div>
-            <blockquote className="text-gray-700 dark:text-slate-200 leading-relaxed mb-6 flex-1">
-              « {review.text} »
-            </blockquote>
-            <figcaption className="flex items-center gap-3 pt-4 border-t border-gray-100 dark:border-slate-700">
-              <span
-                className="w-10 h-10 rounded-full bg-[#173a5e] text-white font-bold text-sm flex items-center justify-center flex-shrink-0"
-                aria-hidden="true"
-              >
-                {review.name
-                  .split(/[\s&]+/)
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((w) => w[0])
-                  .join("")
-                  .toUpperCase()}
-              </span>
-              <span>
-                <p className="font-bold text-gray-900 dark:text-white">{review.name}</p>
-                <p className="text-sm text-gray-500 dark:text-slate-400 flex items-center gap-1">
-                  <MapPin size={14} /> {review.location}
-                </p>
-              </span>
             </figcaption>
           </figure>
         ))}

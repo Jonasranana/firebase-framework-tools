@@ -23,7 +23,6 @@ import {
   Simulator,
   AvantagesSection,
   AidesSection,
-  AvisSection,
   FinalCTA,
   SectionHead,
   FRENCH_PHONE_REGEX,
@@ -801,8 +800,6 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
       {/* Le cœur de l'annonce : les aides détaillées */}
       <AidesSection />
 
-      {/* Avis clients */}
-      <AvisSection />
 
       {/* ── FAQ : lève les objections avant l'appel ── */}
       <section className="py-14 md:py-24 bg-slate-50 dark:bg-slate-950">

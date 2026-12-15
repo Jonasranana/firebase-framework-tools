@@ -4,7 +4,6 @@ import {
   PageLayout,
   Simulator,
   AidesSection,
-  AvisSection,
   FinalCTA,
   SectionHead,
 } from "./ip5-sections";
@@ -176,7 +175,6 @@ const CampagneSolaire = () => {
       <SolarStatsBand />
       <SolarHowItWorksSection />
       <AidesSection equipment="votre installation solaire" />
-      <AvisSection />
 
       {/* ── FAQ solaire ── */}
       <section className="py-14 md:py-24 bg-slate-50 dark:bg-slate-950">

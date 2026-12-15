@@ -1,5 +1,5 @@
 import React from "react";
-import { PageLayout, AidesSection, AvisSection, FinalCTA } from "./ip5-sections";
+import { PageLayout, AidesSection, FinalCTA } from "./ip5-sections";
 import {
   AidesDispositifsSection,
   AidesProfilsSection,
@@ -16,7 +16,6 @@ const Aides = () => (
     <AidesDispositifsSection />
     <AidesProfilsSection />
     <AidesErreursSection />
-    <AvisSection />
     <AidesFaqSection />
     <FinalCTA />
   </PageLayout>
