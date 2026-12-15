@@ -628,4 +628,24 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Site : `AvisSection` (`ip5-sections.tsx`) refaite : « Avis Google · Ce que disent nos clients », remise sur /pac, /pompe-a-chaleur, /aides, /realisations, /solaire ; ne s'affiche pas tant qu'il n'y a aucun avis à montrer. Mention sous les avis : « Sélection d'avis de 4 et 5 étoiles laissés par nos clients sur Google, recopiés sans modification » + lien « Voir tous nos avis sur Google ».
 - À ce jour, un seul avis dans contact@ (13/10, 5 étoiles sans texte, laissé par Jonas) : rien ne s'affichera jusqu'au premier avis client écrit.
 - Vérifié : 34 tests (dont 3 nouveaux), chargement de `functions/index.js` (`importerAvisGoogle`, `avisSite`), tsc 0 erreur, build OK ; iPhone simulé : sans avis → aucune section ; avec 2 avis fictifs → 2 cartes sur /pac et /pompe-a-chaleur, aucune erreur. Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : « oui » de Jonas du 15/12, PR 504, version `edbe587`, déploiement n° 623 réussi.
+
+### 2026-12-15 — Doublons de Pac Pac fusionnés (« fait ce que t'as à faire » de Jonas, partie B de l'audit)
+
+- Lecture seule d'abord (workflow ponctuel, retiré, chiffres seulement) : 134 clients en double (même téléphone ou e-mail), 283 fiches, 149 en trop ; dans 110 cas une copie est dans « Pas éligibles » ou « NRP de plus de 30 jours ».
+- **95 doublons simples fusionnés** (une seule copie avec notes de l'équipe, documents ou dossier avancé) : fiche gardée = copie traitée le plus récemment par une personne (groupe et étiquette inchangés), complétée par les champs vides, notes et documents des autres copies ; ligne « 🧹 Rangement : fusion… » signée « automation » ; 95 fiches en trop à la corbeille (30 jours, `mergedInto`). Essai à blanc puis écriture, relu : 95 gardées, 95 en corbeille. Sauvegarde de chaque fiche avant : `crm_rangement/2026-12-15-doublons/fiches/*` (190).
+- **39 doublons restent à trier à la main** (notes sur plusieurs copies, ou dossier avancé, dont un signé) : menu « Corbeille et doublons » → onglet « Doublons ».
+
+### 2026-12-15 — Fiches anciennes rangées (« fais la suite de l'audit, les fiches anciennes »)
+
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré, chiffres seulement. **246 « À appeler » de « 0/ Contacts » sans changement depuis plus de 60 jours** → nouveau groupe **« 🗄️ Anciens contacts »** (`contacts_anciens`, ajouté à `crm_boards/leads` après « NRP de plus de 30 jours ») ; étiquette et attribution inchangées, ligne « 🧹 Rangement » signée « automation ». Aucune fiche avec un rappel prévu. Relu : 246/246. Sauvegarde `crm_rangement/2026-12-15-anciennes/fiches/*`.
+- NRP de plus de 60 jours hors « NRP de plus de 30 jours » : aucun (déjà rangés le 6/12). Le brief, le matin de Mebarek et les relances ne lisent pas ce nouveau groupe.
+- Contrôle de la fusion des doublons du jour : aucune des 95 copies mises à la corbeille n'avait un dossier avancé.
+
+### 2026-12-15 — Dossiers BETS et Dossiers PRAIMY au format du tableau de Pac Pac (préparé)
+
+- Demande de Jonas (« dossiers bets et dossier praimy j'aimerais que ça soit dans le même format que tableau »).
+- `client/src/pages/DossiersBets.tsx` : la page affiche le vrai tableau de Pac Pac (`LeadsCRM`) limité aux clients BETS (même règle `estBets`), groupé par étiquette (« Statut Appel ») ; mêmes colonnes, couleurs, fiches et étiquettes modifiables. `client/src/pages/LeadsCRM.tsx` : prop `vueFixe` (filtre + groupement), Tableau par défaut, pas de masquage automatique des colonnes vides calculé sur ce sous-ensemble.
+- `client/src/pages/PraimyCRM.tsx` : un groupe par chose à faire (titre en couleur repliable, nombre de dossiers), carte avec en-tête de colonnes, bande de couleur à gauche, cases séparées par un trait, étape PRAIMY dans une case de couleur (lien vers le portail). Mêmes données et actions qu'avant.
+- Vérifié : tsc 0 erreur, build OK, 34 tests ; aperçu 1440 px : BETS (210 fiches fictives, groupes, couleurs vert 5 / orange 6 / rouge 31), PRAIMY (14 dossiers fictifs, réponse PRAIMY simulée) ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur.
 - Statut : branche, en attente du go de Jonas.
