@@ -497,16 +497,47 @@ export default function RentaMeta({ email }: { email: string }) {
     return cpl >= refCpl * 1.5 ? { cpl, refCpl, der } : null;
   })();
   const parCampagne = useMemo(() => {
-    const m = new Map<string, { dep: number; leads: number; imp: number; dernier: string; budget: number }>();
+    const m = new Map<string, { dep: number; leads: number; imp: number; dernier: string; budget: number; statut: string; canal: MetaJour["canal"] }>();
     for (const j of jours) {
       if (dayMs(j.jour) < from || dayMs(j.jour) >= to) continue;
-      const e = m.get(j.campagne) ?? { dep: 0, leads: 0, imp: 0, dernier: "", budget: 0 };
+      const e = m.get(j.campagne) ?? { dep: 0, leads: 0, imp: 0, dernier: "", budget: 0, statut: "", canal: j.canal };
       e.dep += j.depense; e.leads += j.leads; e.imp += j.impressions;
-      if (j.jour > e.dernier) { e.dernier = j.jour; e.budget = j.budget; }
+      if (j.jour > e.dernier) { e.dernier = j.jour; e.budget = j.budget; e.statut = j.statut; }
       m.set(j.campagne, e);
     }
     return Array.from(m.entries()).sort((a, b) => b[1].dep - a[1].dep);
   }, [jours, from, to]);
+  // Tableau de bord : 7 derniers jours reçus de Meta contre les 7 d'avant, 30 jours jour par jour, site / formulaire.
+  const bord = useMemo(() => {
+    if (!dernierJour) return null;
+    const fin = dayMs(dernierJour);
+    const somme = (a: number, b: number) => {
+      const r = { dep: 0, leads: 0, form: { dep: 0, leads: 0 }, site: { dep: 0, leads: 0 } };
+      for (const j of jours) {
+        const t = dayMs(j.jour);
+        if (j.canal === "autre" || t < a || t > b) continue;
+        r.dep += j.depense; r.leads += j.leads;
+        const c = j.canal === "formulaire" ? r.form : r.site;
+        c.dep += j.depense; c.leads += j.leads;
+      }
+      return r;
+    };
+    const sem = somme(fin - 6 * DAY, fin), avant = somme(fin - 13 * DAY, fin - 7 * DAY);
+    const serie = Array.from({ length: 30 }, (_, i) => {
+      const t = fin - (29 - i) * DAY;
+      const d = { jour: iso(t + 12 * 3600000), dep: 0, leads: 0, form: 0, site: 0 };
+      for (const j of jours) if (j.canal !== "autre" && dayMs(j.jour) === t) { d.dep += j.depense; d.leads += j.leads; if (j.canal === "formulaire") d.form += j.leads; else d.site += j.leads; }
+      return d;
+    });
+    const canal = (c: "formulaire" | "site") => {
+      const r = { dep: 0, leads: 0, imp: 0, couv: 0 };
+      for (const j of jours) if (j.canal === c && dayMs(j.jour) >= from && dayMs(j.jour) < to) { r.dep += j.depense; r.leads += j.leads; r.imp += j.impressions; r.couv += j.couverture || 0; }
+      return r;
+    };
+    const actives = parCampagne.filter(([, e]) => e.dernier === dernierJour && e.dep > 0);
+    return { sem, avant, serie, form: canal("formulaire"), site: canal("site"), actives, budgetJour: actives.reduce((x, [, e]) => x + (e.budget || 0), 0) };
+  }, [jours, dernierJour, from, to, parCampagne]);
+  const parMeta = jours.some((j) => (j as any).importePar === "windsor");
   const couleurCpl = (c: number | null) => (c === null ? "text-red-600" : c <= 22 ? "text-emerald-700" : c <= 35 ? "text-amber-600" : "text-red-600");
   const jourFr = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
@@ -663,81 +694,174 @@ export default function RentaMeta({ email }: { email: string }) {
 
       {onglet === "pubs" && (
       <>
-      {/* Export Meta : semaine par semaine, alerte, campagnes, import */}
-      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
-        <div className="flex flex-wrap items-start gap-3 mb-3">
-          <div className="mr-auto">
-            <h2 className="text-lg font-black text-gray-900">Ce que dit Meta, semaine par semaine</h2>
-            <p className="text-sm text-gray-600">
-              {dernierJour ? `Export Meta importé jusqu'au ${jourFr(dernierJour)}` : "Aucun export Meta importé pour l'instant"} · Renvoyez l'export depuis le début : tout est remplacé, rien n'est compté deux fois.
-            </p>
-          </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold text-white shadow-md bg-[#f97316] hover:bg-[#ea580c]">
-            <Download size={16} /> Importer l'export Meta
-            <input type="file" accept=".xls,.xml,.csv,text/csv,application/vnd.ms-excel" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importer(f); e.target.value = ""; }} />
-          </label>
+      {!bord ? (
+        <div className={carte}><p className="text-sm text-gray-600">Aucun chiffre Meta reçu pour l'instant. Ils arrivent tout seuls chaque matin.</p></div>
+      ) : (
+      <>
+      {/* 1. Le point de la semaine */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#173a5e] to-[#1f4b7f] p-4 md:p-5 text-white shadow-md">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-lg font-black">Le point des 7 derniers jours</h2>
+          <span className="text-xs text-white/75">du {jourFr(iso(dayMs(dernierJour) - 6 * DAY + 12 * 3600000))} au {jourFr(dernierJour)} · comparé aux 7 jours d'avant</span>
         </div>
-        {importMsg && <p className="mb-3 rounded-lg bg-[#edf2f8] px-3 py-2 text-sm font-semibold text-[#1f4b7f]">{importMsg}</p>}
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {([
+            ["Pub dépensée", eur(bord.sem.dep), bord.avant.dep ? bord.sem.dep / bord.avant.dep - 1 : null, false],
+            ["Prospects (selon Meta)", String(bord.sem.leads), bord.avant.leads ? bord.sem.leads / bord.avant.leads - 1 : null, true],
+            ["Coût par prospect", bord.sem.leads ? eur(bord.sem.dep / bord.sem.leads) : "aucun prospect", bord.sem.leads && bord.avant.leads ? bord.sem.dep / bord.sem.leads / (bord.avant.dep / bord.avant.leads) - 1 : null, false],
+          ] as [string, string, number | null, boolean][]).map(([l, v, d, plusBon], i) => {
+            const bon = d === null ? null : i === 0 ? null : plusBon ? d >= 0 : d <= 0;
+            return (
+              <div key={l} className="rounded-xl bg-white/10 px-4 py-3">
+                <p className="text-xs font-semibold text-white/80">{l}</p>
+                <p className="text-2xl font-black">{v}</p>
+                {d !== null && Number.isFinite(d) && (
+                  <p className={`text-xs font-bold ${bon === null ? "text-white/80" : bon ? "text-emerald-300" : "text-red-300"}`}>
+                    {d >= 0 ? "▲" : "▼"} {Math.abs(Math.round(d * 100))} % par rapport aux 7 jours d'avant
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-sm text-white/90">
+          {bord.actives.length > 0
+            ? `En ce moment : ${bord.actives.length} campagne${bord.actives.length > 1 ? "s" : ""} en route, ${eur(bord.budgetJour)} par jour au total.`
+            : "Aucune campagne n'a dépensé le dernier jour reçu."}{" "}
+          {bord.sem.form.leads > 0 && bord.sem.site.leads > 0
+            ? `Le formulaire Facebook coûte ${eur(bord.sem.form.dep / bord.sem.form.leads)} par prospect, le site ${eur(bord.sem.site.dep / bord.sem.site.leads)}.`
+            : bord.sem.form.leads > 0 && bord.sem.site.dep > 0
+              ? `Le formulaire Facebook coûte ${eur(bord.sem.form.dep / bord.sem.form.leads)} par prospect ; le site n'a amené aucun prospect selon Meta.`
+              : ""}
+        </p>
+      </div>
+
+      {/* 2. Jour par jour */}
+      <div className={carte}>
+        <h2 className="text-lg font-black text-gray-900">Jour par jour, sur 30 jours</h2>
+        <p className="mb-3 text-sm text-gray-600">En haut ce qu'on dépense, en bas les prospects que Meta compte. Passez la souris sur un jour pour le détail.</p>
+        {(() => {
+          const maxDep = Math.max(1, ...bord.serie.map((d) => d.dep));
+          const maxLeads = Math.max(1, ...bord.serie.map((d) => d.leads));
+          return (
+            <div className="relative">
+              <div className="flex items-end gap-[2px] h-28 border-b border-gray-200">
+                {bord.serie.map((d) => (
+                  <div key={d.jour} className="group relative flex h-full flex-1 items-end">
+                    <div className="w-full rounded-t-[4px] bg-[#1f4b7f] group-hover:bg-[#2b6cb0]" style={{ height: `${(d.dep / maxDep) * 100}%`, minHeight: d.dep > 0 ? 2 : 0 }} />
+                    <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1.5 text-[11px] text-white shadow-lg group-hover:block">
+                      <b>{jourFr(d.jour)}</b> · {eur(d.dep)} · {d.leads} prospect{d.leads > 1 ? "s" : ""}{d.leads ? ` (${d.form} formulaire, ${d.site} site)` : ""}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-1 text-[11px] font-semibold text-gray-500">Dépense par jour · le plus haut : {eur(maxDep)}</p>
+              <div className="mt-2 flex items-start gap-[2px] h-14">
+                {bord.serie.map((d) => (
+                  <div key={d.jour} className="flex h-full flex-1 items-start">
+                    <div className="w-full rounded-b-[4px] bg-emerald-600" style={{ height: `${(d.leads / maxLeads) * 100}%` }} title={`${jourFr(d.jour)} : ${d.leads} prospect${d.leads > 1 ? "s" : ""}`} />
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] font-semibold text-gray-500">Prospects par jour · le plus haut : {maxLeads}</p>
+              <div className="mt-1 flex justify-between text-[11px] text-gray-400">
+                <span>{jourFr(bord.serie[0].jour)}</span>
+                <span>{jourFr(bord.serie[15].jour)}</span>
+                <span>{jourFr(bord.serie[29].jour)}</span>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* 3. Formulaire ou site */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {([["formulaire", "Formulaire Facebook", "Le client remplit ses infos sans quitter Facebook.", bord.form, fb], ["site", "Site ip5energie.fr/pac", "Le client clique et remplit le simulateur sur le site.", bord.site, site]] as const).map(([k, nom, expl, c, crm]) => {
+          const cpl = c.leads ? c.dep / c.leads : null;
+          return (
+            <div key={k} className={carte}>
+              <div className="flex items-start gap-2">
+                <span className={`mt-0.5 rounded-lg px-2 py-0.5 text-[11px] font-bold ${k === "formulaire" ? "bg-blue-50 text-[#1f4b7f]" : "bg-violet-50 text-violet-700"}`}>{k === "formulaire" ? "Facebook" : "Site"}</span>
+                <div>
+                  <h3 className="text-base font-black text-gray-900">{nom}</h3>
+                  <p className="text-xs text-gray-500">{expl} Sur la période choisie.</p>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-gray-50 py-2"><p className="text-[11px] text-gray-500">Dépensé</p><p className="text-lg font-black text-gray-900">{eur(c.dep)}</p></div>
+                <div className="rounded-xl bg-gray-50 py-2"><p className="text-[11px] text-gray-500">Prospects Meta</p><p className="text-lg font-black text-gray-900">{c.leads}</p></div>
+                <div className="rounded-xl bg-gray-50 py-2"><p className="text-[11px] text-gray-500">Coût par prospect</p><p className={`text-lg font-black ${couleurCpl(cpl)}`}>{cpl === null ? "—" : eur(cpl)}</p></div>
+              </div>
+              <ul className="mt-3 space-y-1 text-sm text-gray-700">
+                <li>Arrivés dans Pac Pac : <b>{crm.ls.length}</b>{crm.signes.length > 0 && <> · signés : <b className="text-emerald-700">{crm.signes.length}</b></>}</li>
+                <li>Pub vue {Math.round(c.imp).toLocaleString("fr-FR")} fois{c.dep > 0 && c.imp > 0 && <> · {eur((c.dep / c.imp) * 1000)} les 1 000 affichages</>}</li>
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 4. Campagnes */}
+      {parCampagne.length > 0 && (
+        <div className={carte}>
+          <h2 className="text-lg font-black text-gray-900">Les campagnes</h2>
+          <p className="mb-3 text-sm text-gray-600">Sur la période choisie. « En route » = elle a dépensé le dernier jour reçu de Meta.</p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+            {parCampagne.map(([c, e]) => {
+              const enRoute = e.dernier === dernierJour && e.dep > 0;
+              return (
+                <div key={c} className={`rounded-xl border px-3 py-2.5 ${enRoute ? "border-emerald-200 bg-emerald-50/40" : "border-gray-200 bg-gray-50/60"}`}>
+                  <div className="flex items-start gap-2">
+                    <p className="mr-auto font-bold text-gray-900 leading-tight">{c}</p>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${enRoute ? "bg-emerald-100 text-emerald-800" : "bg-gray-200 text-gray-600"}`}>{enRoute ? "● En route" : "Arrêtée"}</span>
+                  </div>
+                  <p className="mt-1 text-sm text-gray-700">
+                    {eur(e.dep)} · {e.leads} prospect{e.leads > 1 ? "s" : ""} · <b className={couleurCpl(e.leads ? e.dep / e.leads : null)}>{e.leads ? `${eur(e.dep / e.leads)} par prospect` : "aucun prospect"}</b>
+                  </p>
+                  <p className="text-xs text-gray-500">{e.budget ? `Budget ${eur(e.budget)} par jour · ` : ""}dernier jour actif : {e.dernier ? jourFr(e.dernier) : "—"}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      </>
+      )}
+
+      {/* 5. Semaine par semaine */}
+      <div className={carte}>
+        <h2 className="text-lg font-black text-gray-900">Semaine par semaine</h2>
+        <p className="mb-3 text-sm text-gray-600">Ce que Meta compte, à côté de ce qui arrive vraiment dans Pac Pac et de ce qui signe.</p>
         {alerte && (
           <div className="mb-3 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            <Siren size={15} className="mr-1 inline -mt-0.5" /><b>Le coût par lead a explosé :</b> {alerte.cpl === Infinity ? "aucun lead" : eur(alerte.cpl)} la semaine du {new Date(alerte.der.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, contre {eur(alerte.refCpl)} les semaines d'avant.
+            <Siren size={15} className="mr-1 inline -mt-0.5" /><b>Le coût par prospect a explosé :</b> {alerte.cpl === Infinity ? "aucun prospect" : eur(alerte.cpl)} la semaine du {new Date(alerte.der.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, contre {eur(alerte.refCpl)} les semaines d'avant.
             <span className="block mt-0.5 text-red-700">Pistes : changer les pubs (les mêmes depuis longtemps fatiguent), baisser le budget de la campagne en cause, relancer le formulaire Facebook.</span>
           </div>
         )}
         {semaines.length > 0 && (
           <div className="overflow-x-auto">
-            <table className={`w-full text-sm ${lignesCol}`}>
-              <thead className="bg-gray-50 text-[12px] font-bold text-gray-700">
+            <table className="w-full text-sm">
+              <thead>
                 <tr>
                   <th className="text-left py-2 px-3">Semaine du</th>
                   <th className="text-right px-3">Dépensé</th>
-                  <th className="text-right px-3">Leads selon Meta</th>
-                  <th className="text-right px-3">Coût par lead</th>
-                  <th className="text-right px-3">Leads arrivés dans le CRM</th>
+                  <th className="text-right px-3">Prospects Meta</th>
+                  <th className="text-right px-3">Coût par prospect</th>
+                  <th className="text-right px-3">Arrivés dans Pac Pac</th>
                   <th className="text-right px-3">Signés</th>
-                  <th className="text-right px-3">Affichages de la pub</th>
+                  <th className="text-right px-3">Pub vue</th>
                 </tr>
               </thead>
               <tbody>
                 {semaines.map((w) => (
-                  <tr key={w.k} className="border-t border-gray-100">
-                    <td className="py-1.5 px-3 font-semibold text-gray-800">{new Date(w.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{w.k + 7 * DAY > Date.now() ? " (en cours)" : ""}</td>
+                  <tr key={w.k}>
+                    <td className="py-1.5 px-3 font-semibold text-gray-800">{new Date(w.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{w.k + 7 * DAY > Date.now() ? <span className="ml-1 text-xs font-normal text-gray-400">(en cours)</span> : ""}</td>
                     <td className="text-right px-3">{eur(w.dep)}</td>
                     <td className="text-right px-3">{w.leads}</td>
                     <td className={`text-right px-3 font-black ${couleurCpl(w.cpl)}`}>{w.cpl === null ? "aucun" : eur(w.cpl)}</td>
                     <td className="text-right px-3">{w.crm}</td>
                     <td className={`text-right px-3 ${w.signes ? "font-bold text-emerald-700" : "text-gray-400"}`}>{w.signes || "—"}</td>
-                    <td className="text-right px-3 text-gray-500">{Math.round(w.imp).toLocaleString("fr-FR")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-1.5 text-xs text-gray-500">Coût par lead : vert jusqu'à 22 €, orange jusqu'à 35 €, rouge au-delà.</p>
-          </div>
-        )}
-        {parCampagne.length > 0 && (
-          <div className="mt-4 overflow-x-auto">
-            <p className="mb-1 text-sm font-black text-gray-900">Par campagne, sur la période choisie</p>
-            <table className={`w-full text-sm ${lignesCol}`}>
-              <thead className="bg-gray-50 text-[12px] font-bold text-gray-700">
-                <tr>
-                  <th className="text-left py-2 px-3">Campagne</th>
-                  <th className="text-right px-3">Dépensé</th>
-                  <th className="text-right px-3">Leads selon Meta</th>
-                  <th className="text-right px-3">Coût par lead</th>
-                  <th className="text-right px-3">Budget / jour</th>
-                  <th className="text-right px-3">Dernier jour actif</th>
-                </tr>
-              </thead>
-              <tbody>
-                {parCampagne.map(([c, e]) => (
-                  <tr key={c} className="border-t border-gray-100">
-                    <td className="py-1.5 px-3 font-semibold text-gray-800">{c}</td>
-                    <td className="text-right px-3">{eur(e.dep)}</td>
-                    <td className="text-right px-3">{e.leads}</td>
-                    <td className={`text-right px-3 font-black ${couleurCpl(e.leads ? e.dep / e.leads : null)}`}>{e.leads ? eur(e.dep / e.leads) : "aucun"}</td>
-                    <td className="text-right px-3 text-gray-600">{e.budget ? eur(e.budget) : "—"}</td>
-                    <td className="text-right px-3 text-gray-600">{e.dernier ? jourFr(e.dernier) : "—"}</td>
+                    <td className="text-right px-3 text-gray-500">{Math.round(w.imp).toLocaleString("fr-FR")} fois</td>
                   </tr>
                 ))}
               </tbody>
@@ -797,7 +921,7 @@ export default function RentaMeta({ email }: { email: string }) {
       {onglet === "pubs" && (
       <>
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
-        <h2 className="text-lg font-black text-gray-900">Quelle pub marche ?</h2>
+        <h2 className="text-lg font-black text-gray-900">Quelle pub amène des clients ?</h2>
         <p className="text-sm text-gray-600 mb-3">Les demandes du site sur la période, rangées par annonce Meta : combien de leads, combien avancent, combien signent.</p>
         {parPub.length === 0 ? (
           <p className="text-sm text-gray-500">Aucune demande du site sur cette période.</p>
@@ -840,6 +964,29 @@ export default function RentaMeta({ email }: { email: string }) {
           À mettre une fois dans Meta (Gestionnaire de publicités → chaque pub → Paramètres d'URL) :{" "}
           <code className="break-all bg-gray-100 rounded px-1">utm_source=facebook&utm_medium=paid&utm_campaign={"{{campaign.name}}"}&utm_content={"{{ad.name}}"}&utm_term={"{{adset.name}}"}</code>
         </p>
+      </div>
+
+      {/* D'où viennent les chiffres + import à la main, en bas */}
+      <div className="rounded-2xl border border-dashed border-[#d5dce8] bg-[#f8fafc] p-4 md:p-5">
+        <h2 className="text-base font-black text-gray-900">D'où viennent ces chiffres</h2>
+        <p className="mt-1 text-sm text-gray-600">
+          {parMeta ? "Mis à jour tout seuls chaque matin vers 8 h 45, directement depuis Meta." : "Chiffres importés depuis l'export Meta."}{" "}
+          {dernierJour ? `Dernier jour reçu : ${jourFr(dernierJour).replace(/\.$/, "")}.` : ""} La journée d'aujourd'hui arrive demain matin.
+        </p>
+        <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+          <div><dt className="inline font-bold text-gray-800">Prospect (selon Meta) : </dt><dd className="inline text-gray-600">une personne qui a envoyé le formulaire Facebook ou une demande sur le site, comptée par Meta.</dd></div>
+          <div><dt className="inline font-bold text-gray-800">Coût par prospect : </dt><dd className="inline text-gray-600">pub dépensée ÷ prospects. Vert jusqu'à 22 €, orange jusqu'à 35 €, rouge au-delà.</dd></div>
+          <div><dt className="inline font-bold text-gray-800">Arrivés dans Pac Pac : </dt><dd className="inline text-gray-600">les fiches vraiment reçues. Un écart avec Meta peut venir des tests ou des demandes pas finies.</dd></div>
+          <div><dt className="inline font-bold text-gray-800">Pub vue : </dt><dd className="inline text-gray-600">nombre de fois où la pub s'est affichée (« impressions » dans Meta).</dd></div>
+        </dl>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-200 pt-3">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+            <Download size={14} /> Importer un export Meta à la main
+            <input type="file" accept=".xls,.xml,.csv,text/csv,application/vnd.ms-excel" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importer(f); e.target.value = ""; }} />
+          </label>
+          <span className="text-xs text-gray-500">Seulement si la mise à jour automatique s'arrête. Les jours déjà là sont remplacés, rien n'est compté deux fois.</span>
+        </div>
+        {importMsg && <p className="mt-2 rounded-lg bg-[#edf2f8] px-3 py-2 text-sm font-semibold text-[#1f4b7f]">{importMsg}</p>}
       </div>
       </>
       )}
