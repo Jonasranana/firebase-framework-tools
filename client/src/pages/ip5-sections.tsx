@@ -2875,6 +2875,63 @@ export const RealisationsSection = () => (
   </section>
 );
 
+// Vrais avis Google (15/12) : lus par le serveur dans les mails de Google reçus sur contact@
+// (functions/avisGoogle.js). Seuls les avis clients de 4 ou 5 étoiles avec un texte sont
+// renvoyés ; tant qu'il n'y en a aucun, la section ne s'affiche pas.
+const AVIS_URL = "https://europe-west9-kachoto-7554c.cloudfunctions.net/avisSite";
+const GOOGLE_AVIS = "https://www.google.com/search?q=IP5+%C3%89NERGIE+avis";
+type AvisGoogleT = { nom: string; note: number; texte: string; le: number };
+export const AvisSection = () => {
+  const [avis, setAvis] = useState<AvisGoogleT[]>([]);
+  useEffect(() => {
+    let fini = false;
+    fetch(AVIS_URL)
+      .then((r) => (r.ok ? r.json() : { avis: [] }))
+      .then((d) => !fini && setAvis(Array.isArray(d?.avis) ? d.avis : []))
+      .catch(() => {});
+    return () => {
+      fini = true;
+    };
+  }, []);
+  if (!avis.length) return null;
+  return (
+    <section id="avis" className="py-14 md:py-24 bg-white dark:bg-slate-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHead kicker="Avis Google" title="Ce que disent nos clients" subtitle="Avis laissés par nos clients sur Google." />
+        <div className="grid md:grid-cols-3 gap-5 md:gap-8">
+          {avis.map((a, i) => (
+            <figure key={`${a.nom}-${i}`} className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col">
+              <div className="flex gap-1 mb-4 text-yellow-400" aria-label={`Note de ${a.note} étoiles sur 5`}>
+                {Array.from({ length: 5 }).map((_, k) => (
+                  <Star key={k} size={16} fill={k < a.note ? "currentColor" : "none"} />
+                ))}
+              </div>
+              <blockquote className="text-gray-700 dark:text-slate-200 leading-relaxed mb-6 flex-1">« {a.texte} »</blockquote>
+              <figcaption className="flex items-center gap-3 pt-4 border-t border-gray-100 dark:border-slate-700">
+                <span className="w-10 h-10 rounded-full bg-[#173a5e] text-white font-bold text-sm flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                  {a.nom.charAt(0).toUpperCase()}
+                </span>
+                <span>
+                  <p className="font-bold text-gray-900 dark:text-white">{a.nom}</p>
+                  <p className="text-sm text-gray-500 dark:text-slate-400">
+                    Avis Google{a.le ? ` · ${new Date(a.le).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}` : ""}
+                  </p>
+                </span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className="mt-6 text-center text-[12.5px] text-slate-500">
+          Sélection d'avis de 4 et 5 étoiles laissés par nos clients sur Google, recopiés sans modification.{" "}
+          <a href={GOOGLE_AVIS} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#1f4b7f] underline underline-offset-2">
+            Voir tous nos avis sur Google
+          </a>
+        </p>
+      </div>
+    </section>
+  );
+};
+
 // Bandeau d'appel à l'action final, réutilisé en bas de chaque page. Le bouton
 // « Simuler » renvoie vers le simulateur de la page d'accueil (/#simulateur),
 // il fonctionne donc depuis n'importe quelle page.

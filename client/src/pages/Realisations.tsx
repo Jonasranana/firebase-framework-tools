@@ -3,6 +3,7 @@ import { Award } from "lucide-react";
 import {
   PageLayout,
   PageHero,
+  AvisSection,
   FinalCTA,
 } from "./ip5-sections";
 import { BeforeAfterSection, RealisationsGallerySection, EngagementsSection } from "./aides-real-sections";
@@ -24,6 +25,7 @@ const Realisations = () => (
     <BeforeAfterSection />
     <RealisationsGallerySection />
     <EngagementsSection />
+    <AvisSection />
     <FinalCTA />
   </PageLayout>
 );
