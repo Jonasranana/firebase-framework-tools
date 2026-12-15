@@ -145,7 +145,7 @@ const inputClass =
 // se fait sans changement visuel.
 // Qui nous sommes : la vraie société, joignable, avec son adresse (confiance).
 const IdentiteIP5 = ({ className = "" }: { className?: string }) => (
-  <div className={`rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-[13px] text-slate-600 shadow-sm lg:border-white/15 lg:bg-white/5 lg:text-white/75 ${className}`}>
+  <div className={`ip5-simu rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-[13px] text-slate-600 shadow-sm lg:border-white/15 lg:bg-white/5 lg:text-white/75 ${className}`}>
     <p className="font-bold text-[#0f2a47] lg:text-white">Qui sommes-nous ?</p>
     <p className="mt-1 leading-relaxed">
       <b className="text-slate-800 lg:text-white">IP5 Énergie</b> (société IP5 Conseils) est une entreprise familiale française, installée au
@@ -167,7 +167,7 @@ const QuickShell = ({
   badge: string;
   progress?: number;
 }) => (
-  <div className="rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left bg-white border border-slate-200/80 max-lg:border-0 shadow-[0_24px_60px_-28px_rgba(11,26,44,0.45)] max-lg:shadow-none">
+  <div className="rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left ip5-simu bg-white border border-slate-200/80 max-lg:border-0 shadow-[0_24px_60px_-28px_rgba(11,26,44,0.45)] max-lg:shadow-none">
     <EnteteSimuMobile onBack={onBack} progress={progress} />
     <div className="hidden lg:block relative bg-gradient-to-br from-[#173a5e] via-[#1d4e89] to-[#2b5a8f] px-5 pt-3 pb-3 sm:pt-4 sm:pb-4 text-white">
       <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" aria-hidden="true"></div>
@@ -718,7 +718,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
       {/* ── HERO calé sur l'annonce : angle AIDES. Téléphone : photo + titre,
           puis tout de suite la question rapide. Ordinateur : photo en fond,
           texte à gauche, question à droite (comme l'accueil). ── */}
-      <section className="relative pt-16 pb-10 lg:pt-36 lg:pb-24 overflow-hidden bg-white lg:bg-[#0b1a2c]">
+      <section className="relative pt-16 pb-10 lg:pt-36 lg:pb-24 overflow-hidden bg-white dark:bg-slate-950 lg:bg-[#0b1a2c]">
         <div className="hidden lg:block absolute inset-0" aria-hidden="true">
           <img src="/images/hero-pac.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" fetchPriority="high" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0b1a2c] via-[#0b1a2c]/85 to-[#0b1a2c]/40"></div>
@@ -777,7 +777,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
               { icon: ShieldCheck, label: "On monte tous les dossiers" },
               { icon: Users, label: "Entreprise familiale" },
             ].map((g) => (
-              <li key={g.label} className="flex flex-col items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-1.5 py-2.5 shadow-sm">
+              <li key={g.label} className="ip5-simu flex flex-col items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-1.5 py-2.5 shadow-sm">
                 <g.icon size={18} className="text-[#1f4b7f]" />
                 <span className="text-[11.5px] font-semibold leading-tight text-slate-700">{g.label}</span>
               </li>

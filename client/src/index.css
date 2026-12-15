@@ -398,3 +398,27 @@ html.crm-sombre [data-fond-ligne="rouge"] { background: #8e2424; }
 }
 [data-crm-page] table:not([data-tableau-libre]) > tbody > tr > td { border-color: #eef1f6; }
 [data-crm-page] table:not([data-tableau-libre]) > tbody > tr:hover > td { background-color: #f7f9fc; }
+
+/* Simulateur et blocs du site quand le téléphone ou l'ordinateur est en mode
+   sombre (classe « dark » posée par index.html selon le réglage de l'appareil).
+   Une seule règle pour tous les écrans du simulateur, sans toucher aux étapes. */
+html.dark .ip5-simu, html.dark .ip5-simu .bg-white { background-color: #0f172a !important; }
+html.dark .ip5-simu .bg-slate-50, html.dark .ip5-simu .bg-gray-50 { background-color: #1e293b !important; }
+html.dark .ip5-simu .bg-slate-100, html.dark .ip5-simu .bg-blue-50 { background-color: #1e293b !important; }
+html.dark .ip5-simu .bg-amber-50 { background-color: rgba(251, 191, 36, 0.12) !important; }
+html.dark .ip5-simu .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14) !important; }
+html.dark .ip5-simu, html.dark .ip5-simu [class*="border-slate-"], html.dark .ip5-simu [class*="border-gray-"] { border-color: #334155 !important; }
+html.dark .ip5-simu .border-emerald-200 { border-color: rgba(16, 185, 129, 0.35) !important; }
+html.dark .ip5-simu .text-gray-900, html.dark .ip5-simu .text-gray-800, html.dark .ip5-simu .text-gray-700,
+html.dark .ip5-simu .text-slate-800, html.dark .ip5-simu .text-slate-700,
+html.dark .ip5-simu .text-\[\#0f2a47\], html.dark .ip5-simu .text-\[\#173a5e\] { color: #f1f5f9 !important; }
+html.dark .ip5-simu, html.dark .ip5-simu .text-gray-600, html.dark .ip5-simu .text-slate-600 { color: #cbd5e1; }
+html.dark .ip5-simu .text-gray-600, html.dark .ip5-simu .text-slate-600, html.dark .ip5-simu .text-gray-500, html.dark .ip5-simu .text-slate-500 { color: #a5b4c8 !important; }
+html.dark .ip5-simu .text-gray-400, html.dark .ip5-simu .text-slate-400 { color: #8494ab !important; }
+html.dark .ip5-simu .text-\[\#1f4b7f\], html.dark .ip5-simu .text-\[\#2b5a8f\] { color: #93c5fd !important; }
+html.dark .ip5-simu .text-emerald-800, html.dark .ip5-simu .text-emerald-700 { color: #6ee7b7 !important; }
+html.dark .ip5-simu input, html.dark .ip5-simu select, html.dark .ip5-simu textarea { background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+html.dark .ip5-simu input::placeholder { color: #8494ab !important; }
+html.dark .ip5-simu option { color: #0b1a2c; }
+html.dark .ip5-simu .ip5-stage { background: #16233a !important; border-color: #263852 !important; }
+html.dark .ip5-simu .bg-clip-text { background-image: linear-gradient(90deg, #fcd34d, #fef3c7) !important; }
