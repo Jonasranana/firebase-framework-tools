@@ -673,3 +673,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Script ponctuel par workflow (essai à blanc puis écriture), retiré, chiffres seulement. **20 groupes fusionnés** (25 fiches en trop à la corbeille, 30 jours, `mergedInto`) : toutes les notes de toutes les copies gardées (relu : 20/20), fiche gardée = celle au dossier avancé (4 cas), sinon la plus récemment traitée par une personne ; rappel à venir repris s'il manquait ; étiquette et groupe des autres copies écrits dans la ligne « 🧹 Rangement : fusion… ». Sauvegarde `crm_rangement/2026-12-15-doublons-2/fiches/*`.
 - **19 laissés pour un tri à la main** (onglet « Doublons ») : 3 avec 2 dossiers avancés ou plus, 16 où les noms diffèrent (souvent deux personnes avec le même téléphone, ex. un couple).
+
+### 2026-12-15 — Dossiers PRAIMY : étapes cochées, rapprochement vérifié (« relie les dossiers PRAIMY et coche les étapes »)
+
+- Script ponctuel par workflow (clé PRAIMY lue dans Secret Manager, PRAIMY seulement lu ; essai à blanc puis écriture), retiré, chiffres seulement.
+- 78 dossiers PRAIMY : 54 déjà reliés à leur fiche. **Avancement coché sur 20 fiches** (`fields.suiviPraimy`, jamais rien décoché) d'après l'étape PRAIMY : 20 « Propal envoyée », 13 « Propal signée » ; ligne « ✅ Avancement coché d'après PRAIMY » signée « automation ». Relu : 20/20. Sauvegarde `crm_rangement/2026-12-15-praimy/fiches/*`.
+- **Aucun rapprochement automatique** : l'API PRAIMY ne donne que le nom et la ville (ni téléphone ni e-mail) et aucun nom ne désigne une seule fiche sans doute (3 douteux, 21 sans fiche au même nom). Sur les 24 dossiers non reliés : 10 abandonnés, 9 devis, 5 à relier à la main (2 signés, 2 en signature, 1 en audit) avec « Choisir le client dans Pac Pac ».
