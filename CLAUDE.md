@@ -655,3 +655,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Lecture seule d'abord (workflow ponctuel, retiré) : remplissage de chaque colonne sur 2 199 fiches actives.
 - `crm_boards/leads_columns` (script ponctuel, essai à blanc puis écriture, retiré) : **6 colonnes archivées** (page « Les archives de Pac Pac », restaurables, valeurs gardées dans les fiches) : % de réussite (21 fiches), Montant attendu (22), Montant pondéré (calcul), Date prévue d'installation (1), Date prévue de paiement (6), Marge CEE (2). **4 colonnes du suivi des poses encore vides** (Heure VT, Heure Pose, Dépôt MPR, MPR reçue) déplacées en fin de tableau (le Planning et PRAIMY les lisent toujours). 43 → 37 colonnes. Relu : OK. Sauvegarde de la configuration : `crm_rangement/2026-12-15-colonnes`.
 - Gardées malgré peu de valeurs : colonnes lues par le code ou les calculs (Chauffage, Revenu fiscal, Foyer, Mail+SMS (Auto), Réf Praimy, primes).
+
+### 2026-12-15 — Clients (copie Monday), Station de gonflage et Artisans retirés du menu (« go » de Jonas)
+
+- Jonas n'a plus accès à Monday. Lecture seule de l'archive Monday dans le CRM : 493 tableaux, 101 195 lignes (toutes complètes), 42 201 commentaires, 15 649 fichiers tous copiés dans Firebase Storage : l'historique ne dépend plus de Monday.
+- `client/src/pages/AdminShell.tsx` : `PAGES_RETIREES` = Clients (copie Monday), Station de gonflage, Artisans, cachées du menu pour tout le monde (rien d'effacé, pages et données gardées) ; « Archives Monday » visible pour Jonas seulement (rubrique « Paramètres » du menu).
+- Automatisme « Copie des leads du site dans Monday » : déjà coupé dans `crm_automatismes/etat` (vérifié, laissé coupé). Page publique /gonflage et espace artisans non touchés.
+- Vérifié : tsc 0 erreur, build OK, 34 tests ; aperçu du menu (Jonas) et Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14), aucune erreur de page.
+- Statut : en cours de mise en ligne.
