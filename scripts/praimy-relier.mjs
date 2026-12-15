@@ -83,6 +83,8 @@ for (const d of dossiers) {
   for (const k of neuf) st.etapesAjoutees[k] = (st.etapesAjoutees[k] || 0) + 1;
 }
 out("PLAN", { ...st, fiches: ops.size });
+out("CLES", Object.keys(dossiers[0] || {}).filter((k) => /tel|phone|mail|client|cp|postal|ville|adresse/i.test(k)));
+{ const nr = dossiers.filter((d) => !byRef.get(normRef(d.reference))); const c = {}; for (const d of nr) { const k = String(d.statut || "?"); c[k] = (c[k] || 0) + 1; } out("NON_RELIES_PAR_STATUT", c); }
 if (!ECRIRE) process.exit(0);
 const sauve = db.collection("crm_rangement").doc("2026-12-15-praimy");
 await sauve.set({ fait: new Date().toISOString(), n: ops.size });
