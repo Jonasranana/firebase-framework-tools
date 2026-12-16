@@ -1038,14 +1038,14 @@ const Choice = ({
 }) => {
   const t = TINTS[tint];
   const base =
-    "group relative w-full bg-white border-2 max-lg:border touch-manipulation select-none transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2b5a8f] animate-in fade-in slide-in-from-bottom-1 active:scale-[0.98]";
+    "group relative w-full bg-white border-2 max-lg:border touch-manipulation select-none transition-[transform,box-shadow,border-color,background-color,opacity] duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2b5a8f] animate-in fade-in slide-in-from-bottom-1 fill-mode-both active:scale-[0.98]";
   const state = accent
     ? picked
       ? "shadow-lg scale-[1.02] max-lg:scale-100 max-lg:shadow-none"
-      : `border-slate-200 max-lg:border-slate-300 lg:hover:[border-color:var(--acc)] hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`
+      : `border-slate-200 max-lg:border-slate-300 lg:hover:[border-color:var(--acc)] lg:hover:shadow-md lg:hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`
     : picked
       ? `${t.ring} ring-2 ring-offset-0 ${t.soft} shadow-lg scale-[1.02] max-lg:!border-amber-400 max-lg:!ring-amber-400 max-lg:!bg-amber-50 max-lg:scale-100 max-lg:shadow-none`
-      : `border-slate-200 max-lg:border-slate-300 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`;
+      : `border-slate-200 max-lg:border-slate-300 lg:hover:border-slate-300 lg:hover:shadow-md lg:hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`;
   const check = picked && (
     <span
       className={`max-lg:hidden absolute top-2 right-2 w-6 h-6 rounded-full bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow`}
@@ -1077,7 +1077,7 @@ const Choice = ({
       <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl p-5 pt-6 max-lg:p-4 flex flex-col items-center text-center`}>
         {check}
         {Icon && (
-          <span className={`w-16 h-16 max-lg:w-12 max-lg:h-12 rounded-2xl max-lg:rounded-xl bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow-md max-lg:shadow-sm mb-3 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
+          <span className={`w-16 h-16 max-lg:w-12 max-lg:h-12 rounded-2xl max-lg:rounded-xl bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow-md max-lg:shadow-sm mb-3 transition-transform duration-300 lg:group-hover:scale-110 lg:group-hover:-rotate-3`}>
             <Icon size={30} strokeWidth={1.9} />
           </span>
         )}
@@ -1090,7 +1090,7 @@ const Choice = ({
     <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl p-4 ${dense ? "max-lg:py-2" : "max-lg:py-3.5"} flex items-center gap-3.5 text-left`}>
       {check}
       {Icon ? (
-        <span className={`w-12 h-12 max-lg:w-10 max-lg:h-10 rounded-xl max-lg:rounded-lg bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow-sm flex-shrink-0 transition-transform duration-300 group-hover:scale-110`}>
+        <span className={`w-12 h-12 max-lg:w-10 max-lg:h-10 rounded-xl max-lg:rounded-lg bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow-sm flex-shrink-0 transition-transform duration-300 lg:group-hover:scale-110`}>
           <Icon size={22} strokeWidth={1.9} />
         </span>
       ) : (
@@ -1219,6 +1219,16 @@ const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: 
         onFocus={() => {
           setSaisie("");
           setOuvert(true);
+          // Téléphone : le clavier cache le bas de l'écran. On remonte la case juste sous le menu,
+          // pour que la liste des départements reste visible au-dessus du clavier.
+          if (window.matchMedia?.("(max-width: 1023px)").matches) {
+            const remonter = () => {
+              const r = inputRef.current?.getBoundingClientRect();
+              if (r && Math.abs(r.top - 76) > 8) window.scrollBy({ top: r.top - 76, behavior: "smooth" });
+            };
+            window.setTimeout(remonter, 60);
+            window.setTimeout(remonter, 350);
+          }
         }}
         onBlur={() => window.setTimeout(() => setOuvert(false), 150)}
         onChange={(e) => {
@@ -1234,7 +1244,7 @@ const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: 
         className={`w-full h-[52px] pl-16 pr-4 rounded-2xl border-2 outline-none bg-white font-semibold text-gray-800 placeholder:text-slate-400 placeholder:font-medium transition-all focus:border-[#2b5a8f] focus:ring-4 focus:ring-blue-100 ${value ? "border-[#2b5a8f]" : "border-slate-200"}`}
       />
       {ouvert && (
-        <ul id="liste-departements" role="listbox" className="absolute z-30 left-0 right-0 mt-1.5 max-h-[220px] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-xl py-1">
+        <ul id="liste-departements" role="listbox" className="absolute z-30 left-0 right-0 mt-1.5 max-h-[220px] max-lg:max-h-[176px] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-xl py-1">
           {liste.length === 0 ? (
             <li className="px-4 py-3 text-sm text-slate-400">Aucun département trouvé</li>
           ) : (
