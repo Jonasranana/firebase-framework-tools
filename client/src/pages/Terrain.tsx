@@ -7,18 +7,16 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardCheck, ExternalLink, FileText, Link2, Loader2, Pencil, Plus, Search, UserPlus, UserRound, X } from "lucide-react";
+import { ClipboardCheck, ExternalLink, FileText, Link2, Loader2, Search, UserPlus, UserRound, X } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { CRM_DOCUMENTS_COLLECTION } from "@/lib/crmDocs";
 import { CRM_LEADS_COLLECTION, formatPhone, type Lead } from "@/lib/crm";
-import { FORMULAIRES } from "@/lib/formulaires";
-import { dateFr, type FormDef } from "@/lib/formTerrain";
-import { formulaireVide, useFormulairesPerso, versFormDef, type FormPerso } from "@/lib/formulairesPerso";
+import { FORMULAIRES, formulaireDe } from "@/lib/formulaires";
+import { dateFr } from "@/lib/formTerrain";
 import { memberName } from "@/lib/crmTeam";
 
 const FormulaireTerrain = lazy(() => import("@/components/FormulaireTerrain"));
-const ConstructeurFormulaire = lazy(() => import("@/components/ConstructeurFormulaire"));
 
 const sansAccent = (s: string) =>
   String(s ?? "")
@@ -82,20 +80,6 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   const zoneForm = useRef<HTMLDivElement>(null);
   const [envois, setEnvois] = useState<Envoi[] | null>(null);
   const [aRattacher, setARattacher] = useState<string | null>(null);
-  // Formulaires créés par l'équipe (constructeur) : à la suite de ceux d'IP5.
-  const perso = useFormulairesPerso();
-  const [edition, setEdition] = useState<FormPerso | null>(null);
-  const zoneEdition = useRef<HTMLDivElement>(null);
-  const tous = useMemo<FormDef[]>(() => [...FORMULAIRES, ...(perso ?? []).filter((f) => f.actif).map(versFormDef)], [perso]);
-  const formulaireDe = (id: string): FormDef | undefined => tous.find((f) => f.id === id) ?? (perso ?? []).map(versFormDef).find((f) => f.id === id);
-  const idsSuivis = useMemo(() => [...FORMULAIRES.map((f) => f.id), ...(perso ?? []).map((f) => f.id)].slice(0, 30), [perso]);
-  const cleIds = idsSuivis.join(",");
-  const persoChoisi = (perso ?? []).find((f) => f.id === formId);
-  const editer = (f: FormPerso) => {
-    setEdition(f);
-    setOuvert(null);
-    setTimeout(() => zoneEdition.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-  };
 
   // Derniers formulaires envoyés (index des Documents).
   useEffect(() => {
@@ -105,7 +89,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
       try {
         const { m, db } = await crmFirestore();
         unsub = m.onSnapshot(
-          m.query(m.collection(db, CRM_DOCUMENTS_COLLECTION), m.where("formulaire", "in", cleIds.split(","))),
+          m.query(m.collection(db, CRM_DOCUMENTS_COLLECTION), m.where("formulaire", "in", FORMULAIRES.map((f) => f.id))),
           (snap) => {
             if (fini) return;
             const liste = snap.docs
@@ -140,13 +124,13 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
       fini = true;
       unsub?.();
     };
-  }, [cleIds]);
+  }, []);
 
   const clients = useMemo(() => (leads ?? []).filter((l) => !l.board || l.board === "leads"), [leads]);
   const suggestions = useMemo(() => chercherClients(q, clients, 1), [q, clients]);
 
-  const def = formulaireDe(formId) ?? FORMULAIRES[0];
-  const defOuvert = (ouvert && formulaireDe(ouvert.formId)) || def;
+  const def = formulaireDe(formId)!;
+  const defOuvert = ouvert ? formulaireDe(ouvert.formId)! : def;
   // Le formulaire s'affiche dans la page, juste sous la recherche.
   const ouvrir = (lead: Lead, libre: boolean) => {
     setOuvert({ lead, libre, formId });
@@ -205,66 +189,14 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
     <div className="space-y-4 w-full">
       <BarrePage className="!mb-0">
         <LibelleBarre>Formulaire</LibelleBarre>
-        {tous.map((f) => (
-          <button key={f.id} onClick={() => setFormId(f.id)} title={AIDE[f.id] ?? f.sousTitrePdf} className={ongletClasse(formId === f.id)} data-onglet-formulaire={f.id}>
+        {FORMULAIRES.map((f) => (
+          <button key={f.id} onClick={() => setFormId(f.id)} title={AIDE[f.id]} className={ongletClasse(formId === f.id)}>
             <ClipboardCheck size={14} /> {f.nom}
           </button>
         ))}
-        <span className="ml-auto flex shrink-0 items-center gap-1.5">
-          {persoChoisi && (
-            <button onClick={() => editer(persoChoisi)} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[13px] font-semibold text-gray-600 hover:bg-gray-100" data-modifier-formulaire>
-              <Pencil size={13} /> Modifier
-            </button>
-          )}
-          {(perso ?? []).some((f) => !f.actif) && (
-            <select
-              value=""
-              onChange={(e) => {
-                const f = (perso ?? []).find((x) => x.id === e.target.value);
-                if (f) editer(f);
-              }}
-              className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-[12.5px] text-gray-600"
-              title="Formulaires cachés (brouillons)"
-            >
-              <option value="">Brouillons…</option>
-              {(perso ?? [])
-                .filter((f) => !f.actif)
-                .map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.nom || "Sans nom"}
-                  </option>
-                ))}
-            </select>
-          )}
-          <button
-            onClick={() => editer(formulaireVide(email))}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] px-3 py-1.5 text-[13px] font-bold text-white"
-            data-creer-formulaire
-          >
-            <Plus size={14} /> Créer un formulaire
-          </button>
-        </span>
       </BarrePage>
 
-      {edition && (
-        <div ref={zoneEdition} className="scroll-mt-20">
-          <Suspense fallback={<p className="text-sm text-gray-400 p-4">Ouverture du constructeur…</p>}>
-            <ConstructeurFormulaire
-              key={edition.id}
-              depart={edition}
-              email={email}
-              onFermer={() => setEdition(null)}
-              onEnregistre={(f) => {
-                setEdition(null);
-                if (f.actif && !f.supprime) setFormId(f.id);
-                else if (formId === f.id) setFormId(FORMULAIRES[0].id);
-              }}
-            />
-          </Suspense>
-        </div>
-      )}
-
-      <div className={`${edition ? "hidden" : "grid"} gap-4 lg:grid-cols-2 items-start`}>
+      <div className="grid gap-4 lg:grid-cols-2 items-start">
       <section className="rounded-xl border border-[#e6eaf2] bg-white p-4 space-y-3">
         <h2 className="text-[15px] font-bold text-gray-900">Le client</h2>
         <div className="relative">
@@ -354,7 +286,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
                 )}
                 </div>
                 {aRattacher === e.id && (
-                  <Rattacher envoi={e} f={formulaireDe(e.formulaire)} clients={clients} onFermer={() => setARattacher(null)} onChoisir={(l, inst) => rattacher(e, l, inst)} />
+                  <Rattacher envoi={e} clients={clients} onFermer={() => setARattacher(null)} onChoisir={(l, inst) => rattacher(e, l, inst)} />
                 )}
               </li>
             ))}
@@ -390,13 +322,11 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
 // Petit panneau sous la ligne : on cherche la fiche (2 lettres), on la choisit, on valide.
 function Rattacher({
   envoi,
-  f,
   clients,
   onFermer,
   onChoisir,
 }: {
   envoi: Envoi;
-  f: FormDef | undefined;
   clients: Lead[];
   onFermer: () => void;
   onChoisir: (l: Lead, installe: boolean) => Promise<void>;
@@ -406,6 +336,7 @@ function Rattacher({
   const [installe, setInstalle] = useState(false);
   const [envoi_, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
+  const f = formulaireDe(envoi.formulaire);
   const res = useMemo(() => chercherClients(q, clients), [q, clients]);
 
   const valider = async () => {
