@@ -457,6 +457,8 @@ html.dark .ip5-simu .border-gray-200 { border-color: #334155 !important; }
   .ip5-etape { display: flex; flex-direction: column; min-height: calc(100svh - 250px); }
   .ip5-scene { position: relative; flex: 0 1 min(calc((100vw + 32px) * 0.469 - 16px), calc(100svh - 500px)); min-height: 118px; max-height: 196px; margin-bottom: 6px; }
   .ip5-etape > .ip5-scene ~ :last-child { margin-bottom: 8px; }
+  /* Écran des coordonnées : plus de champs, le dessin cède de la place sur les écrans courts. */
+  .ip5-scene.ip5-scene-court { flex-basis: min(calc((100vw + 32px) * 0.469 - 16px), calc(100svh - 560px)); }
   .ip5-scene > .ip5-stage {
     position: absolute !important; left: -16px; right: -16px; top: -16px; bottom: -10px;
     height: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;

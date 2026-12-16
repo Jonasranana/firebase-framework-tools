@@ -820,4 +820,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
   - Revenus : petit cadran de la même taille, 4 profils séparés par un fin espace, graduations, « − / + », aiguille fine et effilée, centre blanc.
 - `ip5-sections.tsx` : champ « Facultatif : votre adresse (diagnostic énergétique) » retiré de l'étape département (le composant `AddressDpe` reste dans le fichier, non utilisé).
 - Vérifié : images de la clé à 6 moments, cadran (4 profils), calendrier (3 réponses) ; contrôle automatique des dépassements sur 4 tailles de téléphone (0) ; parcours iPhone et ordinateur (une demande, sans adresse) ; tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : « go » de Jonas du 16/12, PR 522, version `83de208`, déploiement n° 641 réussi.
+
+### 2026-12-16 — /pac : page des coordonnées refaite
+
+- Demande de Jonas (« Tu peux arranger cette page aussi »). `client/src/components/IsometricStepScenes.tsx` : `IsometricContactIllustration` (même maison et même sol que les autres étapes, téléphone à droite dont une ligne s'allume à chaque champ rempli ; prénom, nom et téléphone remplis → bouton vert, ondes et coche). `client/src/pages/ip5-sections.tsx` : ce dessin sur l'écran des coordonnées (il n'y en avait pas) ; Prénom avant Nom ; icônes dans les champs (personne, téléphone) ; mention d'accord plus petite (texte inchangé) ; sous-titre plus court sur téléphone ; ligne « Vos données restent chez IP5 · rappel sous 24 h ouvrées » sous le bouton. `client/src/index.css` : `ip5-scene-court` (dessin plus bas sur les écrans courts pour que « Voir mon estimation » reste visible).
+- Vérifié : tsc 0 erreur, build OK, 34 tests ; parcours complet (faux SDK Firebase, une seule demande) sur 412 × 740, iPhone 13 clair et sombre, ordinateur 1440 px ; contrôle des dépassements sur 360 × 740, 390 × 664, 412 × 740, 430 × 830 : 0, bouton visible sans défiler partout. Pac Pac non touché (le banc de couleurs n'a pas pu être relancé dans ce nouveau conteneur).
 - Statut : branche, en attente du go de Jonas.
