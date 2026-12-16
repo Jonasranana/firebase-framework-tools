@@ -6,7 +6,28 @@
 // que rien n'est envoyé ; « Réessayer » ne renvoie pas ce qui est déjà parti.
 // ─────────────────────────────────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Check, ClipboardCheck, Loader2, Trash2, X } from "lucide-react";
+import {
+  CalendarDays,
+  Camera,
+  Check,
+  ClipboardCheck,
+  ClipboardList,
+  Flame,
+  Home,
+  Lightbulb,
+  ListChecks,
+  Loader2,
+  MapPin,
+  PenLine,
+  Plus,
+  Send,
+  Trash2,
+  User,
+  Wrench,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { crmFirestore } from "@/lib/crmDb";
 import { getEspaceProApp } from "@/lib/espacePro";
@@ -26,6 +47,41 @@ import {
 
 const inputCls =
   "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-[#1f4b7f]/30";
+// Icône et couleur de chaque partie (d'après son titre), comme les logiciels de terrain.
+const ICONES: [RegExp, LucideIcon, string][] = [
+  [/client/i, User, "#2563eb"],
+  [/visite|pose\b|passage|date/i, CalendarDays, "#0891b2"],
+  [/logement/i, Home, "#7c3aed"],
+  [/chauffage/i, Flame, "#ea580c"],
+  [/emplacement/i, MapPin, "#db2777"],
+  [/électricité|electricite/i, Zap, "#ca8a04"],
+  [/préconisation|resultat|résultat/i, Lightbulb, "#16a34a"],
+  [/contrôle/i, ListChecks, "#0d9488"],
+  [/réception/i, ClipboardCheck, "#16a34a"],
+  [/matériel|panne|intervention|fait/i, Wrench, "#475569"],
+];
+const iconeDe = (titre: string): [LucideIcon, string] => {
+  const t = ICONES.find(([re]) => re.test(titre));
+  return t ? [t[1], t[2]] : [ClipboardList, "#1f4b7f"];
+};
+function TitrePartie({ titre, icone: I, couleur, etat }: { titre: string; icone: LucideIcon; couleur: string; etat: "ok" | number | null }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ background: `${couleur}14`, color: couleur }}>
+        <I size={17} />
+      </span>
+      <h3 className="flex-1 min-w-0 text-[15px] font-bold text-gray-900">{titre}</h3>
+      {etat === "ok" ? (
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white" title="Complet">
+          <Check size={14} strokeWidth={3} />
+        </span>
+      ) : etat ? (
+        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-500">{etat} à remplir</span>
+      ) : null}
+    </div>
+  );
+}
+
 const nomFichier = (s: string) => s.replace(/[^\w.\- àâäçéèêëîïôöùûüÿ]/gi, "_").slice(0, 80);
 
 function OuiNon({ value, onChange, large = false, options = ["Oui", "Non"] }: { value: string; onChange: (v: string) => void; large?: boolean; options?: string[] }) {
@@ -51,6 +107,7 @@ function Signature({ onChange }: { onChange: (v: string | null) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const trace = useRef(false);
   const vide = useRef(true);
+  const [signe, setSigne] = useState(false);
   const pos = (e: React.PointerEvent) => {
     const c = ref.current!;
     const r = c.getBoundingClientRect();
@@ -74,6 +131,7 @@ function Signature({ onChange }: { onChange: (v: string | null) => void }) {
     ctx.strokeStyle = "#111827";
     ctx.lineTo(p.x, p.y);
     ctx.stroke();
+    if (vide.current) setSigne(true);
     vide.current = false;
   };
   const fin = () => {
@@ -85,16 +143,18 @@ function Signature({ onChange }: { onChange: (v: string | null) => void }) {
     const c = ref.current!;
     c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
     vide.current = true;
+    setSigne(false);
     onChange(null);
   };
   return (
-    <div>
+    <div className="relative">
+      {!signe && <span className="pointer-events-none absolute inset-x-0 top-14 text-center text-sm text-gray-300">Signez ici avec le doigt</span>}
       <canvas
         ref={ref}
         width={600}
         height={220}
         data-signature
-        className="w-full h-36 bg-gray-50 border-2 border-dashed border-gray-300 rounded-2xl touch-none"
+        className="w-full h-36 bg-white border border-dashed border-gray-300 rounded-xl touch-none"
         onPointerDown={debut}
         onPointerMove={bouge}
         onPointerUp={fin}
@@ -206,6 +266,7 @@ export default function FormulaireTerrain({
   const [caseCochee, setCaseCochee] = useState(true);
   const [etape, setEtape] = useState("");
   const [erreur, setErreur] = useState("");
+  const [erreurPhoto, setErreurPhoto] = useState("");
   const [fini, setFini] = useState(false);
   const [essaye, setEssaye] = useState(false);
   const [ajoutEnCours, setAjoutEnCours] = useState(0);
@@ -227,13 +288,14 @@ export default function FormulaireTerrain({
   const ajouterPhotos = async (groupe: string, files: FileList | null) => {
     if (!files?.length) return;
     const liste = Array.from(files);
+    setErreurPhoto("");
     setAjoutEnCours((n) => n + liste.length);
     for (const f of liste) {
       try {
         const r = await reduirePhoto(f);
         setPhotos((p) => [...p, { id: Math.random().toString(36).slice(2, 10), groupe, ...r }]);
       } catch {
-        setErreur("Une photo n'a pas pu être lue. Reprenez-la.");
+        setErreurPhoto("Une photo n'a pas pu être lue. Reprenez-la.");
       } finally {
         setAjoutEnCours((n) => n - 1);
       }
@@ -328,22 +390,53 @@ export default function FormulaireTerrain({
     }
   };
 
+  // Avancement : une partie est complète quand ses champs obligatoires sont remplis
+  // (ou, sans champ obligatoire, quand au moins un champ est rempli).
+  const rempli = (c: ChampDef) => !!String(v[c.key] ?? "").trim();
+  const etatPartie = (champs: ChampDef[]): "ok" | number | null => {
+    const obl = champs.filter((c) => c.obligatoire);
+    if (obl.length) {
+      const reste = obl.filter((c) => !rempli(c)).length;
+      return reste ? reste : "ok";
+    }
+    return champs.some(rempli) ? "ok" : null;
+  };
+  const photosManquantes = def.photos.filter((g) => g.obligatoire && !photos.some((p) => p.groupe === g.key)).length;
+  const sigManquantes = (sigTech ? 0 : 1) + (def.signatureClient === "obligatoire" && !sigClient ? 1 : 0);
+  const parties: ("ok" | number | null)[] = [
+    ...def.sections.map((s) => etatPartie(s.champs.filter((c) => visible(c, v)))),
+    photosManquantes ? photosManquantes : photos.length ? "ok" : def.photos.some((g) => g.obligatoire) ? def.photos.filter((g) => g.obligatoire).length : null,
+    sigManquantes ? sigManquantes : "ok",
+  ];
+  const completes = parties.filter((x) => x === "ok").length;
+  const pct = Math.round((completes / parties.length) * 100);
+
   const Titre = dansLaPage ? "h2" : DialogTitle;
   const corps = (
       <>
-        <div className={`${dansLaPage ? "" : "sticky top-0 z-10 "}shrink-0 bg-[#1f4b7f] text-white px-4 py-3 flex items-center gap-2`}>
-          <ClipboardCheck size={18} />
-          <div className="min-w-0 flex-1">
-            <Titre className="text-base font-bold leading-tight">{def.nom}</Titre>
-            <p className="text-xs text-blue-100 truncate">
-              {v.clientNom || lead.name}
-              {libre ? " · client hors CRM" : ""}
-            </p>
+        <div className={`${dansLaPage ? "" : "sticky top-0 z-10 "}shrink-0 bg-white border-b border-[#e6eaf2]`}>
+          <div className="px-4 pt-3 pb-2 flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1f4b7f] text-white">
+              <ClipboardCheck size={18} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Titre className="text-[16px] font-bold leading-tight text-[#1f4b7f]">{def.nom}</Titre>
+              <p className="text-xs text-gray-500 truncate">
+                {v.clientNom || lead.name}
+                {libre ? " · client hors CRM" : ""}
+              </p>
+            </div>
+            {!fini && <span className="shrink-0 text-[12px] font-semibold text-gray-500">{completes}/{parties.length}</span>}
+            {!envoi && (
+              <button onClick={onClose} aria-label="Fermer" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100">
+                <X size={18} />
+              </button>
+            )}
           </div>
-          {!envoi && (
-            <button onClick={onClose} aria-label="Fermer" className="p-1.5 rounded-lg hover:bg-white/10">
-              <X size={18} />
-            </button>
+          {!fini && (
+            <div className="h-1 bg-gray-100">
+              <div className="h-1 bg-emerald-500 transition-[width] duration-300" style={{ width: `${pct}%` }} />
+            </div>
           )}
         </div>
 
@@ -365,11 +458,12 @@ export default function FormulaireTerrain({
           </div>
         ) : (
           <div className={dansLaPage ? "p-3 lg:p-4 pb-8 grid gap-3 items-start lg:grid-cols-2" : "p-3 space-y-3 pb-8"}>
-            {def.sections.map((s) => {
+            {def.sections.map((s, si) => {
               const champs = s.champs.filter((c) => visible(c, v));
+              const [I, couleur] = iconeDe(s.titre);
               return (
                 <section key={s.titre} className="rounded-2xl border border-[#e6eaf2] bg-white p-4 space-y-3">
-                  <h3 className="text-sm font-bold text-[#1f4b7f]">{s.titre}</h3>
+                  <TitrePartie titre={s.titre} icone={I} couleur={couleur} etat={parties[si]} />
                   {s.toutOui ? (
                     <>
                       <ul className="divide-y divide-gray-100">
@@ -400,20 +494,39 @@ export default function FormulaireTerrain({
               );
             })}
 
-            <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4 space-y-3">
-              <h3 className="text-sm font-bold text-[#1f4b7f]">Photos</h3>
+            <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4 space-y-4">
+              <TitrePartie titre="Photos" icone={Camera} couleur="#7c3aed" etat={parties[def.sections.length]} />
+              <div className="grid grid-cols-2 gap-x-3 gap-y-4">
               {def.photos.map((g) => {
                 const liste = photos.filter((p) => p.groupe === g.key);
                 const manque = essaye && g.obligatoire && !liste.length;
                 return (
-                  <div key={g.key}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-sm ${manque ? "text-red-600 font-semibold" : "text-gray-700"}`}>
-                        {g.label}
-                        {g.obligatoire && <span className="text-gray-400"> · obligatoire</span>}
-                      </span>
-                      <label className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1f4b7f]/30 bg-white px-3 py-1.5 text-sm font-bold text-[#1f4b7f] cursor-pointer">
-                        <Camera size={15} /> Photo
+                  <div key={g.key} className={liste.length > 1 ? "col-span-2" : ""}>
+                    <p className={`mb-1.5 min-h-[2rem] text-[12.5px] leading-4 ${manque ? "text-red-600 font-semibold" : "text-gray-700"}`}>
+                      {g.label}
+                      {g.obligatoire && <span className="text-gray-400"> · obligatoire</span>}
+                    </p>
+                    <div className={`grid gap-2 ${liste.length > 1 ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-2"}`}>
+                      {liste.map((p) => (
+                        <div key={p.id} className="relative">
+                          <img src={p.dataUrl} alt="" className="w-full aspect-[4/3] object-cover rounded-xl shadow-sm" />
+                          <button
+                            type="button"
+                            onClick={() => setPhotos((x) => x.filter((y) => y.id !== p.id))}
+                            aria-label="Retirer la photo"
+                            className="absolute top-1 right-1 rounded-full bg-black/60 p-1 text-white"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      ))}
+                      <label
+                        className={`flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed text-[12px] font-semibold ${
+                          manque ? "border-red-300 bg-red-50 text-red-600" : "border-gray-300 bg-gray-50 text-gray-500 hover:bg-gray-100"
+                        }`}
+                      >
+                        {liste.length ? <Plus size={18} /> : <Camera size={18} />}
+                        {liste.length ? "Ajouter" : "Prendre"}
                         <input
                           type="file"
                           accept="image/*"
@@ -427,26 +540,11 @@ export default function FormulaireTerrain({
                         />
                       </label>
                     </div>
-                    {liste.length > 0 && (
-                      <div className="mt-2 grid grid-cols-4 gap-1.5">
-                        {liste.map((p) => (
-                          <div key={p.id} className="relative">
-                            <img src={p.dataUrl} alt="" className="w-full aspect-square object-cover rounded-lg" />
-                            <button
-                              type="button"
-                              onClick={() => setPhotos((x) => x.filter((y) => y.id !== p.id))}
-                              aria-label="Retirer la photo"
-                              className="absolute top-1 right-1 rounded-full bg-black/60 p-1 text-white"
-                            >
-                              <Trash2 size={12} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 );
               })}
+              </div>
+              {erreurPhoto && <p className="text-xs font-semibold text-red-600">{erreurPhoto}</p>}
               {ajoutEnCours > 0 && (
                 <p className="text-xs text-gray-500 inline-flex items-center gap-1">
                   <Loader2 size={12} className="animate-spin" /> Préparation des photos…
@@ -455,7 +553,7 @@ export default function FormulaireTerrain({
             </section>
 
             <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4 space-y-3">
-              <h3 className="text-sm font-bold text-[#1f4b7f]">Signatures</h3>
+              <TitrePartie titre="Signatures" icone={PenLine} couleur="#1f4b7f" etat={parties[def.sections.length + 1]} />
               <label className="block">
                 <span className="block text-xs font-semibold text-gray-500 mb-1">Nom de la personne qui signe pour le client</span>
                 <input className={inputCls} value={v.signataire ?? ""} onChange={(e) => set("signataire", e.target.value)} />
@@ -494,14 +592,28 @@ export default function FormulaireTerrain({
             )}
             {erreur && <p className="lg:col-span-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{erreur}</p>}
 
-            <button
-              onClick={envoyer}
-              disabled={envoi || ajoutEnCours > 0}
-              className="lg:col-span-2 w-full inline-flex items-center justify-center gap-2 rounded-xl py-3.5 text-base font-bold bg-[#f97316] hover:bg-[#ea580c] text-white disabled:opacity-60"
-            >
-              {envoi ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
-              {envoi ? etape : erreur ? "Réessayer" : `Valider et envoyer`}
-            </button>
+            <div className="lg:col-span-2 sticky bottom-3 z-10 flex items-center gap-3 rounded-2xl border border-[#e6eaf2] bg-white/95 px-4 py-2.5 shadow-[0_6px_20px_rgba(16,24,40,0.12)] backdrop-blur">
+              <div className="min-w-0 flex-1 text-[13px]">
+                {envoi ? (
+                  <span className="font-semibold text-gray-700">{etape}</span>
+                ) : manques.length ? (
+                  <span className="text-gray-500">
+                    <b className="text-gray-800">{completes}/{parties.length}</b> parties complètes · encore {manques.length} élément{manques.length > 1 ? "s" : ""}
+                  </span>
+                ) : (
+                  <span className="font-semibold text-emerald-700">Tout est prêt</span>
+                )}
+              </div>
+              <button
+                onClick={envoyer}
+                disabled={envoi || ajoutEnCours > 0}
+                aria-label={erreur ? "Réessayer" : "Valider et envoyer"}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f97316] hover:bg-[#ea580c] px-4 h-12 text-[15px] font-bold text-white shadow-md disabled:opacity-60"
+              >
+                {envoi ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                {envoi ? "Envoi…" : erreur ? "Réessayer" : "Envoyer"}
+              </button>
+            </div>
           </div>
         )}
       </>
