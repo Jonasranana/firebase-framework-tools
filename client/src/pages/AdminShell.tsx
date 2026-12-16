@@ -140,7 +140,7 @@ export const PAGE_KINDS: Record<AdminPage, string> = {
   activite: "Suivi de l'équipe",
   parrainage: "Programme de parrainage",
   rge: "Liste des pièces",
-  terrain: "Pré-visites et PV de pose",
+  terrain: "Formulaires de chantier",
 };
 
 const PAGES = Object.keys(PAGE_TITLES) as AdminPage[];
