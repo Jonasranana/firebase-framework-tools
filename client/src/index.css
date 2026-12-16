@@ -422,3 +422,14 @@ html.dark .ip5-simu input::placeholder { color: #8494ab !important; }
 html.dark .ip5-simu option { color: #0b1a2c; }
 html.dark .ip5-simu .ip5-stage { background: #16233a !important; border-color: #263852 !important; }
 html.dark .ip5-simu .bg-clip-text { background-image: linear-gradient(90deg, #fcd34d, #fef3c7) !important; }
+html.dark .ip5-simu .max-lg\:\!bg-amber-50 { background-color: rgba(251, 191, 36, 0.14) !important; }
+
+/* Choix du chauffage sur /pac (téléphone) : icônes vivantes, très discrètes. */
+.ip5-ico-reflet { animation: ip5-ico-reflet 3.2s ease-in-out infinite; }
+@keyframes ip5-ico-reflet { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(260%); } }
+.ip5-ico-flamme { transform-origin: 50% 90%; animation: ip5-ico-flamme 2.4s ease-in-out infinite; }
+@keyframes ip5-ico-flamme { 0%, 100% { transform: rotate(-4deg) scaleY(1); } 50% { transform: rotate(4deg) scaleY(1.06); } }
+.ip5-ico-eclair { animation: ip5-ico-eclair 2.2s ease-in-out infinite; }
+@keyframes ip5-ico-eclair { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .75; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .ip5-ico-reflet, .ip5-ico-flamme, .ip5-ico-eclair { animation: none; } }
+

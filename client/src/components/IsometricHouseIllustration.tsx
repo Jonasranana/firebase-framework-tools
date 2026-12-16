@@ -1,0 +1,252 @@
+import React, { useId } from "react";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Étape « Quelle est la surface à chauffer ? » du simulateur : une maison en
+// 3D légère (vue isométrique) qui s'agrandit avec la surface choisie.
+//   < 80 m²     : maison de plain-pied
+//   80–114 m²   : + extension sur le côté
+//   115–154 m²  : + étage (le toit monte, les fenêtres s'allument)
+//   ≥ 155 m²    : + cheminée, baie vitrée et halo doré plus fort
+// Pur SVG + CSS, aucune librairie. Seuls transform et opacity sont animés
+// (fluide sur téléphone). Hauteur fixe : rien ne bouge autour quand on glisse.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Projection isométrique : (x, y, z) dans l'espace → point du dessin.
+export const K = 1.1; // échelle générale
+export const CX = 147; // décalage horizontal du dessin
+export const OY = 104; // hauteur du sol au point (0, 0)
+export const C30 = 0.866;
+export const px = (x: number, y: number) => CX + (x - y) * C30 * K;
+export const py = (x: number, y: number, z: number) => OY + ((x + y) * 0.5 - z) * K;
+export const pt = (x: number, y: number, z: number) => `${px(x, y).toFixed(1)},${py(x, y, z).toFixed(1)}`;
+export const poly = (...p: [number, number, number][]) => p.map(([x, y, z]) => pt(x, y, z)).join(" ");
+
+// Couleurs : façade gauche claire, façade droite ombrée, toit bleu-gris.
+export const MUR_G = "#F8FAFC";
+export const MUR_D = "#D6DFEA";
+export const TRAIT = "#94A3B8";
+export const TOIT = "#3B5A8A";
+export const TOIT_DOS = "#2A4369";
+export const OR = "#F6D365";
+export const GLACIER = "#60A5FA";
+export const PORTE = "#1E3A5F";
+
+type Box = { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number };
+
+// Les trois faces visibles d'un pavé : dessus, façade gauche (+y), façade droite (+x).
+export const Pave = ({ b, dessus = true }: { b: Box; dessus?: boolean }) => (
+  <g strokeWidth={0.6} stroke={TRAIT} strokeLinejoin="round">
+    <polygon fill={MUR_G} points={poly([b.x0, b.y1, b.z0], [b.x1, b.y1, b.z0], [b.x1, b.y1, b.z1], [b.x0, b.y1, b.z1])} />
+    <polygon fill={MUR_D} points={poly([b.x1, b.y0, b.z0], [b.x1, b.y1, b.z0], [b.x1, b.y1, b.z1], [b.x1, b.y0, b.z1])} />
+    {dessus && <polygon fill="#E2E8F0" points={poly([b.x0, b.y0, b.z1], [b.x1, b.y0, b.z1], [b.x1, b.y1, b.z1], [b.x0, b.y1, b.z1])} />}
+  </g>
+);
+
+// Fenêtre sur la façade gauche (plan y = constant) ou droite (plan x = constant).
+export const FenetreG = ({ y, x0, x1, z0, z1, fill = "var(--iso-fenetre)" }: { y: number; x0: number; x1: number; z0: number; z1: number; fill?: string }) => (
+  <polygon fill={fill} style={{ transition: "fill .25s ease" }} points={poly([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1])} />
+);
+export const FenetreD = ({ x, y0, y1, z0, z1, fill = "var(--iso-fenetre)" }: { x: number; y0: number; y1: number; z0: number; z1: number; fill?: string }) => (
+  <polygon fill={fill} style={{ transition: "fill .25s ease" }} points={poly([x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1])} />
+);
+
+// Toit à deux pans, faîtage le long de x.
+export const Toit = ({ x0, x1, y0, y1, z, h }: { x0: number; x1: number; y0: number; y1: number; z: number; h: number }) => {
+  const ym = (y0 + y1) / 2;
+  return (
+    <g strokeWidth={0.6} stroke={TRAIT} strokeLinejoin="round">
+      <polygon fill={TOIT_DOS} points={poly([x0 - 2, y0 - 3, z], [x1 + 2, y0 - 3, z], [x1 + 2, ym, z + h], [x0 - 2, ym, z + h])} />
+      <polygon fill={MUR_D} points={poly([x1, y0, z], [x1, y1, z], [x1, ym, z + h])} />
+      <polygon fill={TOIT} points={poly([x0 - 2, ym, z + h], [x1 + 2, ym, z + h], [x1 + 2, y1 + 3, z], [x0 - 2, y1 + 3, z])} />
+    </g>
+  );
+};
+
+// Petit flocon minimaliste.
+export const Flocon = ({ x, y, d, dur }: { x: number; y: number; d: string; dur: string }) => (
+  <g className="iso-flocon" style={{ animationDuration: dur, animationDelay: d }}>
+    <g stroke={GLACIER} strokeWidth={1.2} strokeLinecap="round" opacity={0.85}>
+      <line x1={x - 3} y1={y} x2={x + 3} y2={y} />
+      <line x1={x - 1.5} y1={y - 2.6} x2={x + 1.5} y2={y + 2.6} />
+      <line x1={x + 1.5} y1={y - 2.6} x2={x - 1.5} y2={y + 2.6} />
+    </g>
+  </g>
+);
+
+export const TRANS = "transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease";
+
+// Maison de base : 60 × 40, 30 de haut. Étage : 24 de haut.
+const H = 30;
+const HE = 24;
+
+// Couleur de l'énergie choisie à la 1re question (halo et fenêtres).
+export type Energie = "fioul" | "gaz" | "electrique" | "autre";
+const TEINTES: Record<Energie, string> = {
+  fioul: "#F97316",
+  gaz: "#38BDF8",
+  electrique: "#A855F7",
+  autre: OR,
+};
+
+export default function IsometricHouseIllustration({
+  surface,
+  energie = null,
+  compact = false,
+}: {
+  surface: number;
+  energie?: Energie | null;
+  compact?: boolean;
+}) {
+  const id = useId().replace(/:/g, "");
+  const s = Number.isFinite(surface) ? surface : 100;
+  const t = Math.min(1, Math.max(0, (s - 30) / (250 - 30)));
+  const extension = s >= 80;
+  const etage = s >= 115;
+  const villa = s >= 155;
+  const echelle = 0.94 + t * 0.1;
+  const vagues = (2.2 - t * 1.1).toFixed(2) + "s";
+
+  // Centre de la maison, pour le halo et la mise à l'échelle.
+  const hx = px(30, 35);
+  const hy = py(30, 35, 18);
+
+  return (
+    <div
+      className={`ip5-stage relative ${compact ? "!h-[135px] mb-3" : "!h-[160px] mb-5"} rounded-2xl bg-gradient-to-br from-[#eaf2fb] via-white to-[#fdf3d8] border border-slate-100 overflow-hidden`}
+      style={{ ["--iso-fenetre" as string]: energie ? TEINTES[energie] : OR } as React.CSSProperties}
+    >
+      <style>{`
+        .iso-flocon { animation: iso-flotte 5s ease-in-out infinite; }
+        @keyframes iso-flotte { 0%,100% { transform: translateY(-3px); opacity: .35 } 50% { transform: translateY(4px); opacity: 1 } }
+        .iso-vague { animation-name: iso-onde; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+        @keyframes iso-onde { 0% { transform: translate(3px, 1.5px); opacity: 0 } 40% { opacity: .95 } 100% { transform: translate(-4px, -2px); opacity: 0 } }
+        @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-vague { animation: none !important; } }
+      `}</style>
+      <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <defs>
+          <radialGradient id={`froid-${id}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={GLACIER} stopOpacity="0.55" />
+            <stop offset="100%" stopColor={GLACIER} stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={`chaud-${id}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={OR} stopOpacity="0.8" />
+            <stop offset="100%" stopColor={OR} stopOpacity="0" />
+          </radialGradient>
+          {(Object.keys(TEINTES) as Energie[]).map((e) => (
+            <radialGradient key={e} id={`e-${e}-${id}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor={TEINTES[e]} stopOpacity="0.75" />
+              <stop offset="100%" stopColor={TEINTES[e]} stopOpacity="0" />
+            </radialGradient>
+          ))}
+          <filter id={`lueur-${id}`} x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="1.6" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* 1. Arrière-plan : halo froid → chaud, grille du sol, flocons */}
+        <g id="bg-layer">
+          <ellipse cx={hx} cy={hy} rx="120" ry="78" fill={`url(#froid-${id})`} style={{ opacity: 0.55 * (1 - t), transition: TRANS }} />
+          <ellipse cx={hx} cy={hy} rx="120" ry="78" fill={`url(#chaud-${id})`} style={{ opacity: energie ? 0 : 0.18 + 0.42 * t + (villa ? 0.2 : 0), transition: TRANS }} />
+          {(Object.keys(TEINTES) as Energie[]).map((e) => (
+            <ellipse key={e} cx={hx} cy={hy} rx="120" ry="78" fill={`url(#e-${e}-${id})`} style={{ opacity: energie === e ? 0.85 : 0, transition: TRANS }} />
+          ))}
+          <g stroke={GLACIER} strokeWidth={0.6} opacity={0.22}>
+            {[-20, 0, 20, 40, 60, 80, 100, 120].map((v) => (
+              <line key={`gx${v}`} x1={px(v, -20)} y1={py(v, -20, 0)} x2={px(v, 90)} y2={py(v, 90, 0)} />
+            ))}
+            {[-20, 0, 20, 40, 60, 80].map((v) => (
+              <line key={`gy${v}`} x1={px(-20, v)} y1={py(-20, v, 0)} x2={px(120, v)} y2={py(120, v, 0)} />
+            ))}
+          </g>
+          <Flocon x={28} y={34} d="0s" dur="5.2s" />
+          <Flocon x={62} y={14} d="1.1s" dur="6s" />
+          <Flocon x={262} y={22} d="0.5s" dur="5.6s" />
+          <Flocon x={292} y={58} d="1.8s" dur="4.8s" />
+          <Flocon x={18} y={92} d="2.4s" dur="6.4s" />
+          <Flocon x={238} y={10} d="3s" dur="5s" />
+        </g>
+
+        <g style={{ transform: `scale(${echelle.toFixed(3)})`, transformOrigin: `${hx.toFixed(1)}px ${py(40, 40, 0).toFixed(1)}px`, transition: TRANS }}>
+          {/* 3. Maison : base, étage et toit */}
+          <g id="house-base">
+            <Pave b={{ x0: 0, x1: 60, y0: 0, y1: 40, z0: 0, z1: H }} dessus={false} />
+            <FenetreG y={40} x0={12} x1={22} z0={0} z1={20} fill={PORTE} />
+            <g filter={`url(#lueur-${id})`}>
+              <FenetreG y={40} x0={34} x1={48} z0={11} z1={23} />
+              <FenetreD x={60} y0={12} y1={22} z0={11} z1={23} />
+            </g>
+          </g>
+
+          <g id="house-second-floor" style={{ opacity: etage ? 1 : 0, transform: `translateY(${etage ? 0 : 6}px)`, transition: TRANS }}>
+            <Pave b={{ x0: 0, x1: 60, y0: 0, y1: 40, z0: H, z1: H + HE }} dessus={false} />
+            <g filter={`url(#lueur-${id})`} style={{ opacity: etage ? 1 : 0, transition: "opacity 0.35s ease 80ms" }}>
+              <FenetreG y={40} x0={10} x1={22} z0={H + 7} z1={H + 18} />
+              <FenetreG y={40} x0={36} x1={48} z0={H + 7} z1={H + 18} />
+            </g>
+          </g>
+
+          <g id="house-roof" style={{ transform: `translateY(${etage ? -HE * K : 0}px)`, transition: TRANS }}>
+            <Toit x0={0} x1={60} y0={0} y1={40} z={H} h={16} />
+            <g id="house-villa-extras-cheminee" style={{ opacity: villa ? 1 : 0, transition: TRANS }}>
+              <Pave b={{ x0: 42, x1: 49, y0: 6, y1: 13, z0: H + 6, z1: H + 24 }} />
+            </g>
+            {/* Le pan avant repasse devant le bas de la cheminée */}
+            <polygon fill={TOIT} stroke={TRAIT} strokeWidth={0.6} points={poly([-2, 20, H + 16], [62, 20, H + 16], [62, 43, H], [-2, 43, H])} />
+          </g>
+
+          <g id="house-villa-extras" style={{ opacity: villa ? 1 : 0, transition: TRANS }}>
+            <g filter={`url(#lueur-${id})`}>
+              <FenetreD x={60} y0={26} y1={38} z0={3} z1={22} />
+            </g>
+          </g>
+
+          {/* Extension sur le côté : elle glisse depuis la maison */}
+          <g
+            id="house-extension"
+            style={{
+              opacity: extension ? 1 : 0,
+              transform: extension ? "translate(0px, 0px)" : `translate(${(18 * C30 * K).toFixed(1)}px, ${(-9 * K).toFixed(1)}px)`,
+              transition: TRANS,
+            }}
+          >
+            <Pave b={{ x0: 6, x1: 36, y0: 40, y1: 66, z0: 0, z1: 22 }} dessus={false} />
+            <Toit x0={6} x1={36} y0={40} y1={66} z={22} h={10} />
+            <g filter={`url(#lueur-${id})`}>
+              <FenetreG y={66} x0={14} x1={28} z0={7} z1={17} />
+            </g>
+          </g>
+
+          {/* 2. Unité extérieure de la pompe à chaleur + ondes de chaleur */}
+          <g id="pac-unit">
+            <g>
+              {[0, 1, 2].map((i) => (
+                <path
+                  key={i}
+                  className="iso-vague"
+                  d={`M ${px(70 - i * 4, 14)} ${py(70 - i * 4, 14, 14)} q -3 5 0 10`}
+                  fill="none"
+                  stroke={OR}
+                  strokeWidth={1.4}
+                  strokeLinecap="round"
+                  style={{ animationDuration: vagues, animationDelay: `${(i * 0.25).toFixed(2)}s`, opacity: 0.6 + t * 0.4 }}
+                />
+              ))}
+            </g>
+            <Pave b={{ x0: 80, x1: 96, y0: 8, y1: 22, z0: 0, z1: 15 }} />
+            <ellipse cx={px(88, 22)} cy={py(88, 22, 7.5)} rx="4.6" ry="4.8" fill="#CBD5E1" stroke={TRAIT} strokeWidth={0.6} />
+            <ellipse cx={px(88, 22)} cy={py(88, 22, 7.5)} rx="1.4" ry="1.4" fill={TRAIT} />
+            <g stroke="#E2E8F0" strokeWidth={0.6}>
+              {[-3, 0, 3].map((d) => (
+                <line key={d} x1={px(88, 22) - 4} y1={py(88, 22, 7.5) + d} x2={px(88, 22) + 4} y2={py(88, 22, 7.5) + d} />
+              ))}
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+}

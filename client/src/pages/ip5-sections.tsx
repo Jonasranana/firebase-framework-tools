@@ -48,6 +48,8 @@ import {
   CalculatingScene,
   IllustrationStyles,
 } from "./simulator-illustrations";
+import SurfacePicker from "@/components/SurfacePicker";
+import IsometricHousingTypeIllustration, { type TypeLogement } from "@/components/IsometricHousingTypeIllustration";
 
 // Bibliothèque partagée des sections du site IP5 Énergie. Chaque page
 // (accueil, pompe à chaleur, aides, réalisations, contact) compose ces blocs,
@@ -676,7 +678,8 @@ async function submitLead(
     // Locataire : la demande reste dans le CRM (on peut convaincre son
     // propriétaire), mais Meta ne la compte pas comme un prospect, pour
     // qu'il apprenne à viser les propriétaires.
-    if (!horsPub(source) && data.ownerStatus !== "Locataire")
+    // Appartement (« continuer quand même ») : même règle, Meta ne le compte pas.
+    if (!horsPub(source) && data.ownerStatus !== "Locataire" && data.housingType !== "Appartement")
       (window as any).fbq?.("track", "Lead", { content_category: source });
   } catch {
     /* le tracking ne doit jamais casser l'enregistrement du lead */
@@ -1032,11 +1035,11 @@ const Choice = ({
   const base =
     "group relative w-full bg-white border-2 max-lg:border touch-manipulation select-none transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2b5a8f] animate-in fade-in slide-in-from-bottom-1 active:scale-[0.98]";
   const state = picked
-    ? `${t.ring} ring-2 ring-offset-0 ${t.soft} shadow-lg scale-[1.02]`
+    ? `${t.ring} ring-2 ring-offset-0 ${t.soft} shadow-lg scale-[1.02] max-lg:!border-amber-400 max-lg:!ring-amber-400 max-lg:!bg-amber-50 max-lg:scale-100 max-lg:shadow-none`
     : `border-slate-200 max-lg:border-slate-300 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`;
   const check = picked && (
     <span
-      className={`absolute top-2 right-2 w-6 h-6 rounded-full bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow`}
+      className={`max-lg:hidden absolute top-2 right-2 w-6 h-6 rounded-full bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow`}
       style={{ animation: "ip5-pop .2s ease-out both" }}
     >
       <Check size={14} strokeWidth={3} />
@@ -1162,6 +1165,11 @@ export const Simulator = ({
   // concernent les maisons. On l'explique et on s'arrête là : pas de lead
   // enregistré, pas de « prospect » compté par Meta.
   const [apartStop, setApartStop] = useState(false);
+  // Après l'écran « appartement » : « maison » (corrigé) ou « continue » (reste en appartement).
+  // Écrit dans « Résultat affiché » de la demande, pour que le conseiller le sache.
+  const [apartChoix, setApartChoix] = useState<"" | "maison" | "continue">("");
+  // Bâtiment mis en avant dans le dessin de la question logement (survol à la souris).
+  const [survolLogement, setSurvolLogement] = useState<TypeLogement | null>(null);
   // Locataire : on lui propose de continuer (pour connaître le prix) ou
   // d'envoyer le lien du site à son propriétaire (message prêt à copier).
   const [tenantChoice, setTenantChoice] = useState(false);
@@ -1278,6 +1286,7 @@ export const Simulator = ({
     }
     if (apartStop) {
       setApartStop(false);
+      setApartChoix("");
       setFormData((d) => ({ ...d, housingType: "" }));
       return;
     }
@@ -1295,12 +1304,14 @@ export const Simulator = ({
   const choose = (key: keyof SimulatorData, value: string) => {
     if (picked) return; // une réponse est déjà en cours de validation
     const next = { ...formData, [key]: value };
+    if (key === "housingType") setApartChoix("");
     setFormData(next);
     setPicked(`${key}:${value}`);
+    if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(10);
     pickTimer.current = window.setTimeout(() => {
       setPicked(null);
       advance(rewardFor(key, value), next);
-    }, 130);
+    }, key === "housingType" ? 200 : 130);
   };
   const isPicked = (key: keyof SimulatorData, value: string) => picked === `${key}:${value}`;
   const pickProps = (key: keyof SimulatorData, value: string) => ({
@@ -1341,12 +1352,19 @@ export const Simulator = ({
     setStep(nextStep(CONTACT_AFTER)); // la fiche est créée par l'effet de suivi des étapes
   };
 
+  const resultatAffiche = (data: SimulatorData) => {
+    const base = describeSimulationResult(computeSimulationResult(data));
+    if (apartChoix === "continue") return `${base} · Appartement : a continué la simulation quand même`;
+    if (apartChoix === "maison") return `${base} · Avait d'abord choisi Appartement, puis « c'est pour une maison »`;
+    return base;
+  };
+
   const sendLead = async (data: SimulatorData): Promise<boolean> => {
     try {
       // Sans réseau, l'envoi Firestore ne répond jamais : au bout de 20 s, le formulaire final prend le relais.
       await Promise.race([
         submitLead(data, effectiveSource, {
-          simulationResult: describeSimulationResult(computeSimulationResult(data)),
+          simulationResult: resultatAffiche(data),
           sessionId: getVisitId(),
         }),
         new Promise((_, reject) => setTimeout(() => reject(new Error("délai dépassé")), 20000)),
@@ -1368,7 +1386,7 @@ export const Simulator = ({
     try {
       const data = { ...formData, consent: true }; // accord donné en cliquant sur le bouton
       await submitLead(data, effectiveSource, {
-        simulationResult: describeSimulationResult(computeSimulationResult(data)),
+        simulationResult: resultatAffiche(data),
         sessionId: getVisitId(),
       });
       setStep(TOTAL_QUESTIONS + 2);
@@ -1389,6 +1407,7 @@ export const Simulator = ({
     setContactSaved(false);
     setErrors({});
     setFormData(INITIAL_DATA);
+    setApartChoix("");
   };
 
   const savingsEstimate = () => {
@@ -1612,25 +1631,40 @@ export const Simulator = ({
     }
     if (apartStop) {
       return (
-        <div className="text-center py-2">
-          <span className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center">
-            <Building size={28} />
-          </span>
+        <div className="text-center py-1">
           <h3 className={Q}>Nos installations sont réservées aux maisons</h3>
           <p className={`${SUB} max-w-sm mx-auto`}>
             Une pompe à chaleur ou un chauffe-eau solaire demande de la place à l'extérieur et l'accord de la
-            copropriété : nous ne les installons donc pas en appartement. Merci de votre intérêt !
+            copropriété : nous ne les installons donc pas en appartement.
           </p>
+          <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("maison")} onPointerLeave={() => setSurvolLogement(null)}>
           <Button
             type="button"
-            className="mt-5 mx-auto"
+            className={`w-full ${CTA}`}
             onClick={() => {
               setApartStop(false);
-              setFormData((d) => ({ ...d, housingType: "" }));
+              setApartChoix("maison");
+              setSurvolLogement(null);
+              setFormData((d) => ({ ...d, housingType: "Maison" }));
+              setReward(rewardFor("housingType", "Maison"));
+              setStep(nextStep(1));
             }}
           >
-            Je me suis trompé, c'est une maison
+            C'est pour une maison (principale ou secondaire)
           </Button>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setApartStop(false);
+              setApartChoix("continue");
+              setReward(null);
+              setStep(nextStep(1));
+            }}
+            className="mt-3 w-full rounded-2xl border border-slate-200 py-3 text-sm font-semibold text-slate-600 hover:border-slate-300 hover:bg-slate-50 transition-colors"
+          >
+            Continuer la simulation quand même
+          </button>
         </div>
       );
     }
@@ -1667,8 +1701,12 @@ export const Simulator = ({
             <h3 className={Q}>Quel est votre type de logement&nbsp;?</h3>
             <p className={SUB}>Pour adapter les aides à votre logement.</p>
             <div className="grid grid-cols-2 gap-3">
-              <Choice layout="tile" tint="gold" icon={Home} title="Maison" hint="Individuelle" {...pickProps("housingType", "Maison")} />
-              <Choice layout="tile" tint="gold" icon={Building} title="Appartement" hint="En copropriété" delay={60} {...pickProps("housingType", "Appartement")} />
+              <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("maison")} onPointerLeave={() => setSurvolLogement(null)}>
+                <Choice layout="tile" tint="gold" icon={Home} title="Maison" hint="Individuelle" {...pickProps("housingType", "Maison")} />
+              </div>
+              <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("appartement")} onPointerLeave={() => setSurvolLogement(null)}>
+                <Choice layout="tile" tint="gold" icon={Building} title="Appartement" hint="En copropriété" delay={60} {...pickProps("housingType", "Appartement")} />
+              </div>
             </div>
           </div>
         );
@@ -1689,42 +1727,11 @@ export const Simulator = ({
           </div>
         );
       case 3: {
-        const pct = ((formData.surface - 30) / (300 - 30)) * 100;
         return (
           <div className="text-center">
             <h3 className={Q}>Quelle est la surface à chauffer&nbsp;?</h3>
             <p className={SUB}>Une estimation suffit.</p>
-            <div className="mb-6">
-              <span key={formData.surface} className="inline-block text-6xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-[#0f2b4a] to-[#2b5a8f] animate-in zoom-in-95 duration-150">
-                {formData.surface}
-              </span>
-              <span className="text-2xl font-bold text-slate-400 ml-1">m²</span>
-            </div>
-            <input
-              type="range"
-              min="30"
-              max="300"
-              step="10"
-              value={formData.surface}
-              aria-label="Surface à chauffer en mètres carrés"
-              onChange={(e) =>
-                setFormData({ ...formData, surface: Number(e.target.value) })
-              }
-              className="ip5-range w-full mb-5"
-              style={{ background: `linear-gradient(90deg, #2b5a8f 0%, #06b6d4 ${pct}%, #e2e8f0 ${pct}%)` }}
-            />
-            <div className="flex justify-center gap-2 mb-7">
-              {[80, 100, 120, 150].map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, surface: m })}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${formData.surface === m ? "bg-[#173a5e] text-white border-[#173a5e]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}`}
-                >
-                  {m} m²
-                </button>
-              ))}
-            </div>
+            <SurfacePicker value={formData.surface} onChange={(v) => setFormData({ ...formData, surface: v })} />
             <Button onClick={() => advance(`${formData.surface} m², c'est noté !`)} className={`w-full ${CTA}`}>
               Continuer <ArrowRight size={18} />
             </Button>
@@ -2263,7 +2270,17 @@ export const Simulator = ({
           <div key={`s-${step}-${earlyContact}`} className={`animate-in fade-in ${stepAnim} duration-200`}>
             {step !== TOTAL_QUESTIONS + 1 && !earlyContact && (
               <div className="[&>div]:h-20 [&>div]:mb-3 lg:[&>div]:h-28 lg:[&>div]:mb-4 md:[&>div]:h-32">
-                <StepIllustration step={step} surface={formData.surface} />
+                {step === 1 ? (
+                  <IsometricHousingTypeIllustration
+                    activeType={
+                      apartStop
+                        ? survolLogement === "maison" ? "maison" : "appartement"
+                        : picked === "housingType:Maison" ? "maison" : picked === "housingType:Appartement" ? "appartement" : survolLogement
+                    }
+                  />
+                ) : (
+                  <StepIllustration step={step} surface={formData.surface} />
+                )}
               </div>
             )}
             {renderStep()}
