@@ -810,3 +810,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Le bouton « Retour » de la page marchait déjà (vérifié à chaque étape). Le retour du téléphone (geste ou flèche du navigateur) quittait la page : `useRetourTelephone` dans `ip5-sections.tsx` (en-tête du simulateur) le fait revenir d'une question, et quitter la page seulement depuis la 1re question.
 - Vérifié : contrôle automatique des dépassements sur 4 tailles de téléphone (0), retour de la page et du téléphone sur plusieurs étapes, parcours iPhone et ordinateur (une seule demande enregistrée), tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Statut : « go » de Jonas du 16/12, PR 521, version `b353422`, déploiement n° 640 réussi.
+
+### 2026-12-16 — /pac : clé qui ouvre la porte, calendrier et cadran des aides refaits, adresse retirée
+
+- Remarques de Jonas (captures de son téléphone) : la clé « pas très réaliste » ; enlever l'adresse facultative ; calendrier trop grand et encombrant (« c'est juste pour la simulation ») ; aiguille « Vos aides » pas jolie.
+- `IsometricStepScenes.tsx` :
+  - « Vous êtes… ? » : petite clé (anneau, collet, tige, panneton) qui va à la serrure dorée de la porte visible, entre, tourne d'un quart de tour, puis la porte s'ouvre (battant ouvert, intérieur éclairé, lumière au sol). `DELAI_ANIMATION.ownerStatus` 850 → 1 550 ms pour voir l'animation.
+  - Délai : petite feuille de calendrier (bande bleue, 2 anneaux, cases sans chiffres) avec un badge rond : éclair doré, coche verte ou loupe.
+  - Revenus : petit cadran de la même taille, 4 profils séparés par un fin espace, graduations, « − / + », aiguille fine et effilée, centre blanc.
+- `ip5-sections.tsx` : champ « Facultatif : votre adresse (diagnostic énergétique) » retiré de l'étape département (le composant `AddressDpe` reste dans le fichier, non utilisé).
+- Vérifié : images de la clé à 6 moments, cadran (4 profils), calendrier (3 réponses) ; contrôle automatique des dépassements sur 4 tailles de téléphone (0) ; parcours iPhone et ordinateur (une demande, sans adresse) ; tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : branche, en attente du go de Jonas.
