@@ -23,7 +23,7 @@ export default function ArriveeBadge({ createdAt, className = "", compact = fals
   // Version courte pour la colonne « Arrivée » du tableau : « Auj. », « Hier », « 3 j », « 20/11 ».
   if (compact)
     return (
-      <span title={a.titre} className={`inline-flex items-center justify-center rounded-md px-1.5 py-0.5 text-[11px] font-bold leading-none whitespace-nowrap tabular-nums ${className}`} style={a.style}>
+      <span title={a.titre} className={`inline-flex items-center justify-center rounded-md px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap tabular-nums ${a.style.background === "#dcfce7" ? "font-bold" : "font-medium text-gray-500"} ${className}`} style={a.style.background === "#dcfce7" ? a.style : undefined}>
         {a.texte === "Aujourd'hui" ? "Auj." : a.texte.replace("Il y a ", "")}
       </span>
     );

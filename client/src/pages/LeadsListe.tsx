@@ -174,12 +174,12 @@ export default function LeadsListe({
         </div>
         <div className="flex justify-end gap-1" onClick={stop}>
           {tel && (
-            <a href={tel} title={`Appeler ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-[#2b5a8f] text-white hover:opacity-90">
+            <a href={tel} title={`Appeler ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full border border-gray-200 bg-white text-[#1f4b7f] hover:bg-[#edf2f8]">
               <Phone size={14} />
             </a>
           )}
           {tel && (
-            <a href={whatsappHref(l.phone)} target="_blank" rel="noreferrer" title={`WhatsApp ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-green-500 text-white hover:opacity-90">
+            <a href={whatsappHref(l.phone)} target="_blank" rel="noreferrer" title={`WhatsApp ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full border border-gray-200 bg-white text-green-600 hover:bg-green-50">
               <MessageCircle size={14} />
             </a>
           )}
@@ -214,7 +214,7 @@ export default function LeadsListe({
       onClick={onClick}
       title={aide}
       className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-bold transition-colors ${
-        actif ? "bg-[#1f4b7f] text-white shadow-sm" : "text-gray-600 hover:bg-white"
+        actif ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:bg-white"
       }`}
     >
       {icone}

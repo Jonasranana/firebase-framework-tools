@@ -751,8 +751,8 @@ export const ColumnsMenu = ({ visible, onChange }: { visible: string[]; onChange
   <Popover>
     <PopoverTrigger asChild>
       <button
-        className={`inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md hover:bg-orange-50 hover:text-[#c2410c] data-[state=open]:bg-orange-50 ${
-          visible.length < LEAD_COLUMNS.length ? "bg-[#fff0e6] text-[#c2410c]" : "text-gray-700"
+        className={`inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md hover:bg-gray-100 hover:text-gray-900 data-[state=open]:bg-gray-100 ${
+          visible.length < LEAD_COLUMNS.length ? "bg-[#edf2f8] text-[#1f4b7f]" : "text-gray-700"
         }`}
       >
         <EyeOff size={15} /> Masquer{visible.length < LEAD_COLUMNS.length ? ` / ${LEAD_COLUMNS.length - visible.length}` : ""}
@@ -1093,7 +1093,7 @@ const LeadRow = memo(function LeadRow({
 const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTotals }: { cols: LeadColumn[]; template: string; rows: Lead[]; showTotals: boolean }) {
   if (!rows.length) return null;
   return (
-    <div className="grid items-stretch h-11 text-[12px]" style={{ gridTemplateColumns: template }}>
+    <div className="grid items-stretch h-8 text-[12px]" style={{ gridTemplateColumns: template }}>
       {cols.map((c, i) => {
         if (i === 0) return <div key={c.key} className="sticky left-0 z-10 bg-gray-50" />;
         if (c.type === "status") {
@@ -1109,8 +1109,8 @@ const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTota
             })
             .sort((a, b) => b.n - a.n);
           return (
-            <div key={c.key} className="border border-[#e6e9f0] border-t-0 bg-white flex items-center px-1.5">
-              <div className="flex w-full h-6 rounded-sm overflow-hidden">
+            <div key={c.key} className="bg-white flex items-center px-2">
+              <div className="flex w-full h-1.5 rounded-full overflow-hidden">
                 {segs.map((g) => (
                   <span
                     key={g.k}
@@ -1126,13 +1126,13 @@ const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTota
         if (isNumber && showTotals) {
           const t = columnTotal(c, rows);
           return (
-            <div key={c.key} className="border border-[#e6e9f0] border-t-0 bg-white flex flex-col items-center justify-center leading-tight">
+            <div key={c.key} className="bg-white flex flex-col items-center justify-center leading-tight">
               <span className="font-bold text-gray-800 truncate max-w-full px-1">{t ? t.replace(/^moy\. /, "") : "0"}</span>
               <span className="text-[10px] text-gray-400">{c.unit === "%" ? "Moyenne" : "Somme"}</span>
             </div>
           );
         }
-        return <div key={c.key} className="border border-[#e6e9f0] border-t-0 bg-white" />;
+        return <div key={c.key} className="bg-white" />;
       })}
     </div>
   );
@@ -1193,7 +1193,7 @@ const GroupPager = ({
 }) => {
   const from = page * parPage + 1;
   const to = Math.min(total, (page + 1) * parPage);
-  const arrow = "w-7 h-7 inline-flex items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 hover:bg-orange-50 hover:text-[#c2410c] disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-gray-600";
+  const arrow = "w-7 h-7 inline-flex items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-gray-600";
   return (
     <span
       className={`inline-flex items-center gap-1.5 ${compact ? "" : "ml-2"}`}
@@ -1888,9 +1888,9 @@ export default function LeadsTable({
                   style={{ color: st.color }}
                 >
                   {isCollapsed ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
-                  <span className="text-lg font-bold">{st.title}</span>
-                  <span className="text-xs font-bold rounded-full px-2.5 py-0.5" style={{ background: `${st.color}1f`, color: st.color }}>
-                    {rows.length} lead{rows.length > 1 ? "s" : ""}
+                  <span className="text-[15px] font-bold">{st.title}</span>
+                  <span className="text-xs font-semibold text-gray-400">
+                    {rows.length}
                   </span>
                 </button>
                 {onAddManual && !isCollapsed && (

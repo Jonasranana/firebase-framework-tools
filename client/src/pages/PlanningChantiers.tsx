@@ -332,7 +332,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
           <>
           <div className="grid grid-cols-7 border-b border-gray-100 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
             {jours.slice(0, 7).map((iso, i) => (
-              <div key={iso} className="px-2 py-1.5">
+              <div key={iso} className={`px-2 py-1.5 ${i >= 5 ? "bg-[#e9edf3] text-gray-500" : ""}`}>
                 {JOURS[i]}
                 {vue === "semaine" && <span className="ml-1 text-gray-800">{Number(iso.slice(8))}</span>}
               </div>
@@ -358,7 +358,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
                     setAjout({ type: "vt", id: "", heure: "" });
                   }}
                   title="Cliquer pour ouvrir ce jour"
-                  className={`${vue === "semaine" ? "min-h-[calc(100vh-260px)]" : "min-h-[max(112px,calc((100vh-200px)/6))]"} cursor-pointer border-b border-r border-gray-100 p-1 hover:bg-gray-50/80 ${weekend || horsMois ? "bg-gray-50/60" : "bg-white"}`}
+                  className={`${vue === "semaine" ? "min-h-[calc(100vh-260px)]" : "min-h-[max(112px,calc((100vh-200px)/6))]"} cursor-pointer border-b border-r border-gray-100 p-1 ${weekend ? "bg-[#e9edf3] hover:bg-[#e2e7ef]" : horsMois ? "bg-gray-50/60 hover:bg-gray-100/70" : "bg-white hover:bg-gray-50/80"}`}
                 >
                   {vue === "mois" && (
                     <div className={`mb-0.5 ml-0.5 text-xs font-semibold ${iso === today ? "inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#1f4b7f] text-white" : horsMois ? "text-gray-300" : "text-gray-500"}`}>{Number(iso.slice(8))}</div>
