@@ -793,4 +793,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Remarque de Jonas : le texte de l'étiquette sortait de son encadré blanc. `client/src/components/IsometricStepScenes.tsx` : l'étiquette n'est plus dessinée dans le SVG mais en HTML par-dessus le dessin (`Cadre` accepte `dessus`) : carte blanche qui s'adapte à la longueur du nom, icône repère rouge, « VOTRE DÉPARTEMENT » puis « 04 · Alpes-de-Haute-Provence », coupé proprement par « … » si le nom est trop long.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; département au nom long sur écran 412 × 740, iPhone 13, iPhone SE et ordinateur : texte toujours dans la carte, aucune erreur ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 16/12, PR 519, version `eeb4b58`, déploiement n° 638 réussi.
