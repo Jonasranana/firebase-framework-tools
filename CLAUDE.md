@@ -870,4 +870,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Jonas : seulement ce qui sert à IP5 ; un nouveau formulaire, il le demande et Claude le fait sur mesure. `client/src/components/ConstructeurFormulaire.tsx` et `client/src/lib/formulairesPerso.ts` supprimés ; `client/src/pages/Terrain.tsx` remis comme avant le constructeur (5 formulaires d'IP5, sans « Créer un formulaire », « Modifier » ni « Brouillons »). L'écran technicien façon Kizeo reste. Aucune donnée touchée (`crm_boards/formulaires_perso`, s'il a été créé entre-temps, n'est plus lu).
 - Vérifié : tsc 0 erreur, build OK, 34 tests.
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 16/12, PR 529, version `0b6d6e3`, déploiement n° 648 réussi.
