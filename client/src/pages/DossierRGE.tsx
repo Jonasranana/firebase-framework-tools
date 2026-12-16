@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BarrePage } from "@/components/BarrePage";
 import { Paperclip, CheckCircle2, AlertTriangle } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import { getEspaceProApp } from "@/lib/espacePro";
@@ -261,7 +262,7 @@ export default function DossierRGE({ email }: { email: string }) {
   };
 
   const EnTete = () => (
-    <div className="hidden md:grid grid-cols-[28px_minmax(0,1fr)_minmax(0,300px)_150px] gap-x-3 px-4 py-2.5 bg-[#1f3a5f] text-[11px] font-semibold uppercase tracking-wide text-white/85">
+    <div className="hidden md:grid grid-cols-[28px_minmax(0,1fr)_minmax(0,300px)_150px] gap-x-3 px-4 py-2.5 bg-gray-50 border-b border-[#e6eaf2] text-[11px] font-semibold uppercase tracking-wide text-gray-500">
       <span />
       <span>Étape</span>
       <span>Fichiers et avis de Claude</span>
@@ -270,31 +271,24 @@ export default function DossierRGE({ email }: { email: string }) {
   );
 
   return (
-    <div dir="ltr" className="w-full min-h-full rounded-2xl px-3 md:px-4 py-3 md:py-4 space-y-5 text-left bg-[#eef2f8]">
-      <div className="rounded-xl border border-[#cfd8e6] bg-white shadow-sm p-4 md:p-5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-center">
-        <div className="min-w-0">
-          <p className="text-[13px] text-gray-500">Les pièces à réunir pour la demande de qualification RGE QualiPAC, puis le dépôt. Ajoutez chaque document sur sa ligne : Claude le vérifie et coche.</p>
+    <div dir="ltr" className="w-full space-y-3 text-left">
+      <BarrePage className="!mb-0 !gap-3 px-3">
+        <span className="shrink-0 text-[13px] font-bold text-gray-900">{pct} % <span className="font-normal text-gray-500">· {faites} / {toutes.length} étapes</span></span>
+        <div className="h-1.5 w-32 shrink-0 rounded-full bg-gray-100 overflow-hidden">
+          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(pct, 2)}%` }} />
         </div>
-        <div className="min-w-0">
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="font-bold text-gray-900"><span className="text-2xl font-extrabold text-emerald-700">{pct} %</span> terminé</span>
-            <span className="text-gray-500">{faites} / {toutes.length} étapes</span>
-          </div>
-          <div className="mt-2 h-2 rounded-full bg-gray-100 overflow-hidden">
-            <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(pct, 2)}%` }} />
-          </div>
-          {prochaine && <p className="mt-2 text-[13px] text-gray-600 truncate">Prochaine étape : <b className="text-gray-900">{prochaine.titre}</b></p>}
-        </div>
-      </div>
+        {prochaine && <span className="min-w-0 truncate text-[13px] text-gray-500">Prochaine étape : <b className="font-semibold text-gray-800">{prochaine.titre}</b></span>}
+        <span className="ml-auto hidden lg:inline text-[12px] text-gray-400">Ajoutez chaque document sur sa ligne : Claude le vérifie et coche.</span>
+      </BarrePage>
       {etat && <p className="text-sm text-gray-500">{etat}</p>}
-      <div className="rounded-xl border border-[#cfd8e6] bg-white overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-[#e6eaf2] bg-white overflow-hidden">
         <EnTete />
         {PARTIES.map((p, k) => {
           const nb = p.etapes.filter((e) => c(e.id).fait).length;
           const coul = ["#2563eb", "#0891b2", "#7c3aed", "#db2777", "#4f46e5", "#059669"][k % 6];
           return (
             <section key={p.titre}>
-              <div className="px-4 py-2.5 border-y border-[#cfd8e6] border-l-4 flex items-center justify-between gap-3" style={{ borderLeftColor: coul, background: `color-mix(in srgb, ${coul} 9%, white)` }}>
+              <div className="px-4 py-2.5 border-b border-[#e6eaf2] border-l-4 bg-white flex items-center justify-between gap-3" style={{ borderLeftColor: coul }}>
                 <h2 className="text-[13.5px] font-bold text-gray-900 leading-tight min-w-0">
                   {p.titre.replace(/^\d+\.\s*/, "")}
                   <span className="ml-2 font-normal text-gray-500 hidden sm:inline">{p.pourquoi}</span>

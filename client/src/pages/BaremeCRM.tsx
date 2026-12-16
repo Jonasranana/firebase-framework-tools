@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Calculator } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -62,10 +63,10 @@ function Table({ region, n, hit }: { region: Region; n: number; hit: number }) {
         <table data-tableau-libre="" className="w-full min-w-[720px] border-separate border-spacing-0 text-center">
           <thead>
             <tr>
-              <th rowSpan={2} className="bg-[#1f4b7f] text-white text-sm font-bold px-4 py-2 w-44 rounded-tl-2xl">
+              <th rowSpan={2} className="bg-gray-50 text-gray-700 text-sm font-bold px-4 py-2 w-44 rounded-tl-2xl">
                 Personnes dans le foyer fiscal
               </th>
-              <th colSpan={4} className="bg-[#1f4b7f] text-white text-sm font-bold px-4 py-2 rounded-tr-2xl">
+              <th colSpan={4} className="bg-gray-50 text-gray-700 text-sm font-bold px-4 py-2 rounded-tr-2xl">
                 Revenu fiscal de référence (RFR) du foyer
               </th>
             </tr>
@@ -128,29 +129,17 @@ export default function BaremeCRM() {
 
   return (
     <div className="w-full space-y-3">
-      {/* Titre + choix de la zone (un seul tableau à la fois, tout tient à l'écran) */}
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="mr-auto text-2xl font-extrabold text-[#1e2a44] tracking-tight">
-          Plafonds de ressources <span className="text-[#2e6db0]">2026</span>
-        </h2>
-        <div className="inline-flex rounded-2xl bg-[#edf2f8] p-1 shadow-inner" role="tablist">
-          {(["idf", "hors"] as Region[]).map((r) => (
-            <button
-              key={r}
-              role="tab"
-              aria-selected={region === r}
-              onClick={() => setRegion(r)}
-              className={`rounded-xl px-5 py-2.5 text-sm font-extrabold transition ${region === r ? "text-white shadow-md" : "text-[#1f4b7f] hover:bg-white/70"}`}
-              style={region === r ? { background: "var(--brand-grad-120, #1f4b7f)" } : undefined}
-            >
-              {REGION_LABEL[r]}
-            </button>
-          ))}
-        </div>
-      </div>
+      <BarrePage className="!mb-0">
+        <LibelleBarre>Plafonds 2026</LibelleBarre>
+        {(["idf", "hors"] as Region[]).map((r) => (
+          <button key={r} role="tab" aria-selected={region === r} onClick={() => setRegion(r)} className={ongletClasse(region === r)}>
+            {REGION_LABEL[r]}
+          </button>
+        ))}
+      </BarrePage>
 
       {/* Trouver le profil d'un client */}
-      <section className="rounded-2xl border-2 border-[#dde6f1] bg-white shadow-sm px-4 py-3">
+      <section className="rounded-xl border border-[#e6eaf2] bg-white px-4 py-3">
         <div className="flex flex-wrap items-end gap-4">
           <div>
             <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[#1f4b7f]">

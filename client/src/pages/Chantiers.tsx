@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { ongletClasse } from "@/components/BarrePage";
 import { CalendarDays, Truck } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
@@ -75,12 +76,12 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
   return (
     <div className="w-full space-y-3">
       {admin && (
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5">
+        <div data-barre-page="" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
           {ONGLETS.map(({ k, label, I, info }) => (
             <button
               key={k}
               onClick={() => setOnglet(k)}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${onglet === k ? "bg-gray-100 text-gray-900" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"}`}
+              className={ongletClasse(onglet === k)}
             >
               <I size={15} /> {label}
               {info && <span className="text-[12px] font-normal text-gray-400">{info}</span>}

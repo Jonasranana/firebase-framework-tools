@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
+import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import {
   ExternalLink,
   Search,
@@ -352,10 +353,9 @@ export default function PraimyCRM({ email }: { email: string }) {
 
   return (
     <div className="space-y-2">
-      <p className="text-[13px] text-gray-500">Les clients signés chez PRAIMY : on fait avancer chaque projet jusqu'à l'installation.</p>
       {/* Barre du haut comme Pac Pac (14/12) : filtres à gauche, recherche et actions à droite. */}
-      <div className="flex items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-x-auto no-scrollbar">
-        <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-gray-400">Dossiers</span>
+      <BarrePage className="!mb-0 flex-nowrap overflow-x-auto no-scrollbar">
+        <LibelleBarre>Dossiers</LibelleBarre>
         {(
           [
             ["all", "Tous", stats.total, true, null],
@@ -371,13 +371,11 @@ export default function PraimyCRM({ email }: { email: string }) {
               <button
                 key={k}
                 onClick={() => setFilterStatut(on && k !== "all" ? "all" : k)}
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${
-                  on ? (rouge ? "bg-[#dc2626] text-white shadow-sm" : "bg-[#173a5e] text-white shadow-sm") : rouge ? "text-[#b91c1c] hover:bg-red-50" : "text-gray-600 hover:bg-gray-100"
-                }`}
+                className={rouge ? `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${on ? "bg-red-50 text-[#b91c1c]" : "text-[#b91c1c] hover:bg-red-50"}` : ongletClasse(on)}
               >
                 {I && <I size={14} />}
                 {l}
-                <span className={`text-[11px] font-bold rounded-full px-1.5 ${on ? "bg-white/20 text-white" : rouge ? "bg-red-100 text-[#b91c1c]" : "bg-gray-100 text-gray-500"}`}>{n}</span>
+                <span className={`text-[11px] font-bold ${rouge ? "text-[#b91c1c]" : "text-gray-400"}`}>{n}</span>
               </button>
             );
           })}
@@ -408,7 +406,7 @@ export default function PraimyCRM({ email }: { email: string }) {
         >
           Portail PRAIMY <ExternalLink size={13} />
         </a>
-      </div>
+      </BarrePage>
 
       {loading ? (
         <div className="py-20 flex flex-col items-center justify-center">

@@ -92,11 +92,11 @@ export default function FileColCell({ lead, col }: { lead: Lead; col: LeadColumn
           {files.map((f) => (
             <li key={f.id} className="flex items-center gap-2 py-1.5 px-1">
               <Icon f={f} />
-              <a href={f.url} target="_blank" rel="noreferrer" className="flex-1 min-w-0 text-sm text-gray-800 hover:text-[#0073ea] truncate" title={f.name}>
+              <a href={f.url} target="_blank" rel="noreferrer" className="flex-1 min-w-0 text-sm text-gray-800 hover:text-[#1f4b7f] truncate" title={f.name}>
                 {f.name}
               </a>
               <span className="text-[10px] text-gray-400">{fmtSize(f.size)}</span>
-              <a href={f.url} target="_blank" rel="noreferrer" aria-label="Ouvrir" className="text-gray-400 hover:text-[#0073ea]">
+              <a href={f.url} target="_blank" rel="noreferrer" aria-label="Ouvrir" className="text-gray-400 hover:text-[#1f4b7f]">
                 <ExternalLink size={14} />
               </a>
               <button onClick={() => unlink(f).catch(() => setErr("Impossible de retirer ce fichier."))} aria-label="Retirer" className="text-gray-300 hover:text-red-500">
@@ -115,7 +115,7 @@ export default function FileColCell({ lead, col }: { lead: Lead; col: LeadColumn
           className="mt-2 border-2 border-dashed border-gray-200 rounded-lg p-2 text-center"
         >
           <input ref={input} type="file" multiple className="hidden" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
-          <button onClick={() => input.current?.click()} disabled={!!busy} className="text-sm font-bold text-[#0073ea] disabled:opacity-60">
+          <button onClick={() => input.current?.click()} disabled={!!busy} className="text-sm font-bold text-[#1f4b7f] disabled:opacity-60">
             {busy ? (
               <span className="inline-flex items-center gap-1.5"><Loader2 size={14} className="animate-spin" /> Envoi de {busy.slice(0, 24)}…</span>
             ) : (

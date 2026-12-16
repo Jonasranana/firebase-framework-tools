@@ -5,6 +5,7 @@
 // tapé librement pour un client qui n'est pas dans le CRM. En bas, les
 // derniers formulaires envoyés (PDF rangés dans les Documents).
 // ─────────────────────────────────────────────────────────────────────────
+import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardCheck, ExternalLink, FileText, Link2, Loader2, Search, UserPlus, UserRound, X } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
@@ -186,29 +187,18 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
 
   return (
     <div className="space-y-4 w-full">
-      <p className="hidden sm:block text-sm text-gray-500">Les formulaires de chantier, à remplir sur le téléphone. Le PDF et les photos vont dans les Documents du client.</p>
-
-      <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4 space-y-3">
-        <h2 className="text-sm font-bold text-[#1f4b7f]">1. Le formulaire</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
-          {FORMULAIRES.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setFormId(f.id)}
-              className={`text-left rounded-2xl border-2 p-2.5 sm:p-3 transition ${formId === f.id ? "border-[#1f4b7f] bg-[#eef3fa]" : "border-gray-200 bg-white hover:border-[#1f4b7f]/40"}`}
-            >
-              <span className="flex items-center gap-2 text-sm sm:text-base font-bold text-[#1f4b7f]">
-                <ClipboardCheck size={17} /> {f.nom}
-              </span>
-              <span className="hidden sm:block mt-1 text-xs text-gray-500">{AIDE[f.id]}</span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <BarrePage className="!mb-0">
+        <LibelleBarre>Formulaire</LibelleBarre>
+        {FORMULAIRES.map((f) => (
+          <button key={f.id} onClick={() => setFormId(f.id)} title={AIDE[f.id]} className={ongletClasse(formId === f.id)}>
+            <ClipboardCheck size={14} /> {f.nom}
+          </button>
+        ))}
+      </BarrePage>
 
       <div className="grid gap-4 lg:grid-cols-2 items-start">
-      <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4 space-y-3">
-        <h2 className="text-sm font-bold text-[#1f4b7f]">2. Le client</h2>
+      <section className="rounded-xl border border-[#e6eaf2] bg-white p-4 space-y-3">
+        <h2 className="text-[15px] font-bold text-gray-900">Le client</h2>
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
@@ -253,8 +243,8 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
         )}
       </section>
 
-      <section className="rounded-2xl border border-[#e6eaf2] bg-white p-4 lg:max-h-[420px] lg:overflow-y-auto">
-        <h2 className="text-sm font-bold text-[#1f4b7f] mb-2">Derniers formulaires envoyés</h2>
+      <section className="rounded-xl border border-[#e6eaf2] bg-white p-4 lg:max-h-[420px] lg:overflow-y-auto">
+        <h2 className="text-[15px] font-bold text-gray-900 mb-2">Derniers formulaires envoyés</h2>
         {envois === null ? (
           <p className="text-sm text-gray-400">Chargement…</p>
         ) : envois.length === 0 ? (
