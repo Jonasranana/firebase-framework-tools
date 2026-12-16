@@ -794,3 +794,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Remarque de Jonas : le texte de l'étiquette sortait de son encadré blanc. `client/src/components/IsometricStepScenes.tsx` : l'étiquette n'est plus dessinée dans le SVG mais en HTML par-dessus le dessin (`Cadre` accepte `dessus`) : carte blanche qui s'adapte à la longueur du nom, icône repère rouge, « VOTRE DÉPARTEMENT » puis « 04 · Alpes-de-Haute-Provence », coupé proprement par « … » si le nom est trop long.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; département au nom long sur écran 412 × 740, iPhone 13, iPhone SE et ordinateur : texte toujours dans la carte, aucune erreur ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Statut : « go » de Jonas du 16/12, PR 519, version `eeb4b58`, déploiement n° 638 réussi.
+
+### 2026-12-16 — /pac sur téléphone : rien ne sort de l'écran, immeuble plus haut que la maison
+
+- Remarques de Jonas (capture de son téléphone) : le buisson de gauche sortait de l'écran ; la maison était plus grande que l'immeuble ; « tu vérifies pas que c'est bien ».
+- Nouveau contrôle automatique (aperçu Playwright) : à chaque étape et après chaque choix, aucun élément des dessins ne doit dépasser l'écran (marge 6 px) ; 4 tailles de téléphone (360 × 740, 390 × 664, 412 × 740, 430 × 830), petite et grande maison. Avant correction : 7 écrans sur 14 dépassaient à 412 px.
+- `IsometricStepScenes.tsx` : la maison et son jardin décalés vers la droite (`HL` 20 → 38). `IsometricHousingTypeIllustration.tsx` : maison réduite à 82 % sur cette étape, immeuble de 6 étages (plus haut que la maison), placé plus à gauche. `index.css` : hauteur du dessin calée sur la largeur de l'écran (même taille de dessin à toutes les étapes) et réduite sur les écrans courts.
+- Vérifié : contrôle automatique sans aucun dépassement sur les 4 tailles ; seul le petit iPhone (390 × 664) a 2 px de bouton sous le bord aux étapes chauffage et revenus ; parcours complet iPhone et ordinateur (faux SDK Firebase) ; tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : branche, en attente du go de Jonas.

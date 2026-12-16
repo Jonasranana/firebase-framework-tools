@@ -1,6 +1,7 @@
 import React, { useId } from "react";
 import { FenetreD, FenetreG, OR, PORTE } from "./IsometricHouseIllustration";
-import { Cadre, Flocons, Halo, Lueur, MaisonCadree, Pave, SolGrille, TRAIT, TRANSFORM_MAISON, poly } from "./IsometricStepScenes";
+import { Cadre, Flocons, Halo, Lueur, MaisonCadree, Pave, SolGrille, TRAIT, TRANSFORM_MAISON, VERS, poly } from "./IsometricStepScenes";
+import { px, py } from "./IsometricHouseIllustration";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Question « Quel est votre type de logement ? » : la maison (même place et
@@ -17,12 +18,16 @@ export type TypeLogement = "maison" | "appartement";
 const TRANS = "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease";
 const VITRE = "#DCE8F5";
 
-// Immeuble : 40 × 34, 4 étages de 16, posé à droite (repère de la maison).
-const ETAGES = 4;
-const HE = 16;
+// Immeuble : 40 × 34, 6 étages de 15, posé à droite (repère de la maison) :
+// plus haut que la maison, comme en vrai.
+const ETAGES = 6;
+const HE = 15;
 const HI = ETAGES * HE;
-const BX = 128;
-const BY = -101;
+const BX = 112;
+const BY = -108;
+
+// Point au sol au pied de la maison (centre de la réduction).
+const SOL = VERS(px(30, 66), py(30, 66, 0));
 
 export default function IsometricHousingTypeIllustration({ activeType = null, surface = 100 }: { activeType?: TypeLogement | null; surface?: number }) {
   const id = useId().replace(/:/g, "");
@@ -56,7 +61,10 @@ export default function IsometricHousingTypeIllustration({ activeType = null, su
 
       {/* Maison individuelle, à gauche */}
       <g id="iso-house" style={styleBat(maison, appart)}>
-        <MaisonCadree surface={surface} lueur={`lueur-${id}`} lumiere={maison ? 1 : 0.35} />
+        {/* Un peu plus petite ici, pour rester à l'échelle de l'immeuble */}
+        <g transform={`translate(${SOL[0].toFixed(1)},${SOL[1].toFixed(1)}) scale(0.82) translate(${(-SOL[0]).toFixed(1)},${(-SOL[1]).toFixed(1)})`}>
+          <MaisonCadree surface={surface} lueur={`lueur-${id}`} lumiere={maison ? 1 : 0.35} />
+        </g>
       </g>
 
       {/* Immeuble, à droite */}
