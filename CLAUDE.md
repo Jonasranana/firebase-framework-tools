@@ -850,4 +850,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Cartes : bord `#e6eaf2`, coins `rounded-xl`, sans ombre forte. Ancien bleu « Monday » `#0073ea` remplacé par le bleu du CRM `#1f4b7f` partout. Même marge en haut de toutes les pages (`AdminShell.tsx`).
 - Aucun calcul ni aucune donnée modifiés.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; aperçu du CRM complet (menu, barre du haut, 18 pages) avec données fictives à 1440 et 1920 px et iPhone : aucune page ne défile sur le côté, aucune erreur ; Pac Pac Tableau (orange 4, vert 5) et Liste (vert 48, orange 17).
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 16/12, PR 526, version `470c176`, déploiement n° 645 réussi.
