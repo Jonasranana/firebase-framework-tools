@@ -809,4 +809,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `IsometricHousingTypeIllustration.tsx` : maison au-dessus de la carte « Maison », immeuble au-dessus de la carte « Appartement », posés sur le même sol (`DX_MAISON`, `DX_IMMEUBLE`, `DY_IMMEUBLE`).
 - Le bouton « Retour » de la page marchait déjà (vérifié à chaque étape). Le retour du téléphone (geste ou flèche du navigateur) quittait la page : `useRetourTelephone` dans `ip5-sections.tsx` (en-tête du simulateur) le fait revenir d'une question, et quitter la page seulement depuis la 1re question.
 - Vérifié : contrôle automatique des dépassements sur 4 tailles de téléphone (0), retour de la page et du téléphone sur plusieurs étapes, parcours iPhone et ordinateur (une seule demande enregistrée), tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 16/12, PR 521, version `b353422`, déploiement n° 640 réussi.
