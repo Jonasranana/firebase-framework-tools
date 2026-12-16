@@ -964,7 +964,7 @@ export function CreneauAppel({ jeton }: { jeton?: string } = {}) {
 // En-tête du simulateur sur téléphone : sobre, comme un logiciel (fond blanc,
 // retour à gauche, fine barre de progression). L'ordinateur garde son en-tête bleu.
 export const EnteteSimuMobile = ({ onBack, progress }: { onBack?: () => void; progress: number }) => (
-  <div className="lg:hidden px-4 pt-3 pb-3 border-b border-slate-200 bg-white">
+  <div className="ip5-simu lg:hidden px-4 pt-3 pb-3 border-b border-slate-200 bg-white">
     <div className="flex items-center justify-between h-8">
       {onBack ? (
         <button type="button" onClick={onBack} className="-ml-1.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[15px] font-semibold text-[#1f4b7f] active:bg-slate-100">
@@ -2142,7 +2142,7 @@ export const Simulator = ({
       className={`rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] w-full mx-auto relative overflow-hidden max-lg:!border-0 max-lg:!shadow-none ${
         glass
           ? "ip5-glass bg-gradient-to-b from-white/[0.14] to-[#0b1a2c]/40 backdrop-blur-2xl border border-white/20 text-white shadow-[0_30px_90px_-30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.25)]"
-          : "bg-white border border-slate-200/80 shadow-[0_28px_80px_-24px_rgba(11,26,44,0.55),0_10px_40px_-18px_rgba(251,191,36,0.35)]"
+          : "ip5-simu bg-white border border-slate-200/80 shadow-[0_28px_80px_-24px_rgba(11,26,44,0.55),0_10px_40px_-18px_rgba(251,191,36,0.35)]"
       }`}
     >
       {glass && <style>{GLASS_CSS}</style>}

@@ -726,10 +726,17 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; iPhone simulé (réseau extérieur coupé) : 4 choix visibles d'un coup, ni barre du bas, ni étoile, ni bandeau 31/12 ; Fioul → logement → Retour → choix du chauffage ; Gaz → Maison → Propriétaire → surface → coordonnées ; menu avec WhatsApp ; pas de défilement horizontal, aucune erreur ; ordinateur 1440 px identique ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Statut : « go » de Jonas du 15/12, PR 511, version `484702a`, déploiement n° 630 réussi.
 
-### 2026-12-15 — /pac sur téléphone : couleur et animations remises (préparé)
+### 2026-12-15 — /pac sur téléphone : couleur et animations remises
 
 - Remarque de Jonas après la PR 511 : « il manque de la couleur … faut quand même un peu de couleur et de jolie animation ». Téléphone seulement, ordinateur inchangé ; style sérieux gardé (en-tête blanc, Retour, pas d'étoile, pas de bandeau, pas de barre du bas).
 - `client/src/pages/CampagnePAC.tsx` : choix du chauffage avec icônes en dégradé (Fioul orange, Gaz bleu ciel, Électrique violet, Autre gris), lignes qui arrivent une à une en glissant, léger enfoncement au toucher.
 - `client/src/pages/ip5-sections.tsx` : barre de progression dorée (dégradé ambre → orange) plus épaisse, avec un reflet qui passe (`ip5-barre`, `client/src/index.css`) ; icônes des réponses de nouveau en couleur ; petits dessins de chaque question remis sur téléphone, plus petits (80 px).
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; iPhone simulé (réseau extérieur coupé) : 4 choix visibles, parcours Gaz → Maison → Propriétaire → surface → coordonnées, pas de défilement horizontal, aucune erreur ; ordinateur 1440 px identique ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : « go » de Jonas du 15/12, PR 512, version `9655701`, déploiement n° 631 réussi.
+
+### 2026-12-15 — Site en mode sombre du téléphone : simulateur lisible (préparé)
+
+- Remarque de Jonas : quand le téléphone (Chrome, Safari) est réglé en sombre, le site doit suivre. Le site suivait déjà ce réglage (classe `dark` posée par `client/index.html`), mais le simulateur restait blanc et la question « Comment chauffez-vous votre logement ? » devenait invisible (texte blanc sur fond blanc), sur téléphone comme sur ordinateur.
+- `client/src/index.css` : règles `html.dark .ip5-simu …` (fond bleu nuit, textes clairs, champs, encadré « Bonne nouvelle », dessins, chiffre de la surface en doré), une seule règle pour toutes les étapes. Classe `ip5-simu` posée sur l'en-tête du simulateur, la carte du simulateur (`ip5-sections.tsx`), la carte du choix du chauffage, les 3 gages et « Qui sommes-nous ? » (`CampagnePAC.tsx`) ; fond de la page /pac sur téléphone en sombre.
+- Vérifié : iPhone et ordinateur 1440 px simulés en mode sombre : choix du chauffage, logement, surface, coordonnées lisibles ; pages /pac et accueil parcourues en entier ; mode clair inchangé ; aucune erreur ; tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Statut : branche, en attente du go de Jonas.
