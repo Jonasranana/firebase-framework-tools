@@ -75,21 +75,17 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
   return (
     <div className="w-full space-y-3">
       {admin && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e6eaf2] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-          <span className="text-[11px] font-bold uppercase tracking-wide text-gray-400">Vue</span>
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5">
           {ONGLETS.map(({ k, label, I, info }) => (
             <button
               key={k}
               onClick={() => setOnglet(k)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold ${onglet === k ? "bg-[#1f4b7f] text-white" : "text-[#1f4b7f] hover:bg-[#edf2f8]"}`}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${onglet === k ? "bg-gray-100 text-gray-900" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"}`}
             >
               <I size={15} /> {label}
-              {info && <span className={`rounded-full px-1.5 text-[11px] ${onglet === k ? "bg-white/20" : "bg-cyan-50 text-cyan-800"}`}>{info}</span>}
+              {info && <span className="text-[12px] font-normal text-gray-400">{info}</span>}
             </button>
           ))}
-          <span className="ml-auto hidden md:block text-[12px] text-gray-500">
-            {onglet === "calendrier" ? "Les poses prévues par la tournée sont en pointillé : un clic pour les inscrire dans la fiche." : "« Fixer dans la fiche » inscrit la date de pose dans Pac Pac et dans le calendrier."}
-          </span>
           {erreur && <span className="w-full text-sm font-semibold text-red-600">{erreur}</span>}
         </div>
       )}
