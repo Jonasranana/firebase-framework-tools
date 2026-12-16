@@ -26,6 +26,13 @@ const HI = ETAGES * HE;
 const BX = 112;
 const BY = -108;
 
+// Décalages horizontaux pour une image symétrique (mesurés dans le cadre de
+// 320 de large) : maison au-dessus de la carte « Maison » (vers 80), immeuble au-dessus de
+// « Appartement » (vers 236), posés sur le même sol.
+const DX_MAISON = -6;
+const DX_IMMEUBLE = -43.5;
+const DY_IMMEUBLE = 8;
+
 // Point au sol au pied de la maison (centre de la réduction).
 const SOL = VERS(px(30, 66), py(30, 66, 0));
 
@@ -62,14 +69,14 @@ export default function IsometricHousingTypeIllustration({ activeType = null, su
       {/* Maison individuelle, à gauche */}
       <g id="iso-house" style={styleBat(maison, appart)}>
         {/* Un peu plus petite ici, pour rester à l'échelle de l'immeuble */}
-        <g transform={`translate(${SOL[0].toFixed(1)},${SOL[1].toFixed(1)}) scale(0.82) translate(${(-SOL[0]).toFixed(1)},${(-SOL[1]).toFixed(1)})`}>
+        <g transform={`translate(${DX_MAISON},0) translate(${SOL[0].toFixed(1)},${SOL[1].toFixed(1)}) scale(0.82) translate(${(-SOL[0]).toFixed(1)},${(-SOL[1]).toFixed(1)})`}>
           <MaisonCadree surface={surface} lueur={`lueur-${id}`} lumiere={maison ? 1 : 0.35} />
         </g>
       </g>
 
       {/* Immeuble, à droite */}
       <g id="iso-apartment" style={styleBat(appart, maison)}>
-        <g transform={TRANSFORM_MAISON}>
+        <g transform={`translate(${DX_IMMEUBLE},${DY_IMMEUBLE}) ${TRANSFORM_MAISON}`}>
           <g transform={`translate(${((BX - BY) * 0.866 * 1.1).toFixed(1)},${((BX + BY) * 0.5 * 1.1).toFixed(1)})`}>
             <Pave b={{ x0: 0, x1: 40, y0: 0, y1: 34, z0: 0, z1: HI }} />
             <polygon fill="none" stroke={TRAIT} strokeWidth={0.6} points={poly([2, 2, HI], [38, 2, HI], [38, 32, HI], [2, 32, HI])} />
