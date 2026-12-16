@@ -49,6 +49,7 @@ import {
   IllustrationStyles,
 } from "./simulator-illustrations";
 import SurfacePicker from "@/components/SurfacePicker";
+import { IsometricLocationIllustration, IsometricHouseholdIllustration, IsometricIncomeIllustration, IsometricTimelineIllustration, COULEURS_PROFIL, type ProfilAides, type Delai } from "@/components/IsometricStepScenes";
 import IsometricHousingTypeIllustration, { type TypeLogement } from "@/components/IsometricHousingTypeIllustration";
 
 // Bibliothèque partagée des sections du site IP5 Énergie. Chaque page
@@ -252,9 +253,8 @@ export const PAC_MODELS: {
 ];
 
 const TOTAL_QUESTIONS = 8;
-// Les coordonnées sont demandées après cette question (et non plus seulement à la fin) :
-// un visiteur qui abandonne ensuite reste joignable (fiche « Demande incomplète » dans les nouveaux leads de Pac Pac).
-const CONTACT_AFTER = 3;
+// Ordre (16/12, demande de Jonas) : logement, statut, surface, département, foyer, revenus, délai,
+// puis les coordonnées tout à la fin, juste avant le résultat (« votre estimation est prête »).
 
 type SimulatorData = {
   housingType: string;
@@ -1018,6 +1018,8 @@ const Choice = ({
   hint,
   layout = "row",
   delay = 0,
+  accent,
+  dense = false,
   children,
 }: {
   onClick: () => void;
@@ -1029,14 +1031,21 @@ const Choice = ({
   hint?: React.ReactNode;
   layout?: "tile" | "row" | "number";
   delay?: number;
+  // Couleur propre de la réponse (profil MaPrimeRénov', délai) : barre de gauche, contour au survol et au clic.
+  accent?: string;
+  dense?: boolean;
   children?: React.ReactNode;
 }) => {
   const t = TINTS[tint];
   const base =
     "group relative w-full bg-white border-2 max-lg:border touch-manipulation select-none transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2b5a8f] animate-in fade-in slide-in-from-bottom-1 active:scale-[0.98]";
-  const state = picked
-    ? `${t.ring} ring-2 ring-offset-0 ${t.soft} shadow-lg scale-[1.02] max-lg:!border-amber-400 max-lg:!ring-amber-400 max-lg:!bg-amber-50 max-lg:scale-100 max-lg:shadow-none`
-    : `border-slate-200 max-lg:border-slate-300 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`;
+  const state = accent
+    ? picked
+      ? "shadow-lg scale-[1.02] max-lg:scale-100 max-lg:shadow-none"
+      : `border-slate-200 max-lg:border-slate-300 hover:[border-color:var(--acc)] hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`
+    : picked
+      ? `${t.ring} ring-2 ring-offset-0 ${t.soft} shadow-lg scale-[1.02] max-lg:!border-amber-400 max-lg:!ring-amber-400 max-lg:!bg-amber-50 max-lg:scale-100 max-lg:shadow-none`
+      : `border-slate-200 max-lg:border-slate-300 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`;
   const check = picked && (
     <span
       className={`max-lg:hidden absolute top-2 right-2 w-6 h-6 rounded-full bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow`}
@@ -1045,7 +1054,16 @@ const Choice = ({
       <Check size={14} strokeWidth={3} />
     </span>
   );
-  const style = { animationDelay: `${Math.round(delay / 3)}ms`, animationDuration: "220ms" };
+  const style: React.CSSProperties = {
+    animationDelay: `${Math.round(delay / 3)}ms`,
+    animationDuration: "220ms",
+    ...(accent
+      ? {
+          ["--acc" as string]: accent,
+          ...(picked ? { borderColor: accent, boxShadow: `0 0 0 2px ${accent}`, backgroundColor: `${accent}12` } : {}),
+        }
+      : {}),
+  };
   if (layout === "number")
     return (
       <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl py-5 max-lg:py-4 flex flex-col items-center justify-center`}>
@@ -1069,14 +1087,14 @@ const Choice = ({
       </button>
     );
   return (
-    <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl p-4 max-lg:py-3.5 flex items-center gap-3.5 text-left`}>
+    <button type="button" onClick={onClick} style={style} className={`${base} ${state} rounded-2xl max-lg:rounded-xl p-4 ${dense ? "max-lg:py-2" : "max-lg:py-3.5"} flex items-center gap-3.5 text-left`}>
       {check}
       {Icon ? (
         <span className={`w-12 h-12 max-lg:w-10 max-lg:h-10 rounded-xl max-lg:rounded-lg bg-gradient-to-br ${t.icon} text-white flex items-center justify-center shadow-sm flex-shrink-0 transition-transform duration-300 group-hover:scale-110`}>
           <Icon size={22} strokeWidth={1.9} />
         </span>
       ) : (
-        <span className={`w-2 self-stretch rounded-full ${t.dot} flex-shrink-0`} aria-hidden="true"></span>
+        <span className={`w-2 self-stretch rounded-full ${accent ? "" : t.dot} flex-shrink-0`} style={accent ? { backgroundColor: accent } : undefined} aria-hidden="true"></span>
       )}
       <span className="flex-1 pr-6">
         <span className="block font-bold text-gray-800 leading-snug">{title}</span>
@@ -1126,6 +1144,123 @@ export const GLASS_CSS = String.raw`
 .ip5-glass .ip5-stage{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}
 `;
 
+// Écran final : coche dessinée d'un trait avec un petit rebond, et double vibration de réussite.
+const CocheSucces = () => {
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([12, 40, 20]);
+  }, []);
+  return (
+    <div className="mx-auto mb-2 w-14 h-14 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center shadow-lg shadow-amber-500/30" style={{ animation: "ip5-ressort .6s cubic-bezier(0.34,1.56,0.64,1) both" }}>
+      <svg viewBox="0 0 24 24" className="w-7 h-7" aria-hidden="true">
+        <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="22" style={{ animation: "ip5-trace .45s ease-out .25s both" }} />
+      </svg>
+    </div>
+  );
+};
+
+// Pourcentage qui monte de 0 à la valeur en ~600 ms.
+const PourcentAnime = ({ cible }: { cible: number }) => {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setV(cible);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / 600);
+      setV(Math.round(cible * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [cible]);
+  return <span className="tabular-nums">{v}&nbsp;%</span>;
+};
+
+// Recherche du département : on tape le numéro (« 95 », « 06 ») ou le nom (« Paris », « Val »),
+// la liste se filtre tout de suite (5 lignes visibles, le reste défile).
+const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: string) => void }) => {
+  const [saisie, setSaisie] = useState("");
+  const [ouvert, setOuvert] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const q = sansAccent(saisie.trim());
+  const liste = !q
+    ? DEPARTMENTS
+    : DEPARTMENTS.filter((d) => {
+        const [num, ...nom] = d.split(" - ");
+        const n = sansAccent(nom.join(" - "));
+        return num.toLowerCase().startsWith(q) || n.startsWith(q) || n.split(/[\s-]+/).some((m) => m.startsWith(q)) || n.includes(q);
+      });
+  const choisir = (d: string) => {
+    onChange(d);
+    setSaisie("");
+    setOuvert(false);
+    inputRef.current?.blur();
+    if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(8);
+  };
+  return (
+    <div className="relative mb-4 text-left">
+      <span className="absolute left-3 top-[26px] -translate-y-1/2 w-9 h-9 rounded-xl bg-gradient-to-br from-[#2b5a8f] to-[#0f2b4a] text-white flex items-center justify-center shadow-sm pointer-events-none">
+        <MapPin size={18} />
+      </span>
+      <input
+        ref={inputRef}
+        type="text"
+        role="combobox"
+        aria-expanded={ouvert}
+        aria-controls="liste-departements"
+        aria-label="Département du projet"
+        autoComplete="off"
+        placeholder="Numéro ou nom du département"
+        value={ouvert ? saisie : value}
+        onFocus={() => {
+          setSaisie("");
+          setOuvert(true);
+        }}
+        onBlur={() => window.setTimeout(() => setOuvert(false), 150)}
+        onChange={(e) => {
+          setSaisie(e.target.value);
+          setOuvert(true);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && liste.length > 0) {
+            e.preventDefault();
+            choisir(liste[0]);
+          }
+        }}
+        className={`w-full h-[52px] pl-16 pr-4 rounded-2xl border-2 outline-none bg-white font-semibold text-gray-800 placeholder:text-slate-400 placeholder:font-medium transition-all focus:border-[#2b5a8f] focus:ring-4 focus:ring-blue-100 ${value ? "border-[#2b5a8f]" : "border-slate-200"}`}
+      />
+      {ouvert && (
+        <ul id="liste-departements" role="listbox" className="absolute z-30 left-0 right-0 mt-1.5 max-h-[220px] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-xl py-1">
+          {liste.length === 0 ? (
+            <li className="px-4 py-3 text-sm text-slate-400">Aucun département trouvé</li>
+          ) : (
+            liste.map((d) => {
+              const [num, ...nom] = d.split(" - ");
+              return (
+                <li key={d} role="option" aria-selected={d === value}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => choisir(d)}
+                    className={`w-full h-11 flex items-center gap-3 px-4 text-left text-[15px] hover:bg-slate-50 ${d === value ? "bg-amber-50" : ""}`}
+                  >
+                    <span className="w-9 text-center rounded-md bg-slate-100 py-0.5 text-[13px] font-bold text-[#1E3A5F]">{num}</span>
+                    <span className="font-semibold text-gray-800">{nom.join(" - ")}</span>
+                  </button>
+                </li>
+              );
+            })
+          )}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 export const Simulator = ({
   source = "simulateur-landing",
   tone = "default",
@@ -1170,6 +1305,9 @@ export const Simulator = ({
   const [apartChoix, setApartChoix] = useState<"" | "maison" | "continue">("");
   // Bâtiment mis en avant dans le dessin de la question logement (survol à la souris).
   const [survolLogement, setSurvolLogement] = useState<TypeLogement | null>(null);
+  // Réponse survolée à la souris (foyer, revenus, délai) : le dessin réagit avant le clic.
+  const [survol, setSurvol] = useState<string | null>(null);
+  useEffect(() => setSurvol(null), [step]);
   // Locataire : on lui propose de continuer (pour connaître le prix) ou
   // d'envoyer le lien du site à son propriétaire (message prêt à copier).
   const [tenantChoice, setTenantChoice] = useState(false);
@@ -1223,6 +1361,7 @@ export const Simulator = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
+  const projetParDefaut = useRef("");
   // Pré-sélection du projet selon l'origine : PAC sur la landing PAC, solaire
   // sur la landing solaire, « Les deux » sur le simulateur générique (site, SMS).
   useEffect(() => {
@@ -1232,6 +1371,7 @@ export const Simulator = ({
       : s.includes("pac")
         ? "Pompe à chaleur"
         : "Les deux";
+    projetParDefaut.current = def;
     setFormData((d) => (d.projectType ? d : { ...d, projectType: def }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1262,10 +1402,7 @@ export const Simulator = ({
       setTenantChoice(true);
       return;
     }
-    if (step === CONTACT_AFTER && !contactSaved) {
-      setReward(rewardMsg);
-      setEarlyContact(true);
-    } else if (step === TOTAL_QUESTIONS) {
+    if (step === TOTAL_QUESTIONS) {
       goToResults(data);
     } else {
       setReward(rewardMsg);
@@ -1311,7 +1448,7 @@ export const Simulator = ({
     pickTimer.current = window.setTimeout(() => {
       setPicked(null);
       advance(rewardFor(key, value), next);
-    }, key === "housingType" ? 200 : 130);
+    }, key === "housingType" ? 200 : 180);
   };
   const isPicked = (key: keyof SimulatorData, value: string) => picked === `${key}:${value}`;
   const pickProps = (key: keyof SimulatorData, value: string) => ({
@@ -1349,7 +1486,7 @@ export const Simulator = ({
     setContactSaved(true);
     setEarlyContact(false);
     setReward(null);
-    setStep(nextStep(CONTACT_AFTER)); // la fiche est créée par l'effet de suivi des étapes
+    setStep(nextStep(3)); // ancien parcours (coordonnées en cours de route), plus utilisé
   };
 
   const resultatAffiche = (data: SimulatorData) => {
@@ -1380,7 +1517,7 @@ export const Simulator = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateContact()) return;
+    if (formData.company || !validateContact()) return;
 
     setIsSubmitting(true);
     try {
@@ -1759,34 +1896,9 @@ export const Simulator = ({
 
 
 
-            <div className="relative mb-4 text-left">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl bg-gradient-to-br from-[#2b5a8f] to-[#0f2b4a] text-white flex items-center justify-center shadow-sm pointer-events-none">
-                <MapPin size={18} />
-              </span>
-              <select
-                value={formData.department}
-                aria-label="Département du projet"
-                onChange={(e) =>
-                  setFormData({ ...formData, department: e.target.value })
-                }
-                className={`w-full pl-16 pr-10 py-4 rounded-2xl border-2 outline-none appearance-none bg-white font-semibold text-gray-800 transition-all cursor-pointer focus:border-[#2b5a8f] focus:ring-4 focus:ring-blue-100 ${formData.department ? "border-[#2b5a8f]" : "border-slate-200"}`}
-                required
-              >
-                <option value="" disabled>
-                  Votre département…
-                </option>
-                {DEPARTMENTS.map((dep) => (
-                  <option key={dep} value={dep}>
-                    {dep}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <ArrowRight size={16} className="text-gray-400 rotate-90" />
-              </div>
-            </div>
+            <DepartementCombo value={formData.department} onChange={(dep) => setFormData({ ...formData, department: dep })} />
 
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1 mb-2">Facultatif : votre adresse, pour retrouver le diagnostic énergétique</p>
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1 mb-1.5 text-left">Facultatif : votre adresse (diagnostic énergétique)</p>
             <AddressDpe
               onPick={(a, dpe) => {
                 const dep = DEPARTMENTS.find((d) => d.split(" - ")[0] === a.depcode) ?? formData.department;
@@ -1802,10 +1914,10 @@ export const Simulator = ({
                 setFormData((d) => ({ ...d, department: dep, address: a.label, postalCode: a.postcode, city: a.city, dpe: summary }));
               }}
             />
-            <div className="mb-6" />
+            <div className="mb-5" />
             <Button
               onClick={() => advance(rewardFor("department", formData.department))}
-              className={`w-full ${CTA}`}
+              className={`w-full ${CTA} transition-shadow duration-500 ${formData.department ? "!shadow-[0_0_0_4px_rgba(251,191,36,.25),0_10px_30px_-6px_rgba(245,158,11,.55)]" : ""}`}
               disabled={!formData.department}
             >
               Continuer <ArrowRight size={18} />
@@ -1819,15 +1931,9 @@ export const Simulator = ({
             <p className={SUB}>Indispensable pour calculer vos subventions.</p>
             <div className="grid grid-cols-5 gap-2 mb-3">
               {["1", "2", "3", "4", "5+"].map((num, i) => (
-                <Choice
-                  key={num}
-                  layout="number"
-                  tint="sky"
-                  title={num}
-                  hint="pers."
-                  delay={i * 40}
-                  {...pickProps("householdSize", num)}
-                />
+                <div key={num} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(num)} onPointerLeave={() => setSurvol(null)}>
+                  <Choice layout="number" tint="gold" title={num} hint="pers." delay={i * 120} {...pickProps("householdSize", num)} />
+                </div>
               ))}
             </div>
             <p className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
@@ -1841,23 +1947,27 @@ export const Simulator = ({
           formData.householdSize,
         );
         const tintOf: Record<string, Tint> = { Bleu: "blue", Jaune: "yellow", Violet: "violet", Rose: "pink" };
+        const couleurOf = (profil: string) => COULEURS_PROFIL[profil.toLowerCase() as ProfilAides];
         return (
           <div className="text-center">
             <h3 className={Q}>Quel est le revenu fiscal de votre foyer&nbsp;?</h3>
-            <p className={SUB}>
-              Sur votre <b className="text-slate-700">avis d'imposition</b> (« revenu fiscal de
-              référence »). Il détermine votre profil MaPrimeRénov'.
+            <p className={`${SUB} max-lg:mb-2.5 max-lg:text-[13px]`}>
+              Sur votre <b className="text-slate-700">avis d'imposition</b>
+              <span className="max-lg:hidden"> (« revenu fiscal de référence »)</span>. Il détermine votre profil MaPrimeRénov'.
             </p>
-            <div className="space-y-2.5 mb-2">
+            <div className="space-y-2.5 max-lg:space-y-1.5 mb-2 max-lg:mb-1.5">
               {brackets.map((b, i) => (
-                <Choice
-                  key={b.value}
-                  tint={tintOf[b.profile]}
-                  title={b.range}
-                  hint={<>{b.label} — profil {b.profile}</>}
-                  delay={i * 50}
-                  {...pickProps("incomeBracket", b.value)}
-                />
+                <div key={b.value} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(b.value)} onPointerLeave={() => setSurvol(null)}>
+                  <Choice
+                    tint={tintOf[b.profile]}
+                    accent={couleurOf(b.profile)}
+                    dense
+                    title={b.range}
+                    hint={<>{b.label} — profil {b.profile}</>}
+                    delay={i * 150}
+                    {...pickProps("incomeBracket", b.value)}
+                  />
+                </div>
               ))}
             </div>
             <p className="text-[11px] text-gray-400">
@@ -1871,65 +1981,40 @@ export const Simulator = ({
         return (
           <div>
             <h3 className={Q}>Dernière question : c'est pour quand&nbsp;?</h3>
-            <p className={SUB}>Votre estimation est prête juste après 🎁</p>
+            <p className={SUB}>Votre estimation est prête juste après.</p>
             <div className="space-y-2.5">
               {[
-                { value: "Dès que possible", hint: "Je veux avancer rapidement", icon: Zap, tint: "orange" as Tint },
-                { value: "Dans les 6 mois", hint: "Je prépare mon projet", icon: CalendarClock, tint: "blue" as Tint },
-                { value: "Je me renseigne", hint: "Je compare et je réfléchis", icon: Search, tint: "slate" as Tint },
+                { value: "Dès que possible", hint: "Je veux avancer rapidement", icon: Zap, tint: "orange" as Tint, accent: "#F59E0B" },
+                { value: "Dans les 6 mois", hint: "Je prépare mon projet", icon: CalendarClock, tint: "blue" as Tint, accent: "#2563EB" },
+                { value: "Je me renseigne", hint: "Je compare et je réfléchis", icon: Search, tint: "slate" as Tint, accent: "#64748B" },
               ].map((o, i) => (
-                <Choice key={o.value} tint={o.tint} icon={o.icon} title={o.value} hint={o.hint} delay={i * 60} {...pickProps("projectTiming", o.value)} />
+                <div key={o.value} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(o.value)} onPointerLeave={() => setSurvol(null)}>
+                  <Choice tint={o.tint} accent={o.accent} icon={o.icon} title={o.value} hint={o.hint} delay={i * 150} {...pickProps("projectTiming", o.value)} />
+                </div>
               ))}
             </div>
           </div>
         );
-      case 9: {
-        const savings = savingsEstimate();
-
+      case 9:
+        // Coordonnées, tout à la fin : toutes les réponses sont données, l'estimation est prête.
         return (
           <div>
-            <div className="relative rounded-3xl p-6 mb-6 text-center text-white overflow-hidden bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#1d4e89] shadow-xl shadow-blue-950/25">
-              <Confetti />
-              <div className="absolute -top-6 -right-6 opacity-15">
-                <PiggyBank size={120} />
-              </div>
-              <p className="relative font-bold mb-1 flex items-center justify-center gap-2 text-amber-200">
-                <PartyPopper size={18} /> Excellente nouvelle !
-              </p>
-              <p className="relative text-white/85 text-sm mb-1">
-                Vous pourriez économiser jusqu'à
-              </p>
-              <p className="relative text-[40px] leading-tight font-extrabold mb-3 drop-shadow-sm text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">
-                <AnimatedEuros value={savings} />
-              </p>
-              <div className="relative inline-flex items-center justify-center gap-1.5 bg-white/20 backdrop-blur-sm border border-white/30 px-3 py-1 rounded-full text-xs font-bold">
-                <CheckCircle2 size={14} /> Votre résultat détaillé juste après
-              </div>
-              <p className="relative text-[10.5px] text-white/70 mt-3 leading-snug">
-                Estimation indicative, non contractuelle, basée sur vos
-                réponses. Le montant exact dépend de votre logement et de vos
-                revenus.
-              </p>
-            </div>
-
-            <h3 className="text-xl font-extrabold text-gray-900 mb-4 text-center tracking-tight">
-              Recevez votre devis exact gratuit
-            </h3>
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-              {/* Choix du projet : un seul formulaire couvre PAC et solaire. */}
-              <div>
-                <p className="text-sm font-semibold text-gray-700 mb-2 text-center">
-                  Votre projet
-                </p>
-                <div className="grid grid-cols-3 gap-2">
-                  {["Pompe à chaleur", "Panneaux solaires", "Les deux"].map(
-                    (p) => (
+            <p className="mx-auto mb-3 flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[13px] font-bold text-emerald-800 animate-in fade-in zoom-in-95 duration-300">
+              <CheckCircle2 size={15} /> Bonne nouvelle : votre estimation est prête&nbsp;!
+            </p>
+            <h3 className={Q}>À qui envoyer votre estimation&nbsp;?</h3>
+            <p className={SUB}>Un conseiller IP5 vous explique vos aides gratuitement et sans engagement.</p>
+            <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+              {/* Choix du projet : seulement sur le simulateur général (PAC et solaire) ; sur /pac c'est la pompe à chaleur. */}
+              {projetParDefaut.current === "Les deux" && (
+                <div>
+                  <p className="text-sm font-semibold text-gray-700 mb-2 text-center">Votre projet</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {["Pompe à chaleur", "Panneaux solaires", "Les deux"].map((p) => (
                       <button
                         key={p}
                         type="button"
-                        onClick={() =>
-                          setFormData({ ...formData, projectType: p })
-                        }
+                        onClick={() => setFormData({ ...formData, projectType: p })}
                         aria-pressed={formData.projectType === p}
                         className={`px-2 py-2.5 rounded-xl border-2 text-xs font-bold leading-tight transition-all ${
                           formData.projectType === p
@@ -1939,29 +2024,24 @@ export const Simulator = ({
                       >
                         {p}
                       </button>
-                    ),
-                  )}
+                    ))}
+                  </div>
                 </div>
-              </div>
-              {contactFields()}
-
-              {errors.submit && (
-                <p className="text-red-600 text-sm text-center bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-                  {errors.submit}
-                </p>
               )}
-              <Button
-                type="submit"
-                variant="success"
-                disabled={isSubmitting}
-                className="w-full text-lg py-4 !rounded-2xl !text-[#0b1a2c] font-bold bg-gradient-to-r from-amber-200 via-amber-300 to-amber-200 shadow-lg shadow-amber-500/25 hover:brightness-105"
-              >
-                {isSubmitting ? "Envoi en cours..." : "Voir mes résultats complets"}
+              {contactFields(false)}
+              {errors.submit && (
+                <p className="text-red-600 text-sm text-center bg-red-50 border border-red-200 rounded-xl px-4 py-3">{errors.submit}</p>
+              )}
+              <Button type="submit" disabled={isSubmitting} className={`w-full ${CTA}`}>
+                {isSubmitting ? "Envoi en cours…" : (
+                  <>
+                    Voir mon estimation <ArrowRight size={18} />
+                  </>
+                )}
               </Button>
             </form>
           </div>
         );
-      }
       case 10: {
         const result = computeSimulationResult(formData);
         const prenom = formData.firstName.trim();
@@ -1991,9 +2071,9 @@ export const Simulator = ({
                 <p>
                   Avec votre {profil}, les aides de l'État (MaPrimeRénov' et
                   prime CEE) peuvent financer {equipement}{" "}
-                  <b>jusqu'à 100 %</b>.
+                  <b>jusqu'à <PourcentAnime cible={100} /></b>.
                 </p>
-                <p className="inline-flex items-center gap-1 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-bold">
+                <p className="ip5-brille relative overflow-hidden inline-flex items-center gap-1 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-bold">
                   <CheckCircle2 size={14} /> 0 € de reste à charge estimé
                 </p>
               </>,
@@ -2097,14 +2177,16 @@ export const Simulator = ({
         }
         return (
           <div className="relative py-2 animate-in zoom-in-95 fade-in duration-500">
-            {(result.kind === "zero" || result.kind === "rac") && <Confetti />}
-            <div className="mx-auto mb-3 w-14 h-14 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/30" style={{ animation: "ip5-pop .5s ease-out both" }}>
-              <Check size={28} strokeWidth={3} />
-            </div>
-            <p className="text-center text-sm font-bold text-[#173a5e] mb-5">
+            <CocheSucces />
+            <p className="text-center text-sm font-bold text-[#173a5e] mb-4">
               Demande envoyée
             </p>
             {content}
+            {result.kind !== "h3" && (
+              <p className="-mt-3 mb-5 text-center text-[12.5px] text-slate-500 leading-snug">
+                📞 Un conseiller vous rappelle sous 24&nbsp;h ouvrées : gardez votre téléphone à portée de main.
+              </p>
+            )}
             {result.kind !== "h3" && <CreneauAppel />}
             <Button variant="outline" className="w-full" onClick={restart}>
               Faire une nouvelle simulation
@@ -2118,6 +2200,12 @@ export const Simulator = ({
   };
 
   const showProgress = step <= TOTAL_QUESTIONS + 1 && !isCalculating;
+  const surCoordonnees = step === TOTAL_QUESTIONS + 1 && !isCalculating;
+  const retourCoordonnees = () => {
+    setGoingBack(true);
+    setErrors({});
+    setStep(TOTAL_QUESTIONS);
+  };
   const inQuestions = step <= TOTAL_QUESTIONS && !isCalculating;
   // Nombre d'étapes franchies (la saisie des coordonnées compte comme la question en cours).
   const done = isCalculating || step > TOTAL_QUESTIONS ? TOTAL_QUESTIONS : step - 1;
@@ -2140,7 +2228,8 @@ export const Simulator = ({
   // remplie et avance plus vite au début (on a l'impression d'être lancé,
   // donc on va plus souvent au bout).
   const ratio = Math.min((done + (earlyContact ? 0.5 : 0)) / TOTAL_QUESTIONS, 1);
-  const progressPct = Math.round(12 + 88 * (1 - Math.pow(1 - ratio, 1.6)));
+  // Coordonnées : la barre est presque pleine (il ne reste que ce dernier écran).
+  const progressPct = surCoordonnees ? 94 : step > TOTAL_QUESTIONS + 1 ? 100 : Math.round(12 + 82 * (1 - Math.pow(1 - ratio, 1.6)));
   const stepAnim = goingBack ? "slide-in-from-left-4" : "slide-in-from-right-4";
 
   return (
@@ -2164,16 +2253,16 @@ export const Simulator = ({
       {/* Téléphone : en-tête sobre (retour, fine progression). */}
       <EnteteSimuMobile
         progress={progressPct}
-        onBack={(step > 1 || earlyContact) && inQuestions ? prevStep : inQuestions && onExit ? onExit : undefined}
+        onBack={surCoordonnees ? retourCoordonnees : (step > 1 || earlyContact) && inQuestions ? prevStep : inQuestions && onExit ? onExit : undefined}
       />
       {/* En-tête du simulateur : titre, étape et barre de progression en segments. */}
       <div className={`hidden lg:block relative overflow-hidden px-5 pt-4 pb-4 text-white ${glass ? "bg-white/[0.06] border-b border-white/10" : "bg-gradient-to-br from-[#173a5e] via-[#1d4e89] to-[#2b5a8f]"}`}>
         <div className="absolute -bottom-12 -left-6 w-28 h-28 rounded-full bg-amber-300/15 blur-2xl" aria-hidden="true"></div>
         <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" aria-hidden="true"></div>
         <div className="relative flex items-center justify-between gap-3">
-          {(step > 1 || earlyContact) && inQuestions ? (
+          {((step > 1 || earlyContact) && inQuestions) || surCoordonnees ? (
             <button
-              onClick={prevStep}
+              onClick={surCoordonnees ? retourCoordonnees : prevStep}
               className="flex items-center gap-1 text-[13px] font-semibold text-white/80 hover:text-white transition-colors -ml-1 px-1 py-0.5 rounded-lg"
             >
               <ArrowLeft size={16} /> Retour
@@ -2213,7 +2302,7 @@ export const Simulator = ({
         )}
       </div>
 
-      <div className="p-5 pt-5 max-lg:px-4 max-lg:pt-6 md:p-7">
+      <div className="p-5 pt-5 max-lg:px-4 max-lg:pt-4 md:p-7">
         {!pro && inQuestions && !earlyContact && (
           <p className="text-center text-xs font-bold text-slate-400 -mt-1 mb-3">
             {step <= 2 ? "🚀 C'est parti !" : step <= 5 ? "💪 Vous êtes à mi-chemin" : "🏁 Dernière ligne droite"}
@@ -2278,6 +2367,25 @@ export const Simulator = ({
                         : picked === "housingType:Maison" ? "maison" : picked === "housingType:Appartement" ? "appartement" : survolLogement
                     }
                   />
+                ) : step === 5 ? (
+                  <IsometricLocationIllustration departement={formData.department} />
+                ) : step === 6 ? (
+                  <IsometricHouseholdIllustration count={(() => {
+                    const v = picked?.startsWith("householdSize:") ? picked.split(":")[1] : survol ?? (formData.householdSize || null);
+                    return v ? parseInt(v, 10) || null : null;
+                  })()} />
+                ) : step === 7 ? (
+                  <IsometricIncomeIllustration activeProfile={(() => {
+                    const v = picked?.startsWith("incomeBracket:") ? picked.split(":")[1] : survol;
+                    const b = v ? getIncomeBrackets(formData.department, formData.householdSize).find((x) => x.value === v) : undefined;
+                    return b ? (b.profile.toLowerCase() as ProfilAides) : null;
+                  })()} />
+                ) : step === 8 ? (
+                  <IsometricTimelineIllustration activeTimeline={(() => {
+                    const v = picked?.startsWith("projectTiming:") ? picked.split(":")[1] : survol;
+                    const m: Record<string, Delai> = { "Dès que possible": "asap", "Dans les 6 mois": "6months", "Je me renseigne": "research" };
+                    return v ? m[v] ?? null : null;
+                  })()} />
                 ) : (
                   <StepIllustration step={step} surface={formData.surface} />
                 )}

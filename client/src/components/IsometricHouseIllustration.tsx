@@ -92,10 +92,13 @@ export default function IsometricHouseIllustration({
   surface,
   energie = null,
   compact = false,
+  fete = false,
 }: {
   surface: number;
   energie?: Energie | null;
   compact?: boolean;
+  // Écran final : halo doré et vert, pompe à chaleur à fond, confettis qui jaillissent.
+  fete?: boolean;
 }) {
   const id = useId().replace(/:/g, "");
   const s = Number.isFinite(surface) ? surface : 100;
@@ -104,7 +107,7 @@ export default function IsometricHouseIllustration({
   const etage = s >= 115;
   const villa = s >= 155;
   const echelle = 0.94 + t * 0.1;
-  const vagues = (2.2 - t * 1.1).toFixed(2) + "s";
+  const vagues = fete ? "1s" : (2.2 - t * 1.1).toFixed(2) + "s";
 
   // Centre de la maison, pour le halo et la mise à l'échelle.
   const hx = px(30, 35);
@@ -112,7 +115,7 @@ export default function IsometricHouseIllustration({
 
   return (
     <div
-      className={`ip5-stage relative ${compact ? "!h-[135px] mb-3" : "!h-[160px] mb-5"} rounded-2xl bg-gradient-to-br from-[#eaf2fb] via-white to-[#fdf3d8] border border-slate-100 overflow-hidden`}
+      className={`ip5-stage relative ${fete ? "!h-[140px] mb-3" : compact ? "!h-[135px] mb-3" : "!h-[160px] mb-5"} rounded-2xl bg-gradient-to-br from-[#eaf2fb] via-white to-[#fdf3d8] border border-slate-100 overflow-hidden`}
       style={{ ["--iso-fenetre" as string]: energie ? TEINTES[energie] : OR } as React.CSSProperties}
     >
       <style>{`
@@ -120,7 +123,9 @@ export default function IsometricHouseIllustration({
         @keyframes iso-flotte { 0%,100% { transform: translateY(-3px); opacity: .35 } 50% { transform: translateY(4px); opacity: 1 } }
         .iso-vague { animation-name: iso-onde; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
         @keyframes iso-onde { 0% { transform: translate(3px, 1.5px); opacity: 0 } 40% { opacity: .95 } 100% { transform: translate(-4px, -2px); opacity: 0 } }
-        @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-vague { animation: none !important; } }
+        .iso-confetti { animation: iso-jaillit 1.6s cubic-bezier(.2,.7,.3,1) both; }
+        @keyframes iso-jaillit { 0% { transform: translate(0,0) rotate(0); opacity: 0 } 12% { opacity: 1 } 100% { transform: translate(var(--cx), var(--cy)) rotate(var(--cr)); opacity: 0 } }
+        @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-vague, .iso-confetti { animation: none !important; } }
       `}</style>
       <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <defs>
@@ -138,6 +143,10 @@ export default function IsometricHouseIllustration({
               <stop offset="100%" stopColor={TEINTES[e]} stopOpacity="0" />
             </radialGradient>
           ))}
+          <radialGradient id={`vert-${id}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#34D399" stopOpacity="0.6" />
+            <stop offset="100%" stopColor="#34D399" stopOpacity="0" />
+          </radialGradient>
           <filter id={`lueur-${id}`} x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="1.6" result="b" />
             <feMerge>
@@ -154,6 +163,12 @@ export default function IsometricHouseIllustration({
           {(Object.keys(TEINTES) as Energie[]).map((e) => (
             <ellipse key={e} cx={hx} cy={hy} rx="120" ry="78" fill={`url(#e-${e}-${id})`} style={{ opacity: energie === e ? 0.85 : 0, transition: TRANS }} />
           ))}
+          {fete && (
+            <>
+              <ellipse cx={hx} cy={hy} rx="130" ry="84" fill={`url(#chaud-${id})`} opacity={0.7} />
+              <ellipse cx={hx + 40} cy={hy + 10} rx="90" ry="60" fill={`url(#vert-${id})`} opacity={0.5} />
+            </>
+          )}
           <g stroke={GLACIER} strokeWidth={0.6} opacity={0.22}>
             {[-20, 0, 20, 40, 60, 80, 100, 120].map((v) => (
               <line key={`gx${v}`} x1={px(v, -20)} y1={py(v, -20, 0)} x2={px(v, 90)} y2={py(v, 90, 0)} />
@@ -246,6 +261,34 @@ export default function IsometricHouseIllustration({
             </g>
           </g>
         </g>
+        {fete && (
+          <g>
+            {Array.from({ length: 26 }, (_, i) => {
+              const a = (i / 26) * Math.PI * 2 + (i % 3) * 0.3;
+              const d = 70 + (i * 37) % 60;
+              return (
+                <rect
+                  key={i}
+                  className="iso-confetti"
+                  x={hx - 2}
+                  y={hy - 10}
+                  width={i % 2 ? 4 : 3}
+                  height={i % 2 ? 6 : 4}
+                  rx={1}
+                  fill={["#F6D365", "#60A5FA", "#34D399", "#A855F7", "#F59E0B"][i % 5]}
+                  style={{
+                    animationDelay: `${(i % 6) * 0.06}s`,
+                    transformBox: "fill-box",
+                    transformOrigin: "center",
+                    ["--cx" as string]: `${(Math.cos(a) * d).toFixed(0)}px`,
+                    ["--cy" as string]: `${(Math.sin(a) * d * 0.6 + 20).toFixed(0)}px`,
+                    ["--cr" as string]: `${(i * 47) % 360}deg`,
+                  } as React.CSSProperties}
+                />
+              );
+            })}
+          </g>
+        )}
       </svg>
     </div>
   );

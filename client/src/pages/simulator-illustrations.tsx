@@ -413,7 +413,7 @@ export const StepIllustration = ({
     case 9:
       return <ResultScene />;
     case 10:
-      return <SuccessScene />;
+      return <IsometricHouseIllustration surface={surface} fete />;
     default:
       return null;
   }
