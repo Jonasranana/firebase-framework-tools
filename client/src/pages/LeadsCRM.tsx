@@ -940,9 +940,9 @@ function RelancesBouton({ leads, email, onOpen }: { leads: Lead[]; email: string
       <PopRelancesTrigger asChild>
         <button
           title={`${liste.length} relance${liste.length > 1 ? "s" : ""} à faire${propal ? `, dont ${propal} proposition${propal > 1 ? "s" : ""}` : ""}`}
-          className="shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[12.5px] font-bold text-[#b45309] hover:bg-amber-100"
+          className="shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold text-gray-500 hover:bg-gray-50 hover:text-gray-800"
         >
-          <RefreshCw size={13} strokeWidth={2.5} /> {liste.length} relance{liste.length > 1 ? "s" : ""}
+          <RefreshCw size={13} strokeWidth={2.25} /> <b className="text-[#b45309]">{liste.length}</b> relance{liste.length > 1 ? "s" : ""}
         </button>
       </PopRelancesTrigger>
       <PopRelancesContent dir="ltr" align="start" className="w-[440px] max-w-[94vw] p-0 bg-white shadow-xl border border-[#e6eaf2]">
@@ -2212,8 +2212,8 @@ export default function LeadsCRM({
         const ordi = !isMobile && (view === "tableau" || view === "dossiers" || view === "liste");
         if (!attribCol && !ordi) return null;
         const onglet = (actif: boolean) =>
-          `inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${actif ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`;
-        const compte = (actif: boolean) => `text-[11px] font-bold rounded-full px-1.5 ${actif ? "bg-white/20 text-white" : "bg-gray-100 text-gray-500"}`;
+          `inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${actif ? "bg-gray-100 text-gray-900" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"}`;
+        const compte = (actif: boolean) => `text-[11px] font-bold rounded-full px-1.5 ${actif ? "text-gray-500" : "text-gray-400"}`;
         return (
           <div data-haut-pacpac="" className="mb-2 flex items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-x-auto no-scrollbar">
             {ordi && attribCol && <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-gray-400">Personne</span>}
@@ -2236,7 +2236,7 @@ export default function LeadsCRM({
                     <PopRelancesTrigger asChild>
                       <button
                         className={`shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold ${
-                          libelleTraiter ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"
+                          libelleTraiter ? "bg-[#edf2f8] text-[#1f4b7f]" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"
                         }`}
                         title="Filtrer les fiches à traiter : à appeler, rappels en retard, à ranger, listes"
                       >

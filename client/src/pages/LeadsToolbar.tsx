@@ -38,8 +38,8 @@ import type { Lead, LeadGroup } from "@/lib/crm";
 
 const POP = "bg-white text-gray-900 border border-gray-200 shadow-xl";
 const btn =
-  "inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md text-gray-700 hover:bg-orange-50 hover:text-[#c2410c] data-[state=open]:bg-orange-50 data-[state=open]:text-[#c2410c]";
-const btnOn = "inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md bg-[#fff0e6] text-[#c2410c]";
+  "inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=open]:bg-gray-100 data-[state=open]:text-gray-900";
+const btnOn = "inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md bg-[#edf2f8] text-[#1f4b7f]";
 
 // ── Ajouter ▾ ──────────────────────────────────────────────────────────────
 export function AddSplit({ onAddLead, onAddGroup }: { onAddLead: () => void; onAddGroup: () => void }) {
@@ -422,7 +422,7 @@ export function GroupesMenu({
       <PopoverTrigger asChild>
         <button className={tous ? btn : btnOn}>
           <FolderOpen size={15} /> Groupes
-          {!tous && <span className="rounded-full px-1.5 text-[11px] font-bold bg-white text-[#c2410c]">{`${actifs.length} / ${vis.length}`}</span>}
+          {!tous && <span className="rounded-full px-1.5 text-[11px] font-bold bg-white text-[#1f4b7f]">{`${actifs.length} / ${vis.length}`}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" dir="ltr" className={`w-80 p-2 text-left ${POP}`}>
