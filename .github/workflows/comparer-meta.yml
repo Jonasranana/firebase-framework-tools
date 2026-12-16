@@ -22,4 +22,4 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
-        run: node scripts/comparer-meta.mjs
+        run: cp scripts/comparer-meta.mjs functions/_cm.mjs && node functions/_cm.mjs
