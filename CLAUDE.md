@@ -734,9 +734,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; iPhone simulé (réseau extérieur coupé) : 4 choix visibles, parcours Gaz → Maison → Propriétaire → surface → coordonnées, pas de défilement horizontal, aucune erreur ; ordinateur 1440 px identique ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Statut : « go » de Jonas du 15/12, PR 512, version `9655701`, déploiement n° 631 réussi.
 
-### 2026-12-15 — Site en mode sombre du téléphone : simulateur lisible (préparé)
+### 2026-12-15 — Site en mode sombre du téléphone : simulateur lisible
 
 - Remarque de Jonas : quand le téléphone (Chrome, Safari) est réglé en sombre, le site doit suivre. Le site suivait déjà ce réglage (classe `dark` posée par `client/index.html`), mais le simulateur restait blanc et la question « Comment chauffez-vous votre logement ? » devenait invisible (texte blanc sur fond blanc), sur téléphone comme sur ordinateur.
 - `client/src/index.css` : règles `html.dark .ip5-simu …` (fond bleu nuit, textes clairs, champs, encadré « Bonne nouvelle », dessins, chiffre de la surface en doré), une seule règle pour toutes les étapes. Classe `ip5-simu` posée sur l'en-tête du simulateur, la carte du simulateur (`ip5-sections.tsx`), la carte du choix du chauffage, les 3 gages et « Qui sommes-nous ? » (`CampagnePAC.tsx`) ; fond de la page /pac sur téléphone en sombre.
 - Vérifié : iPhone et ordinateur 1440 px simulés en mode sombre : choix du chauffage, logement, surface, coordonnées lisibles ; pages /pac et accueil parcourues en entier ; mode clair inchangé ; aucune erreur ; tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 16/12, PR 513, version `6c70377`, déploiement n° 632 réussi.
