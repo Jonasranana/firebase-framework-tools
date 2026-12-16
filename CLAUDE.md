@@ -851,3 +851,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Aucun calcul ni aucune donnée modifiés.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; aperçu du CRM complet (menu, barre du haut, 18 pages) avec données fictives à 1440 et 1920 px et iPhone : aucune page ne défile sur le côté, aucune erreur ; Pac Pac Tableau (orange 4, vert 5) et Liste (vert 48, orange 17).
 - Statut : « go » de Jonas du 16/12, PR 526, version `470c176`, déploiement n° 645 réussi.
+
+### 2026-12-16 — Alerte pub de Pac Pac : croix pour la fermer
+
+- Remarque de Jonas : impossible d'enlever le bandeau rouge « Alarme pub » (seul bouton : « Pub coupée exprès »). `client/src/components/AlarmePub.tsx` : croix ✕ qui ferme l'alerte en cours pour toute l'équipe (`fermeCle` = raison + début + sujet du paiement, dans `crm_boards/alarme_leads`, même droit d'écriture qu'avant) et sur l'appareil (`crm-alarme-fermee`, si l'écriture échoue) ; une nouvelle alerte (autre paiement refusé, nouvelle période sans lead) réapparaît. « Pub coupée exprès » ferme aussi le bandeau tout de suite. Erreur d'écriture : plus d'erreur non gérée. `functions/alarmeLeads.js` non modifié (il ne touche pas `fermeCle`).
+- Vérifié : tsc 0 erreur, build OK, 34 tests ; aperçu avec données fictives à 1440 px et iPhone : bandeau affiché, croix → bandeau fermé, `fermeCle` écrit, toujours fermé après rechargement ; Pac Pac Tableau (vert 2) et Liste (vert 21, orange 19), aucune erreur de page.
+- Statut : branche, en attente du go de Jonas.

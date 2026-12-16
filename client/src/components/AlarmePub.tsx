@@ -1,14 +1,28 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 
 // Bandeau rouge en haut de Pac Pac quand l'alarme « pas de lead » est déclenchée
 // (functions/alarmeLeads.js écrit crm_boards/alarme_leads toutes les 2 heures).
 // « Pub coupée exprès » : plus d'alarme pendant 7 jours.
-type Etat = { active?: boolean; raison?: string; heuresSansLead?: number | null; paiementSujet?: string; pauseJusqu?: string };
+type Etat = { active?: boolean; raison?: string; heuresSansLead?: number | null; paiementSujet?: string; pauseJusqu?: string; depuis?: string; fermeCle?: string };
+
+// « ✕ » ferme l'alerte en cours pour toute l'équipe ; une nouvelle alerte (autre paiement
+// refusé, nouvelle période sans lead) la fait revenir. Copie sur l'appareil si l'écriture échoue.
+const cleAlerte = (e: Etat) => `${e.raison ?? ""}|${e.depuis ?? ""}|${e.raison === "paiement" ? e.paiementSujet ?? "" : ""}`;
+const LS = "crm-alarme-fermee";
+const lireLocal = () => {
+  try {
+    return localStorage.getItem(LS) ?? "";
+  } catch {
+    return "";
+  }
+};
 
 export default function AlarmePub({ email }: { email: string }) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  const [fermeLocal, setFermeLocal] = useState(lireLocal);
   useEffect(() => {
     let stop: (() => void) | undefined;
     (async () => {
@@ -22,18 +36,31 @@ export default function AlarmePub({ email }: { email: string }) {
     return () => stop?.();
   }, []);
   if (!etat?.active || Date.parse(etat.pauseJusqu || "") > Date.now()) return null;
-  const pause = async () => {
+  const cle = cleAlerte(etat);
+  if (etat.fermeCle === cle || fermeLocal === cle) return null;
+  const ecrire = async (data: Record<string, unknown>) => {
     setEnvoi(true);
     try {
       const { m, db } = await crmFirestore();
-      await m.setDoc(
-        m.doc(db, "crm_boards", "alarme_leads"),
-        { pauseJusqu: new Date(Date.now() + 7 * 86400000).toISOString(), pausePar: email, active: false },
-        { merge: true },
-      );
+      await m.setDoc(m.doc(db, "crm_boards", "alarme_leads"), data, { merge: true });
+    } catch {
+      /* hors ligne ou refus : le bandeau reste fermé sur cet appareil */
     } finally {
       setEnvoi(false);
     }
+  };
+  const fermer = () => {
+    try {
+      localStorage.setItem(LS, cle);
+    } catch {
+      /* rien */
+    }
+    setFermeLocal(cle);
+    void ecrire({ fermeCle: cle, fermePar: email, fermeLe: new Date().toISOString() });
+  };
+  const pause = () => {
+    fermer();
+    void ecrire({ pauseJusqu: new Date(Date.now() + 7 * 86400000).toISOString(), pausePar: email, active: false });
   };
   const h = etat.heuresSansLead;
   const texte =
@@ -49,6 +76,9 @@ export default function AlarmePub({ email }: { email: string }) {
       </a>
       <button type="button" disabled={envoi} onClick={pause} className="rounded-full border border-red-300 bg-white px-3 py-1 text-xs font-bold text-red-700" title="Plus d'alarme pendant 7 jours">
         Pub coupée exprès
+      </button>
+      <button type="button" onClick={fermer} aria-label="Fermer l'alerte" title="Fermer cette alerte (elle revient s'il y a une nouvelle alerte)" className="rounded-full p-1 text-red-700 hover:bg-red-100">
+        <X className="h-4 w-4" />
       </button>
     </div>
   );
