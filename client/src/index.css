@@ -454,8 +454,8 @@ html.dark .ip5-simu .border-gray-200 { border-color: #334155 !important; }
 @media (max-width: 1023px) {
   /* L'étape prend toute la hauteur de l'écran : la scène grandit dans l'espace libre,
      le titre et les boutons descendent d'autant. */
-  .ip5-etape { display: flex; flex-direction: column; min-height: calc(100svh - 178px); }
-  .ip5-scene { position: relative; flex: 1 1 auto; min-height: 128px; max-height: 300px; margin-bottom: 6px; }
+  .ip5-etape { display: flex; flex-direction: column; min-height: calc(100svh - 250px); }
+  .ip5-scene { position: relative; flex: 1 1 auto; min-height: 128px; max-height: 196px; margin-bottom: 6px; }
   .ip5-etape > .ip5-scene ~ :last-child { margin-bottom: 8px; }
   .ip5-scene > .ip5-stage {
     position: absolute !important; left: -16px; right: -16px; top: -16px; bottom: -10px;

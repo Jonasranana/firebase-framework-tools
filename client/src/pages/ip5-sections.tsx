@@ -1186,6 +1186,8 @@ const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: 
   const [saisie, setSaisie] = useState("");
   const [ouvert, setOuvert] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Position de la page avant que la case remonte pour le clavier : on y revient après le choix.
+  const avantClavier = useRef<number | null>(null);
   const q = sansAccent(saisie.trim());
   const liste = !q
     ? DEPARTMENTS
@@ -1200,6 +1202,10 @@ const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: 
     setOuvert(false);
     inputRef.current?.blur();
     if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(8);
+    // Téléphone : le clavier se ferme, on redescend là où on était (dessin + bouton Continuer).
+    const y = avantClavier.current;
+    avantClavier.current = null;
+    if (y !== null) window.setTimeout(() => window.scrollTo({ top: y, behavior: "smooth" }), 120);
   };
   return (
     <div className="relative mb-4 text-left">
@@ -1222,6 +1228,7 @@ const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: 
           // Téléphone : le clavier cache le bas de l'écran. On remonte la case juste sous le menu,
           // pour que la liste des départements reste visible au-dessus du clavier.
           if (window.matchMedia?.("(max-width: 1023px)").matches) {
+            if (avantClavier.current === null) avantClavier.current = window.scrollY;
             const remonter = () => {
               const r = inputRef.current?.getBoundingClientRect();
               if (r && Math.abs(r.top - 76) > 8) window.scrollBy({ top: r.top - 76, behavior: "smooth" });
@@ -1448,6 +1455,15 @@ export const Simulator = ({
     }
   };
 
+  // Temps laissé pour voir l'animation du dessin avant la question suivante
+  // (la clé qui va à la porte, la famille qui apparaît, l'aiguille des aides…).
+  const DELAI_ANIMATION: Partial<Record<keyof SimulatorData, number>> = {
+    housingType: 500,
+    ownerStatus: 850,
+    householdSize: 900,
+    incomeBracket: 900,
+    projectTiming: 800,
+  };
   const choose = (key: keyof SimulatorData, value: string) => {
     if (picked) return; // une réponse est déjà en cours de validation
     const next = { ...formData, [key]: value };
@@ -1458,7 +1474,7 @@ export const Simulator = ({
     pickTimer.current = window.setTimeout(() => {
       setPicked(null);
       advance(rewardFor(key, value), next);
-    }, key === "housingType" ? 200 : 180);
+    }, DELAI_ANIMATION[key] ?? 400);
   };
   const isPicked = (key: keyof SimulatorData, value: string) => picked === `${key}:${value}`;
   const pickProps = (key: keyof SimulatorData, value: string) => ({
