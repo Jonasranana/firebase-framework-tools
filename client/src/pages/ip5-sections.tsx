@@ -1038,7 +1038,7 @@ const Choice = ({
 }) => {
   const t = TINTS[tint];
   const base =
-    "group relative w-full bg-white border-2 max-lg:border touch-manipulation select-none transition-[transform,box-shadow,border-color,background-color,opacity] duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2b5a8f] animate-in fade-in slide-in-from-bottom-1 fill-mode-both active:scale-[0.98]";
+    "group relative w-full bg-white ip5-flotte border-2 max-lg:border touch-manipulation select-none transition-[transform,box-shadow,border-color,background-color,opacity] duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2b5a8f] animate-in fade-in slide-in-from-bottom-1 fill-mode-both active:scale-[0.98]";
   const state = accent
     ? picked
       ? "shadow-lg scale-[1.02] max-lg:scale-100 max-lg:shadow-none"
@@ -2368,9 +2368,9 @@ export const Simulator = ({
             </ul>
           </div>
         ) : (
-          <div key={`s-${step}-${earlyContact}`} className={`animate-in fade-in ${stepAnim} duration-200`}>
+          <div key={`s-${step}-${earlyContact}`} className={`ip5-etape animate-in fade-in ${stepAnim} duration-200`}>
             {step !== TOTAL_QUESTIONS + 1 && !earlyContact && (
-              <div className="[&>div]:!h-[120px] [&>div]:!mb-3 lg:[&>div]:!h-[140px]">
+              <div className="ip5-scene lg:[&>div]:!h-[140px] lg:[&>div]:!mb-3">
                 {step === 1 ? (
                   <IsometricHousingTypeIllustration
                     surface={formData.surface}
