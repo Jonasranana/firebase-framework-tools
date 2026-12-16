@@ -820,4 +820,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
   - Revenus : petit cadran de la même taille, 4 profils séparés par un fin espace, graduations, « − / + », aiguille fine et effilée, centre blanc.
 - `ip5-sections.tsx` : champ « Facultatif : votre adresse (diagnostic énergétique) » retiré de l'étape département (le composant `AddressDpe` reste dans le fichier, non utilisé).
 - Vérifié : images de la clé à 6 moments, cadran (4 profils), calendrier (3 réponses) ; contrôle automatique des dépassements sur 4 tailles de téléphone (0) ; parcours iPhone et ordinateur (une demande, sans adresse) ; tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
-- Statut : branche, en attente du go de Jonas.
+- Statut : « go » de Jonas du 16/12, PR 522, version `83de208`, déploiement n° 641 réussi.
