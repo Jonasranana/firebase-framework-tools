@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import IsometricHouseIllustration, { type Energie } from "@/components/IsometricHouseIllustration";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -122,10 +123,10 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
 // Une couleur par énergie, au style des tuiles du simulateur (ordinateur).
 // Téléphone : `doux` = pastille claire et icône de couleur, bien distinctes entre elles.
 const HEATING_OPTIONS = [
-  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500", doux: "from-orange-400 to-orange-600" },
-  { value: "Gaz", label: "Gaz", icon: Flame, tint: "from-[#4a7fc1] to-[#1d4e89]", doux: "from-sky-400 to-sky-600" },
-  { value: "Electrique", label: "Électrique", icon: Zap, tint: "from-yellow-300 to-yellow-500", doux: "from-violet-400 to-violet-600" },
-  { value: "Autre", label: "Autre", icon: HelpCircle, tint: "from-slate-400 to-slate-600", doux: "from-slate-400 to-slate-600" },
+  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500", doux: "from-orange-400 to-orange-600", vif: "#f97316", energie: "fioul" as Energie, anim: "ip5-ico-reflet" },
+  { value: "Gaz", label: "Gaz", icon: Flame, tint: "from-[#4a7fc1] to-[#1d4e89]", doux: "from-sky-400 to-sky-600", vif: "#0ea5e9", energie: "gaz" as Energie, anim: "ip5-ico-flamme" },
+  { value: "Electrique", label: "Électrique", icon: Zap, tint: "from-yellow-300 to-yellow-500", doux: "from-violet-400 to-violet-600", vif: "#8b5cf6", energie: "electrique" as Energie, anim: "ip5-ico-eclair" },
+  { value: "Autre", label: "Autre", icon: HelpCircle, tint: "from-slate-400 to-slate-600", doux: "from-slate-400 to-slate-600", vif: "#64748b", energie: "autre" as Energie, anim: "" },
 ];
 
 const INITIAL_CALLBACK: CallbackRequest = {
@@ -195,7 +196,7 @@ const QuickShell = ({
         <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
       </p>
     </div>
-    <div className="px-4 pt-6 pb-6 sm:p-7">{children}</div>
+    <div className="px-4 pt-4 pb-6 sm:p-7">{children}</div>
   </div>
 );
 
@@ -231,6 +232,8 @@ const Bandeau31 = ({ className = "" }: { className?: string }) =>
 
 const QuickStart = ({ source }: { source: string }) => {
   const [heating, setHeating] = useState("");
+  // Choix touché sur téléphone : 180 ms de pression et de couleur avant la suite.
+  const [choixEnCours, setChoixEnCours] = useState<string | null>(null);
   const [mode, setMode] = useState<"" | "rappel" | "simulation">("");
   const [form, setForm] = useState<CallbackRequest>(INITIAL_CALLBACK);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -427,33 +430,55 @@ const QuickStart = ({ source }: { source: string }) => {
 
   if (!heating) {
     return (
-      <QuickShell badge="C'est parti !">
+      <QuickShell badge="C'est parti !" progress={choixEnCours ? 12 : 6}>
+        <div className="lg:hidden -mt-2">
+          <IsometricHouseIllustration
+            surface={100}
+            compact
+            energie={HEATING_OPTIONS.find((o) => o.value === choixEnCours)?.energie ?? null}
+          />
+        </div>
         <h3 className={title}>Comment chauffez-vous votre logement&nbsp;?</h3>
         <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
           Un clic pour estimer vos aides.
         </p>
-        {/* Téléphone : une liste nette, comme dans une application. */}
-        <div className="lg:hidden mt-5 space-y-2.5">
-          {HEATING_OPTIONS.map(({ value, label, icon: Icon, doux }, i) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => {
-                setHeating(value);
-                trackStep(source, 1, { currentHeating: value });
-                if (value === "Fioul" || value === "Gaz") setMode("simulation");
-              }}
-              className="w-full flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(15,42,71,0.06)] active:scale-[0.98] active:bg-slate-50 active:border-[#1f4b7f] transition-all animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-both"
-              style={{ animationDelay: `${80 + i * 70}ms` }}
-              data-choix-chauffage
-            >
-              <span className={`w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br ${doux} text-white flex items-center justify-center shadow-sm`}>
-                <Icon size={20} strokeWidth={2.2} />
-              </span>
-              <span className="flex-1 font-semibold text-[16px] text-[#0f2a47]">{label}</span>
-              <ChevronRight size={18} className="text-slate-400" />
-            </button>
-          ))}
+        {/* Téléphone : grille 2 × 2 sous la maison, comme dans une application. */}
+        <div className="lg:hidden mt-3 grid grid-cols-2 gap-2.5">
+          {HEATING_OPTIONS.map(({ value, label, icon: Icon, doux, vif, anim }, i) => {
+            const touche = choixEnCours === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => {
+                  if (choixEnCours) return;
+                  if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(10);
+                  setChoixEnCours(value);
+                  window.setTimeout(() => {
+                    setChoixEnCours(null);
+                    setHeating(value);
+                    trackStep(source, 1, { currentHeating: value });
+                    if (value === "Fioul" || value === "Gaz") setMode("simulation");
+                  }, 180);
+                }}
+                className="ip5-tuile-chauffage flex flex-col items-center justify-center gap-1.5 rounded-xl border bg-white py-3 shadow-[0_1px_2px_rgba(15,42,71,0.06)] transition-[transform,box-shadow,border-color] duration-150 animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
+                style={{
+                  animationDelay: `${i * 50}ms`,
+                  animationDuration: "300ms",
+                  transform: touche ? "scale(0.96)" : undefined,
+                  borderColor: touche ? vif : undefined,
+                  boxShadow: touche ? `0 0 0 2px ${vif}55, 0 6px 18px -6px ${vif}` : undefined,
+                }}
+                data-choix-chauffage
+              >
+                <span className={`relative w-11 h-11 rounded-xl bg-gradient-to-br ${doux} text-white flex items-center justify-center shadow-sm overflow-hidden`}>
+                  {anim === "ip5-ico-reflet" && <span className="ip5-ico-reflet absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/50 to-transparent" aria-hidden="true"></span>}
+                  <Icon size={24} strokeWidth={2.2} className={anim === "ip5-ico-reflet" ? "" : anim} />
+                </span>
+                <span className="font-bold text-[16px] text-[#0f2a47]">{label}</span>
+              </button>
+            );
+          })}
         </div>
         <div className="hidden lg:grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-4 sm:mt-5">
           {HEATING_OPTIONS.map(({ value, label, icon: Icon, tint }) => (
@@ -475,7 +500,7 @@ const QuickStart = ({ source }: { source: string }) => {
             </button>
           ))}
         </div>
-        <div className="mt-5 lg:mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
+        <div className="mt-2.5 lg:mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
           <button type="button" onClick={() => setMode("rappel")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#1f4b7f] hover:bg-slate-100 transition-colors">
             <Clock size={15} /> Être rappelé(e)
           </button>

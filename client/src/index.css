@@ -422,3 +422,29 @@ html.dark .ip5-simu input::placeholder { color: #8494ab !important; }
 html.dark .ip5-simu option { color: #0b1a2c; }
 html.dark .ip5-simu .ip5-stage { background: #16233a !important; border-color: #263852 !important; }
 html.dark .ip5-simu .bg-clip-text { background-image: linear-gradient(90deg, #fcd34d, #fef3c7) !important; }
+html.dark .ip5-simu .max-lg\:\!bg-amber-50 { background-color: rgba(251, 191, 36, 0.14) !important; }
+
+/* Choix du chauffage sur /pac (téléphone) : icônes vivantes, très discrètes. */
+.ip5-ico-reflet { animation: ip5-ico-reflet 3.2s ease-in-out infinite; }
+@keyframes ip5-ico-reflet { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(260%); } }
+.ip5-ico-flamme { transform-origin: 50% 90%; animation: ip5-ico-flamme 2.4s ease-in-out infinite; }
+@keyframes ip5-ico-flamme { 0%, 100% { transform: rotate(-4deg) scaleY(1); } 50% { transform: rotate(4deg) scaleY(1.06); } }
+.ip5-ico-eclair { animation: ip5-ico-eclair 2.2s ease-in-out infinite; }
+@keyframes ip5-ico-eclair { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .75; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .ip5-ico-reflet, .ip5-ico-flamme, .ip5-ico-eclair { animation: none; } }
+
+
+/* Simulateur (16/12) : coche dessinée, petit ressort, reflet qui traverse le badge « 0 € de reste à charge ». */
+@keyframes ip5-ressort { 0% { transform: scale(.4); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+@keyframes ip5-trace { from { stroke-dashoffset: 22 } to { stroke-dashoffset: 0 } }
+.ip5-brille::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); transform: translateX(-120%); animation: ip5-brille 2.6s ease-in-out .8s infinite; }
+@keyframes ip5-brille { 0% { transform: translateX(-120%) } 45%, 100% { transform: translateX(320%) } }
+@media (prefers-reduced-motion: reduce) { .ip5-brille::after { animation: none; display: none; } }
+html.dark .ip5-simu .text-\[\#1E3A5F\] { color: #93c5fd !important; }
+/* Écran du résultat en sombre : cartes vertes, bleues et grises lisibles. */
+html.dark .ip5-simu .bg-green-50 { background-color: rgba(16, 185, 129, 0.12) !important; }
+html.dark .ip5-simu .border-green-200 { border-color: rgba(16, 185, 129, 0.35) !important; }
+html.dark .ip5-simu .bg-green-100 { background-color: rgba(16, 185, 129, 0.2) !important; }
+html.dark .ip5-simu .text-green-800 { color: #6ee7b7 !important; }
+html.dark .ip5-simu .border-blue-100 { border-color: #334155 !important; }
+html.dark .ip5-simu .border-gray-200 { border-color: #334155 !important; }
