@@ -712,5 +712,66 @@ export function IsometricTimelineIllustration({ activeTimeline, surface }: { act
   );
 }
 
+// ── « À qui envoyer votre estimation ? » : la maison et un téléphone ──────
+// Petit téléphone posé à droite : l'écran se remplit au fil de la saisie
+// (une ligne par case remplie) ; quand tout est rempli, il sonne doucement
+// et une coche verte apparaît.
+export function IsometricContactIllustration({ remplis, surface }: { remplis: number; surface: number }) {
+  const id = useId().replace(/:/g, "");
+  const pret = remplis >= 3;
+  const PX0 = 214;
+  const PY0 = 30;
+  const PW = 48;
+  const PH = 84;
+  const ligne = (k: number, y: number, w: number, c = "#CBD5E1") => (
+    <rect x={PX0 + 9} y={y} width={w} height={4} rx={2} fill={c} style={{ opacity: remplis > k ? 1 : 0.25, transition: "opacity .3s ease" }} />
+  );
+  return (
+    <Cadre>
+      <defs>
+        <Lueur id={`l-${id}`} />
+        <filter id={`o-${id}`} x="-40%" y="-30%" width="180%" height="160%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3.5" floodColor="#0f2a47" floodOpacity="0.18" />
+        </filter>
+      </defs>
+      <SolGrille />
+      <Flocons />
+      <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={pret ? 1 : 0.55} />
+      <ellipse cx={PX0 + PW / 2} cy={PY0 + PH + 8} rx={22} ry={3.5} fill="#0f2a47" opacity={0.08} />
+      {/* Ondes quand tout est rempli */}
+      <g style={{ opacity: pret ? 1 : 0, transition: "opacity .3s ease" }}>
+        {[0, 0.5].map((d) => (
+          <rect key={d} className={pret ? "iso-radar" : undefined} x={PX0 - 4} y={PY0 - 4} width={PW + 8} height={PH + 8} rx={13} fill="none" stroke="#22C55E" strokeWidth={1.4} style={{ animationDelay: `${d}s` }} />
+        ))}
+      </g>
+      <g className="iso-respire" style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
+        <g filter={`url(#o-${id})`}>
+          <rect x={PX0} y={PY0} width={PW} height={PH} rx={9} fill="#1E3A5F" />
+        </g>
+        <rect x={PX0 + 3} y={PY0 + 6} width={PW - 6} height={PH - 12} rx={5} fill="#fff" />
+        <rect x={PX0 + PW / 2 - 6} y={PY0 + 2.2} width={12} height={1.8} rx={0.9} fill="#475569" />
+        {/* Conseiller */}
+        <circle cx={PX0 + 14} cy={PY0 + 18} r={5} fill="#DBEAFE" />
+        <circle cx={PX0 + 14} cy={PY0 + 16.6} r={1.9} fill="#2563EB" />
+        <path d={`M${PX0 + 10.6} ${PY0 + 21.4} a3.4 3 0 0 1 6.8 0`} fill="#2563EB" />
+        <rect x={PX0 + 22} y={PY0 + 14} width={18} height={3.4} rx={1.7} fill="#1E3A5F" opacity={0.8} />
+        <rect x={PX0 + 22} y={PY0 + 19.6} width={12} height={2.6} rx={1.3} fill="#94A3B8" />
+        {/* Une ligne par case remplie */}
+        {ligne(0, PY0 + 32, 30)}
+        {ligne(1, PY0 + 40, 24)}
+        {ligne(2, PY0 + 48, 28)}
+        {/* Bouton vert « estimation » */}
+        <rect x={PX0 + 8} y={PY0 + 59} width={PW - 16} height={9} rx={4.5} fill={pret ? "#22C55E" : "#E2E8F0"} style={{ transition: "fill .3s ease" }} />
+        <rect x={PX0 + 15} y={PY0 + 62.3} width={PW - 30} height={2.4} rx={1.2} fill="#fff" opacity={pret ? 0.95 : 0.6} />
+      </g>
+      {/* Coche verte quand tout est rempli */}
+      <g style={{ opacity: pret ? 1 : 0, transform: pret ? "scale(1)" : "scale(.3)", transformBox: "fill-box", transformOrigin: "center", transition: TRANS }}>
+        <circle cx={PX0 + PW - 2} cy={PY0 + 2} r={8.5} fill="#22C55E" stroke="#fff" strokeWidth={2} />
+        <path d={`M${PX0 + PW - 5.6} ${PY0 + 2} l2.5 2.6 l4.8 -5`} fill="none" stroke="#fff" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </Cadre>
+  );
+}
+
 // Pour l'immeuble de la question logement.
 export { Pave, poly, TRAIT };

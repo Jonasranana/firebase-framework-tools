@@ -34,6 +34,7 @@ import {
   UserRound,
   Gift,
   MessageCircle,
+  Phone,
 } from "lucide-react";
 import {
   FIREBASE_CONFIG,
@@ -49,7 +50,7 @@ import {
   IllustrationStyles,
 } from "./simulator-illustrations";
 import SurfacePicker from "@/components/SurfacePicker";
-import { IsometricOwnerIllustration, type Statut, IsometricLocationIllustration, IsometricHouseholdIllustration, IsometricIncomeIllustration, IsometricTimelineIllustration, COULEURS_PROFIL, type ProfilAides, type Delai } from "@/components/IsometricStepScenes";
+import { IsometricOwnerIllustration, type Statut, IsometricLocationIllustration, IsometricHouseholdIllustration, IsometricIncomeIllustration, IsometricTimelineIllustration, IsometricContactIllustration, COULEURS_PROFIL, type ProfilAides, type Delai } from "@/components/IsometricStepScenes";
 import IsometricHousingTypeIllustration, { type TypeLogement } from "@/components/IsometricHousingTypeIllustration";
 
 // Bibliothèque partagée des sections du site IP5 Énergie. Chaque page
@@ -1615,45 +1616,51 @@ export const Simulator = ({
     <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="lead-lastname" className="sr-only">
-                    Nom
-                  </label>
-                  <input
-                    id="lead-lastname"
-                    type="text"
-                    required
-                    autoComplete="family-name"
-                    placeholder="Nom"
-                    value={formData.lastName}
-                    aria-invalid={!!errors.lastName}
-                    className={`w-full px-4 py-3.5 rounded-xl border-2 focus:ring-4 focus:ring-blue-100 focus:border-[#2b5a8f] outline-none bg-slate-50 focus:bg-white text-gray-900 placeholder-gray-400 transition-all ${errors.lastName ? "border-red-400" : "border-slate-200"}`}
-                    onChange={(e) =>
-                      setFormData({ ...formData, lastName: e.target.value })
-                    }
-                  />
-                  {errors.lastName && (
-                    <p className="text-red-600 text-xs mt-1">{errors.lastName}</p>
-                  )}
-                </div>
-                <div>
                   <label htmlFor="lead-firstname" className="sr-only">
                     Prénom
                   </label>
-                  <input
-                    id="lead-firstname"
-                    type="text"
-                    required
-                    autoComplete="given-name"
-                    placeholder="Prénom"
-                    value={formData.firstName}
-                    aria-invalid={!!errors.firstName}
-                    className={`w-full px-4 py-3.5 rounded-xl border-2 focus:ring-4 focus:ring-blue-100 focus:border-[#2b5a8f] outline-none bg-slate-50 focus:bg-white text-gray-900 placeholder-gray-400 transition-all ${errors.firstName ? "border-red-400" : "border-slate-200"}`}
-                    onChange={(e) =>
-                      setFormData({ ...formData, firstName: e.target.value })
-                    }
-                  />
+                  <div className="relative">
+                    <UserRound size={17} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="lead-firstname"
+                      type="text"
+                      required
+                      autoComplete="given-name"
+                      placeholder="Prénom"
+                      value={formData.firstName}
+                      aria-invalid={!!errors.firstName}
+                      className={`w-full pl-10 pr-3 py-3.5 max-lg:py-3 rounded-xl border-2 focus:ring-4 focus:ring-blue-100 focus:border-[#2b5a8f] outline-none bg-slate-50 focus:bg-white text-gray-900 placeholder-gray-400 transition-all ${errors.firstName ? "border-red-400" : "border-slate-200"}`}
+                      onChange={(e) =>
+                        setFormData({ ...formData, firstName: e.target.value })
+                      }
+                    />
+                  </div>
                   {errors.firstName && (
                     <p className="text-red-600 text-xs mt-1">{errors.firstName}</p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="lead-lastname" className="sr-only">
+                    Nom
+                  </label>
+                  <div className="relative">
+                    <UserRound size={17} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="lead-lastname"
+                      type="text"
+                      required
+                      autoComplete="family-name"
+                      placeholder="Nom"
+                      value={formData.lastName}
+                      aria-invalid={!!errors.lastName}
+                      className={`w-full pl-10 pr-3 py-3.5 max-lg:py-3 rounded-xl border-2 focus:ring-4 focus:ring-blue-100 focus:border-[#2b5a8f] outline-none bg-slate-50 focus:bg-white text-gray-900 placeholder-gray-400 transition-all ${errors.lastName ? "border-red-400" : "border-slate-200"}`}
+                      onChange={(e) =>
+                        setFormData({ ...formData, lastName: e.target.value })
+                      }
+                    />
+                  </div>
+                  {errors.lastName && (
+                    <p className="text-red-600 text-xs mt-1">{errors.lastName}</p>
                   )}
                 </div>
               </div>
@@ -1661,20 +1668,23 @@ export const Simulator = ({
                 <label htmlFor="lead-phone" className="sr-only">
                   Numéro de téléphone
                 </label>
-                <input
-                  id="lead-phone"
-                  type="tel"
-                  required
-                  autoComplete="tel"
-                  inputMode="tel"
-                  placeholder="Votre numéro de téléphone"
-                  value={formData.phone}
-                  aria-invalid={!!errors.phone}
-                  className={`w-full px-4 py-3.5 rounded-xl border-2 focus:ring-4 focus:ring-blue-100 focus:border-[#2b5a8f] outline-none bg-slate-50 focus:bg-white text-gray-900 placeholder-gray-400 transition-all ${errors.phone ? "border-red-400" : "border-slate-200"}`}
-                  onChange={(e) =>
-                    setFormData({ ...formData, phone: e.target.value })
-                  }
-                />
+                <div className="relative">
+                  <Phone size={17} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="lead-phone"
+                    type="tel"
+                    required
+                    autoComplete="tel"
+                    inputMode="tel"
+                    placeholder="Votre numéro de téléphone"
+                    value={formData.phone}
+                    aria-invalid={!!errors.phone}
+                    className={`w-full pl-10 pr-3 py-3.5 max-lg:py-3 rounded-xl border-2 focus:ring-4 focus:ring-blue-100 focus:border-[#2b5a8f] outline-none bg-slate-50 focus:bg-white text-gray-900 placeholder-gray-400 transition-all ${errors.phone ? "border-red-400" : "border-slate-200"}`}
+                    onChange={(e) =>
+                      setFormData({ ...formData, phone: e.target.value })
+                    }
+                  />
+                </div>
                 {errors.phone && (
                   <p className="text-red-600 text-xs mt-1">{errors.phone}</p>
                 )}
@@ -1719,7 +1729,7 @@ export const Simulator = ({
               </div>
 
               {/* Pas de case à cocher : l'accord est donné en cliquant sur le bouton (mention claire juste au-dessus). */}
-              <p className="text-xs text-gray-500 leading-relaxed text-left">
+              <p className="text-[11px] text-gray-500 leading-[1.35] text-left">
                 En cliquant ci-dessous, j'accepte d'être recontacté(e) par IP5 Énergie au sujet de ma
                 demande de devis. Mes données ne sont jamais revendues et je peux exercer mes droits
                 (accès, rectification, suppression) à tout moment.
@@ -1863,7 +1873,7 @@ export const Simulator = ({
       return (
         <div>
           {formData.housingType === "Maison" && (formData.ownerStatus === "Propriétaire" || formData.ownerStatus === "Bientôt propriétaire") ? (
-            <p className="mx-auto mb-3 flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[13px] font-bold text-emerald-800">
+            <p className="mx-auto mb-2 flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[12.5px] font-bold text-emerald-800">
               <CheckCircle2 size={15} /> Bonne nouvelle : votre maison peut bénéficier des aides
             </p>
           ) : (
@@ -2043,8 +2053,11 @@ export const Simulator = ({
               <CheckCircle2 size={15} /> Bonne nouvelle : votre estimation est prête&nbsp;!
             </p>
             <h3 className={Q}>À qui envoyer votre estimation&nbsp;?</h3>
-            <p className={SUB}>Un conseiller IP5 vous explique vos aides gratuitement et sans engagement.</p>
-            <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+            <p className={`${SUB} max-lg:mb-3`}>
+              <span className="lg:hidden">Un conseiller IP5 vous explique vos aides, gratuitement.</span>
+              <span className="max-lg:hidden">Un conseiller IP5 vous explique vos aides gratuitement et sans engagement.</span>
+            </p>
+            <form onSubmit={handleSubmit} className="space-y-3 max-lg:space-y-2.5" noValidate>
               {/* Choix du projet : seulement sur le simulateur général (PAC et solaire) ; sur /pac c'est la pompe à chaleur. */}
               {projetParDefaut.current === "Les deux" && (
                 <div>
@@ -2079,6 +2092,9 @@ export const Simulator = ({
                   </>
                 )}
               </Button>
+              <p className="flex items-center justify-center gap-1.5 text-[12px] text-slate-500">
+                <Lock size={12} aria-hidden /> Vos données restent chez IP5 · rappel sous 24&nbsp;h ouvrées
+              </p>
             </form>
           </div>
         );
@@ -2397,9 +2413,14 @@ export const Simulator = ({
           </div>
         ) : (
           <div key={`s-${step}-${earlyContact}`} className={`ip5-etape animate-in fade-in ${stepAnim} duration-200`}>
-            {step !== TOTAL_QUESTIONS + 1 && !earlyContact && (
-              <div className="ip5-scene lg:[&>div]:!h-[140px] lg:[&>div]:!mb-3">
-                {step === 1 ? (
+            {!earlyContact && (
+              <div className={`ip5-scene lg:[&>div]:!h-[140px] lg:[&>div]:!mb-3 ${step === TOTAL_QUESTIONS + 1 ? "ip5-scene-court" : ""}`}>
+                {step === TOTAL_QUESTIONS + 1 ? (
+                  <IsometricContactIllustration
+                    surface={formData.surface}
+                    remplis={[formData.firstName.trim(), formData.lastName.trim(), formData.phone.replace(/\D/g, "").length >= 10 ? "ok" : ""].filter(Boolean).length}
+                  />
+                ) : step === 1 ? (
                   <IsometricHousingTypeIllustration
                     surface={formData.surface}
                     activeType={
