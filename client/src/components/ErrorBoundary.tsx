@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-gray-200 p-6 text-center">
-            <div className="w-12 h-12 rounded-full bg-blue-50 text-[#0073ea] flex items-center justify-center mx-auto mb-4 font-bold text-xl">
+            <div className="w-12 h-12 rounded-full bg-blue-50 text-[#1f4b7f] flex items-center justify-center mx-auto mb-4 font-bold text-xl">
               IP5
             </div>
             <h2 className="text-base font-bold text-gray-900 mb-2">
@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </p>
             <button
               onClick={this.handleReset}
-              className="w-full py-2.5 px-4 bg-[#0073ea] hover:bg-[#0060c2] text-white font-semibold text-sm rounded-xl transition shadow-sm"
+              className="w-full py-2.5 px-4 bg-[#1f4b7f] hover:bg-[#173a5e] text-white font-semibold text-sm rounded-xl transition shadow-sm"
             >
               Recharger le CRM
             </button>

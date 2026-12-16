@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BarrePage, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import CorbeilleCRM from "./CorbeilleCRM";
 import DoublonsCRM from "./DoublonsCRM";
 import { allItems, useSidebar } from "@/lib/crmSidebar";
@@ -32,7 +33,7 @@ function TableauxSupprimes({ email }: { email: string }) {
           <li key={t.id} className="flex items-center gap-3 py-2">
             <span className="flex-1 text-sm font-semibold text-gray-900 truncate">{t.title}</span>
             <span className="text-xs text-gray-400">{t.core ? "page d'origine" : `${left(t.deletedAt!)} j restants`}</span>
-            <button onClick={() => restore(t.id)} className="text-xs font-bold text-white bg-[#0073ea] rounded-md px-3 py-1.5">
+            <button onClick={() => restore(t.id)} className="text-xs font-bold text-white bg-[#1f4b7f] hover:bg-[#173a5e] rounded-md px-3 py-1.5">
               Restaurer
             </button>
           </li>
@@ -74,7 +75,7 @@ function ColonnesTableau({ boardId, title, email }: { boardId: string; title: st
           <li key={e.key} className="flex items-center gap-3 py-2">
             <span className="flex-1 text-sm font-semibold text-gray-900 truncate">{e.title}</span>
             <span className="text-xs text-gray-500">{e.kind === "archive" ? "Archivée (gardée sans limite)" : `Supprimée · ${colDaysLeft(e)} j restants`}</span>
-            <button onClick={() => write(restoreColumn(cfg, e.key))} className="text-xs font-bold text-white bg-[#0073ea] rounded-md px-3 py-1.5">
+            <button onClick={() => write(restoreColumn(cfg, e.key))} className="text-xs font-bold text-white bg-[#1f4b7f] rounded-md px-3 py-1.5">
               Réactiver
             </button>
             <button
@@ -109,19 +110,21 @@ function ColonnesSupprimees({ email }: { email: string }) {
 export default function CorbeilleEtDoublons({ email, onOpenLead }: { email: string; onOpenLead: (id: string) => void }) {
   const [tab, setTab] = useState<"corbeille" | "doublons">("corbeille");
   const btn = (k: typeof tab, label: string) => (
-    <button
-      onClick={() => setTab(k)}
-      className={`px-4 py-2 text-sm font-semibold rounded-full border ${tab === k ? "bg-[#0073ea] text-white border-[#0073ea]" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"}`}
-    >
+    <button onClick={() => setTab(k)} className={ongletClasse(tab === k)}>
       {label}
     </button>
   );
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2 justify-center">
+    <div className="space-y-3">
+      <BarrePage className="!mb-0">
         {btn("corbeille", "Corbeille")}
         {btn("doublons", "Doublons")}
-      </div>
+        <TexteBarre>
+          {tab === "corbeille"
+            ? "Les fiches supprimées ou fusionnées restent ici 30 jours, puis sont effacées. D'ici là, on peut les restaurer."
+            : "Fiches avec le même téléphone ou le même e-mail. Rien n'est fusionné sans votre clic."}
+        </TexteBarre>
+      </BarrePage>
       {tab === "corbeille" && <TableauxSupprimes email={email} />}
       {tab === "corbeille" && <ColonnesSupprimees email={email} />}
       {tab === "corbeille" ? <CorbeilleCRM email={email} /> : <DoublonsCRM email={email} onOpenLead={onOpenLead} />}

@@ -1094,7 +1094,7 @@ const MobileBottomBar = ({
       <div className="pointer-events-auto w-full max-w-sm bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.15)] border border-gray-200/90 p-1.5 flex items-center gap-1.5 transition-all">
         {searchOpen ? (
           <div className="flex-1 flex items-center gap-1.5 bg-gray-100 rounded-xl px-2.5 py-1.5">
-            <Search size={15} className="text-[#0073ea] shrink-0" />
+            <Search size={15} className="text-[#1f4b7f] shrink-0" />
             <input
               ref={inputRef}
               value={query}
@@ -1109,7 +1109,7 @@ const MobileBottomBar = ({
             )}
             <button
               onClick={() => setSearchOpen(false)}
-              className="text-xs font-bold text-[#0073ea] px-1"
+              className="text-xs font-bold text-[#1f4b7f] px-1"
             >
               OK
             </button>
@@ -1120,10 +1120,10 @@ const MobileBottomBar = ({
             <button
               onClick={() => setSearchOpen(true)}
               className={`flex-1 flex items-center gap-2 rounded-xl px-2.5 py-1.5 transition text-left min-w-0 ${
-                query ? "bg-blue-50 text-[#0073ea] font-semibold" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                query ? "bg-blue-50 text-[#1f4b7f] font-semibold" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
               }`}
             >
-              <span className="w-6 h-6 rounded-full bg-[#0073ea] text-white flex items-center justify-center shrink-0 shadow-sm">
+              <span className="w-6 h-6 rounded-full bg-[#1f4b7f] text-white flex items-center justify-center shrink-0 shadow-sm">
                 <Search size={12} strokeWidth={2.5} />
               </span>
               <span className="text-xs truncate">{query ? query : "Recherche…"}</span>
@@ -1164,7 +1164,7 @@ const MobileBottomBar = ({
                 <button
                   title="Filtres"
                   className={`relative w-8 h-8 rounded-xl flex items-center justify-center transition shrink-0 ${
-                    filters.length > 0 ? "bg-[#0073ea] text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                    filters.length > 0 ? "bg-[#1f4b7f] text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                   }`}
                 >
                   <Filter size={15} />
@@ -1181,7 +1181,7 @@ const MobileBottomBar = ({
             <button
               onClick={onAddLead}
               title="Ajouter un lead"
-              className="w-8 h-8 rounded-xl bg-[#0073ea] hover:bg-[#0060c2] text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition"
+              className="w-8 h-8 rounded-xl bg-[#1f4b7f] hover:bg-[#173a5e] text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition"
             >
               <Plus size={18} strokeWidth={2.5} />
             </button>
@@ -1292,7 +1292,7 @@ function ExportDriveModal({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg bg-white text-gray-900 p-6 rounded-2xl shadow-2xl">
         <DialogTitle className="flex items-center gap-2.5 text-lg font-bold text-gray-900 mb-1">
-          <HardDrive className="text-[#0073ea]" size={22} /> Exporter vers Google Drive
+          <HardDrive className="text-[#1f4b7f]" size={22} /> Exporter vers Google Drive
         </DialogTitle>
         <p className="text-xs text-gray-500 mb-4">
           Groupe ciblé : <strong className="text-gray-800">{data.groupTitle}</strong> ({data.leads.length} client{data.leads.length > 1 ? "s" : ""})
@@ -1308,7 +1308,7 @@ function ExportDriveModal({
             <div
               onClick={() => setMode("existing")}
               className={`p-3 rounded-xl border-2 cursor-pointer transition-all mb-2 ${
-                mode === "existing" ? "border-[#0073ea] bg-blue-50/50" : "border-gray-200 hover:border-gray-300"
+                mode === "existing" ? "border-[#1f4b7f] bg-blue-50/50" : "border-gray-200 hover:border-gray-300"
               }`}
             >
               <div className="flex items-center gap-2 mb-2 font-semibold text-sm text-gray-800">
@@ -1317,7 +1317,7 @@ function ExportDriveModal({
                   name="driveMode"
                   checked={mode === "existing"}
                   onChange={() => setMode("existing")}
-                  className="w-4 h-4 text-[#0073ea]"
+                  className="w-4 h-4 text-[#1f4b7f]"
                 />
                 Dossier existant dans Google Drive :
               </div>
@@ -1325,7 +1325,7 @@ function ExportDriveModal({
                 disabled={mode !== "existing"}
                 value={selectedFolder}
                 onChange={(e) => setSelectedFolder(e.target.value)}
-                className="w-full text-sm bg-white border border-gray-300 rounded-lg p-2 font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#0073ea]"
+                className="w-full text-sm bg-white border border-gray-300 rounded-lg p-2 font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#1f4b7f]"
               >
                 {knownFolders.map((f) => (
                   <option key={f} value={f}>
@@ -1339,7 +1339,7 @@ function ExportDriveModal({
             <div
               onClick={() => setMode("new")}
               className={`p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                mode === "new" ? "border-[#0073ea] bg-blue-50/50" : "border-gray-200 hover:border-gray-300"
+                mode === "new" ? "border-[#1f4b7f] bg-blue-50/50" : "border-gray-200 hover:border-gray-300"
               }`}
             >
               <div className="flex items-center gap-2 mb-2 font-semibold text-sm text-gray-800">
@@ -1348,7 +1348,7 @@ function ExportDriveModal({
                   name="driveMode"
                   checked={mode === "new"}
                   onChange={() => setMode("new")}
-                  className="w-4 h-4 text-[#0073ea]"
+                  className="w-4 h-4 text-[#1f4b7f]"
                 />
                 Créer un nouveau dossier spécifique :
               </div>
@@ -1358,7 +1358,7 @@ function ExportDriveModal({
                 value={customFolder}
                 onChange={(e) => setCustomFolder(e.target.value)}
                 placeholder="Nom du nouveau dossier Drive..."
-                className="w-full text-sm bg-white border border-gray-300 rounded-lg p-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#0073ea]"
+                className="w-full text-sm bg-white border border-gray-300 rounded-lg p-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#1f4b7f]"
               />
             </div>
           </div>
@@ -1392,7 +1392,7 @@ function ExportDriveModal({
             type="button"
             disabled={busy}
             onClick={handleExport}
-            className="px-5 py-2 text-sm font-bold text-white bg-[#0073ea] hover:bg-[#0060c4] rounded-lg shadow transition-colors flex items-center gap-2 disabled:opacity-50"
+            className="px-5 py-2 text-sm font-bold text-white bg-[#1f4b7f] hover:bg-[#0060c4] rounded-lg shadow transition-colors flex items-center gap-2 disabled:opacity-50"
           >
             {busy ? "Export en cours..." : "Exporter vers Google Drive"}
           </button>

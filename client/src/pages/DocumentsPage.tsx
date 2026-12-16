@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { BarrePage } from "@/components/BarrePage";
 import { FileText, HardDrive, Loader2, Mail, Search, Trash2 } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import DataHealth from "./DataHealth";
@@ -110,28 +111,14 @@ export default function DocumentsPage() {
 
   return (
     <div>
-      <DataHealth />
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-          <p className="text-xs font-semibold text-gray-500">Fichiers stockés</p>
-          <p className="text-2xl font-extrabold text-gray-900 mt-1">{total ? total.count : "…"}</p>
-        </div>
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-          <p className="text-xs font-semibold text-gray-500 flex items-center gap-1">
-            <HardDrive size={12} /> Espace utilisé
-          </p>
-          <p className="text-2xl font-extrabold text-gray-900 mt-1">{total ? formatSize(total.bytes) : "…"}</p>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2 mb-3">
+      <BarrePage>
         <div className="relative flex-1 min-w-[220px]">
           <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher un fichier ou un client…"
-            className="w-full text-sm bg-white border-2 border-gray-200 rounded-2xl pl-10 pr-4 py-2.5 outline-none focus:border-[#2b5a8f]"
+            className="w-full rounded-full border-2 border-[#e6eaf2] bg-white pl-10 pr-3 py-1.5 text-sm outline-none focus:border-[#1f4b7f]"
           />
         </div>
         <select value={cat} onChange={(e) => setCat(e.target.value)} className={sel}>
@@ -151,7 +138,21 @@ export default function DocumentsPage() {
           <option value="lead">Leads</option>
           <option value="artisan">Artisans</option>
         </select>
+      </BarrePage>
+      <DataHealth />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div className="bg-white rounded-xl border border-[#e6eaf2] p-4">
+          <p className="text-xs font-semibold text-gray-500">Fichiers stockés</p>
+          <p className="text-2xl font-extrabold text-gray-900 mt-1">{total ? total.count : "…"}</p>
+        </div>
+        <div className="bg-white rounded-xl border border-[#e6eaf2] p-4">
+          <p className="text-xs font-semibold text-gray-500 flex items-center gap-1">
+            <HardDrive size={12} /> Espace utilisé
+          </p>
+          <p className="text-2xl font-extrabold text-gray-900 mt-1">{total ? formatSize(total.bytes) : "…"}</p>
+        </div>
       </div>
+
 
       {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
       {!docs && (

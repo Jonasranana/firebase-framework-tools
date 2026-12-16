@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { BarrePage, LibelleBarre, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import { Monitor, Smartphone } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
@@ -101,33 +102,27 @@ export default function ActiviteEquipe() {
 
   return (
     <div className="w-full space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="mr-auto">
-          <p className="text-[13px] text-gray-500">Connexions, temps passé dans le CRM et pages utilisées. Visible seulement par vous.</p>
-        </div>
+      <BarrePage className="!mb-0">
+        <LibelleBarre>Période</LibelleBarre>
         {PERIODES.map(([l, n]) => (
-          <button
-            key={l}
-            onClick={() => setNbJours(n)}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${nbJours === n ? "text-white shadow-sm" : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"}`}
-            style={nbJours === n ? { background: "var(--brand-grad-120)" } : undefined}
-          >
+          <button key={l} onClick={() => setNbJours(n)} className={ongletClasse(nbJours === n)}>
             {l}
           </button>
         ))}
-      </div>
+        <span className="ml-auto"><TexteBarre>Connexions, temps passé et pages utilisées. Visible seulement par vous.</TexteBarre></span>
+      </BarrePage>
       {erreur && <p className="text-sm text-red-600">{erreur}</p>}
 
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-2.5 shadow-sm">
+        <div className="rounded-xl bg-white border border-[#e6eaf2] px-4 py-2.5">
           <p className="text-xs text-gray-500">Temps total dans le CRM</p>
           <p className="text-2xl font-extrabold text-gray-900">{duree(total)}</p>
         </div>
-        <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-2.5 shadow-sm">
+        <div className="rounded-xl bg-white border border-[#e6eaf2] px-4 py-2.5">
           <p className="text-xs text-gray-500">Personnes actives</p>
           <p className="text-2xl font-extrabold text-gray-900">{personnes.filter((p) => p.minutes > 0 || p.connexions > 0).length}</p>
         </div>
-        <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-2.5 shadow-sm">
+        <div className="rounded-xl bg-white border border-[#e6eaf2] px-4 py-2.5">
           <p className="text-xs text-gray-500">Actions sur les fiches</p>
           <p className="text-2xl font-extrabold text-gray-900">{personnes.reduce((s, p) => s + p.actions, 0)}</p>
         </div>

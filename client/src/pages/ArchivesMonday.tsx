@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { BarrePage, TexteBarre } from "@/components/BarrePage";
 import { ArrowLeft, Download, FileText, Loader2, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { crmFirestore } from "@/lib/crmDb";
@@ -84,7 +85,7 @@ function Cell({ col, item }: { col: MCol; item: MItem }) {
 
 const FileChip = ({ f }: { f: MFile }) =>
   f.url ? (
-    <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs bg-blue-50 text-[#0073ea] rounded px-1.5 py-0.5 max-w-[180px]" title={f.name}>
+    <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs bg-blue-50 text-[#1f4b7f] rounded px-1.5 py-0.5 max-w-[180px]" title={f.name}>
       <FileText size={11} className="shrink-0" />
       <span className="truncate">{f.name}</span>
     </a>
@@ -192,7 +193,7 @@ function IntegrateButton({ board, email }: { board: MBoard; email: string }) {
       <button
         onClick={run}
         disabled={busy}
-        className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-[#0073ea] hover:bg-[#0060c2] disabled:opacity-60 rounded-md px-3 py-2"
+        className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-[#1f4b7f] hover:bg-[#173a5e] disabled:opacity-60 rounded-md px-3 py-2"
       >
         {busy ? <Loader2 size={14} className="animate-spin" /> : null}
         {already || done ? "Mettre à jour dans Tableau IP5" : "Intégrer dans Tableau IP5"}
@@ -245,7 +246,7 @@ function BoardView({ board, onBack, email }: { board: MBoard; onBack: () => void
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 flex-wrap">
-        <button onClick={onBack} className="inline-flex items-center gap-1 text-sm text-[#0073ea] font-semibold">
+        <button onClick={onBack} className="inline-flex items-center gap-1 text-sm text-[#1f4b7f] font-semibold">
           <ArrowLeft size={15} /> Tous les tableaux
         </button>
         <h2 className="text-lg font-extrabold">{board.name}</h2>
@@ -295,7 +296,7 @@ function BoardView({ board, onBack, email }: { board: MBoard; onBack: () => void
       </div>
       {loading && <Loader2 className="animate-spin text-gray-400 mx-auto" />}
       {more && !loading && (
-        <button onClick={() => load()} className="mx-auto block text-sm font-semibold text-[#0073ea] border border-[#0073ea]/40 rounded-md px-4 py-2">
+        <button onClick={() => load()} className="mx-auto block text-sm font-semibold text-[#1f4b7f] border border-[#1f4b7f]/40 rounded-md px-4 py-2">
           Charger {PAGE} lignes de plus
         </button>
       )}
@@ -376,7 +377,7 @@ function BoardList({ boards, onOpen }: { boards: MBoard[]; onOpen: (b: MBoard) =
 
       <div className="flex flex-wrap gap-1.5">
         {["active", "archived", "deleted", "all"].map((st) => (counts[st] ?? 0) > 0 && (
-          <button key={st} onClick={() => setState(st)} className={`text-sm font-semibold rounded-full px-3.5 py-1.5 border ${state === st ? "bg-[#0073ea] text-white border-[#0073ea]" : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"}`}>
+          <button key={st} onClick={() => setState(st)} className={`text-sm font-semibold rounded-full px-3.5 py-1.5 border ${state === st ? "bg-[#1f4b7f] text-white border-[#1f4b7f]" : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"}`}>
             {st === "all" ? "Tous" : STATE_LABEL[st]} <span className="opacity-70">({counts[st]})</span>
           </button>
         ))}
@@ -415,7 +416,7 @@ function BoardList({ boards, onOpen }: { boards: MBoard[]; onOpen: (b: MBoard) =
           )}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {sec.boards.map((b) => (
-              <button key={b.id} onClick={() => onOpen(b)} className="text-left bg-white rounded-xl border border-gray-200 hover:border-[#0073ea] hover:shadow p-3 shadow-sm transition">
+              <button key={b.id} onClick={() => onOpen(b)} className="text-left bg-white rounded-xl border border-gray-200 hover:border-[#1f4b7f] hover:shadow p-3 shadow-sm transition">
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-sm font-bold text-gray-900 truncate">{b.name}</div>
                   {state === "all" && b.state !== "active" && (
@@ -479,17 +480,16 @@ export default function ArchivesMonday({ email = "" }: { email?: string }) {
 
   return (
     <div className="space-y-4 w-full">
-      <div>
-        <h2 className="text-xl font-extrabold text-gray-900">📦 Archives Monday</h2>
-        <p className="text-sm text-gray-500">Copie complète de Monday, en lecture seule : colonnes, étiquettes, commentaires et fichiers.</p>
-      </div>
-      <form
-        onSubmit={(e) => (e.preventDefault(), searchAll())}
-        className="flex gap-2"
-      >
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client dans tous les tableaux : nom, e-mail ou téléphone…" className="flex-1 text-sm bg-white text-gray-900 border border-gray-300 rounded-md px-3 py-2" />
-        <button className="text-sm font-semibold text-white bg-[#0073ea] rounded-md px-4">{searching ? "…" : "Chercher"}</button>
-      </form>
+      <BarrePage className="!mb-0">
+        <form onSubmit={(e) => (e.preventDefault(), searchAll())} className="flex flex-1 min-w-[260px] items-center gap-2">
+          <div className="relative flex-1">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client dans tous les tableaux : nom, e-mail ou téléphone…" className="w-full rounded-full border-2 border-[#e6eaf2] bg-white pl-9 pr-3 py-1.5 text-sm outline-none focus:border-[#1f4b7f]" />
+          </div>
+          <button className="shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8]">{searching ? "…" : "Chercher"}</button>
+        </form>
+        <TexteBarre>Copie complète de Monday, en lecture seule.</TexteBarre>
+      </BarrePage>
       {hits && (
         <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
           {hits.length === 0 && <p className="p-4 text-sm text-gray-400">Aucun résultat.</p>}

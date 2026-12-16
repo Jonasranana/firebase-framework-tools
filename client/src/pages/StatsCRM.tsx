@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { ArrowDownRight, ArrowUpRight, BellRing, Loader2, Minus } from "lucide-react";
 import { useArtisans, useLeads } from "@/lib/crmStore";
 import {
@@ -95,8 +96,7 @@ const Tile = ({
   trend?: React.ReactNode;
   accent?: string;
 }) => (
-  <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 relative overflow-hidden">
-    <span className="absolute left-0 top-3 bottom-3 w-1 rounded-r" style={{ background: accent ?? GRAD_V }} />
+  <div className="bg-white rounded-xl border border-[#e6eaf2] p-4 relative overflow-hidden">
     <p className="text-xs font-semibold text-gray-500 pl-1">{label}</p>
     <p className="text-[26px] leading-8 font-extrabold text-gray-900 mt-1 pl-1">{value}</p>
     <div className="pl-1 mt-0.5 min-h-[16px] flex flex-wrap items-center gap-x-2">
@@ -511,23 +511,19 @@ export default function StatsCRM({ email = "" }: { email?: string }) {
   const tauxRdv = pctNum(f.rdv, f.recus);
   const ptauxRdv = pf ? pctNum(pf.rdv, pf.recus) : null;
 
-  const selectCls = "text-xs font-semibold bg-white border border-gray-200 rounded-full px-3 py-1.5 outline-none focus:border-orange-300";
+  const selectCls = "text-xs font-semibold bg-white border border-gray-200 rounded-full px-3 py-1.5 outline-none focus:border-[#1f4b7f]";
 
   return (
     <div className="space-y-4">
       {/* Filtres */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-full bg-gray-100 p-0.5">
+      <BarrePage className="!mb-0">
+        <LibelleBarre>Période</LibelleBarre>
           {PERIODS.map((p) => (
-            <button
-              key={p.key}
-              onClick={() => setPeriod(p.key)}
-              className={`text-xs font-bold px-3 py-1.5 rounded-full ${period === p.key ? "bg-white text-[#c2410c] shadow-sm" : "text-gray-500"}`}
-            >
+            <button key={p.key} onClick={() => setPeriod(p.key)} className={ongletClasse(period === p.key)}>
               {p.label}
             </button>
           ))}
-        </div>
+        <span className="ml-auto" />
         <select value={type} onChange={(e) => setType(e.target.value)} className={selectCls}>
           <option value="">Tous types</option>
           {LEAD_TYPES.map((t) => (
@@ -553,7 +549,7 @@ export default function StatsCRM({ email = "" }: { email?: string }) {
             Tout afficher
           </button>
         )}
-      </div>
+      </BarrePage>
 
       {/* Chiffres clés */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

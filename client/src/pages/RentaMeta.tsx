@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Target, PhoneCall, MapPin, Users, CalendarDays, Receipt, FlaskConical, Download, Siren, AlertTriangle, BarChart3, Globe, Settings } from "lucide-react";
 import StatsCRM from "@/pages/StatsCRM";
 import { useLeads } from "@/lib/crmStore";
@@ -626,16 +627,25 @@ export default function RentaMeta({ email }: { email: string }) {
 
   return (
     <div className="w-full space-y-3 pb-10">
+      {/* Onglets : une partie à la fois */}
+      <BarrePage className="!mb-0">
+        {ONGLETS.filter((o) => o.id !== "reglages" || estJonas).map((o) => (
+          <button key={o.id} onClick={() => choisirOnglet(o.id)} title={o.aide} className={ongletClasse(onglet === o.id)}>
+            <o.icone size={14} className="shrink-0" />
+            {o.label}
+          </button>
+        ))}
+      </BarrePage>
       {onglet !== "equipe" && (
       <>
       {/* Période */}
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-        <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-gray-400">Période</span>
+      <BarrePage className="!mb-0">
+        <LibelleBarre>Période</LibelleBarre>
         {PERIODES.map(([label, f]) => {
           const [a, b] = f();
           const on = a === du && b === au;
           return (
-            <button key={label} onClick={() => setPeriode([a, b])} className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${on ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}>
+            <button key={label} onClick={() => setPeriode([a, b])} className={ongletClasse(on)}>
               {label}
             </button>
           );
@@ -644,23 +654,23 @@ export default function RentaMeta({ email }: { email: string }) {
           du <input type="date" value={du} onChange={(e) => e.target.value && setPeriode([e.target.value, au])} className={champ} />
           au <input type="date" value={au} onChange={(e) => e.target.value && setPeriode([du, e.target.value])} className={champ} />
         </span>
-      </div>
+      </BarrePage>
 
       {/* Les chiffres qui comptent : l'argent, puis l'efficacité de la pub */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-[#e6eaf2] bg-white px-5 py-4 shadow-sm">
+        <div className="rounded-xl border border-[#e6eaf2] bg-white px-5 py-4">
           <p className="text-sm font-semibold text-gray-500">Pub dépensée</p>
           <p className="text-3xl font-black text-gray-900 mt-0.5">{eur(tot.depense)}</p>
         </div>
-        <div className="rounded-2xl border border-[#e6eaf2] bg-white px-5 py-4 shadow-sm">
+        <div className="rounded-xl border border-[#e6eaf2] bg-white px-5 py-4">
           <p className="text-sm font-semibold text-gray-500">On touche sur ces clients</p>
           <p className="text-3xl font-black text-[#1f4b7f] mt-0.5">{eur(tot.marge)}</p>
           <p className="text-xs text-gray-500">dont {eur(tot.ceeSeule)} vite (CEE), le reste avec MaPrimeRénov'</p>
         </div>
-        <div className={`rounded-2xl px-5 py-4 text-white shadow-md ${benef >= 0 ? "bg-gradient-to-br from-emerald-600 to-emerald-700" : "bg-gradient-to-br from-red-600 to-red-700"}`}>
-          <p className="text-sm font-semibold text-white/90">Bénéfice net après pub</p>
-          <p className="text-4xl font-black mt-0.5">{eur(benef)}</p>
-          <p className="text-xs text-white/85">
+        <div className="rounded-xl border border-[#e6eaf2] bg-white px-5 py-4">
+          <p className="text-sm font-semibold text-gray-500">Bénéfice net après pub</p>
+          <p className={`text-3xl font-black mt-0.5 ${benef > 0 ? "text-[#059669]" : benef < 0 ? "text-[#dc2626]" : "text-gray-900"}`}>{eur(benef)}</p>
+          <p className="text-xs text-gray-500">
             {tot.depense > 0 ? `1 € de pub rapporte ${(tot.marge / tot.depense).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} €` : "aucune pub enregistrée sur la période"}
           </p>
         </div>
@@ -680,17 +690,6 @@ export default function RentaMeta({ email }: { email: string }) {
 
       </>
       )}
-      {/* Onglets : une partie à la fois */}
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-        <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wide text-gray-400">Voir</span>
-        {ONGLETS.filter((o) => o.id !== "reglages" || estJonas).map((o) => (
-          <button key={o.id} onClick={() => choisirOnglet(o.id)} title={o.aide} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${onglet === o.id ? "bg-[#173a5e] text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}>
-            <o.icone size={14} className="shrink-0" />
-            {o.label}
-          </button>
-        ))}
-      </div>
-      <p className="-mt-1 px-1 text-xs text-gray-500">{ONGLETS.find((o) => o.id === onglet)?.aide}</p>
 
       {onglet === "pubs" && (
       <>

@@ -76,7 +76,7 @@ export default function AutomationAssistant({
           <div key={i} className={`flex ${m.from === "me" ? "justify-end" : "justify-start"}`}>
             <div
               className={`max-w-[88%] whitespace-pre-wrap text-sm rounded-2xl px-3.5 py-2 ${
-                m.from === "me" ? "bg-[#0073ea] text-white rounded-br-md" : "bg-gray-100 text-gray-900 rounded-bl-md"
+                m.from === "me" ? "bg-[#1f4b7f] text-white rounded-br-md" : "bg-gray-100 text-gray-900 rounded-bl-md"
               }`}
             >
               {m.from === "bot" && i === 0 && <Sparkles size={13} className="inline mr-1 text-[#fdab3d]" />}
@@ -90,7 +90,7 @@ export default function AutomationAssistant({
           </div>
         )}
         {draft && !thinking && (
-          <div className="rounded-xl border-2 border-[#0073ea]/40 bg-blue-50 p-3 space-y-2">
+          <div className="rounded-xl border-2 border-[#1f4b7f]/40 bg-blue-50 p-3 space-y-2">
             <div className="text-xs font-bold text-[#0b63ce]">Voici ce que je vais activer :</div>
             <div className="text-sm text-gray-900">{describeDraft(draft)}</div>
             <div className="flex flex-wrap gap-2">
@@ -138,9 +138,9 @@ export default function AutomationAssistant({
           }}
           rows={2}
           placeholder="Ex. : quand un lead devient « Intéressé », préviens l'équipe par mail…"
-          className="flex-1 text-sm bg-white text-gray-900 border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#0073ea] resize-none"
+          className="flex-1 text-sm bg-white text-gray-900 border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#1f4b7f] resize-none"
         />
-        <button disabled={thinking || !text.trim()} className="h-10 w-10 shrink-0 rounded-full bg-[#0073ea] text-white flex items-center justify-center disabled:opacity-40" aria-label="Envoyer">
+        <button disabled={thinking || !text.trim()} className="h-10 w-10 shrink-0 rounded-full bg-[#1f4b7f] text-white flex items-center justify-center disabled:opacity-40" aria-label="Envoyer">
           <Send size={16} />
         </button>
       </form>

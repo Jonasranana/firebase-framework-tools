@@ -232,7 +232,7 @@ export function QuickFilter({
               }
             }}
             placeholder="Enregistrer en tant que nouvel affichage"
-            className="w-60 text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 outline-none focus:border-[#0073ea]"
+            className="w-60 text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 outline-none focus:border-[#1f4b7f]"
           />
         </div>
 
@@ -347,7 +347,7 @@ export function SortMenu({ sorts, onChange }: { sorts: LeadSort[]; onChange: (s:
         </div>
         <button
           onClick={() => onChange([...sorts, { col: "creation", dir: "desc" }])}
-          className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0073ea]"
+          className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#1f4b7f]"
         >
           <Plus size={13} /> Nouveau tri
         </button>
