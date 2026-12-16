@@ -49,7 +49,7 @@ import {
   IllustrationStyles,
 } from "./simulator-illustrations";
 import SurfacePicker from "@/components/SurfacePicker";
-import { IsometricLocationIllustration, IsometricHouseholdIllustration, IsometricIncomeIllustration, IsometricTimelineIllustration, COULEURS_PROFIL, type ProfilAides, type Delai } from "@/components/IsometricStepScenes";
+import { IsometricOwnerIllustration, type Statut, IsometricLocationIllustration, IsometricHouseholdIllustration, IsometricIncomeIllustration, IsometricTimelineIllustration, COULEURS_PROFIL, type ProfilAides, type Delai } from "@/components/IsometricStepScenes";
 import IsometricHousingTypeIllustration, { type TypeLogement } from "@/components/IsometricHousingTypeIllustration";
 
 // Bibliothèque partagée des sections du site IP5 Énergie. Chaque page
@@ -1042,7 +1042,7 @@ const Choice = ({
   const state = accent
     ? picked
       ? "shadow-lg scale-[1.02] max-lg:scale-100 max-lg:shadow-none"
-      : `border-slate-200 max-lg:border-slate-300 hover:[border-color:var(--acc)] hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`
+      : `border-slate-200 max-lg:border-slate-300 lg:hover:[border-color:var(--acc)] hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`
     : picked
       ? `${t.ring} ring-2 ring-offset-0 ${t.soft} shadow-lg scale-[1.02] max-lg:!border-amber-400 max-lg:!ring-amber-400 max-lg:!bg-amber-50 max-lg:scale-100 max-lg:shadow-none`
       : `border-slate-200 max-lg:border-slate-300 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 ${dimmed ? "opacity-50" : ""}`;
@@ -1854,11 +1854,13 @@ export const Simulator = ({
             <p className={SUB}>Les aides diffèrent selon votre situation.</p>
             <div className="space-y-2.5">
               {[
-                { value: "Propriétaire", hint: "Vous habitez votre logement", tint: "emerald" as Tint, icon: KeyRound },
-                { value: "Bientôt propriétaire", hint: "Achat en cours ou prévu", tint: "sky" as Tint, icon: Home },
-                { value: "Locataire", hint: "Votre propriétaire décide des travaux", tint: "slate" as Tint, icon: UserRound },
+                { value: "Propriétaire", hint: "Vous habitez votre logement", tint: "gold" as Tint, icon: KeyRound, accent: "#F59E0B" },
+                { value: "Bientôt propriétaire", hint: "Achat en cours ou prévu", tint: "blue" as Tint, icon: Home, accent: "#2563EB" },
+                { value: "Locataire", hint: "Votre propriétaire décide des travaux", tint: "slate" as Tint, icon: UserRound, accent: "#64748B" },
               ].map((o, i) => (
-                <Choice key={o.value} tint={o.tint} icon={o.icon} title={o.value} hint={o.hint} delay={i * 60} {...pickProps("ownerStatus", o.value)} />
+                <div key={o.value} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(o.value)} onPointerLeave={() => setSurvol(null)}>
+                  <Choice tint={o.tint} accent={o.accent} icon={o.icon} title={o.value} hint={o.hint} delay={i * 150} {...pickProps("ownerStatus", o.value)} />
+                </div>
               ))}
             </div>
           </div>
@@ -1952,8 +1954,8 @@ export const Simulator = ({
           <div className="text-center">
             <h3 className={Q}>Quel est le revenu fiscal de votre foyer&nbsp;?</h3>
             <p className={`${SUB} max-lg:mb-2.5 max-lg:text-[13px]`}>
-              Sur votre <b className="text-slate-700">avis d'imposition</b>
-              <span className="max-lg:hidden"> (« revenu fiscal de référence »)</span>. Il détermine votre profil MaPrimeRénov'.
+              <span className="lg:hidden">Indiqué sur votre <b className="text-slate-700">avis d'imposition</b>.</span>
+              <span className="max-lg:hidden">Sur votre <b className="text-slate-700">avis d'imposition</b> (« revenu fiscal de référence »). Il détermine votre profil MaPrimeRénov'.</span>
             </p>
             <div className="space-y-2.5 max-lg:space-y-1.5 mb-2 max-lg:mb-1.5">
               {brackets.map((b, i) => (
@@ -2358,30 +2360,37 @@ export const Simulator = ({
         ) : (
           <div key={`s-${step}-${earlyContact}`} className={`animate-in fade-in ${stepAnim} duration-200`}>
             {step !== TOTAL_QUESTIONS + 1 && !earlyContact && (
-              <div className="[&>div]:h-20 [&>div]:mb-3 lg:[&>div]:h-28 lg:[&>div]:mb-4 md:[&>div]:h-32">
+              <div className="[&>div]:!h-[120px] [&>div]:!mb-3 lg:[&>div]:!h-[140px]">
                 {step === 1 ? (
                   <IsometricHousingTypeIllustration
+                    surface={formData.surface}
                     activeType={
                       apartStop
                         ? survolLogement === "maison" ? "maison" : "appartement"
                         : picked === "housingType:Maison" ? "maison" : picked === "housingType:Appartement" ? "appartement" : survolLogement
                     }
                   />
+                ) : step === 2 ? (
+                  <IsometricOwnerIllustration surface={formData.surface} statut={(() => {
+                    const v = picked?.startsWith("ownerStatus:") ? picked.split(":")[1] : survol;
+                    const m: Record<string, Statut> = { "Propriétaire": "proprietaire", "Bientôt propriétaire": "bientot", "Locataire": "locataire" };
+                    return v ? m[v] ?? null : null;
+                  })()} />
                 ) : step === 5 ? (
-                  <IsometricLocationIllustration departement={formData.department} />
+                  <IsometricLocationIllustration surface={formData.surface} departement={formData.department} />
                 ) : step === 6 ? (
-                  <IsometricHouseholdIllustration count={(() => {
+                  <IsometricHouseholdIllustration surface={formData.surface} count={(() => {
                     const v = picked?.startsWith("householdSize:") ? picked.split(":")[1] : survol ?? (formData.householdSize || null);
                     return v ? parseInt(v, 10) || null : null;
                   })()} />
                 ) : step === 7 ? (
-                  <IsometricIncomeIllustration activeProfile={(() => {
+                  <IsometricIncomeIllustration surface={formData.surface} activeProfile={(() => {
                     const v = picked?.startsWith("incomeBracket:") ? picked.split(":")[1] : survol;
                     const b = v ? getIncomeBrackets(formData.department, formData.householdSize).find((x) => x.value === v) : undefined;
                     return b ? (b.profile.toLowerCase() as ProfilAides) : null;
                   })()} />
                 ) : step === 8 ? (
-                  <IsometricTimelineIllustration activeTimeline={(() => {
+                  <IsometricTimelineIllustration surface={formData.surface} activeTimeline={(() => {
                     const v = picked?.startsWith("projectTiming:") ? picked.split(":")[1] : survol;
                     const m: Record<string, Delai> = { "Dès que possible": "asap", "Dans les 6 mois": "6months", "Je me renseigne": "research" };
                     return v ? m[v] ?? null : null;
