@@ -1487,7 +1487,7 @@ export const Simulator = ({
   // (la clé qui va à la porte, la famille qui apparaît, l'aiguille des aides…).
   const DELAI_ANIMATION: Partial<Record<keyof SimulatorData, number>> = {
     housingType: 500,
-    ownerStatus: 850,
+    ownerStatus: 1550,
     householdSize: 900,
     incomeBracket: 900,
     projectTiming: 800,
@@ -1954,22 +1954,6 @@ export const Simulator = ({
 
             <DepartementCombo value={formData.department} onChange={(dep) => setFormData({ ...formData, department: dep })} />
 
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1 mb-1.5 text-left">Facultatif : votre adresse (diagnostic énergétique)</p>
-            <AddressDpe
-              onPick={(a, dpe) => {
-                const dep = DEPARTMENTS.find((d) => d.split(" - ")[0] === a.depcode) ?? formData.department;
-                const summary = dpe?.etiquette_dpe
-                  ? [
-                      `Étiquette ${dpe.etiquette_dpe}`,
-                      dpe.annee_construction ? `construite en ${dpe.annee_construction}` : dpe.periode_construction,
-                      dpe.surface_habitable_logement ? `${Math.round(dpe.surface_habitable_logement)} m²` : "",
-                      dpe.type_energie_principale_chauffage ? `chauffage ${dpe.type_energie_principale_chauffage}` : "",
-                      dpe.date_etablissement_dpe ? `DPE du ${dpe.date_etablissement_dpe.split("-").reverse().join("/")}` : "",
-                    ].filter(Boolean).join(" · ")
-                  : "Aucun DPE trouvé pour cette adresse";
-                setFormData((d) => ({ ...d, department: dep, address: a.label, postalCode: a.postcode, city: a.city, dpe: summary }));
-              }}
-            />
             <div className="mb-5" />
             <Button
               onClick={() => advance(rewardFor("department", formData.department))}
