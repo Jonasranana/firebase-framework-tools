@@ -966,7 +966,34 @@ export function CreneauAppel({ jeton }: { jeton?: string } = {}) {
 
 // En-tête du simulateur sur téléphone : sobre, comme un logiciel (fond blanc,
 // retour à gauche, fine barre de progression). L'ordinateur garde son en-tête bleu.
-export const EnteteSimuMobile = ({ onBack, progress }: { onBack?: () => void; progress: number }) => (
+// Le bouton « retour » du téléphone (geste ou flèche du navigateur) fait la même
+// chose que « Retour » : une entrée d'historique « garde » est posée tant qu'on
+// peut revenir à la question d'avant ; l'appui la consomme et on revient d'une
+// question au lieu de quitter la page.
+const useRetourTelephone = (onBack?: () => void) => {
+  const actuel = useRef(onBack);
+  actuel.current = onBack;
+  const avait = useRef(false);
+  useEffect(() => {
+    const estGarde = () => !!(window.history.state && window.history.state.ip5Garde);
+    if (onBack && !estGarde()) window.history.pushState({ ...(window.history.state || {}), ip5Garde: true }, "");
+    // Plus de question d'avant : on retire la garde pour que le retour quitte la page.
+    if (!onBack && avait.current && estGarde()) window.history.back();
+    avait.current = !!onBack;
+  });
+  useEffect(() => {
+    const auRetour = () => {
+      const h = actuel.current;
+      if (h) h();
+    };
+    window.addEventListener("popstate", auRetour);
+    return () => window.removeEventListener("popstate", auRetour);
+  }, []);
+};
+
+export const EnteteSimuMobile = ({ onBack, progress }: { onBack?: () => void; progress: number }) => {
+  useRetourTelephone(onBack);
+  return (
   <div className="ip5-simu lg:hidden px-4 pt-3 pb-3 border-b border-slate-200 bg-white">
     <div className="flex items-center justify-between h-8">
       {onBack ? (
@@ -984,7 +1011,8 @@ export const EnteteSimuMobile = ({ onBack, progress }: { onBack?: () => void; pr
       </div>
     </div>
   </div>
-);
+  );
+};
 
 // --- Habillage du simulateur ---
 // Chaque réponse a sa couleur : le parcours est plus vivant et plus lisible,

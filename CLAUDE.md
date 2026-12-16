@@ -802,3 +802,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `IsometricStepScenes.tsx` : la maison et son jardin décalés vers la droite (`HL` 20 → 38). `IsometricHousingTypeIllustration.tsx` : maison réduite à 82 % sur cette étape, immeuble de 6 étages (plus haut que la maison), placé plus à gauche. `index.css` : hauteur du dessin calée sur la largeur de l'écran (même taille de dessin à toutes les étapes) et réduite sur les écrans courts.
 - Vérifié : contrôle automatique sans aucun dépassement sur les 4 tailles ; seul le petit iPhone (390 × 664) a 2 px de bouton sous le bord aux étapes chauffage et revenus ; parcours complet iPhone et ordinateur (faux SDK Firebase) ; tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Statut : « go » de Jonas du 16/12 (donné d'avance), PR 520, version `f647def`, déploiement n° 639 réussi.
+
+### 2026-12-16 — /pac : immeuble et maison symétriques, retour du téléphone
+
+- Remarques de Jonas (capture de son téléphone) : l'immeuble était trop à droite, il veut une image symétrique ; « le bouton retour, j'ai pas l'impression qu'il marche ».
+- `IsometricHousingTypeIllustration.tsx` : maison au-dessus de la carte « Maison », immeuble au-dessus de la carte « Appartement », posés sur le même sol (`DX_MAISON`, `DX_IMMEUBLE`, `DY_IMMEUBLE`).
+- Le bouton « Retour » de la page marchait déjà (vérifié à chaque étape). Le retour du téléphone (geste ou flèche du navigateur) quittait la page : `useRetourTelephone` dans `ip5-sections.tsx` (en-tête du simulateur) le fait revenir d'une question, et quitter la page seulement depuis la 1re question.
+- Vérifié : contrôle automatique des dépassements sur 4 tailles de téléphone (0), retour de la page et du téléphone sur plusieurs étapes, parcours iPhone et ordinateur (une seule demande enregistrée), tsc 0 erreur, build OK, 34 tests ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : branche, en attente du go de Jonas.
