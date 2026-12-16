@@ -51,8 +51,6 @@ export default function IsometricHousingTypeIllustration({ activeType = null, su
         <Halo id={`halo-${id}`} couleur={OR} />
         <Lueur id={`lueur-${id}`} />
       </defs>
-      <ellipse cx="70" cy="92" rx="80" ry="56" fill={`url(#halo-${id})`} style={{ opacity: maison ? 0.85 : appart ? 0 : 0.3, transition: TRANS }} />
-      <ellipse cx="240" cy="88" rx="70" ry="58" fill={`url(#halo-${id})`} style={{ opacity: appart ? 0.85 : maison ? 0 : 0.3, transition: TRANS }} />
       <SolGrille />
       <Flocons />
 
@@ -68,7 +66,8 @@ export default function IsometricHousingTypeIllustration({ activeType = null, su
             <Pave b={{ x0: 0, x1: 40, y0: 0, y1: 34, z0: 0, z1: HI }} />
             <polygon fill="none" stroke={TRAIT} strokeWidth={0.6} points={poly([2, 2, HI], [38, 2, HI], [38, 32, HI], [2, 32, HI])} />
             <Pave b={{ x0: 8, x1: 18, y0: 8, y1: 16, z0: HI, z1: HI + 5 }} />
-            <FenetreG y={34} x0={16} x1={24} z0={0} z1={11} fill={PORTE} />
+            <FenetreG y={34} x0={16} x1={24} z0={0} z1={11} fill="#6FA3E3" />
+            <FenetreG y={34} x0={19.6} x1={20.4} z0={0} z1={11} fill="#3E6FB0" />
             {fenetresImmeuble.map((f, i) =>
               f.cote === "g" ? (
                 <FenetreG key={`v${i}`} y={34} x0={f.a} x1={f.b} z0={f.z0} z1={f.z1} fill={VITRE} />

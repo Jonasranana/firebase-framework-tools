@@ -448,3 +448,25 @@ html.dark .ip5-simu .bg-green-100 { background-color: rgba(16, 185, 129, 0.2) !i
 html.dark .ip5-simu .text-green-800 { color: #6ee7b7 !important; }
 html.dark .ip5-simu .border-blue-100 { border-color: #334155 !important; }
 html.dark .ip5-simu .border-gray-200 { border-color: #334155 !important; }
+
+/* Simulateur sur téléphone : le dessin 3D n'est plus dans un cadre.
+   Le sol quadrillé continue derrière le titre et les boutons, qui flottent dessus. */
+@media (max-width: 1023px) {
+  /* L'étape prend toute la hauteur de l'écran : la scène grandit dans l'espace libre,
+     le titre et les boutons descendent d'autant. */
+  .ip5-etape { display: flex; flex-direction: column; min-height: calc(100svh - 178px); }
+  .ip5-scene { position: relative; flex: 1 1 auto; min-height: 128px; max-height: 300px; margin-bottom: 6px; }
+  .ip5-etape > .ip5-scene ~ :last-child { margin-bottom: 8px; }
+  .ip5-scene > .ip5-stage {
+    position: absolute !important; left: -16px; right: -16px; top: -16px; bottom: -10px;
+    height: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+    overflow: visible !important; z-index: 0;
+    background: linear-gradient(to bottom, #e6f0fb 0%, rgba(239, 245, 252, 0.6) 60%, rgba(255, 255, 255, 0) 100%) !important;
+  }
+  .ip5-scene ~ * { position: relative; z-index: 1; }
+  .ip5-flotte:not([class*="!bg-"]) { background-color: rgba(255, 255, 255, 0.86); }
+  html.dark .ip5-simu .ip5-scene > .ip5-stage {
+    background: linear-gradient(to bottom, #16233a 0%, rgba(22, 35, 58, 0.5) 60%, rgba(15, 23, 42, 0) 100%) !important;
+  }
+  html.dark .ip5-simu .ip5-flotte:not([class*="!bg-"]) { background-color: rgba(15, 23, 42, 0.86) !important; }
+}

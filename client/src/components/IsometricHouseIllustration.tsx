@@ -138,7 +138,8 @@ export const MaisonSurface = ({ surface, lueur, lumiere = 1 }: { surface: number
       >
         <Pave b={{ x0: 6, x1: 36, y0: 40, y1: 66, z0: 0, z1: 22 }} dessus={false} />
         <Toit x0={6} x1={36} y0={40} y1={66} z={22} h={10} />
-        <Fenetres lueur={lueur} lumiere={lumiere} liste={[{ c: "g", p: 66, a: 14, b: 28, z0: 7, z1: 17 }]} />
+        <FenetreG y={66} x0={24} x1={31} z0={0} z1={15} fill={PORTE} />
+        <Fenetres lueur={lueur} lumiere={lumiere} liste={[{ c: "g", p: 66, a: 10, b: 20, z0: 7, z1: 17 }]} />
       </g>
     </g>
   );
@@ -183,16 +184,23 @@ export const UnitePAC = () => (
     <ellipse cx={px(88, 22)} cy={py(88, 22, 7.5)} rx="1.4" ry="1.4" fill={TRAIT} />
   </g>
 );
-export const JardinDerriere = () => <Arbre x={-34} y={6} k={1.1} />;
-export const JardinDevant = () => (
-  <g>
-    {[[17, 46], [16, 55], [15, 64], [14, 73]].map(([x, y], i) => (
-      <ellipse key={i} cx={px(x, y)} cy={py(x, y, 0)} rx="5" ry="2.4" fill="#E2E8F0" stroke="#CBD5E1" strokeWidth={0.6} />
-    ))}
-    <Buisson x={58} y={50} />
-    <Buisson x={-4} y={52} />
-  </g>
-);
+export const JardinDerriere = () => <Arbre x={-48} y={-2} k={1.1} />;
+// Allée de pierres : elle part de la porte vers l'avant (porte de l'extension
+// quand la maison en a une), sans jamais passer sous la maison.
+export const JardinDevant = ({ surface = 100 }: { surface?: number }) => {
+  const ext = surface >= 80;
+  const dx = ext ? 27.5 : 17;
+  const y0 = ext ? 71 : 45;
+  return (
+    <g>
+      {[0, 8, 16].map((d, i) => (
+        <ellipse key={i} cx={px(dx, y0 + d)} cy={py(dx, y0 + d, 0)} rx="4.6" ry="2.2" fill="#E2E8F0" stroke="#CBD5E1" strokeWidth={0.6} />
+      ))}
+      <Buisson x={72} y={58} />
+      <Buisson x={-16} y={62} />
+    </g>
+  );
+};
 
 // Couleur de l'énergie choisie à la 1re question (halo et fenêtres).
 export type Energie = "fioul" | "gaz" | "electrique" | "autre";
@@ -230,7 +238,7 @@ export default function IsometricHouseIllustration({
 
   return (
     <div
-      className={`ip5-stage relative ${fete ? "!h-[140px] mb-3" : compact ? "!h-[120px] mb-3" : "!h-[160px] mb-5"} rounded-2xl bg-gradient-to-br from-[#eaf2fb] via-white to-[#fdf3d8] border border-slate-100 overflow-hidden`}
+      className={`ip5-stage relative ${fete ? "!h-[140px] mb-3" : compact ? "!h-[120px] mb-3" : "!h-[160px] mb-5"} rounded-2xl bg-gradient-to-b from-[#eaf2fb] to-white border border-slate-100 overflow-hidden`}
       style={{ ["--iso-fenetre" as string]: energie ? TEINTES[energie] : OR } as React.CSSProperties}
     >
       <style>{`
@@ -258,10 +266,12 @@ export default function IsometricHouseIllustration({
               <stop offset="100%" stopColor={TEINTES[e]} stopOpacity="0" />
             </radialGradient>
           ))}
-          <linearGradient id={`solv-${id}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#fff" stopOpacity="0" />
-            <stop offset="45%" stopColor="#fff" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#fff" stopOpacity="1" />
+          <linearGradient id={`solv-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="660">
+            <stop offset="0" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0.12" stopColor="#fff" stopOpacity="0.55" />
+            <stop offset="0.27" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.55" stopColor="#fff" stopOpacity="0.75" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
           </linearGradient>
           <linearGradient id={`solh-${id}`} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#000" stopOpacity="1" />
@@ -269,8 +279,15 @@ export default function IsometricHouseIllustration({
             <stop offset="92%" stopColor="#000" stopOpacity="0" />
             <stop offset="100%" stopColor="#000" stopOpacity="1" />
           </linearGradient>
-          <mask id={`sol-${id}`} maskUnits="userSpaceOnUse" x="-400" y="-50" width="1120" height="280">
-            <rect x="-400" y="0" width="1120" height="180" fill={`url(#solv-${id})`} />
+          <linearGradient id={`arc-${id}`} gradientUnits="userSpaceOnUse" x1="-20" y1="0" x2="340" y2="90">
+            <stop offset="0" stopColor="#F59E0B" />
+            <stop offset="0.25" stopColor="#F472B6" />
+            <stop offset="0.5" stopColor="#A78BFA" />
+            <stop offset="0.75" stopColor="#38BDF8" />
+            <stop offset="1" stopColor="#34D399" />
+          </linearGradient>
+          <mask id={`sol-${id}`} maskUnits="userSpaceOnUse" x="-400" y="-50" width="1120" height="740">
+            <rect x="-400" y="0" width="1120" height="660" fill={`url(#solv-${id})`} />
             
           </mask>
           <radialGradient id={`vert-${id}`} cx="50%" cy="50%" r="50%">
@@ -286,27 +303,16 @@ export default function IsometricHouseIllustration({
           </filter>
         </defs>
 
-        {/* 1. Arrière-plan : halo froid → chaud, grille du sol, flocons */}
+        {/* 1. Arrière-plan : grille du sol et flocons (pas de tache de couleur) */}
         <g id="bg-layer">
-          <ellipse cx={hx} cy={hy} rx="120" ry="78" fill={`url(#froid-${id})`} style={{ opacity: 0.55 * (1 - t), transition: TRANS }} />
-          <ellipse cx={hx} cy={hy} rx="120" ry="78" fill={`url(#chaud-${id})`} style={{ opacity: energie ? 0 : 0.18 + 0.42 * t + (villa ? 0.2 : 0), transition: TRANS }} />
-          {(Object.keys(TEINTES) as Energie[]).map((e) => (
-            <ellipse key={e} cx={hx} cy={hy} rx="120" ry="78" fill={`url(#e-${e}-${id})`} style={{ opacity: energie === e ? 0.85 : 0, transition: TRANS }} />
-          ))}
-          {fete && (
-            <>
-              <ellipse cx={hx} cy={hy} rx="130" ry="84" fill={`url(#chaud-${id})`} opacity={0.7} />
-              <ellipse cx={hx + 40} cy={hy + 10} rx="90" ry="60" fill={`url(#vert-${id})`} opacity={0.5} />
-            </>
-          )}
           {/* Sol quadrillé sur tout le cadre, qui s'efface au loin et sur les bords */}
           <g mask={`url(#sol-${id})`}>
-            <g stroke={GLACIER} strokeWidth={0.7} opacity={0.32}>
-              {Array.from({ length: 29 }, (_, i) => -240 + i * 20).map((v) => (
-                <line key={`gx${v}`} x1={px(v, -240)} y1={py(v, -240, 0)} x2={px(v, 320)} y2={py(v, 320, 0)} />
+            <g stroke={`url(#arc-${id})`} strokeWidth={0.7} opacity={0.4}>
+              {Array.from({ length: 45 }, (_, i) => -240 + i * 20).map((v) => (
+                <line key={`gx${v}`} x1={px(v, -240)} y1={py(v, -240, 0)} x2={px(v, 640)} y2={py(v, 640, 0)} />
               ))}
-              {Array.from({ length: 29 }, (_, i) => -240 + i * 20).map((v) => (
-                <line key={`gy${v}`} x1={px(-240, v)} y1={py(-240, v, 0)} x2={px(320, v)} y2={py(320, v, 0)} />
+              {Array.from({ length: 45 }, (_, i) => -240 + i * 20).map((v) => (
+                <line key={`gy${v}`} x1={px(-240, v)} y1={py(-240, v, 0)} x2={px(640, v)} y2={py(640, v, 0)} />
               ))}
             </g>
           </g>
@@ -321,7 +327,7 @@ export default function IsometricHouseIllustration({
         <g style={{ transform: `scale(${echelle.toFixed(3)})`, transformOrigin: `${hx.toFixed(1)}px ${py(40, 40, 0).toFixed(1)}px`, transition: TRANS }}>
           <JardinDerriere />
           <MaisonSurface surface={s} lueur={`lueur-${id}`} />
-          <JardinDevant />
+          <JardinDevant surface={surface} />
 
           {/* 2. Unité extérieure de la pompe à chaleur + ondes de chaleur */}
           <g id="pac-unit">

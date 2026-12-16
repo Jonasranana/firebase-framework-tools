@@ -15,9 +15,9 @@ const TRANS = `transform 0.45s ${REBOND}, opacity 0.35s ease`;
 
 // Place de la maison dans le cadre. Boîte de la plus grande maison (étage +
 // cheminée + extension), dans le repère du dessin : x 85 → 209, y 37 → 160.
-const HK = 0.8; // échelle
-const HL = 16; // bord gauche
-const HB = 140; // sol (bas de la maison)
+const HK = 0.88; // échelle
+const HL = 20; // bord gauche
+const HB = 133; // sol (bas de la maison)
 const TX = HL - 85 * HK;
 const TY = HB - 160 * HK;
 export const VERS = (x: number, y: number): [number, number] => [TX + x * HK, TY + y * HK];
@@ -32,6 +32,8 @@ const CSS = `
   .iso-flocon { animation: iso-flotte 5s ease-in-out infinite; }
   @keyframes iso-flotte { 0%,100% { transform: translateY(-3px); opacity: .35 } 50% { transform: translateY(4px); opacity: 1 } }
   .iso-pin-flotte { animation: iso-pin 2.4s ease-in-out infinite; }
+  .iso-cle { animation: iso-cle 2.6s ease-in-out infinite; }
+  @keyframes iso-cle { 0%,100% { transform: rotate(-7deg) translateY(-1px) } 50% { transform: rotate(7deg) translateY(1px) } }
   @keyframes iso-pin { 0%,100% { transform: translateY(-4px) } 50% { transform: translateY(2px) } }
   .iso-radar { animation: iso-radar 1.6s ease-out 2 both; transform-box: fill-box; transform-origin: center; }
   @keyframes iso-radar { 0% { transform: scale(.2); opacity: .9 } 100% { transform: scale(1.7); opacity: 0 } }
@@ -47,12 +49,12 @@ const CSS = `
   @keyframes iso-coucou { 0%, 62%, 100% { transform: rotate(-10deg) } 68% { transform: rotate(-155deg) } 72% { transform: rotate(-128deg) } 76% { transform: rotate(-155deg) } 80% { transform: rotate(-128deg) } 84% { transform: rotate(-150deg) } 92% { transform: rotate(-10deg) } }
   .iso-respire { animation: iso-respire 4.5s ease-in-out infinite; }
   @keyframes iso-respire { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
-  @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-pin-flotte, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire, .iso-coucou { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-cle, .iso-pin-flotte, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire, .iso-coucou { animation: none !important; } }
 `;
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
 export const Cadre = ({ children }: { children: React.ReactNode }) => (
-  <div className="ip5-stage relative !h-[135px] mb-3 rounded-2xl bg-gradient-to-br from-[#eaf2fb] via-white to-[#fdf3d8] border border-slate-100 overflow-hidden" style={{ ["--iso-fenetre" as string]: OR } as React.CSSProperties}>
+  <div className="ip5-stage relative !h-[135px] mb-3 rounded-2xl bg-gradient-to-b from-[#eaf2fb] to-white border border-slate-100 overflow-hidden" style={{ ["--iso-fenetre" as string]: OR } as React.CSSProperties}>
     <style>{CSS}</style>
     <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
       {children}
@@ -81,14 +83,16 @@ export const Lueur = ({ id }: { id: string }) => (
 export const SolGrille = () => {
   const id = useId().replace(/:/g, "");
   const lignes: number[] = [];
-  for (let v = -240; v <= 320; v += 20) lignes.push(v);
+  for (let v = -240; v <= 640; v += 20) lignes.push(v);
   return (
     <>
       <defs>
-        <linearGradient id={`fv-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0" />
-          <stop offset="45%" stopColor="#fff" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#fff" stopOpacity="1" />
+        <linearGradient id={`fv-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="640">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.105" stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="0.235" stopColor="#fff" stopOpacity="1" />
+          <stop offset="0.55" stopColor="#fff" stopOpacity="0.75" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
         <linearGradient id={`fh-${id}`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="#000" stopOpacity="1" />
@@ -96,18 +100,25 @@ export const SolGrille = () => {
           <stop offset="92%" stopColor="#000" stopOpacity="0" />
           <stop offset="100%" stopColor="#000" stopOpacity="1" />
         </linearGradient>
-        <mask id={`m-${id}`} maskUnits="userSpaceOnUse" x="-400" y="-50" width="1120" height="250">
-          <rect x="-400" y="0" width="1120" height="150" fill={`url(#fv-${id})`} />
+        <linearGradient id={`arc-${id}`} gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="480" y2="120">
+            <stop offset="0" stopColor="#F59E0B" />
+            <stop offset="0.25" stopColor="#F472B6" />
+            <stop offset="0.5" stopColor="#A78BFA" />
+            <stop offset="0.75" stopColor="#38BDF8" />
+            <stop offset="1" stopColor="#34D399" />
+        </linearGradient>
+        <mask id={`m-${id}`} maskUnits="userSpaceOnUse" x="-400" y="-50" width="1120" height="720">
+          <rect x="-400" y="0" width="1120" height="640" fill={`url(#fv-${id})`} />
           
         </mask>
       </defs>
       <g mask={`url(#m-${id})`}>
-        <g transform={TRANSFORM_MAISON} stroke={GLACIER} strokeWidth={0.8} opacity={0.32}>
+        <g transform={TRANSFORM_MAISON} stroke={`url(#arc-${id})`} strokeWidth={0.8} opacity={0.4}>
           {lignes.map((v) => (
-            <line key={`gx${v}`} x1={px(v, -240)} y1={py(v, -240, 0)} x2={px(v, 320)} y2={py(v, 320, 0)} />
+            <line key={`gx${v}`} x1={px(v, -240)} y1={py(v, -240, 0)} x2={px(v, 640)} y2={py(v, 640, 0)} />
           ))}
           {lignes.map((v) => (
-            <line key={`gy${v}`} x1={px(-240, v)} y1={py(-240, v, 0)} x2={px(320, v)} y2={py(320, v, 0)} />
+            <line key={`gy${v}`} x1={px(-240, v)} y1={py(-240, v, 0)} x2={px(640, v)} y2={py(640, v, 0)} />
           ))}
         </g>
       </g>
@@ -122,7 +133,7 @@ export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur }: { surface
     <JardinDerriere />
     <MaisonSurface surface={surface} lueur={lueur} lumiere={lumiere} />
     <UnitePAC />
-    <JardinDevant />
+    <JardinDevant surface={surface} />
   </g>
 );
 
@@ -144,14 +155,16 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
   const proprio = statut === "proprietaire";
   const bientot = statut === "bientot";
   const loc = statut === "locataire";
-  const [porteX, porteY] = VERS(px(17, 40), py(17, 40, 10));
-  const repos: [number, number] = [226, 70];
+  // Porte visible : celle de l'extension quand la maison en a une.
+  const ext = surface >= 80;
+  const [porteX, porteY] = ext ? VERS(px(27.5, 66), py(27.5, 66, 8)) : VERS(px(17, 40), py(17, 40, 10));
+  const repos: [number, number] = [222, 84];
   const cle = proprio
-    ? `translate(${(porteX + 6 - repos[0]).toFixed(0)}px, ${(porteY - repos[1]).toFixed(0)}px) rotate(-28deg) scale(.6)`
+    ? `translate(${(porteX + 4 - repos[0]).toFixed(0)}px, ${(porteY - repos[1]).toFixed(0)}px) rotate(-28deg) scale(.7)`
     : bientot
-      ? "translate(-26px, 4px) rotate(-10deg) scale(.9)"
+      ? "translate(-18px, 2px) rotate(-10deg) scale(.95)"
       : loc
-        ? "translate(18px, 14px) scale(.8)"
+        ? "translate(14px, 10px) scale(.9)"
         : "none";
   const halo = proprio ? OR : bientot ? GLACIER : "#CBD5E1";
   return (
@@ -165,7 +178,6 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
           <stop offset="100%" stopColor={loc ? "#94A3B8" : "#D97706"} />
         </linearGradient>
       </defs>
-      <ellipse cx={CENTRE_X + 40} cy="92" rx="120" ry="62" fill={`url(#h-${id})`} style={{ opacity: statut ? 0.75 : 0.35, transition: "opacity .35s ease" }} />
       <SolGrille />
       <Flocons />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={proprio ? 1 : bientot ? 0.65 : loc ? 0.2 : 0.5} />
@@ -181,8 +193,8 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
       </g>
       {/* La clé dorée */}
       <g style={{ transform: cle, transformBox: "fill-box", transformOrigin: "center", transition: `transform .6s ${REBOND}, opacity .3s ease`, opacity: loc ? 0.65 : 1 }}>
-        <g className={proprio ? "" : "iso-pin-flotte"} filter={loc ? undefined : `url(#l-${id})`}>
-          <g transform={`translate(${repos[0]},${repos[1]})`}>
+        <g className="iso-cle" style={{ transformBox: "fill-box", transformOrigin: "30% 50%" }}>
+          <g transform={`translate(${repos[0]},${repos[1]}) scale(.5)`}>
             <circle cx="0" cy="0" r="15" fill={`url(#cle-${id})`} stroke={loc ? "#94A3B8" : "#B45309"} strokeWidth={0.8} />
             <circle cx="0" cy="0" r="6" fill="#fff" />
             <circle cx="-5" cy="-6" r="3" fill="#fff" opacity={0.45} />
@@ -272,7 +284,6 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
           {route([[200, -200], [200, 200]], "#fff", "#D5DBE5", 4)}
         </g>
       </g>
-      <ellipse cx={piedX} cy={piedY} rx="58" ry="26" fill={`url(#h-${id})`} style={{ opacity: choisi ? 0.75 : 0.3, transition: TRANS }} />
       {choisi && (
         <g key={departement} fill="none" stroke="#E11D48" strokeWidth={1.6}>
           <ellipse className="iso-radar" cx={piedX} cy={piedY} rx="34" ry="16" />
@@ -330,6 +341,9 @@ const PLACES: [number, number][] = [
   [-24, -6],
   [74, -6],
 ];
+// Les personnages restent à l'échelle de la maison (plus petits qu'elle).
+const TAILLE_GENS = 0.74;
+const ECART = 0.78;
 const Personne3D = ({ p, ids }: { p: (typeof FAMILLE)[number]; ids: { haut: string; bas: string; peau: string } }) => {
   const s = p.s;
   const Y = (v: number) => v * s;
@@ -384,7 +398,7 @@ export function IsometricHouseholdIllustration({ count, surface }: { count: numb
   const vide = count === null;
   const visibles = vide ? 2 : Math.min(5, n);
   // Le groupe reste centré à droite de la maison, quel que soit le nombre.
-  const xsVis = PLACES.slice(0, Math.max(1, visibles)).map(([x]) => x);
+  const xsVis = PLACES.slice(0, Math.max(1, visibles)).map(([x]) => x * ECART);
   const milieu = (Math.min(...xsVis) + Math.max(...xsVis)) / 2;
   const OX = 236 - milieu;
   const OY = 138;
@@ -414,7 +428,6 @@ export function IsometricHouseholdIllustration({ count, surface }: { count: numb
           </React.Fragment>
         ))}
       </defs>
-      <ellipse cx="236" cy="104" rx="96" ry="52" fill={`url(#h-${id})`} style={{ opacity: 0.2 + Math.min(n, 5) * 0.12, transition: TRANS }} />
       <SolGrille />
       <Flocons />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={vide ? 0.3 : Math.min(1, 0.25 + n * 0.19)} />
@@ -423,7 +436,7 @@ export function IsometricHouseholdIllustration({ count, surface }: { count: numb
           const p = FAMILLE[i];
           const visible = i < visibles;
           return (
-            <g key={i} transform={`translate(${PLACES[i][0]},${OY + PLACES[i][1]})`}>
+            <g key={i} transform={`translate(${PLACES[i][0] * ECART},${OY + PLACES[i][1] * ECART}) scale(${TAILLE_GENS})`}>
               <g
                 style={{
                   opacity: visible ? (vide ? 0.35 : 1) : 0,
@@ -482,7 +495,6 @@ export function IsometricIncomeIllustration({ activeProfile, surface }: { active
           <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#0f2a47" floodOpacity="0.13" />
         </filter>
       </defs>
-      <ellipse cx={GX} cy={GY - 16} rx="92" ry="62" fill={`url(#h-${id})`} style={{ opacity: activeProfile ? (fort ? 0.6 : 0.4) : 0.3, transition: "opacity .35s ease" }} />
       <SolGrille />
       <Flocons />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={activeProfile ? (fort ? 1 : 0.7) : 0.45} />
@@ -543,87 +555,101 @@ export function IsometricIncomeIllustration({ activeProfile, surface }: { active
   );
 }
 
-// ── « C'est pour quand ? » : la maison, un calendrier et un chrono ───────────
+// ── « C'est pour quand ? » : la maison et un grand calendrier ───────────
 export type Delai = "asap" | "6months" | "research";
 export function IsometricTimelineIllustration({ activeTimeline, surface }: { activeTimeline: Delai | null; surface: number }) {
   const id = useId().replace(/:/g, "");
   const asap = activeTimeline === "asap";
   const mois = activeTimeline === "6months";
   const rech = activeTimeline === "research";
-  const halo = asap ? OR : mois ? GLACIER : "#CBD5E1";
-  const CX0 = 178;
-  const CY0 = 42;
-  const CW = 78;
-  const CH = 82;
-  const cel = (c: number, r: number) => ({ x: CX0 + 8 + c * 22, y: CY0 + 30 + r * 16 });
-  const CHX = 282;
-  const CHY = 58;
+  // Calendrier seul, plus grand : jours de la semaine et dates du mois.
+  const CX0 = 172;
+  const CY0 = 16;
+  const CW = 132;
+  const CH = 120;
+  const COLS = 5;
+  const cw = 22;
+  const chh = 16;
+  const gx = (CW - COLS * cw) / (COLS + 1);
+  const cel = (c: number, r: number) => ({ x: CX0 + gx + c * (cw + gx), y: CY0 + 44 + r * (chh + 4) });
+  const JOURS = ["L", "M", "M", "J", "V"];
   const [mx, my] = VERS(147, 100);
+  const aujourdhui = { c: 1, r: 0 };
+  const plusTard = { c: 3, r: 3 };
   return (
     <Cadre>
       <defs>
-        <Halo id={`h-${id}`} couleur={halo} />
         <Lueur id={`l-${id}`} />
         <filter id={`o-${id}`} x="-20%" y="-20%" width="140%" height="150%">
-          <feDropShadow dx="0" dy="4" stdDeviation="3.5" floodColor="#0f2a47" floodOpacity="0.14" />
+          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#0f2a47" floodOpacity="0.16" />
         </filter>
       </defs>
-      <ellipse cx="236" cy="80" rx="100" ry="64" fill={`url(#h-${id})`} style={{ opacity: activeTimeline ? 0.8 : 0.35, transition: "opacity .35s ease" }} />
       <SolGrille />
       <Flocons />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={asap ? 1 : mois ? 0.75 : rech ? 0.45 : 0.5} />
-      {/* Calendrier */}
-      <g filter={`url(#o-${id})`}>
-        <rect x={CX0} y={CY0} width={CW} height={CH} rx="9" fill="#fff" />
+      <g className="iso-respire" style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
+        <g filter={`url(#o-${id})`}>
+          <rect x={CX0} y={CY0} width={CW} height={CH} rx="11" fill="#fff" />
+        </g>
+        <path d={`M${CX0} ${CY0 + 11} a11 11 0 0 1 11 -11 h${CW - 22} a11 11 0 0 1 11 11 v14 h${-CW} z`} fill="#1E3A5F" />
+        <rect x={CX0 + 26} y={CY0 - 6} width="5" height="13" rx="2.5" fill="#94A3B8" />
+        <rect x={CX0 + CW - 31} y={CY0 - 6} width="5" height="13" rx="2.5" fill="#94A3B8" />
+        <text x={CX0 + CW / 2} y={CY0 + 17} textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff" fontFamily="inherit" letterSpacing=".8">
+          VOTRE PLANNING
+        </text>
+        {JOURS.map((j, c) => (
+          <text key={c} x={cel(c, 0).x + cw / 2} y={CY0 + 38} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#94A3B8" fontFamily="inherit">
+            {j}
+          </text>
+        ))}
+        {[0, 1, 2, 3].flatMap((r) =>
+          [0, 1, 2, 3, 4].map((c) => {
+            const { x, y } = cel(c, r);
+            const ici = asap && c === aujourdhui.c && r === aujourdhui.r;
+            const tard = mois && c === plusTard.c && r === plusTard.r;
+            return (
+              <g key={`${r}${c}`}>
+                <rect x={x} y={y} width={cw} height={chh} rx="4" fill={ici ? OR : tard ? "#22C55E" : "#F1F5F9"} style={{ transition: "fill .3s ease" }} />
+                {tard ? (
+                  <path d={`M${x + 7} ${y + 8} l3 3 l6 -6`} fill="none" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                ) : (
+                  <text x={x + cw / 2} y={y + 11} textAnchor="middle" fontSize="7.5" fontWeight={ici ? 800 : 600} fill={ici ? "#7C2D12" : "#64748B"} fontFamily="inherit">
+                    {r * 7 + c + 1}
+                  </text>
+                )}
+              </g>
+            );
+          }),
+        )}
+        {/* « Dès que possible » : anneau doré qui pulse autour d'aujourd'hui */}
+        <rect
+          x={cel(aujourdhui.c, aujourdhui.r).x - 2}
+          y={cel(aujourdhui.c, aujourdhui.r).y - 2}
+          width={cw + 4}
+          height={chh + 4}
+          rx="6"
+          fill="none"
+          stroke={OR}
+          strokeWidth={1.6}
+          className="iso-radar"
+          style={{ opacity: asap ? 1 : 0, transformBox: "fill-box", transformOrigin: "center", transition: "opacity .3s ease" }}
+        />
+        {/* « Dans les 6 mois » : la date verte arrive avec un rebond */}
+        <g style={{ opacity: mois ? 1 : 0, transform: mois ? "scale(1)" : "scale(.3)", transformBox: "fill-box", transformOrigin: "center", transition: TRANS }} filter={`url(#l-${id})`}>
+          <rect x={cel(plusTard.c, plusTard.r).x} y={cel(plusTard.c, plusTard.r).y} width={cw} height={chh} rx="4" fill="#22C55E" opacity={0.35} />
+        </g>
       </g>
-      <path d={`M${CX0} ${CY0 + 9} a9 9 0 0 1 9 -9 h${CW - 18} a9 9 0 0 1 9 9 v13 h${-CW} z`} fill="#1E3A5F" />
-      <rect x={CX0 + 18} y={CY0 - 5} width="4" height="11" rx="2" fill="#94A3B8" />
-      <rect x={CX0 + CW - 22} y={CY0 - 5} width="4" height="11" rx="2" fill="#94A3B8" />
-      <text x={CX0 + CW / 2} y={CY0 + 16} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#fff" fontFamily="inherit" letterSpacing=".6">
-        PLANNING
-      </text>
-      {[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={cel(c, r).x} y={cel(c, r).y} width="18" height="12" rx="3" fill="#EEF2F7" />))}
-      {/* « Dès que possible » : aujourd'hui en doré */}
-      <g style={{ opacity: asap ? 1 : 0, transition: "opacity .3s ease" }}>
-        <rect x={cel(0, 0).x} y={cel(0, 0).y} width="18" height="12" rx="3" fill={OR} />
-      </g>
-      {/* « Dans les 6 mois » : une date clé en vert, avec un rebond */}
-      <g style={{ opacity: mois ? 1 : 0, transform: mois ? "scale(1)" : "scale(.3)", transformBox: "fill-box", transformOrigin: "center", transition: TRANS }} filter={`url(#l-${id})`}>
-        <rect x={cel(2, 1).x} y={cel(2, 1).y} width="18" height="12" rx="3" fill="#22C55E" />
-        <path d={`M${cel(2, 1).x + 5} ${cel(2, 1).y + 6} l3 3 l5 -6`} fill="none" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-      </g>
-      {/* Chrono */}
-      <g filter={`url(#o-${id})`}>
-        <circle cx={CHX} cy={CHY} r="19" fill="#fff" />
-      </g>
-      <circle cx={CHX} cy={CHY} r="19" fill="none" stroke={asap ? OR : "#CBD5E1"} strokeWidth={2.4} style={{ transition: "stroke .3s ease" }} />
-      <rect x={CHX - 4} y={CHY - 27} width="8" height="6" rx="2" fill={asap ? OR : "#94A3B8"} style={{ transition: "fill .3s ease" }} />
-      {[0, 90, 180, 270].map((a) => (
-        <line key={a} x1={CHX + 14 * Math.cos((a * Math.PI) / 180)} y1={CHY + 14 * Math.sin((a * Math.PI) / 180)} x2={CHX + 16.5 * Math.cos((a * Math.PI) / 180)} y2={CHY + 16.5 * Math.sin((a * Math.PI) / 180)} stroke="#94A3B8" strokeWidth={1.4} strokeLinecap="round" />
-      ))}
-      <line
-        className="iso-aiguille"
-        x1={CHX}
-        y1={CHY}
-        x2={CHX}
-        y2={CHY - 12}
-        stroke={asap ? "#D97706" : "#1E3A5F"}
-        strokeWidth={2}
-        strokeLinecap="round"
-        style={{ transformOrigin: `${CHX}px ${CHY}px`, animationDuration: asap ? "1.2s" : rech ? "14s" : "6s" }}
-      />
-      <circle cx={CHX} cy={CHY} r="2.4" fill="#1E3A5F" />
       {/* Flux doré du calendrier vers la maison (dès que possible) */}
       <g style={{ opacity: asap ? 1 : 0, transition: "opacity .3s ease" }} filter={`url(#l-${id})`}>
         {[0, 0.4, 0.8].map((d) => (
           <circle
             key={d}
             className="iso-flux"
-            cx={CX0 - 4}
-            cy={CY0 + 30}
+            cx={cel(aujourdhui.c, aujourdhui.r).x}
+            cy={cel(aujourdhui.c, aujourdhui.r).y + chh / 2}
             r="2.8"
             fill={OR}
-            style={{ animationDelay: `${d}s`, ["--fx" as string]: `${(mx - CX0 + 4).toFixed(0)}px`, ["--fy" as string]: `${(my - CY0 - 30).toFixed(0)}px` } as React.CSSProperties}
+            style={{ animationDelay: `${d}s`, ["--fx" as string]: `${(mx - cel(aujourdhui.c, aujourdhui.r).x).toFixed(0)}px`, ["--fy" as string]: `${(my - cel(aujourdhui.c, aujourdhui.r).y - chh / 2).toFixed(0)}px` } as React.CSSProperties}
           />
         ))}
       </g>

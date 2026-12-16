@@ -196,7 +196,7 @@ const QuickShell = ({
         <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
       </p>
     </div>
-    <div className="px-4 pt-4 pb-6 sm:p-7">{children}</div>
+    <div className="ip5-etape px-4 pt-4 pb-6 sm:p-7">{children}</div>
   </div>
 );
 
@@ -431,7 +431,7 @@ const QuickStart = ({ source }: { source: string }) => {
   if (!heating) {
     return (
       <QuickShell badge="C'est parti !" progress={choixEnCours ? 12 : 6}>
-        <div className="lg:hidden -mt-2">
+        <div className="lg:hidden ip5-scene">
           <IsometricHouseIllustration
             surface={100}
             compact
@@ -461,7 +461,7 @@ const QuickStart = ({ source }: { source: string }) => {
                     if (value === "Fioul" || value === "Gaz") setMode("simulation");
                   }, 180);
                 }}
-                className="ip5-tuile-chauffage flex flex-col items-center justify-center gap-1.5 rounded-xl border bg-white py-3 shadow-[0_1px_2px_rgba(15,42,71,0.06)] transition-[transform,box-shadow,border-color] duration-150 animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
+                className="ip5-tuile-chauffage ip5-flotte flex flex-col items-center justify-center gap-1.5 rounded-xl border bg-white py-3 shadow-[0_1px_2px_rgba(15,42,71,0.06)] transition-[transform,box-shadow,border-color] duration-150 animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
                 style={{
                   animationDelay: `${i * 50}ms`,
                   animationDuration: "300ms",
