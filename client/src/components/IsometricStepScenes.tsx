@@ -16,7 +16,7 @@ const TRANS = `transform 0.45s ${REBOND}, opacity 0.35s ease`;
 // Place de la maison dans le cadre. Boîte de la plus grande maison (étage +
 // cheminée + extension), dans le repère du dessin : x 85 → 209, y 37 → 160.
 const HK = 0.88; // échelle
-const HL = 20; // bord gauche
+const HL = 38; // bord gauche (le buisson de gauche reste dans l'écran du téléphone)
 const HB = 133; // sol (bas de la maison)
 const TX = HL - 85 * HK;
 const TY = HB - 160 * HK;
