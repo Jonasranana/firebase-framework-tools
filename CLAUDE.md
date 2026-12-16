@@ -787,4 +787,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/index.css` : dessin limité à 196 px de haut, hauteur minimale de l'étape réduite (le contenu tient dans l'écran avec les barres du navigateur).
 - `client/src/pages/ip5-sections.tsx` : `DepartementCombo` garde la position de la page avant de remonter la case pour le clavier, et y revient après le choix ; `DELAI_ANIMATION` : temps avant la question suivante (logement 0,5 s, statut 0,85 s, foyer et revenus 0,9 s, délai 0,8 s ; 0,4 s sinon), la réponse touchée reste en surbrillance pendant ce temps.
 - Vérifié : tsc 0 erreur, build OK, 34 tests ; écran 412 × 740 (comme le téléphone de Jonas) et iPhone 13 : parcours complet sans erreur (faux SDK Firebase), page revenue en haut après le département, chaque écran tient sans défiler (revenus compris) ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
+- Statut : « go » de Jonas du 16/12, PR 518, version `49919fc`, déploiement n° 637 réussi.
+
+### 2026-12-16 — /pac : étiquette « Votre département » refaite
+
+- Remarque de Jonas : le texte de l'étiquette sortait de son encadré blanc. `client/src/components/IsometricStepScenes.tsx` : l'étiquette n'est plus dessinée dans le SVG mais en HTML par-dessus le dessin (`Cadre` accepte `dessus`) : carte blanche qui s'adapte à la longueur du nom, icône repère rouge, « VOTRE DÉPARTEMENT » puis « 04 · Alpes-de-Haute-Provence », coupé proprement par « … » si le nom est trop long.
+- Vérifié : tsc 0 erreur, build OK, 34 tests ; département au nom long sur écran 412 × 740, iPhone 13, iPhone SE et ordinateur : texte toujours dans la carte, aucune erreur ; Pac Pac Tableau (vert 3, orange 10, rouge 3), Liste (vert 46, orange 14).
 - Statut : branche, en attente du go de Jonas.

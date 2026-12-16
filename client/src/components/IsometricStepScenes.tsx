@@ -53,12 +53,13 @@ const CSS = `
 `;
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
-export const Cadre = ({ children }: { children: React.ReactNode }) => (
+export const Cadre = ({ children, dessus }: { children: React.ReactNode; dessus?: React.ReactNode }) => (
   <div className="ip5-stage relative !h-[135px] mb-3 rounded-2xl bg-gradient-to-b from-[#eaf2fb] to-white border border-slate-100 overflow-hidden" style={{ ["--iso-fenetre" as string]: OR } as React.CSSProperties}>
     <style>{CSS}</style>
     <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
       {children}
     </svg>
+    {dessus}
   </div>
 );
 
@@ -228,7 +229,6 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
   const pinY = toitY - 15; // pointe du repère, bien au-dessus du toit
   const [nomNum, ...nomReste] = departement.split(" - ");
   const nom = nomReste.join(" - ");
-  const nomCourt = nom.length > 17 ? nom.slice(0, 16) + "…" : nom;
   const [piedX, piedY] = VERS(px(30, 34), py(30, 34, 0));
   const route = (pts: [number, number][], c: string, bord: string, w: number) => (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
@@ -237,7 +237,38 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
     </g>
   );
   return (
-    <Cadre>
+    <Cadre
+      dessus={
+        // Étiquette du département (HTML : la carte s'adapte toujours à la longueur du nom).
+        <div
+          className="absolute top-2.5 right-2.5 max-lg:top-5 max-lg:right-4 flex items-center gap-2 rounded-xl pl-1.5 pr-3 py-1.5 max-w-[62%]"
+          style={{
+            background: "#fff",
+            boxShadow: "0 6px 16px -6px rgba(15,42,71,.28), 0 1px 2px rgba(15,42,71,.08)",
+            opacity: choisi ? 1 : 0,
+            transform: choisi ? "translateY(0) scale(1)" : "translateY(-6px) scale(.92)",
+            transformOrigin: "100% 0%",
+            transition: `transform .45s ${REBOND}, opacity .3s ease`,
+          }}
+          aria-hidden="true"
+        >
+          <span className="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "linear-gradient(135deg,#FB7185,#E11D48)" }}>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </span>
+          <span className="min-w-0 leading-tight text-left">
+            <span className="block text-[9px] font-bold uppercase tracking-wide" style={{ color: "#64748B" }}>
+              Votre département
+            </span>
+            <span className="block truncate text-[13px] font-extrabold" style={{ color: "#0F2A47" }}>
+              {nomNum} · {nom}
+            </span>
+          </span>
+        </div>
+      }
+    >
       <defs>
         <Halo id={`h-${id}`} couleur={OR} />
         <Lueur id={`l-${id}`} />
@@ -301,21 +332,6 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
             <circle cx="0" cy="-19" r="3.8" fill="#fff" />
           </g>
         </g>
-      </g>
-      {/* Étiquette du département, en haut à droite */}
-      <g style={{ opacity: choisi ? 1 : 0, transform: choisi ? "translateY(0) scale(1)" : "translateY(-6px) scale(.9)", transformBox: "fill-box", transformOrigin: "100% 0%", transition: TRANS }}>
-        <g filter={`url(#o-${id})`}>
-          <rect x="196" y="9" width="116" height="38" rx="11" fill="#fff" />
-        </g>
-        <rect x="204" y="17" width="22" height="22" rx="7" fill="#E11D48" />
-        <path transform="translate(215,34) scale(.55)" d="M0 0 C -8 -10 -10 -14 -10 -19 A 10 10 0 1 1 10 -19 C 10 -14 8 -10 0 0 Z" fill="#fff" />
-        <circle cx="215" cy="23.6" r="2" fill="#E11D48" />
-        <text x="233" y="25" fontSize="7.5" fontWeight="700" fill="#64748B" fontFamily="inherit" letterSpacing=".3">
-          VOTRE DÉPARTEMENT
-        </text>
-        <text x="233" y="38" fontSize="11" fontWeight="800" fill="#0F2A47" fontFamily="inherit">
-          {nomNum} · {nomCourt}
-        </text>
       </g>
     </Cadre>
   );
