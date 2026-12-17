@@ -871,3 +871,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Jonas : seulement ce qui sert à IP5 ; un nouveau formulaire, il le demande et Claude le fait sur mesure. `client/src/components/ConstructeurFormulaire.tsx` et `client/src/lib/formulairesPerso.ts` supprimés ; `client/src/pages/Terrain.tsx` remis comme avant le constructeur (5 formulaires d'IP5, sans « Créer un formulaire », « Modifier » ni « Brouillons »). L'écran technicien façon Kizeo reste. Aucune donnée touchée (`crm_boards/formulaires_perso`, s'il a été créé entre-temps, n'est plus lu).
 - Vérifié : tsc 0 erreur, build OK, 34 tests.
 - Statut : « go » de Jonas du 16/12, PR 529, version `0b6d6e3`, déploiement n° 648 réussi.
+
+### 2026-12-17 — Chronomètre après la copie rapide des fiches (lecture seule)
+
+- Tâche programmée « chrono Mebarek ». Workflow ponctuel `lire-chrono` recréé puis retiré, chiffres seulement. Avant = 7/12 → 14/12 16 h (Paris), après = depuis (déploiements 611–612) ; 663 lots.
+- **Mebarek : aucune mesure depuis le 14/12 16 h** (ordinateur avant : ouverture du tableau 5,9 s, réponse de la base 5,0 s, 7,2 gels par session). Comparaison impossible pour lui.
+- Autres comptes (médiane, peu de mesures) : Jonas téléphone 3,8 → 1,6 s (copie lue en 1,4 s) ; Jonas ordinateur 2,4 → 3,0 s (copie lue en 1,7 s) ; compte contact@ ordinateur 2,0 → 1,4 s, téléphone 6,7 → 5,0 s ; Carole téléphone 2,5 → 3,2 s, ordinateur 5,1 s (première mesure) ; Alexis : pas d'ouverture du tableau mesurée après. La copie rapide est bien utilisée (`fiches-copie` présent chez Jonas, Carole, contact@). Rien modifié.
