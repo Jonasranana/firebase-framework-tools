@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { CreneauAppel, PageLayout } from "./ip5-sections";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -8,6 +8,9 @@ import { CreneauAppel, PageLayout } from "./ip5-sections";
 // ─────────────────────────────────────────────────────────────────────────
 export default function CreneauLien({ params }: { params?: { jeton?: string } }) {
   const jeton = params?.jeton ?? "";
+  // Même lien pour le SMS après 2 NRP et pour le mail de bienvenue (origine « bienvenue »).
+  const [origine, setOrigine] = useState("");
+  const accueil = origine === "bienvenue" || origine === "espace";
   useEffect(() => {
     const m = document.createElement("meta");
     m.name = "robots";
@@ -19,12 +22,14 @@ export default function CreneauLien({ params }: { params?: { jeton?: string } })
     <PageLayout title="Choisissez l'heure de votre appel — IP5 Énergie">
       <div className="pt-28 lg:pt-36 pb-24 px-4 bg-slate-50 min-h-screen">
         <div className="max-w-md mx-auto">
-          <h1 className="text-center text-xl font-extrabold text-[#0f2a47]">Nous n'avons pas pu vous joindre</h1>
+          <h1 className="text-center text-xl font-extrabold text-[#0f2a47]">{accueil ? "Quand Carole peut-elle vous appeler ?" : "Nous n'avons pas pu vous joindre"}</h1>
           <p className="mt-2 mb-5 text-center text-sm text-slate-600">
-            Choisissez le moment qui vous arrange : votre conseiller IP5 Énergie vous appelle à cette heure-là pour votre projet de pompe à chaleur.
+            {accueil
+              ? "Choisissez le jour et l'heure qui vous arrangent : Carole, votre conseillère IP5 Énergie, vous appelle à ce moment-là. 5 minutes suffisent pour préparer votre pré-visite gratuite."
+              : "Choisissez le moment qui vous arrange : votre conseiller IP5 Énergie vous appelle à cette heure-là pour votre projet de pompe à chaleur."}
           </p>
           {/^[A-Za-z0-9]{24}$/.test(jeton) ? (
-            <CreneauAppel jeton={jeton} />
+            <CreneauAppel jeton={jeton} onOrigine={setOrigine} />
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4 text-center">
               <p className="font-bold text-[#0f2a47]">Ce lien n'est pas valable.</p>

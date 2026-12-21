@@ -586,7 +586,22 @@ const colIndex = (ref: string) => {
   for (const c of letters) n = n * 26 + (c.charCodeAt(0) - 64);
   return n - 1;
 };
+// Toutes les feuilles d'un classeur .xlsx, dans l'ordre du fichier (sans librairie).
+export async function lireClasseur(file: File): Promise<{ nom: string; lignes: string[][] }[]> {
+  return (await ouvrirClasseur(file)).map((f) => ({ nom: f.nom, lignes: f.lire() }));
+}
+
 export async function lireExcel(file: File): Promise<string[][]> {
+  const feuilles = await ouvrirClasseur(file);
+  const ordre = [...feuilles.filter((s) => /tous/i.test(s.nom)), ...feuilles.filter((s) => !/tous/i.test(s.nom))];
+  for (const s of ordre) {
+    const rows = s.lire();
+    if (rows.some((r) => r.some((c) => /^r[ée]f[ée]rence$/i.test(c.trim())))) return rows;
+  }
+  throw new Error("Aucune feuille avec une colonne « Référence » dans ce fichier.");
+}
+
+async function ouvrirClasseur(file: File): Promise<{ nom: string; lire: () => string[][] }[]> {
   const files = await unzip(await file.arrayBuffer());
   const dec = new TextDecoder();
   const xml = (name: string) => {
@@ -626,12 +641,7 @@ export async function lireExcel(file: File): Promise<string[][]> {
     }
     return rows;
   };
-  const ordre = [...sheets.filter((s) => /tous/i.test(s.name)), ...sheets.filter((s) => !/tous/i.test(s.name))];
-  for (const s of ordre) {
-    const rows = lire(s.path);
-    if (rows.some((r) => r.some((c) => /^r[ée]f[ée]rence$/i.test(c.trim())))) return rows;
-  }
-  throw new Error("Aucune feuille avec une colonne « Référence » dans ce fichier.");
+  return sheets.map((s) => ({ nom: s.name, lire: () => lire(s.path) }));
 }
 
 // Lignes du tableau (Excel ou copier-coller) → dossiers.

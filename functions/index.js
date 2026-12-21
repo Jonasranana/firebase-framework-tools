@@ -120,157 +120,6 @@ function buildEmailHtml({ nomContact, isContrat, link, prime }) {
   `;
 }
 
-// E-mail de bienvenue envoyé automatiquement aux leads intéressés par une
-// pompe à chaleur (formulaire simulateur du site, collection ip5_leads).
-// Images hébergées sur le site (pas en pièce jointe / base64) : plus
-// fiable pour l'affichage dans les clients mail que des images intégrées.
-function buildLeadWelcomeEmailHtml({ nomComplet }) {
-  const NAVY = "#173a5e";
-  const NAVY_DARK = "#122f4d";
-  const BLUE = "#2b5a8f";
-  const BLUE_TINT = "#eaf1f8";
-  const logoUrl = `${SITE_URL}/images/email/logo-ip5-energie.png`;
-  const heroUrl = `${SITE_URL}/images/email/pac-atlantic-isilia.jpg`;
-
-  return `<!DOCTYPE html>
-<html lang="fr">
-<body style="margin:0; padding:0; background:#f3f5f8; font-family:Arial,Helvetica,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f8; padding:24px 0;">
-<tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px; width:100%; background:#ffffff; border-radius:20px; overflow:hidden; border:1px solid #e5e9ef;">
-
-  <tr>
-    <td style="padding:20px 24px;" align="left">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        <tr>
-          <td align="left" valign="middle">
-            <img src="${logoUrl}" width="150" alt="IP5 Énergie" style="display:block; height:auto;" />
-          </td>
-          <td align="right" valign="middle">
-            <span style="display:inline-block; background:${BLUE_TINT}; color:${NAVY}; font-size:12px; font-weight:bold; padding:6px 12px; border-radius:999px; white-space:nowrap;">
-              🇫🇷 Fabrication française
-            </span>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:0 24px;">
-      <img src="${heroUrl}" width="552" alt="Pompe à chaleur Atlantic installée par IP5 Énergie" style="display:block; width:100%; height:auto; border-radius:16px;" />
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:24px 24px 8px 24px; color:${NAVY_DARK}; font-size:16px; line-height:1.6;">
-      <p style="margin:0 0 12px 0; font-weight:bold;">Bonjour ${nomComplet} 👋,</p>
-      <p style="margin:0 0 12px 0;">
-        Merci pour votre demande, et bravo : vous avez bien fait de nous contacter maintenant.
-      </p>
-      <p style="margin:0;">
-        Selon les informations communiquées, vous pourriez faire installer la pompe à chaleur
-        <strong>Atlantic Isilia M</strong> pour <strong style="color:${BLUE};">0&nbsp;€</strong>
-        de reste à charge (prise en charge à 100&nbsp;% par les aides à la rénovation énergétique).
-        Voici ce qu'elle vous apporte&nbsp;:
-      </p>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:12px 24px 4px 24px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        ${[
-          ["🇫🇷", "Fabrication française"],
-          ["⚡", "Jusqu'à -60&nbsp;% sur votre facture de chauffage"],
-          ["🔇", "Ultra-silencieuse, garantie jusqu'à 5 ans"],
-          ["🌡️", "Fonctionne même par grand froid"],
-        ]
-          .map(
-            ([icon, label]) => `
-        <tr>
-          <td style="padding:8px 0;">
-            <table role="presentation" cellpadding="0" cellspacing="0">
-              <tr>
-                <td width="36" valign="middle">
-                  <div style="width:28px; height:28px; border-radius:50%; background:${BLUE_TINT}; text-align:center; line-height:28px; font-size:14px;">${icon}</div>
-                </td>
-                <td style="padding-left:10px; font-size:14px; font-weight:bold; color:${NAVY_DARK};" valign="middle">${label}</td>
-              </tr>
-            </table>
-          </td>
-        </tr>`,
-          )
-          .join("")}
-      </table>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:16px 24px 4px 24px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff7ed; border:1px solid #fed7aa; border-radius:16px;">
-        <tr>
-          <td style="padding:16px 18px; color:${NAVY_DARK}; font-size:14px; line-height:1.6;">
-            <p style="margin:0 0 8px 0; font-size:15px; font-weight:bold; color:#c2410c;">⏳ Pourquoi il faut agir maintenant</p>
-            <p style="margin:0 0 8px 0;">
-              <strong>MaPrimeRénov'</strong> représente souvent près de la moitié de l'aide pour une pompe à chaleur.
-              Le projet de budget 2027 prévoit de la <strong>supprimer pour les pompes à chaleur à partir du 1<sup>er</sup>&nbsp;janvier 2027</strong>&nbsp;:
-              elle devrait donc s'arrêter fin décembre.
-            </p>
-            <p style="margin:0;">
-              Le traitement d'un dossier prend plusieurs semaines. Pour en profiter, la demande doit être lancée
-              <strong>dès maintenant</strong>&nbsp;: nous nous occupons de tout le dossier pour vous.
-            </p>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:16px 24px 4px 24px; color:${NAVY_DARK}; font-size:14px;">
-      Un conseiller vous appelle très bientôt pour valider votre dossier et lancer la demande d'aides.
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:16px 24px 28px 24px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY}; border-radius:16px;">
-        <tr>
-          <td style="padding:20px;">
-            <p style="margin:0 0 14px 0; color:#ffffff; font-size:14px; font-weight:bold; line-height:1.5;">
-              Pour avancer dès maintenant, envoyez-nous par mail la première page de votre dernier avis d'imposition&nbsp;:
-            </p>
-            <a href="mailto:${GMAIL_SENDER_EMAIL.value()}" style="display:inline-block; background:#ffffff; color:${NAVY}; font-size:14px; font-weight:bold; text-decoration:none; padding:12px 20px; border-radius:999px;">
-              ✉️ ${GMAIL_SENDER_EMAIL.value()}
-            </a>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:0 24px 20px 24px;">
-      <p style="margin:0 0 10px 0; color:#5b6b7d; font-size:13px;">Une question, envie de nous rappeler directement&nbsp;?</p>
-      <a href="tel:+33749525267" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none; margin-bottom:6px;">📞&nbsp;07&nbsp;49&nbsp;52&nbsp;52&nbsp;67</a>
-      <a href="tel:+33695920409" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none;">📞&nbsp;06&nbsp;95&nbsp;92&nbsp;04&nbsp;09</a>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:0 24px 24px 24px; color:#8a94a3; font-size:13px; font-style:italic;">
-      — IP5 Énergie
-    </td>
-  </tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>`;
-}
-
 // E-mail interne envoyé sur contact@ip5energie.com dès qu'un lead arrive
 // dans ip5_leads, avant même la synchro Monday (cron toutes les 15 min) :
 // délai de traitement le plus court possible. Envoyé pour tous les leads,
@@ -328,6 +177,69 @@ function buildLeadNotificationEmailHtml(data) {
   `;
 }
 
+// ── Espace client (ip5energie.fr/mon-espace) : voir functions/espaceClient.js ──
+const ESPACE = require("./espaceClient")({
+  db,
+  logger,
+  FieldValue: require("firebase-admin/firestore").FieldValue,
+  onCall,
+  HttpsError,
+  getStorage: require("firebase-admin/storage").getStorage,
+});
+exports.espaceClient = ESPACE.espaceClient;
+
+// Mail de bienvenue (functions/bienvenue.js) : un seul par fiche, même si la
+// fonction est rejouée ou si le lead arrive par deux circuits (repère crm_bienvenue/<id>).
+// Le lien vers l'espace client n'est ajouté que lorsque l'espace est ouvert.
+async function envoyerBienvenue({ leadId, email, name }) {
+  const B = require("./bienvenue");
+  const to = String(email ?? "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return "sans e-mail";
+  const repere = db.doc(`crm_bienvenue/${leadId}`);
+  try {
+    await repere.create({ etat: "envoi", le: FieldValue.serverTimestamp() });
+  } catch {
+    return "déjà envoyé";
+  }
+  let lienEspace = "";
+  try {
+    if (await ESPACE.ouvert()) lienEspace = `${SITE_URL}/mon-espace?d=${await ESPACE.jetonEspace(leadId)}`;
+  } catch (e) {
+    logger.warn("Lien espace client non créé", { leadId, error: e.message });
+  }
+  // Lien « choisir l'heure de l'appel » (même page que le SMS après NRP, sans connexion) :
+  // le client qui écrit le soir ou le week-end fixe lui-même le rappel de Carole.
+  let lienCreneau = "";
+  let jetonCreneau = "";
+  try {
+    jetonCreneau = crypto.randomBytes(18).toString("base64url").replace(/[^A-Za-z0-9]/g, "").slice(0, 24).padEnd(24, "x");
+    await db.doc(`crm_creneau/${jetonCreneau}`).create({ leadId, creeLe: new Date().toISOString(), origine: "bienvenue" });
+    lienCreneau = `${SITE_URL}/creneau/${jetonCreneau}`;
+  } catch (e) {
+    jetonCreneau = "";
+    logger.warn("Lien créneau non créé", { leadId, error: e.message });
+  }
+  const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
+  oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
+  const gmail = google.gmail({ version: "v1", auth: oauth2Client });
+  const prenom = B.prenomDe(name);
+  const raw = buildRawMessage({
+    to,
+    from: GMAIL_SENDER_EMAIL.value(),
+    subject: B.sujetBienvenue(prenom),
+    html: B.htmlBienvenue({ prenom, lienEspace, lienCreneau, contactEmail: GMAIL_SENDER_EMAIL.value() }),
+  });
+  try {
+    await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
+  } catch (err) {
+    await repere.delete().catch(() => {}); // permet la relance
+    if (jetonCreneau) await db.doc(`crm_creneau/${jetonCreneau}`).delete().catch(() => {});
+    throw err;
+  }
+  await repere.update({ etat: "envoye", avecEspace: !!lienEspace });
+  return "envoyé";
+}
+
 exports.sendLeadWelcomeEmail = onDocumentCreated(
   {
     document: "ip5_leads/{leadId}",
@@ -338,40 +250,44 @@ exports.sendLeadWelcomeEmail = onDocumentCreated(
     if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeEmail"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
-
     if (!data || !data.email) {
       logger.info("Lead sans e-mail, envoi de bienvenue ignoré", { leadId });
       return;
     }
-    // Le contenu de cet e-mail est spécifique à la pompe à chaleur : on ne
-    // l'envoie pas aux leads uniquement intéressés par le solaire. Comparaison
-    // tolérante (espaces, casse) : un accent ou une espace mal saisi ne doit
-    // pas faire échouer silencieusement l'envoi.
+    // Contenu propre à la pompe à chaleur : pas pour les leads seulement solaire.
     const projectType = String(data.projectType ?? "").trim().toLowerCase();
-    const wantsPAC = projectType.includes("pompe") || projectType.includes("les deux");
-    if (!wantsPAC) {
+    if (!(projectType.includes("pompe") || projectType.includes("les deux"))) {
       logger.info("Lead sans intérêt PAC, envoi de bienvenue ignoré", { leadId, projectType: data.projectType });
       return;
     }
-
-    const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
-    oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
-    const gmail = google.gmail({ version: "v1", auth: oauth2Client });
-
-    const nomComplet = String(data.name ?? "").trim();
-
-    const raw = buildRawMessage({
-      to: data.email,
-      from: GMAIL_SENDER_EMAIL.value(),
-      subject: "IP5 Énergie — Votre pompe à chaleur à 0 €",
-      html: buildLeadWelcomeEmailHtml({ nomComplet }),
-    });
-
     try {
-      await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
-      logger.info("E-mail de bienvenue lead envoyé", { leadId, to: data.email });
+      const r = await envoyerBienvenue({ leadId, email: data.email, name: data.name });
+      logger.info("Mail de bienvenue (site)", { leadId, resultat: r });
     } catch (err) {
-      logger.error("Échec de l'envoi de l'e-mail de bienvenue lead", { leadId, error: err.message });
+      logger.error("Échec de l'envoi du mail de bienvenue", { leadId, error: err.message });
+      throw err;
+    }
+  },
+);
+
+// Même mail pour les leads du formulaire Facebook (ils arrivent directement dans
+// crm_leads, sans passer par ip5_leads) : demande de Jonas du 21/12.
+exports.bienvenueFacebook = onDocumentCreated(
+  {
+    document: "crm_leads/{leadId}",
+    secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL],
+    region: "europe-west9",
+  },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data || data.source !== "formulaire-facebook" || !data.email) return;
+    if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeEmail"))) return;
+    const leadId = event.params.leadId;
+    try {
+      const r = await envoyerBienvenue({ leadId, email: data.email, name: data.name });
+      logger.info("Mail de bienvenue (formulaire Facebook)", { leadId, resultat: r });
+    } catch (err) {
+      logger.error("Échec de l'envoi du mail de bienvenue", { leadId, error: err.message });
       throw err;
     }
   },

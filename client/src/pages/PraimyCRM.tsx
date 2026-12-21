@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { lazy, Suspense, useEffect, useState, useMemo, type ReactNode } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import {
   ExternalLink,
@@ -24,7 +24,7 @@ import { Link2 } from "lucide-react";
 import BrandLoader from "@/components/BrandLoader";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
-import type { Lead } from "@/lib/crm";
+import { TOTALS_VIEWERS, type Lead } from "@/lib/crm";
 import { SUIVI, SUIVI_KEY, datePoseOf, dateVtOf, makeMatcher, prochainesEtapes, suiviLabel, suiviOf } from "@/lib/suiviPraimy";
 
 interface PraimyDossier {
@@ -252,7 +252,48 @@ function aFaire(d: PraimyDossier, lead: Lead | null): number {
   return A_FAIRE.findIndex((g) => g.k === k);
 }
 
+const SuiviPac = lazy(() => import("@/components/SuiviPac"));
+
+// Deux vues dans la page (21/12) : les dossiers lus chez PRAIMY, et le suivi des poses
+// (fichier Kanban PAC d'Alexis, rangé dans le CRM). Choix gardé sur l'appareil.
 export default function PraimyCRM({ email }: { email: string }) {
+  const [vue, setVue] = useState<"praimy" | "suivi">(() => {
+    try {
+      return localStorage.getItem("crm-praimy-vue") === "suivi" ? "suivi" : "praimy";
+    } catch {
+      return "praimy";
+    }
+  });
+  const choisir = (v: "praimy" | "suivi") => {
+    setVue(v);
+    try {
+      localStorage.setItem("crm-praimy-vue", v);
+    } catch {
+      /* non essentiel */
+    }
+  };
+  const entete = (
+    <>
+      <LibelleBarre>Vue</LibelleBarre>
+      <button onClick={() => choisir("praimy")} className={ongletClasse(vue === "praimy")}>
+        Dossiers PRAIMY
+      </button>
+      <button onClick={() => choisir("suivi")} className={ongletClasse(vue === "suivi")}>
+        Suivi des poses
+      </button>
+      <span className="mx-1 h-5 w-px shrink-0 bg-[#e6eaf2]" />
+    </>
+  );
+  return vue === "suivi" ? (
+    <Suspense fallback={<p className="py-16 text-center text-sm text-gray-500">Chargement…</p>}>
+      <SuiviPac email={email} entete={entete} voirMarges={TOTALS_VIEWERS.includes(email.toLowerCase())} />
+    </Suspense>
+  ) : (
+    <DossiersPraimy email={email} entete={entete} />
+  );
+}
+
+function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode }) {
   const { data: allLeads } = useLeads();
   const matchLead = useMemo(() => makeMatcher(allLeads ?? []), [allLeads]);
   const [dossiers, setDossiers] = useState<PraimyDossier[]>([]);
@@ -355,6 +396,7 @@ export default function PraimyCRM({ email }: { email: string }) {
     <div className="space-y-2">
       {/* Barre du haut comme Pac Pac (14/12) : filtres à gauche, recherche et actions à droite. */}
       <BarrePage className="!mb-0 flex-nowrap overflow-x-auto no-scrollbar">
+        {entete}
         <LibelleBarre>Dossiers</LibelleBarre>
         {(
           [
