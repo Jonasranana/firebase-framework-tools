@@ -916,3 +916,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Demande de Jonas (« fais passer tout ce qu'il y a dans le Excel »). Fichier « Kanban PAC Dernière action » lu en local avec le code du CRM (`lireClasseur` + `depuisClasseur`), puis envoyé chiffré (clé temporaire créée côté serveur dans `suivi_import_cle/k`, collection fermée aux navigateurs, effacée après usage) par un script et deux workflows ponctuels, retirés ensuite : aucun nom en clair sur GitHub ni dans les journaux.
 - `crm_boards/suivi_pac` : **33 dossiers** (9 attente de signature, 4 à re-signer, 2 attente MPR, 1 signé, 8 pré-visite, 2 pose, 7 installés), relus après écriture : 33/33, mêmes nombres que son Kanban. Fusion avec les mêmes règles que le bouton « Importer le fichier Kanban » (rien avant). Copies locales effacées.
+
+### 2026-12-21 — Espace client ouvert (« ouvre l'espace client »)
+
+- `crm_settings/client_space = { enabled: true }` posé par un script et un workflow ponctuels (retirés), relu : avant `false`, après `true`. Vérifié sur le vrai site (iPhone simulé) : ip5energie.fr/mon-espace affiche l'écran de connexion (Google, code SMS, e-mail), aucune erreur de page. À partir de maintenant, le mail de bienvenue contient le lien vers l'espace client. Pour refermer : `enabled: false`.
