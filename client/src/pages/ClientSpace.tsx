@@ -26,7 +26,22 @@ type Vue = {
   appelFait?: boolean;
   etapes: Etape[];
   manque?: { nom: boolean; tel: boolean };
+  lienSuivi?: string;
 };
+
+// Lien de suivi du dossier (partenaire) : dès qu'il existe, il s'affiche en grand.
+function LienSuiviCarte({ lien }: { lien: string }) {
+  return (
+    <div className="rounded-3xl bg-gradient-to-br from-[#0f2a47] to-[#2b5a8f] p-5 sm:p-7 text-white shadow-[0_8px_30px_-12px_rgba(15,42,71,0.35)]">
+      <p className="text-xs font-bold uppercase tracking-wider text-amber-300">Nouveau</p>
+      <h2 className="text-xl sm:text-2xl font-extrabold mt-1">Votre lien de suivi est prêt</h2>
+      <p className="text-blue-100 text-sm mt-1 mb-4">Suivez votre dossier en direct, étape par étape, jusqu'à la pose de votre pompe à chaleur.</p>
+      <a href={lien} target="_blank" rel="noopener noreferrer" className={`${BOUTON_ORANGE} w-full sm:w-auto`}>
+        Suivre mon dossier <ArrowRight size={18} />
+      </a>
+    </div>
+  );
+}
 
 // Le client choisit lui-même le moment de l'appel de Carole (utile le soir et le week-end) :
 // même grille de créneaux que le mail de bienvenue, le rappel se programme dans Pac Pac.
@@ -582,6 +597,7 @@ export default function ClientSpace() {
                 <div className="lg:hidden">
                   <ChoixAppel vue={vue} surChoix={(c) => setVue({ ...vue, creneau: c })} />
                 </div>
+                {vue.lienSuivi && <LienSuiviCarte lien={vue.lienSuivi} />}
                 {vue.manque && (vue.manque.nom || vue.manque.tel) && <Coordonnees vue={vue} surOk={setVue} />}
                 {vue.avis.recu ? (
                   <ProfilRecu vue={vue} profil={vue.avis.profil} frais={frais} />

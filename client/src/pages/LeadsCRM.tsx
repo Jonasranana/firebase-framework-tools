@@ -800,7 +800,7 @@ const LeadSheet = ({
 
           {lead && (
             <div className="pt-3 border-t border-gray-100 space-y-2">
-              <EspaceClientCRM lead={lead} />
+              <EspaceClientCRM lead={lead} onLien={(url) => patchLead(lead.id, email, { "fields.lienSuiviPraimy": url })} />
               <LienSuivi lead={lead} email={email} />
               <button
                 onClick={() => setPreviewSpace(true)}

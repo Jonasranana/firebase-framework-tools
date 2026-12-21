@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Lead } from "@/lib/crm";
 
 // Bloc de la fiche Pac Pac : ce que le client a fait dans son espace client (/mon-espace).
@@ -9,11 +10,15 @@ const date = (iso?: string) => {
   return d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).replace(" ", " à ");
 };
 
-export default function EspaceClientCRM({ lead }: { lead: Lead }) {
+export default function EspaceClientCRM({ lead, onLien }: { lead: Lead; onLien?: (url: string) => Promise<void> }) {
+  const [saisie, setSaisie] = useState("");
+  const [busy, setBusy] = useState(false);
   const l = lead as any;
   const e = l.espaceClient as { premiere?: string; derniere?: string; visites?: number; moyen?: string } | undefined;
   const avis = l.espaceAvis as { le?: string; profil?: { nom: string; couleur: string } | null; rfr?: string; foyer?: number } | undefined;
   const creneau = String(l.fields?.creneauAppel ?? "").trim();
+  const lien = String(l.fields?.lienSuiviPraimy ?? "").trim();
+  const valide = /^https:\/\/[^\s"<>]+$/i.test(saisie.trim());
   const ouvert = !!e?.premiere || (l.espaceUids?.length ?? 0) > 0;
   const lignes: [string, React.ReactNode, boolean][] = [
     ["Espace ouvert", ouvert ? `Oui${e?.premiere ? `, le ${date(e.premiere)}` : ""}${e?.moyen ? ` (${e.moyen})` : ""}` : "Pas encore", ouvert],
@@ -35,6 +40,15 @@ export default function EspaceClientCRM({ lead }: { lead: Lead }) {
       !!avis,
     ],
     ["Heure d'appel choisie", creneau || "—", !!creneau],
+    [
+      "Lien de suivi Praimy",
+      lien ? (
+        <a href={lien} target="_blank" rel="noopener noreferrer" className="text-[#1f4b7f] underline break-all">Affiché au client</a>
+      ) : (
+        "Pas encore (repris de Praimy dès qu'il existe)"
+      ),
+      !!lien,
+    ],
   ];
   return (
     <div className="rounded-xl border border-[#e6eaf2] bg-white p-3">
@@ -48,6 +62,18 @@ export default function EspaceClientCRM({ lead }: { lead: Lead }) {
           </div>
         ))}
       </dl>
+      {onLien && (
+        <div className="mt-2.5 flex gap-2">
+          <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={lien ? "Remplacer le lien de suivi…" : "Coller le lien de suivi Praimy du client"} className="flex-1 min-w-0 rounded-md border border-[#e6eaf2] px-2 py-1.5 text-sm outline-none focus:border-[#1f4b7f]" />
+          <button
+            disabled={!valide || busy}
+            onClick={async () => { setBusy(true); try { await onLien(saisie.trim()); setSaisie(""); } finally { setBusy(false); } }}
+            className="rounded-md bg-[#1f4b7f] px-3 text-sm font-semibold text-white disabled:opacity-40"
+          >
+            OK
+          </button>
+        </div>
+      )}
     </div>
   );
 }

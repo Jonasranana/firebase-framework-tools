@@ -3737,8 +3737,29 @@ async function praimyMoneyUpdates(d) {
   if (mpr !== null) u["fields.mprPraimy"] = String(mpr);
   // Référence affichée dans « 🔗 Réf Praimy » : on voit à quel dossier la fiche est reliée.
   if (d.reference) u["fields.refPraimy"] = String(d.reference);
+  // Lien de suivi du client chez Praimy, s'il est donné par l'API : repris tout seul dans l'espace client.
+  const lien = praimyLienSuivi(d);
+  if (lien) u["fields.lienSuiviPraimy"] = lien;
   return u;
 }
+
+// Cherche dans le dossier Praimy une adresse https de suivi pour le client (nom du champ inconnu :
+// on prend une clé qui parle de suivi / lien / url, sur un domaine Praimy, hors API).
+function praimyLienSuivi(d) {
+  const vus = [];
+  const parcourir = (o, chemin, prof) => {
+    if (!o || typeof o !== "object" || prof > 2) return;
+    for (const [k, v] of Object.entries(o)) {
+      const c = `${chemin}${k}`.toLowerCase();
+      if (typeof v === "string" && /^https:\/\/[^\s]*praimy[^\s]*$/i.test(v) && !/\/api\//i.test(v) && /suivi|lien|link|url|track|client|espace|portail/.test(c)) vus.push({ c, v });
+      else if (v && typeof v === "object") parcourir(v, `${c}.`, prof + 1);
+    }
+  };
+  parcourir(d, "", 0);
+  vus.sort((a, b) => (/suivi|track/.test(b.c) ? 1 : 0) - (/suivi|track/.test(a.c) ? 1 : 0));
+  return vus[0]?.v || "";
+}
+exports.__praimyLienSuivi = praimyLienSuivi;
 
 // full = bouton « Synchroniser » (pipeline, poseur, référence, montant…) ; sinon seulement zone/profil et montants.
 async function runPraimySync(key, full) {

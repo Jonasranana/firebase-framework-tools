@@ -66,6 +66,12 @@ const prenomDe = (nom) => {
 
 // Étapes vues par le client : demande, avis d'imposition, appel de Carole, pré-visite,
 // installation, mise en service. L'avancement vient de la fiche (clientSpace.js).
+// Lien de suivi du dossier chez notre partenaire (repris de Praimy, ou collé par l'équipe dans la fiche).
+function lienSuiviDe(lead) {
+  const v = String(lead.fields?.lienSuiviPraimy ?? "").trim();
+  return /^https:\/\/[^\s"<>]+$/i.test(v) ? v : "";
+}
+
 function etapesDe(lead, avisRecu) {
   const v = buildClientView(lead);
   const i = v.currentIndex; // 0 étude, 1 dossier, 2 visite, 3 pose, 4 terminé
@@ -86,8 +92,10 @@ function etapesDe(lead, avisRecu) {
     {
       cle: "suivi",
       titre: "Votre lien de suivi personnel",
-      texte: "Après la pré-visite, vous recevez par e-mail un lien pour suivre votre dossier en direct jusqu'à la pose. Les aides sont déduites de votre devis.",
-      fait: i >= 3,
+      texte: lienSuiviDe(lead)
+        ? "Votre lien de suivi est prêt : suivez votre dossier en direct jusqu'à la pose. Les aides sont déduites de votre devis."
+        : "Après la pré-visite, vous recevez un lien pour suivre votre dossier en direct jusqu'à la pose. Les aides sont déduites de votre devis.",
+      fait: i >= 3 || !!lienSuiviDe(lead),
     },
   ];
   const k = e.findIndex((x) => !x.fait);
@@ -169,6 +177,7 @@ module.exports = ({ db, logger, FieldValue, onCall, HttpsError, getStorage }) =>
       avis: avis ? { recu: true, le: avis.le ?? "", profil: avis.profil ?? null } : { recu: avisRecu, profil: null },
       creneau: String(f.creneauAppel ?? "").trim(),
       appelFait: buildClientView(l).currentIndex >= 1,
+      lienSuivi: lienSuiviDe(l),
       manque: { nom: !String(l.name ?? "").trim(), tel: !String(l.phone ?? "").trim() },
       etapes: etapesDe(l, avisRecu),
     };
