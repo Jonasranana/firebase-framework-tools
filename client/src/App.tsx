@@ -49,9 +49,9 @@ const ClientSpace = lazy(() => import("@/pages/ClientSpace"));
 const SuiviClient = lazy(() => import("@/pages/SuiviClient"));
 // Lien du SMS après 2 NRP : le client choisit l'heure de l'appel (voir functions/smsNrp.js).
 const CreneauLien = lazy(() => import("@/pages/CreneauLien"));
-// Espace client : construit mais PAS publié. Passer à true le jour où il est mis en service
-// (et activer crm_settings/client_space côté serveur).
-const CLIENT_SPACE_PUBLIC = false;
+// Espace client (/mon-espace) : la page existe ; le serveur reste fermé (« arrive très bientôt »)
+// tant que crm_settings/client_space n'est pas activé. Jamais référencée par Google (noindex + robots.txt).
+const CLIENT_SPACE_PUBLIC = true;
 // Landing pages dédiées aux campagnes publicitaires Meta (Facebook / Instagram).
 const CampagnePAC = lazyPage(() => import("@/pages/CampagnePAC"));
 const Desinscription = lazy(() => import("@/pages/Desinscription"));
