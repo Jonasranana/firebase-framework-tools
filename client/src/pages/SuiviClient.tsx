@@ -47,8 +47,8 @@ export default function SuiviClient({ params }: { params?: { jeton?: string } })
               {etat === "introuvable" ? "Ce lien de suivi n'est pas valable." : "Le suivi n'a pas pu s'afficher. Réessayez dans un instant."}
             </p>
             <p className="text-sm text-slate-600">Votre conseiller peut vous renvoyer le bon lien.</p>
-            <a href="tel:+33749525267" className="inline-flex items-center gap-2 bg-[#173a5e] text-white font-semibold rounded-lg px-5 py-3">
-              <Phone size={18} /> 07 49 52 52 67
+            <a href="tel:+33695920409" className="inline-flex items-center gap-2 bg-[#173a5e] text-white font-semibold rounded-lg px-5 py-3">
+              <Phone size={18} /> 06 95 92 04 09
             </a>
           </div>
         )}
@@ -56,7 +56,7 @@ export default function SuiviClient({ params }: { params?: { jeton?: string } })
           <>
             <ClientSpaceDashboard view={view} />
             <div className="max-w-2xl mx-auto mt-5">
-              <a href="tel:+33749525267" className="flex items-center justify-center gap-2 w-full bg-[#173a5e] hover:bg-[#122f4d] text-white font-bold rounded-xl py-4 text-lg shadow-md">
+              <a href="tel:+33695920409" className="flex items-center justify-center gap-2 w-full bg-[#173a5e] hover:bg-[#122f4d] text-white font-bold rounded-xl py-4 text-lg shadow-md">
                 <Phone size={20} /> Appeler mon conseiller
               </a>
               <p className="text-center text-xs text-slate-400 mt-4">Cette page se met à jour toute seule à chaque étape de votre dossier. Gardez ce lien.</p>

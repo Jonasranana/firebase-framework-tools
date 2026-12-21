@@ -75,7 +75,7 @@ export const MentionsLegales = () => {
           <a href="mailto:contact@ip5energie.com" className="text-[#2b5a8f] dark:text-blue-400 underline">
             contact@ip5energie.com
           </a>{" "}
-          — 07 49 52 52 67
+          — 06 95 92 04 09
         </p>
       </Section>
 

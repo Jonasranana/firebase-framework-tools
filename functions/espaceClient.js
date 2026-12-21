@@ -7,6 +7,10 @@
 // Lien personnel envoyé dans le mail de bienvenue : /mon-espace?d=<jeton> ; à la
 // première connexion, le jeton relie le compte du client à sa fiche (crm_espace/<jeton>,
 // serveur seulement). Sans jeton : fiche retrouvée par l'e-mail vérifié ou le téléphone.
+// Personne trouvé (demande de Jonas du 21/12) : le dossier est créé tout de suite dans
+// Pac Pac (« Nouveaux leads », source « espace-client »), une seule fois par compte.
+// Chaque passage du client est noté sur la fiche (espaceClient) : l'équipe voit dans
+// la fiche ce qu'il voit.
 // Le client ne voit jamais les notes internes ni les autres clients.
 // ─────────────────────────────────────────────────────────────────────────
 const crypto = require("node:crypto");
@@ -62,6 +66,12 @@ const prenomDe = (nom) => {
 
 // Étapes vues par le client : demande, avis d'imposition, appel de Carole, pré-visite,
 // installation, mise en service. L'avancement vient de la fiche (clientSpace.js).
+// Lien de suivi du dossier chez notre partenaire (repris de Praimy, ou collé par l'équipe dans la fiche).
+function lienSuiviDe(lead) {
+  const v = String(lead.fields?.lienSuiviPraimy ?? "").trim();
+  return /^https:\/\/[^\s"<>]+$/i.test(v) ? v : "";
+}
+
 function etapesDe(lead, avisRecu) {
   const v = buildClientView(lead);
   const i = v.currentIndex; // 0 étude, 1 dossier, 2 visite, 3 pose, 4 terminé
@@ -82,8 +92,10 @@ function etapesDe(lead, avisRecu) {
     {
       cle: "suivi",
       titre: "Votre lien de suivi personnel",
-      texte: "Après la pré-visite, vous recevez par e-mail un lien pour suivre votre dossier en direct jusqu'à la pose. Les aides sont déduites de votre devis.",
-      fait: i >= 3,
+      texte: lienSuiviDe(lead)
+        ? "Votre lien de suivi est prêt : suivez votre dossier en direct jusqu'à la pose. Les aides sont déduites de votre devis."
+        : "Après la pré-visite, vous recevez un lien pour suivre votre dossier en direct jusqu'à la pose. Les aides sont déduites de votre devis.",
+      fait: i >= 3 || !!lienSuiviDe(lead),
     },
   ];
   const k = e.findIndex((x) => !x.fait);
@@ -165,17 +177,110 @@ module.exports = ({ db, logger, FieldValue, onCall, HttpsError, getStorage }) =>
       avis: avis ? { recu: true, le: avis.le ?? "", profil: avis.profil ?? null } : { recu: avisRecu, profil: null },
       creneau: String(f.creneauAppel ?? "").trim(),
       appelFait: buildClientView(l).currentIndex >= 1,
+      lienSuivi: lienSuiviDe(l),
+      manque: { nom: !String(l.name ?? "").trim(), tel: !String(l.phone ?? "").trim() },
       etapes: etapesDe(l, avisRecu),
     };
+  }
+
+  // Téléphone du compte (+33612345678) → « 06 12 34 56 78 ».
+  const telLisible = (e164) => {
+    const d = String(e164 ?? "").replace(/\D/g, "");
+    const n = d.startsWith("33") ? `0${d.slice(2)}` : d;
+    return /^0\d{9}$/.test(n) ? n.replace(/(\d{2})(?=\d)/g, "$1 ").trim() : "";
+  };
+
+  // Pas de dossier : on le crée (identifiant lié au compte, donc jamais deux fois).
+  async function creerFiche(request) {
+    const uid = request.auth.uid;
+    const t = request.auth.token ?? {};
+    const ref = db.doc(`crm_leads/espace_${uid.replace(/[^A-Za-z0-9]/g, "").slice(0, 40)}`);
+    const le = new Date().toISOString();
+    const email = t.email ? String(t.email).toLowerCase() : "";
+    const phone = telLisible(t.phone_number);
+    const moyen = t.firebase?.sign_in_provider === "google.com" ? "Google" : t.phone_number ? "code SMS" : "e-mail";
+    try {
+      await ref.create({
+        name: String(t.name ?? "").trim().slice(0, 80),
+        phone,
+        email,
+        postalCode: "",
+        city: "",
+        type: "PAC",
+        source: "espace-client",
+        projet: "Pompe à chaleur",
+        status: "nouveau_lead",
+        group: "nouveaux",
+        rappelLe: "",
+        fields: { typeDemande: "Espace client" },
+        details: {},
+        espaceUids: [uid],
+        espaceClient: { premiere: le, derniere: le, visites: 1, moyen },
+        notes: [
+          {
+            id: Math.random().toString(36).slice(2, 10),
+            text: `🏠 Nouveau client : il a créé son espace client sur le site (${moyen}), sans dossier existant.${phone ? "" : " Pas encore de téléphone : il peut le donner dans son espace."}`,
+            by: "automation",
+            at: le,
+            kind: "note",
+          },
+        ],
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+        updatedBy: "espace client",
+      });
+      logger.info("Dossier créé depuis l'espace client", { leadId: ref.id, moyen });
+    } catch (err) {
+      if (err.code !== 6) throw err;
+    }
+    return ref.get();
+  }
+
+  // Passage du client : noté sur la fiche (au plus une fois toutes les 15 minutes).
+  async function noterVisite(fiche) {
+    const e = fiche.get("espaceClient") ?? {};
+    const now = Date.now();
+    if (e.derniere && now - Date.parse(e.derniere) < 15 * 60000) return;
+    const le = new Date(now).toISOString();
+    const maj = { "espaceClient.derniere": le, "espaceClient.visites": FieldValue.increment(1) };
+    if (!e.premiere) {
+      maj["espaceClient.premiere"] = le;
+      maj.notes = FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 10), text: "🏠 Le client a ouvert son espace client.", by: "automation", at: le, kind: "note" });
+    }
+    await fiche.ref.update(maj).catch((err) => logger.warn("Passage espace client non noté", { leadId: fiche.id, error: err.message }));
   }
 
   const espaceClient = onCall({ region: "europe-west9", memory: "512MiB", maxInstances: 5 }, async (request) => {
     if (!(await ouvert())) return { ouvert: false };
     const action = String(request.data?.action ?? "voir");
-    const fiche = await trouverFiche(request);
-    if (!fiche) return { ouvert: true, vue: null };
+    let fiche = await trouverFiche(request);
+    if (!fiche) fiche = await creerFiche(request);
+    if (!fiche?.exists) return { ouvert: true, vue: null };
 
-    if (action === "voir") return { ouvert: true, vue: vueDe(fiche) };
+    if (action === "voir") {
+      await noterVisite(fiche);
+      return { ouvert: true, vue: vueDe(fiche) };
+    }
+
+    // Le client complète son nom ou son téléphone (seulement s'ils manquent sur la fiche).
+    if (action === "coordonnees") {
+      const l = fiche.data();
+      const nom = String(request.data?.nom ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+      const chiffres = String(request.data?.tel ?? "").replace(/\D/g, "");
+      const tel = telLisible(chiffres.startsWith("0") ? `33${chiffres.slice(1)}` : chiffres);
+      const maj = {};
+      if (nom && !String(l.name ?? "").trim()) maj.name = nom;
+      if (chiffres && !tel) throw new HttpsError("invalid-argument", "Numéro de téléphone invalide.");
+      if (tel && !String(l.phone ?? "").trim()) maj.phone = tel;
+      if (Object.keys(maj).length) {
+        const le = new Date().toISOString();
+        maj.updatedAt = FieldValue.serverTimestamp();
+        maj.updatedBy = "espace client";
+        maj.notes = FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 10), text: `🏠 Le client a complété son espace client : ${[maj.name ? "nom" : "", maj.phone ? "téléphone" : ""].filter(Boolean).join(" et ")}.`, by: "automation", at: le, kind: "note" });
+        await fiche.ref.update(maj);
+      }
+      return { ouvert: true, vue: vueDe(await fiche.ref.get()) };
+    }
 
     if (action === "avis") {
       const d = request.data ?? {};

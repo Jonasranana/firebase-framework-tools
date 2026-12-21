@@ -154,7 +154,7 @@ export default function EspaceArtisan() {
       setStatus("sent");
       window.scrollTo({ top: 0 });
     } catch {
-      setErrors(["L'envoi a échoué. Réessayez dans un instant ou appelez-nous au 07 49 52 52 67."]);
+      setErrors(["L'envoi a échoué. Réessayez dans un instant ou appelez-nous au 06 95 92 04 09."]);
     } finally {
       setSubmitting(false);
     }
@@ -186,7 +186,7 @@ export default function EspaceArtisan() {
       setStatus("done");
       window.scrollTo({ top: 0 });
     } catch {
-      setErrors(["L'envoi a échoué. Réessayez dans un instant ou appelez-nous au 07 49 52 52 67."]);
+      setErrors(["L'envoi a échoué. Réessayez dans un instant ou appelez-nous au 06 95 92 04 09."]);
     } finally {
       setSubmitting(false);
     }
@@ -420,7 +420,7 @@ export default function EspaceArtisan() {
         )}
 
         <p className="text-center text-xs text-gray-400 mt-10">
-          Une question ? 07 49 52 52 67 · contact@ip5energie.com
+          Une question ? 06 95 92 04 09 · contact@ip5energie.com
         </p>
       </main>
     </div>

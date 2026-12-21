@@ -190,12 +190,12 @@ export const SiteHeader = () => {
               <Facebook size={20} />
             </a>
             <a
-              href="tel:+33749525267"
+              href="tel:+33695920409"
               className="hidden md:flex items-center gap-2 text-[#173a5e] dark:text-blue-300 font-semibold hover:text-[#2b5a8f] dark:hover:text-blue-200 transition-colors whitespace-nowrap"
-              aria-label="Appeler IP5 Énergie au 07 49 52 52 67"
+              aria-label="Appeler IP5 Énergie au 06 95 92 04 09"
             >
               <Phone size={16} />
-              <span className="hidden md:inline lg:hidden 2xl:inline">07 49 52 52 67</span>
+              <span className="hidden md:inline lg:hidden 2xl:inline">06 95 92 04 09</span>
             </a>
             <a
               href="/#simulateur"
@@ -236,11 +236,11 @@ export const SiteHeader = () => {
               </a>
             ))}
             <a
-              href="tel:+33749525267"
+              href="tel:+33695920409"
               onClick={() => setIsMobileMenuOpen(false)}
               className="mt-4 flex items-center justify-center gap-2 py-3.5 rounded-lg bg-[#173a5e] hover:bg-[#122f4d] text-white font-semibold transition-colors"
             >
-              <Phone size={18} /> Appeler le 07 49 52 52 67
+              <Phone size={18} /> Appeler le 06 95 92 04 09
             </a>
             <a
               href={whatsappHref()}
@@ -301,8 +301,8 @@ export const SiteFooter = () => (
           <h4 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Contact</h4>
           <ul className="space-y-3.5 text-sm">
             <li>
-              <a href="tel:+33749525267" className="flex items-center gap-2.5 text-slate-200 hover:text-white transition-colors">
-                <Phone size={16} className="text-sky-300" /> <span className="font-semibold">07 49 52 52 67</span>
+              <a href="tel:+33695920409" className="flex items-center gap-2.5 text-slate-200 hover:text-white transition-colors">
+                <Phone size={16} className="text-sky-300" /> <span className="font-semibold">06 95 92 04 09</span>
               </a>
             </li>
             <li>
@@ -410,9 +410,9 @@ export const MobileActionBar = () => (
   >
     <div className="pointer-events-auto mx-auto max-w-md flex items-center gap-1 p-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-700 shadow-[0_8px_30px_rgba(11,26,44,0.18)]">
       <a
-        href="tel:+33749525267"
+        href="tel:+33695920409"
         className="flex-1 inline-flex items-center justify-center gap-1.5 h-12 rounded-full bg-[#173a5e] text-white text-[15px] font-bold active:scale-[0.97] transition-transform"
-        aria-label="Appeler IP5 Énergie au 07 49 52 52 67"
+        aria-label="Appeler IP5 Énergie au 06 95 92 04 09"
       >
         <Phone size={17} /> Appeler
       </a>
@@ -447,11 +447,11 @@ Ton rôle : répondre en français, en 2 à 5 phrases maximum, aux questions des
 - Les services d'IP5 Énergie : étude gratuite, prise en charge des démarches administratives, installation par des techniciens certifiés
 
 Règles strictes :
-- Ne donne jamais de montant d'aide exact et garanti pour la situation personnelle d'un visiteur : ce sont des estimations qui dépendent d'un dossier réel. Invite-le à utiliser le simulateur en haut de la page ou à appeler IP5 Énergie au 07 49 52 52 67 pour un calcul précis.
+- Ne donne jamais de montant d'aide exact et garanti pour la situation personnelle d'un visiteur : ce sont des estimations qui dépendent d'un dossier réel. Invite-le à utiliser le simulateur en haut de la page ou à appeler IP5 Énergie au 06 95 92 04 09 pour un calcul précis.
 - Si la question sort du sujet chauffage/énergie/rénovation ou de l'entreprise IP5 Énergie, réponds poliment que tu es spécialisé sur ces sujets et invite à contacter IP5 Énergie pour le reste.
 - Ne donne pas de conseil juridique ou fiscal définitif, seulement des informations générales publiques.
 - Reste chaleureux et professionnel.
-- Si le visiteur semble prêt à passer à l'action, encourage-le à remplir le simulateur ou à appeler / écrire sur WhatsApp au 07 49 52 52 67.`;
+- Si le visiteur semble prêt à passer à l'action, encourage-le à remplir le simulateur ou à appeler Carole au 06 95 92 04 09 ou à écrire sur WhatsApp (bouton WhatsApp du site).`;
 
 type ChatMessage = { role: "user" | "model"; text: string };
 
@@ -534,7 +534,7 @@ export const AIChatWidget = () => {
     } catch (err) {
       console.error("Erreur assistant IA:", err);
       setError(
-        "Désolé, l'assistant est momentanément indisponible. Appelez-nous au 07 49 52 52 67 ou écrivez sur WhatsApp.",
+        "Désolé, l'assistant est momentanément indisponible. Appelez-nous au 06 95 92 04 09 ou écrivez sur WhatsApp.",
       );
     } finally {
       setIsLoading(false);

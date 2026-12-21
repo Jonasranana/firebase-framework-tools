@@ -15,7 +15,7 @@ const ms = (v) => v?.toMillis?.() || Date.parse(v || "") || 0;
 
 module.exports = ({ db, logger, FieldValue, onSchedule, toE164French, sendTwilioSms, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN }) => {
   const texte = (prenom) =>
-    `IP5 Énergie : ${prenom ? `bonjour ${prenom}, ` : "bonjour, "}il ne vous reste que quelques questions pour connaître vos aides pour la pompe à chaleur : https://ip5energie.fr/pac — ou un conseiller vous rappelle : 07 49 52 52 67.`;
+    `IP5 Énergie : ${prenom ? `bonjour ${prenom}, ` : "bonjour, "}il ne vous reste que quelques questions pour connaître vos aides pour la pompe à chaleur : https://ip5energie.fr/pac — ou un conseiller vous rappelle : 06 95 92 04 09.`;
 
   const relanceIncomplets = onSchedule(
     { schedule: "every 15 minutes", timeZone: "Europe/Paris", region: "europe-west9", secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN], timeoutSeconds: 120 },

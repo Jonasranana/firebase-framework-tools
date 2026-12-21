@@ -65,8 +65,8 @@ export default function ClientSpaceDashboard({ view }: { view: ClientView }) {
           <p className="font-semibold text-[#0f2a47]">Votre conseiller IP5 Énergie</p>
           <p className="text-sm text-slate-600">
             Appelez-nous au{" "}
-            <a href="tel:+33749525267" className="font-semibold text-[#173a5e]">
-              07 49 52 52 67
+            <a href="tel:+33695920409" className="font-semibold text-[#173a5e]">
+              06 95 92 04 09
             </a>{" "}
             ou{" "}
             <a href="tel:+33695920409" className="font-semibold text-[#173a5e]">

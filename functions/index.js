@@ -935,7 +935,7 @@ function buildBrandedEmailShell({ bodyHtml }) {
     <td style="padding:0 40px 20px 40px; border-top:1px solid #e5e9ef;">
       <div style="padding-top:20px;">
         <p style="margin:0 0 10px 0; color:#5b6b7d; font-size:13px;">Une question, envie de nous rappeler directement&nbsp;?</p>
-        <a href="tel:+33749525267" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none; margin-bottom:6px;">📞&nbsp;07&nbsp;49&nbsp;52&nbsp;52&nbsp;67</a>
+        <a href="tel:+33695920409" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none; margin-bottom:6px;">📞&nbsp;06&nbsp;95&nbsp;92&nbsp;04&nbsp;09</a>
         <a href="tel:+33695920409" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none;">📞&nbsp;06&nbsp;95&nbsp;92&nbsp;04&nbsp;09</a>
       </div>
     </td>
@@ -1222,7 +1222,7 @@ const FICHE_TECHNIQUE_ATTACHMENTS = [
 ];
 // Mêmes numéros que ceux affichés en pied de page des e-mails (voir
 // buildBrandedEmailShell), pour que le SMS permette de rappeler directement.
-const SMS_PHONE_NUMBERS = "07 49 52 52 67 / 06 95 92 04 09";
+const SMS_PHONE_NUMBERS = "06 95 92 04 09";
 
 const MONDAY_EMAIL_TEMPLATES = {
   // Numéro en tête de libellé : Monday tronque la fin des étiquettes.
@@ -1989,7 +1989,7 @@ function buildReactivationLedEmailText({ unsubscribe }) {
     "Si vous chauffez votre maison au fioul ou au gaz, vous pouvez faire la simulation gratuite en 30 secondes :",
     REACTIVATION_LANDING_URL,
     "",
-    "Vous pouvez aussi nous appeler au 07 49 52 52 67 ou au 06 95 92 04 09, ou simplement répondre à ce mail.",
+    "Vous pouvez aussi appeler Carole au 06 95 92 04 09, ou simplement répondre à ce mail.",
     "",
     "Bien cordialement,",
     "IP5 Énergie",
@@ -3737,8 +3737,29 @@ async function praimyMoneyUpdates(d) {
   if (mpr !== null) u["fields.mprPraimy"] = String(mpr);
   // Référence affichée dans « 🔗 Réf Praimy » : on voit à quel dossier la fiche est reliée.
   if (d.reference) u["fields.refPraimy"] = String(d.reference);
+  // Lien de suivi du client chez Praimy, s'il est donné par l'API : repris tout seul dans l'espace client.
+  const lien = praimyLienSuivi(d);
+  if (lien) u["fields.lienSuiviPraimy"] = lien;
   return u;
 }
+
+// Cherche dans le dossier Praimy une adresse https de suivi pour le client (nom du champ inconnu :
+// on prend une clé qui parle de suivi / lien / url, sur un domaine Praimy, hors API).
+function praimyLienSuivi(d) {
+  const vus = [];
+  const parcourir = (o, chemin, prof) => {
+    if (!o || typeof o !== "object" || prof > 2) return;
+    for (const [k, v] of Object.entries(o)) {
+      const c = `${chemin}${k}`.toLowerCase();
+      if (typeof v === "string" && /^https:\/\/[^\s]*praimy[^\s]*$/i.test(v) && !/\/api\//i.test(v) && /suivi|lien|link|url|track|client|espace|portail/.test(c)) vus.push({ c, v });
+      else if (v && typeof v === "object") parcourir(v, `${c}.`, prof + 1);
+    }
+  };
+  parcourir(d, "", 0);
+  vus.sort((a, b) => (/suivi|track/.test(b.c) ? 1 : 0) - (/suivi|track/.test(a.c) ? 1 : 0));
+  return vus[0]?.v || "";
+}
+exports.__praimyLienSuivi = praimyLienSuivi;
 
 // full = bouton « Synchroniser » (pipeline, poseur, référence, montant…) ; sinon seulement zone/profil et montants.
 async function runPraimySync(key, full) {

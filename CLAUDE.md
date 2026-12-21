@@ -499,7 +499,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Règle « Couleurs du CRM » ajoutée en haut de ce fichier et dans `AGENTS.md` : orange `bg-[#f97316] hover:bg-[#ea580c]` pour les boutons qui doivent se voir.
 - `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
-- Statut : branche, en attente du go de Jonas.
+- Pac Pac vérifié avant la mise en ligne : Tableau (vert 2), Liste (vert 21, orange 19), bloc « Espace client du site » dans la fiche ; seul avertissement « même clé » déjà connu.
+- Statut : « go » de Jonas du 21/12, PR 532.
 
 ### 2026-12-14 — CRM plus rapide, haut de Pac Pac plus simple, icônes homogènes
 
@@ -893,7 +894,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/ClientSpace.tsx` refait : connexion (Google, code SMS, e-mail + mot de passe, mot de passe oublié), « Bonjour Marie 👋 », maison 3D et avancement, avis d'imposition (pourquoi, photo ou PDF réduite à 2 000 px, revenu fiscal, foyer, code postal), écran « C'est bien reçu ! Vous êtes dans le profil Bleu » avec le cadran des aides, « Comment se passe la suite » en 6 étapes, carte « Carole, votre conseillère ». `App.tsx` : route `/mon-espace` active (page « arrive très bientôt » tant que le serveur est fermé) ; `robots.txt` : `Disallow: /mon-espace`.
 - Vérifié : tsc 0 erreur, build OK, 38 tests ; aperçu du mail (téléphone et ordinateur, avant et après le 1/1/2027) ; espace client avec Firebase simulé sur iPhone 13 (clair et sombre), 1440 et 1920 px : connexion, dépôt d'un avis fictif, profil Bleu, aucune erreur, pas de défilement horizontal. Aucun mail envoyé, rien écrit en production.
 - À faire par Jonas avant la mise en ligne : console Firebase → Authentication → activer Google, E-mail/Mot de passe et Téléphone ; domaines autorisés : `ip5energie.fr` ; puis `crm_settings/client_space = { enabled: true }`. Réactiver GitHub Actions (désactivé depuis le 18/12) : sans lui, aucun déploiement possible.
-- Statut : branche, en attente du go de Jonas.
+- Pac Pac vérifié avant la mise en ligne : Tableau (vert 2), Liste (vert 21, orange 19), bloc « Espace client du site » dans la fiche ; seul avertissement « même clé » déjà connu.
+- Statut : « go » de Jonas du 21/12, PR 532.
 
 ### 2026-12-21 — Choix de l'heure de l'appel de Carole ; suivi des poses (Kanban PAC) dans le CRM (préparés, pas en ligne)
 
@@ -954,3 +956,15 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Retours de Jonas sur le test 3 : `functions/bienvenue.js` : rendez-vous choisi sur le site présenté dans une carte avec une petite page de calendrier (mois, jour, jour de la semaine) et l'heure en grand (« Mardi 22 décembre / à 14 h 30 ») ; étapes 1-2-3 : pastilles de 28 px alignées sur le titre, trait fin entre les étapes ; annonce MaPrimeRénov' en petite note « Bon à savoir » sur fond gris-bleu clair (plus de texte orange). Test 5 envoyé à contact@. 42 tests.
 - Avertissement « redirection » de Google en touchant « Ouvrir mon espace client » dans le test : vu sur un mail envoyé de contact@ à contact@ ; à vérifier sur le premier vrai mail de bienvenue.
+- Statut : « oui » de Jonas du 21/12, PR 531 (avant-après /pac, note RGE, mail de bienvenue, un seul lead par client, créneau en gros pour l'équipe, agenda iPhone / Google, mails « à rappeler »), version `22a3f50`, déploiement n° 650 réussi (42 tests, `agendaRdv` créée).
+
+### 2026-12-21 — Espace client : création du compte, lien avec la fiche, numéro de Carole partout
+
+- Demandes de Jonas : « nous ne trouvons pas encore votre dossier » ne doit plus arriver (le client crée son compte et accède à son espace) ; tout ce que fait le client doit se voir dans le CRM ; étape 1 (avis d'imposition) bien présentée ; le 06 de Carole partout au lieu du 07.
+- `functions/espaceClient.js` : sans fiche trouvée, une fiche est créée dans « Nouveaux leads » (`crm_leads/espace_<uid>`, source `espace-client`, une seule par compte, note dans l'historique) ; chaque visite est notée (`espaceClient` : première, dernière, nombre, moyen de connexion ; au plus une fois par 15 min) ; action `coordonnees` (nom et téléphone si la fiche ne les a pas). `functions/crmPush.js` : notification « nouveau lead » aussi pour `espace-client`.
+- `client/src/pages/ClientSpace.tsx` : « Créez votre espace projet », carte « Comment Carole peut-elle vous joindre ? » si nom ou téléphone manquent, étape 1 « Envoyez votre avis d'imposition » mise en avant. `client/src/components/EspaceClientCRM.tsx` (nouveau) dans la fiche Pac Pac : espace ouvert, dernière visite, avis reçu avec le profil, heure d'appel choisie.
+- Lien de suivi Praimy (demande de Jonas : « que ça soit automatique ») : `praimyLienSuivi` (`functions/index.js`) cherche dans chaque dossier Praimy une adresse https de suivi et la range dans `fields.lienSuiviPraimy` (synchro du matin, 6 h 30, et bouton « Mettre à jour ») ; on ne sait pas encore si l'API Praimy donne ce lien. L'équipe peut aussi le coller dans la fiche (bloc « Espace client du site »). Dès qu'il existe : carte « Votre lien de suivi est prêt · Suivre mon dossier » en haut de l'espace client, étape 5 cochée.
+- 07 49 52 52 67 → 06 95 92 04 09 (Carole) sur le site, les mails et SMS. Gardés au 07 en attendant la mise à jour de Meta par Jonas : lien WhatsApp et page /gonflage.
+- Vérifié : tsc 0 erreur, build OK, 42 tests ; aperçu de l'espace (iPhone 13 clair et sombre, 1440 et 1920 px, serveur simulé) : écran de création, carte coordonnées enregistrée, étape 1, aucune erreur, pas de débordement.
+- Pac Pac vérifié avant la mise en ligne : Tableau (vert 2), Liste (vert 21, orange 19), bloc « Espace client du site » dans la fiche ; seul avertissement « même clé » déjà connu.
+- Statut : « go » de Jonas du 21/12, PR 532.

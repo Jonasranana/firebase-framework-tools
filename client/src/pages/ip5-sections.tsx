@@ -888,7 +888,7 @@ export function CreneauAppel({ jeton, onOrigine, onChoisi }: { jeton?: string; o
     return (
       <div className="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-4 text-center">
         <p className="font-bold text-[#0f2a47]">Ce lien n'est plus valable (créneau déjà choisi ou lien de plus de 7 jours).</p>
-        <a href="tel:+33749525267" className="mt-3 inline-block rounded-xl bg-[#173a5e] px-5 py-3 font-bold text-white">Nous appeler : 07 49 52 52 67</a>
+        <a href="tel:+33695920409" className="mt-3 inline-block rounded-xl bg-[#173a5e] px-5 py-3 font-bold text-white">Nous appeler : 06 95 92 04 09</a>
       </div>
     );
   const choisir = async (k: string, label: string) => {
@@ -1570,7 +1570,7 @@ export const Simulator = ({
     } catch (err) {
       console.error("Échec de l'enregistrement du lead:", err);
       // Repli : le formulaire final (déjà rempli) s'affiche avec un message d'erreur.
-      setErrors({ submit: "Une erreur est survenue lors de l'envoi. Réessayez, ou appelez-nous directement au 07 49 52 52 67." });
+      setErrors({ submit: "Une erreur est survenue lors de l'envoi. Réessayez, ou appelez-nous directement au 06 95 92 04 09." });
       return false;
     }
   };
@@ -1591,7 +1591,7 @@ export const Simulator = ({
       console.error("Échec de l'enregistrement du lead:", err);
       setErrors({
         submit:
-          "Une erreur est survenue lors de l'envoi. Réessayez, ou appelez-nous directement au 07 49 52 52 67.",
+          "Une erreur est survenue lors de l'envoi. Réessayez, ou appelez-nous directement au 06 95 92 04 09.",
       });
     } finally {
       setIsSubmitting(false);
@@ -2630,10 +2630,10 @@ export const PageHero = ({
               Estimer mes aides gratuitement <ArrowRight size={18} />
             </a>
             <a
-              href="tel:+33749525267"
+              href="tel:+33695920409"
               className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 font-semibold hover:bg-white/20 transition-colors"
             >
-              07 49 52 52 67
+              06 95 92 04 09
             </a>
           </div>
         )}
@@ -3182,10 +3182,10 @@ export const FinalCTA = ({ href = "/#simulateur" }: { href?: string }) => (
             Estimer mes aides <ArrowRight size={18} />
           </a>
           <a
-            href="tel:+33749525267"
+            href="tel:+33695920409"
             className="inline-flex items-center justify-center gap-2 border border-white/25 text-white px-6 py-4 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition-colors"
           >
-            07 49 52 52 67
+            06 95 92 04 09
           </a>
         </div>
       </div>

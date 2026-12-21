@@ -25,7 +25,23 @@ type Vue = {
   creneau?: string;
   appelFait?: boolean;
   etapes: Etape[];
+  manque?: { nom: boolean; tel: boolean };
+  lienSuivi?: string;
 };
+
+// Lien de suivi du dossier (partenaire) : dès qu'il existe, il s'affiche en grand.
+function LienSuiviCarte({ lien }: { lien: string }) {
+  return (
+    <div className="rounded-3xl bg-gradient-to-br from-[#0f2a47] to-[#2b5a8f] p-5 sm:p-7 text-white shadow-[0_8px_30px_-12px_rgba(15,42,71,0.35)]">
+      <p className="text-xs font-bold uppercase tracking-wider text-amber-300">Nouveau</p>
+      <h2 className="text-xl sm:text-2xl font-extrabold mt-1">Votre lien de suivi est prêt</h2>
+      <p className="text-blue-100 text-sm mt-1 mb-4">Suivez votre dossier en direct, étape par étape, jusqu'à la pose de votre pompe à chaleur.</p>
+      <a href={lien} target="_blank" rel="noopener noreferrer" className={`${BOUTON_ORANGE} w-full sm:w-auto`}>
+        Suivre mon dossier <ArrowRight size={18} />
+      </a>
+    </div>
+  );
+}
 
 // Le client choisit lui-même le moment de l'appel de Carole (utile le soir et le week-end) :
 // même grille de créneaux que le mail de bienvenue, le rappel se programme dans Pac Pac.
@@ -138,7 +154,7 @@ function Connexion({ auth }: { auth: { a: any; inst: any } }) {
         : c.includes("too-many-requests") ? "Trop d'essais, patientez quelques minutes."
         : c.includes("popup-closed") ? ""
         : c.includes("operation-not-allowed") ? "Ce mode de connexion n'est pas encore activé. Essayez un autre moyen ou appelez-nous."
-        : "La connexion n'a pas abouti. Réessayez ou appelez-nous au 07 49 52 52 67.",
+        : "La connexion n'a pas abouti. Réessayez ou appelez-nous au 06 95 92 04 09.",
     );
   };
   const lancer = async (f: () => Promise<void>) => {
@@ -185,12 +201,13 @@ function Connexion({ auth }: { auth: { a: any; inst: any } }) {
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 rounded-full px-3 py-1 mb-3">
             <Lock size={12} /> Espace client sécurisé
           </p>
-          <h1 className="text-2xl font-extrabold leading-tight">{avecLien ? "Votre espace projet vous attend" : "Accédez à votre espace projet"}</h1>
-          <p className="text-blue-100 text-sm mt-2">Suivez votre pompe à chaleur étape par étape et faites avancer votre dossier d'aides.</p>
+          <h1 className="text-2xl font-extrabold leading-tight">{avecLien ? "Votre espace projet vous attend" : "Créez votre espace projet"}</h1>
+          <p className="text-blue-100 text-sm mt-2">En 30 secondes, gratuit. Suivez votre projet de pompe à chaleur étape par étape et faites avancer votre dossier d'aides.</p>
         </div>
         <div className="p-6 space-y-3">
           {mode === "choix" && (
             <>
+              <p className="text-sm text-slate-600 dark:text-slate-300 text-center pb-1">Première visite ou déjà inscrit : choisissez simplement comment vous connecter.</p>
               <button disabled={busy} onClick={google} className="w-full flex items-center justify-center gap-3 border-2 border-slate-200 dark:border-slate-700 hover:border-slate-300 rounded-xl py-3.5 font-semibold text-slate-800 dark:text-white bg-white dark:bg-slate-800 transition">
                 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
                   <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -262,6 +279,43 @@ function Connexion({ auth }: { auth: { a: any; inst: any } }) {
   );
 }
 
+// ── Coordonnées manquantes (espace créé sans demande sur le site) ─────────
+function Coordonnees({ vue, surOk }: { vue: Vue; surOk: (v: Vue) => void }) {
+  const [nom, setNom] = useState("");
+  const [tel, setTel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const m = vue.manque!;
+  const pret = (!m.nom || nom.trim().length >= 2) && (!m.tel || tel.replace(/\D/g, "").length >= 9);
+  const envoyer = async () => {
+    setBusy(true);
+    setMsg("");
+    try {
+      const r = await appeler("coordonnees", { nom: nom.trim(), tel: tel.trim() });
+      if (r.vue) surOk(r.vue);
+    } catch {
+      setMsg("Vérifiez votre numéro (ex. : 06 12 34 56 78) et réessayez.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={`${CARTE} p-5 sm:p-7`}>
+      <p className="text-xs font-bold uppercase tracking-wider text-[#f97316] mb-1">Pour commencer</p>
+      <h2 className="text-xl font-extrabold text-[#0f2a47] dark:text-white">Comment Carole peut-elle vous joindre ?</h2>
+      <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 mb-4">Votre conseillère vous appelle 5 minutes pour préparer votre pré-visite gratuite.</p>
+      <div className="grid sm:grid-cols-2 gap-3">
+        {m.nom && <input autoComplete="name" placeholder="Prénom et nom" value={nom} onChange={(e) => setNom(e.target.value)} className={CHAMP} />}
+        {m.tel && <input type="tel" inputMode="tel" autoComplete="tel" placeholder="Votre téléphone" value={tel} onChange={(e) => setTel(e.target.value)} className={CHAMP} />}
+      </div>
+      {msg && <p className="text-sm text-red-600 mt-2">{msg}</p>}
+      <button disabled={!pret || busy} onClick={envoyer} className={`${BOUTON_ORANGE} w-full mt-4`}>
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <>Enregistrer <ArrowRight size={18} /></>}
+      </button>
+    </div>
+  );
+}
+
 // ── Avis d'imposition ────────────────────────────────────────────────────
 function DepotAvis({ vue, surRecu }: { vue: Vue; surRecu: (v: Vue, p: Profil | null) => void }) {
   const [fichier, setFichier] = useState<File | null>(null);
@@ -291,8 +345,14 @@ function DepotAvis({ vue, surRecu }: { vue: Vue; surRecu: (v: Vue, p: Profil | n
 
   return (
     <div className={`${CARTE} p-5 sm:p-7`}>
-      <p className="text-xs font-bold uppercase tracking-wider text-[#f97316] mb-1">Étape en cours</p>
-      <h2 className="text-xl sm:text-2xl font-extrabold text-[#0f2a47] dark:text-white">Votre avis d'imposition</h2>
+      <div className="flex items-center gap-4">
+        <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#f59e0b] to-[#f97316] text-white flex items-center justify-center shrink-0 shadow-lg shadow-orange-500/25"><FileText size={28} /></span>
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#f97316]">Étape 1 · à faire maintenant</p>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#0f2a47] dark:text-white leading-tight">Envoyez votre avis d'imposition</h2>
+          <p className="text-sm text-slate-500 mt-0.5">2 minutes, depuis votre téléphone. Une photo suffit.</p>
+        </div>
+      </div>
       <div className="grid sm:grid-cols-3 gap-3 mt-4">
         {[
           ["💶", "Il fixe vos aides", "Votre revenu fiscal de référence décide de votre profil d'aides (Bleu, Jaune, Violet ou Rose)."],
@@ -424,8 +484,7 @@ function Carole() {
       <span className="w-14 h-14 rounded-full bg-gradient-to-br from-[#173a5e] to-[#2b5a8f] text-white flex items-center justify-center text-xl font-extrabold shrink-0">C</span>
       <div className="min-w-0">
         <p className="font-extrabold text-[#0f2a47] dark:text-white">Carole, votre conseillère</p>
-        <p className="text-sm text-slate-600 dark:text-slate-300">Une question ? Appelez-nous au{" "}
-          <a href="tel:+33749525267" className="font-bold text-[#173a5e] dark:text-blue-300 whitespace-nowrap">07 49 52 52 67</a> ou{" "}
+        <p className="text-sm text-slate-600 dark:text-slate-300">Une question ? Appelez Carole au{" "}
           <a href="tel:+33695920409" className="font-bold text-[#173a5e] dark:text-blue-300 whitespace-nowrap">06 95 92 04 09</a>.
         </p>
       </div>
@@ -494,10 +553,10 @@ export default function ClientSpace() {
             </p>
             <p className="text-sm text-slate-600 dark:text-slate-300">
               {etat === "introuvable"
-                ? "Connectez-vous avec l'e-mail ou le numéro donné lors de votre demande, ou ouvrez le lien reçu par e-mail. Sinon, appelez-nous au 07 49 52 52 67."
+                ? "Réessayez dans un instant. Si le problème continue, appelez Carole au 06 95 92 04 09."
                 : etat === "ferme"
-                  ? "En attendant, Carole, votre conseillère, vous appelle pour faire le point. Vous pouvez aussi nous joindre au 07 49 52 52 67."
-                  : "Réessayez dans un instant ou appelez-nous au 07 49 52 52 67."}
+                  ? "En attendant, Carole, votre conseillère, vous appelle pour faire le point. Vous pouvez aussi nous joindre au 06 95 92 04 09."
+                  : "Réessayez dans un instant ou appelez-nous au 06 95 92 04 09."}
             </p>
             {user && !user.emailVerified && user.email && etat === "introuvable" && (
               <p className="text-xs text-slate-500">Pensez à valider votre adresse avec le lien reçu par e-mail, puis rechargez la page.</p>
@@ -538,6 +597,8 @@ export default function ClientSpace() {
                 <div className="lg:hidden">
                   <ChoixAppel vue={vue} surChoix={(c) => setVue({ ...vue, creneau: c })} />
                 </div>
+                {vue.lienSuivi && <LienSuiviCarte lien={vue.lienSuivi} />}
+                {vue.manque && (vue.manque.nom || vue.manque.tel) && <Coordonnees vue={vue} surOk={setVue} />}
                 {vue.avis.recu ? (
                   <ProfilRecu vue={vue} profil={vue.avis.profil} frais={frais} />
                 ) : (

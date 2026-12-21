@@ -25,10 +25,10 @@ export default function NotFound() {
             <Home size={18} /> Retour à l'accueil
           </a>
           <a
-            href="tel:+33749525267"
+            href="tel:+33695920409"
             className="inline-flex items-center justify-center gap-2 bg-white text-[#2b5a8f] border-2 border-[#2b5a8f] px-6 py-3 rounded-full font-semibold hover:bg-blue-50 transition-colors"
           >
-            <Phone size={18} /> 07 49 52 52 67
+            <Phone size={18} /> 06 95 92 04 09
           </a>
         </div>
       </div>

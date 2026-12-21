@@ -152,7 +152,7 @@ const IdentiteIP5 = ({ className = "" }: { className?: string }) => (
       <b className="text-slate-800 lg:text-white">IP5 Énergie</b> (société IP5 Conseils) est une entreprise familiale française, installée au
       45 rue de Maubeuge, 75009 Paris (SIREN 890 293 277). Un conseiller vous rappelle lui-même, vous explique vos aides et monte
       vos dossiers. Une question ?{" "}
-      <a href="tel:+33749525267" className="font-bold text-[#1f4b7f] underline underline-offset-2 lg:text-amber-200">07 49 52 52 67</a>
+      <a href="tel:+33695920409" className="font-bold text-[#1f4b7f] underline underline-offset-2 lg:text-amber-200">06 95 92 04 09</a>
     </p>
   </div>
 );
@@ -288,7 +288,7 @@ const QuickStart = ({ source }: { source: string }) => {
       await submitCallbackRequest({ ...form, currentHeating: heating }, `${source}-rappel`);
       setDone(true);
     } catch {
-      setErrors({ submit: "Une erreur est survenue. Appelez-nous au 07 49 52 52 67." });
+      setErrors({ submit: "Une erreur est survenue. Appelez-nous au 06 95 92 04 09." });
     } finally {
       setSubmitting(false);
     }
@@ -505,8 +505,8 @@ const QuickStart = ({ source }: { source: string }) => {
             <Clock size={15} /> Être rappelé(e)
           </button>
           <span className="text-slate-300">·</span>
-          <a href="tel:+33749525267" onClick={trackCall} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#1f4b7f] hover:bg-slate-100 transition-colors">
-            <Phone size={15} /> 07 49 52 52 67
+          <a href="tel:+33695920409" onClick={trackCall} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#1f4b7f] hover:bg-slate-100 transition-colors">
+            <Phone size={15} /> 06 95 92 04 09
           </a>
         </div>
         <p className="hidden lg:flex mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 items-center justify-center gap-4 text-[12px] font-semibold text-slate-400">
@@ -535,8 +535,8 @@ const QuickStart = ({ source }: { source: string }) => {
             chauffant. Sans ce circuit d'eau, il faudrait d'abord en installer un, ce qui coûte cher.
           </p>
           <p className="text-slate-600 dark:text-slate-300 mt-3 text-[15px]">Une question ? Un conseiller vous répond.</p>
-          <a href="tel:+33749525267" onClick={trackCall} className={`${goldBtn} mt-5`}>
-            <Phone size={19} /> 07 49 52 52 67
+          <a href="tel:+33695920409" onClick={trackCall} className={`${goldBtn} mt-5`}>
+            <Phone size={19} /> 06 95 92 04 09
           </a>
           <button type="button" onClick={() => setSansRadiateurs(false)} className="mt-3 text-[14px] font-semibold text-[#1f4b7f] underline underline-offset-4">
             Je me suis trompé, j'ai des radiateurs à eau
@@ -772,10 +772,10 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
                   Vérifier mes aides gratuitement <ArrowRight size={18} />
                 </a>
                 <a
-                  href="tel:+33749525267"
+                  href="tel:+33695920409"
                   className="inline-flex items-center justify-center gap-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-7 py-4 rounded-xl font-semibold text-base border border-white/30 transition-colors"
                 >
-                  <Phone size={18} /> 07 49 52 52 67
+                  <Phone size={18} /> 06 95 92 04 09
                 </a>
               </div>
               <p className="mt-6 flex items-center gap-x-6 gap-y-1.5 flex-wrap text-sm text-white/80">
