@@ -43,6 +43,46 @@ function htmlBienvenue({ prenom = "", lienEspace = "", creneau = null, maintenan
   const quand = creneau ? esc(String(creneau.texte || creneau.libelle || "")) : "";
   const Quand = quand ? quand.charAt(0).toUpperCase() + quand.slice(1) : "";
 
+  // Carte du rendez-vous : une petite page de calendrier (mois, jour) et l'heure en grand.
+  // Créneau sans date précise (« demain matin ») : la carte affiche seulement le texte.
+  const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+  const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  const carteRdv = (c, texte) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(c?.ymd || ""));
+    const h = /^(\d{2}):(\d{2})$/.exec(String(c?.heure || ""));
+    let gauche = "";
+    let ligne1 = texte;
+    let ligne2 = "";
+    if (m) {
+      const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+      const jour = JOURS[d.getUTCDay()];
+      gauche = `
+                  <td width="64" valign="top" style="padding:0;">
+                    <table role="presentation" width="64" cellpadding="0" cellspacing="0" style="border:1px solid ${LIGNE}; border-radius:10px; border-collapse:separate; overflow:hidden;">
+                      <tr><td bgcolor="${NAVY}" align="center" style="${POLICE} background-color:${NAVY}; padding:4px 0; font-size:11px; font-weight:bold; letter-spacing:.08em; text-transform:uppercase; color:#ffffff; border-radius:9px 9px 0 0;">${["JANV", "FÉV", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"][+m[2] - 1]}</td></tr>
+                      <tr><td bgcolor="#ffffff" align="center" style="${POLICE} background-color:#ffffff; padding:6px 0 0 0; font-size:26px; font-weight:bold; line-height:28px; color:${NAVY};">${+m[3]}</td></tr>
+                      <tr><td bgcolor="#ffffff" align="center" style="${POLICE} background-color:#ffffff; padding:0 0 7px 0; font-size:11px; color:${GRIS}; border-radius:0 0 9px 9px;">${jour.slice(0, 3)}.</td></tr>
+                    </table>
+                  </td>
+                  <td width="16" style="font-size:0; line-height:0;">&nbsp;</td>`;
+      ligne1 = `${jour.charAt(0).toUpperCase() + jour.slice(1)} ${+m[3]} ${MOIS[+m[2] - 1]}`;
+    }
+    if (h) ligne2 = `à ${+h[1]} h ${h[2]}`;
+    else if (m) ligne2 = esc(String(c?.libelle || "")).replace(/^[^,]*,\s*/, "");
+    return `
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>
+                <td bgcolor="#f3f7fb" style="background-color:#f3f7fb; border-radius:12px; padding:16px;">
+                  <table role="presentation" cellpadding="0" cellspacing="0"><tr>${gauche}
+                    <td valign="middle" style="${POLICE}">
+                      <p style="margin:0; font-size:17px; font-weight:bold; line-height:1.3; color:${NAVY};">${ligne1}</p>
+                      ${ligne2 ? `<p style="margin:2px 0 0 0; font-size:24px; font-weight:bold; line-height:1.25; color:${BLEU};">${ligne2}</p>` : ""}
+                      <p style="margin:6px 0 0 0; font-size:13px; line-height:1.4; color:${GRIS};">Carole vous appelle sur le numéro que vous nous avez donné.</p>
+                    </td>
+                  </tr></table>
+                </td>
+              </tr></table>`;
+  };
+
   const bouton = (href, texte) => `
               <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>
                 <td bgcolor="${BLEU}" style="background-color:${BLEU}; border-radius:8px;">
@@ -50,30 +90,25 @@ function htmlBienvenue({ prenom = "", lienEspace = "", creneau = null, maintenan
                 </td>
               </tr></table>`;
 
+  // Une étape : pastille numérotée de 28 px, titre sur la même ligne (hauteur 28 px),
+  // texte en dessous, trait fin entre deux étapes.
   const etape = (n, titre, texte, extra = "", dernier = false) => `
           <tr>
-            <td width="44" valign="top" style="padding:0 0 ${dernier ? 0 : 22}px 0;">
+            <td width="28" valign="top" style="padding:${n === 1 ? 0 : 20}px 0 ${dernier ? 0 : 20}px 0;">
               <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-                <td bgcolor="${NAVY}" width="30" height="30" align="center" valign="middle" style="${POLICE} background-color:${NAVY}; width:30px; height:30px; border-radius:15px; color:#ffffff; font-size:14px; font-weight:bold; line-height:30px;">${n}</td>
+                <td bgcolor="${NAVY}" width="28" height="28" align="center" valign="middle" style="${POLICE} background-color:${NAVY}; width:28px; height:28px; border-radius:14px; color:#ffffff; font-size:13px; font-weight:bold; line-height:28px; mso-line-height-rule:exactly;">${n}</td>
               </tr></table>
             </td>
-            <td valign="top" style="${POLICE} padding:3px 0 ${dernier ? 0 : 22}px 4px;">
-              <p style="margin:0; font-size:17px; font-weight:bold; line-height:1.3; color:${NAVY};">${titre}</p>
-              <p style="margin:5px 0 0 0; font-size:15px; line-height:1.55; color:${TEXTE};">${texte}</p>${extra}
+            <td width="16" style="font-size:0; line-height:0;">&nbsp;</td>
+            <td valign="top" style="${POLICE} padding:${n === 1 ? 0 : 20}px 0 ${dernier ? 0 : 20}px 0;${dernier ? "" : ` border-bottom:1px solid ${LIGNE};`}">
+              <p style="margin:0; font-size:17px; font-weight:bold; line-height:28px; mso-line-height-rule:exactly; color:${NAVY};">${titre}</p>
+              <p style="margin:2px 0 0 0; font-size:15px; line-height:1.55; color:${TEXTE};">${texte}</p>${extra}
             </td>
           </tr>`;
 
   const etape1 = quand
-    ? etape(
-        1,
-        "Votre rendez-vous téléphonique",
-        "Carole Sitbon, votre conseillère, vous appelle à l'heure que vous avez choisie : un appel de 5 minutes pour faire le point sur votre logement.",
-        `
-              <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr>
-                <td bgcolor="#f1f5f9" style="${POLICE} background-color:#f1f5f9; border-left:3px solid ${NAVY}; padding:11px 16px; font-size:17px; font-weight:bold; color:${NAVY};">${Quand}</td>
-              </tr></table>`,
-      )
-    : etape(1, "Carole, votre conseillère, va vous appeler", "Carole Sitbon vous appelle très prochainement : un appel de 5 minutes pour faire le point sur votre logement.");
+    ? etape(1, "Votre rendez-vous avec Carole", "Un appel de 5 minutes avec Carole Sitbon, votre conseillère, pour faire le point sur votre logement.", carteRdv(creneau, Quand))
+    : etape(1, "Carole, votre conseillère, va vous appeler", "Carole Sitbon vous appelle très prochainement. Un appel de 5 minutes pour faire le point sur votre logement.");
   const etape2 = lienEspace
     ? etape(2, "Votre avis d'imposition", "C'est lui qui fixe le montant de vos aides. Déposez-le dans votre espace client, en 2 minutes.", bouton(lienEspace, "Ouvrir mon espace client"))
     : etape(
@@ -127,8 +162,12 @@ ${
   avantFin
     ? `
   <tr>
-    <td style="padding:24px 32px 0 32px; ${POLICE} font-size:14px; line-height:1.5; color:#9a3412;">
-      <strong>À savoir :</strong> MaPrimeRénov' ne financera plus les pompes à chaleur à partir du 1er&nbsp;janvier. Mieux vaut lancer votre dossier tôt.
+    <td style="padding:26px 32px 0 32px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+        <td bgcolor="#f1f5f9" style="${POLICE} background-color:#f1f5f9; border-radius:10px; padding:12px 16px; font-size:13px; line-height:1.5; color:${TEXTE};">
+          <strong style="color:${NAVY};">Bon à savoir</strong> · MaPrimeRénov' ne financera plus les pompes à chaleur à partir du 1er&nbsp;janvier. Mieux vaut lancer votre dossier tôt.
+        </td>
+      </tr></table>
     </td>
   </tr>`
     : ""
