@@ -67,8 +67,15 @@ module.exports = function buildRappelMails({ db, logger, google, buildRawMessage
         const notes = (Array.isArray(x.notes) ? x.notes : []).filter((n) => n && n.kind !== "ia" && String(n.text ?? "").trim());
         const last = notes.length ? String(notes[notes.length - 1].text).slice(0, 500) : "";
         const tel = String(x.phone ?? "").trim();
+        // Lead qui a choisi lui-même l'heure de l'appel (site, mail ou SMS) : à dire clairement (21/12).
+        const rdv = String(x.fields?.creneauAppel ?? "").trim();
+        const lead = x.status === "nouveau_lead" || x.group === "nouveaux";
+        const origine = /facebook/i.test(String(x.source ?? "")) ? "formulaire Facebook" : "site";
+        const quoi = rdv ? `📅 Rendez-vous téléphonique d'un lead (${origine})` : lead ? `📞 Lead à rappeler (${origine})` : "⏰ Client à rappeler";
         const html = `<div style="font-family:Arial,sans-serif;max-width:560px">
-<h2 style="color:#122f4d;margin:0 0 8px">⏰ À rappeler dans ${until} min, à ${escapeHtmlText(heure.replace(":", "h"))}</h2>
+<p style="margin:0 0 4px;font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:${rdv ? "#c2410c" : "#64748b"}">${quoi}</p>
+<h2 style="color:#122f4d;margin:0 0 8px">À rappeler dans ${until} min, à ${escapeHtmlText(heure.replace(":", "h"))}</h2>
+${rdv ? `<p style="margin:0 0 12px;padding:10px 12px;background:#fff7ed;border:2px solid #f97316;border-radius:10px;font-size:15px;color:#7c2d12"><b>Le client a choisi cette heure lui-même.</b> Appeler à ${escapeHtmlText(heure.replace(":", "h"))}, pas avant.</p>` : ""}
 <p style="font-size:16px;margin:0 0 12px">À rappeler par : <b style="color:#c2410c">${escapeHtmlText(qui || "personne n'est désigné (à voir avec l'équipe)")}</b></p>
 <table style="border-collapse:collapse;width:100%">
 <tr><td style="padding:6px 10px;color:#666">Client</td><td style="padding:6px 10px;font-weight:bold">${escapeHtmlText(name)}</td></tr>
@@ -76,12 +83,12 @@ module.exports = function buildRappelMails({ db, logger, google, buildRawMessage
 <tr><td style="padding:6px 10px;color:#666">Code postal</td><td style="padding:6px 10px">${escapeHtmlText(x.postalCode || "—")}</td></tr>
 ${last ? `<tr><td style="padding:6px 10px;color:#666;vertical-align:top">Dernier message</td><td style="padding:6px 10px">${escapeHtmlText(last)}</td></tr>` : ""}
 </table>
-<p style="margin-top:14px"><a href="https://ip5energie.fr/admin" style="background:#122f4d;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Ouvrir le CRM</a></p>
+<p style="margin-top:14px"><a href="https://ip5energie.fr/admin?lead=${encodeURIComponent(d.id)}" style="background:#122f4d;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Ouvrir la fiche</a></p>
 </div>`;
         try {
           await gmail.users.messages.send({
             userId: "me",
-            requestBody: { raw: buildRawMessage({ to, from, subject: `⏰ À rappeler dans ${until} min à ${heure.replace(":", "h")} : ${name}${qui ? ` (par ${qui})` : ""}`, html }) },
+            requestBody: { raw: buildRawMessage({ to, from, subject: `${rdv ? "📅 RDV lead" : lead ? "📞 Lead à rappeler" : "⏰ À rappeler"} dans ${until} min à ${heure.replace(":", "h")} : ${name}${qui ? ` (par ${qui})` : ""}`, html }) },
           });
           logger.info("Mail de rappel envoyé", { leadId: d.id, heure, qui });
         } catch (err) {
@@ -92,7 +99,7 @@ ${last ? `<tr><td style="padding:6px 10px;color:#666;vertical-align:top">Dernier
           await sendPush({
             kind: "rappels",
             emails: perso ? [perso] : undefined,
-            title: `⏰ À rappeler dans ${until} min : ${name}`,
+            title: `${rdv ? "📅 RDV lead" : lead ? "📞 Lead à rappeler" : "⏰ À rappeler"} dans ${until} min : ${name}`,
             body: [heure.replace(":", "h"), tel, qui && `par ${qui}`].filter(Boolean).join(" · "),
             url: `/admin?lead=${encodeURIComponent(d.id)}`,
             tag: `rappel-${d.id}`,

@@ -27,11 +27,11 @@ function prenomDe(nom) {
 const sujetBienvenue = (prenom) =>
   prenom ? `${prenom}, votre projet de pompe à chaleur est bien enregistré` : "Votre projet de pompe à chaleur est bien enregistré";
 
-// Version du 21/12 (retours de Jonas sur le mail de test) : logo sans fond, une seule photo
+// Version du 21/12 (retours de Jonas sur les mails de test : rendez-vous choisi sur le site ou « Carole vous appelle très bientôt », pas de bouton de créneau, signature de Carole avec son 06) : logo sans fond, une seule photo
 // entière avec sa légende, texte court, « comment on avance » en 3 étapes (l'essentiel en gras),
 // avantages en petit. Boutons et pastilles en « bgcolor » de cellule : l'appli Gmail retire
 // le fond des liens et des <div>.
-function htmlBienvenue({ prenom = "", lienEspace = "", lienCreneau = "", maintenant = Date.now(), contactEmail = "contact@ip5energie.com" } = {}) {
+function htmlBienvenue({ prenom = "", lienEspace = "", creneau = null, maintenant = Date.now(), contactEmail = "contact@ip5energie.com" } = {}) {
   const NAVY = "#0f2a47";
   const BLEU = "#173a5e";
   const ORANGE = "#f97316";
@@ -40,11 +40,11 @@ function htmlBienvenue({ prenom = "", lienEspace = "", lienCreneau = "", mainten
   const bonjour = prenom ? `Bonjour ${esc(prenom)},` : "Bonjour,";
   const avantFin = maintenant < FIN_MPR;
 
-  // Bouton « à l'épreuve » de Gmail : le fond est sur la cellule.
+  // Bouton « à l'épreuve » de Gmail (fond sur la cellule) : sobre, coins doux, flèche.
   const bouton = (href, texte, couleur) => `
-              <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:10px;"><tr>
-                <td bgcolor="${couleur}" style="background-color:${couleur}; border-radius:999px;">
-                  <a href="${esc(href)}" style="display:inline-block; padding:11px 20px; font-size:14px; font-weight:bold; color:#ffffff; text-decoration:none; border-radius:999px;">${texte}</a>
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr>
+                <td bgcolor="${couleur}" style="background-color:${couleur}; border-radius:10px;">
+                  <a href="${esc(href)}" style="display:inline-block; padding:12px 18px; font-size:14px; font-weight:bold; letter-spacing:.01em; color:#ffffff; text-decoration:none; border-radius:10px;">${texte}&nbsp;&nbsp;›</a>
                 </td>
               </tr></table>`;
 
@@ -61,14 +61,21 @@ function htmlBienvenue({ prenom = "", lienEspace = "", lienCreneau = "", mainten
             </td>
           </tr>`;
 
-  const etape1 = etape(
-    1,
-    "Carole, votre conseillère, vous appelle",
-    "Un appel de 5 minutes pour vérifier votre logement et votre chauffage.",
-    lienCreneau ? bouton(lienCreneau, "📅&nbsp;Choisir l'heure de l'appel", ORANGE) : "",
-  );
+  // Étape 1 : le rendez-vous choisi sur le site, sinon « Carole vous appelle très bientôt ».
+  const quand = creneau ? esc(String(creneau.texte || creneau.libelle || "")) : "";
+  const etape1 = quand
+    ? etape(
+        1,
+        "Votre rendez-vous téléphonique avec Carole",
+        "Carole Sitbon, votre conseillère, vous appelle à l'heure que vous avez choisie. Un appel de 5 minutes pour vérifier votre logement et votre chauffage.",
+        `
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr>
+                <td bgcolor="#eef4fa" style="background-color:#eef4fa; border-left:4px solid ${ORANGE}; border-radius:10px; padding:10px 14px; font-size:16px; font-weight:bold; color:${NAVY};">📅&nbsp;${quand.charAt(0).toUpperCase() + quand.slice(1)}</td>
+              </tr></table>`,
+      )
+    : etape(1, "Carole, votre conseillère, va vous appeler", "Carole Sitbon vous appelle très prochainement : un appel de 5 minutes pour vérifier votre logement et votre chauffage.");
   const etape2 = lienEspace
-    ? etape(2, "Votre avis d'imposition", "C'est lui qui fixe le montant de vos aides. Déposez-le en 2 minutes dans votre espace client.", bouton(lienEspace, "Ouvrir mon espace client&nbsp;→", BLEU))
+    ? etape(2, "Votre avis d'imposition", "C'est lui qui fixe le montant de vos aides. Déposez-le en 2 minutes dans votre espace client.", bouton(lienEspace, "Ouvrir mon espace client", BLEU))
     : etape(
         2,
         "Votre avis d'imposition",
@@ -93,7 +100,7 @@ function htmlBienvenue({ prenom = "", lienEspace = "", lienCreneau = "", mainten
 <html lang="fr">
 <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/></head>
 <body style="margin:0; padding:0; background-color:#f1f5f9; font-family:Arial,Helvetica,sans-serif;">
-<div style="display:none; max-height:0; overflow:hidden;">Carole, votre conseillère, vous appelle très bientôt. Voici comment on avance.</div>
+<div style="display:none; max-height:0; overflow:hidden;">${quand ? `Votre rendez-vous téléphonique avec Carole : ${quand}.` : "Carole, votre conseillère, vous appelle très bientôt."} Voici comment on avance.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9; padding:20px 0;">
 <tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:20px; overflow:hidden; border:1px solid #e2e8f0;">
@@ -136,9 +143,15 @@ ${urgence}
   </tr>
 
   <tr>
-    <td style="padding:18px 28px 22px 28px; font-size:14px; line-height:1.6; color:${NAVY};">
-      Une question&nbsp;? <a href="tel:+33749525267" style="color:${BLEU}; font-weight:bold; text-decoration:none; white-space:nowrap;">07&nbsp;49&nbsp;52&nbsp;52&nbsp;67</a><br/>
-      À très vite,<br/><strong>Carole et l'équipe IP5 Énergie</strong>
+    <td style="padding:22px 28px 22px 28px;">
+      <p style="margin:0 0 10px 0; font-size:14px; color:${NAVY};">À très vite,</p>
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td style="border-left:3px solid ${BLEU}; padding:2px 0 2px 12px;">
+          <p style="margin:0; font-size:15px; font-weight:bold; color:${NAVY};">Carole Sitbon</p>
+          <p style="margin:2px 0 0 0; font-size:13px; color:${GRIS};">Votre conseillère · IP5 Énergie</p>
+          <p style="margin:6px 0 0 0; font-size:15px;"><a href="tel:+33695920409" style="color:${BLEU}; font-weight:bold; text-decoration:none; white-space:nowrap;">06&nbsp;95&nbsp;92&nbsp;04&nbsp;09</a></p>
+        </td>
+      </tr></table>
     </td>
   </tr>
 
