@@ -556,7 +556,7 @@ exports.notifyNewLead = onDocumentCreated(
       html: buildLeadNotificationEmailHtml({
         ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, texte(v)])),
         extraRows: lignesAvis.map(([l, v]) => [escapeHtmlText(l), escapeHtmlText(v)]),
-        banner: S.blocCreneauEquipe({ creneau, nom: data.name || "", tel: data.phone || "", ficheUrl }, escapeHtmlText) + R.bandeauAvis(avis, escapeHtmlText),
+        banner: S.blocCreneauEquipe({ creneau, nom: data.name || "", tel: data.phone || "", ficheUrl, icsUrl: `${AGENDA_URL}?lead=${encodeURIComponent(leadId)}` }, escapeHtmlText) + R.bandeauAvis(avis, escapeHtmlText),
         ficheUrl,
       }),
     });
@@ -572,6 +572,37 @@ exports.notifyNewLead = onDocumentCreated(
     }
   },
 );
+
+// Fichier de rendez-vous (.ics) du créneau choisi par un lead : bouton « iPhone » du mail
+// « Nouveau lead » (21/12). Lien seulement dans les mails de l'équipe ; l'identifiant de la
+// demande (20 caractères au hasard) sert de clé.
+const AGENDA_URL = "https://europe-west9-kachoto-7554c.cloudfunctions.net/agendaRdv";
+exports.agendaRdv = onRequest({ region: "europe-west9", maxInstances: 3 }, async (req, res) => {
+  const lead = String(req.query.lead ?? "");
+  if (!/^[A-Za-z0-9]{10,40}$/.test(lead)) return void res.status(404).send("Introuvable");
+  try {
+    const s = await db.doc(`ip5_leads/${lead}`).get();
+    const S = require("./leadsSuivi");
+    const ics = s.exists
+      ? S.icsRdv({
+          ymd: s.get("creneauYmd") || "",
+          heure: s.get("creneauHeure") || "",
+          nom: s.get("name") || "",
+          tel: s.get("phone") || "",
+          ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(s.get("doublonDe") || lead)}`,
+          uid: lead,
+        })
+      : "";
+    if (!ics) return void res.status(404).send("Pas de rendez-vous pour cette demande.");
+    res.set("Content-Type", "text/calendar; charset=utf-8");
+    res.set("Content-Disposition", 'inline; filename="rendez-vous-ip5.ics"');
+    res.set("Cache-Control", "no-store");
+    res.status(200).send(ics);
+  } catch (e) {
+    logger.warn("agendaRdv", { error: e.message });
+    res.status(500).send("Erreur");
+  }
+});
 
 // Synchronisation immédiate des leads vers Monday (tableau "Pac Pac😀"),
 // en plus de scripts/sync-leads-to-monday.mjs qui continue de tourner

@@ -176,7 +176,7 @@ module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, 
             const moi = GMAIL_SENDER_EMAIL.value();
             const nom = ok.name || "sans nom";
             const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[x]);
-            const bloc = S.blocCreneauEquipe({ creneau: { libelle: c.libelle, texte: c.texte, ymd: c.ymd, heure: c.heure }, nom, tel: ok.phone || "", ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(ficheId)}` }, esc);
+            const bloc = S.blocCreneauEquipe({ creneau: { libelle: c.libelle, texte: c.texte, ymd: c.ymd, heure: c.heure }, nom, tel: ok.phone || "", ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(ficheId)}`, icsUrl: `https://europe-west9-kachoto-7554c.cloudfunctions.net/agendaRdv?lead=${encodeURIComponent(leadId)}` }, esc);
             const raw = buildRawMessage({
               to: moi,
               from: moi,

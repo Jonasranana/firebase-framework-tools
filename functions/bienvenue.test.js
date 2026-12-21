@@ -18,10 +18,10 @@ test("mail : Carole, appel de 5 minutes, lien espace seulement s'il est fourni, 
   assert.match(avec, /06&nbsp;95&nbsp;92&nbsp;04&nbsp;09/);
   assert.doesNotMatch(avec, /Choisir l'heure/);
   const rdv = B.htmlBienvenue({ prenom: "Marie", creneau: { libelle: "Demain à 14 h 30", texte: "demain à 14 h 30" }, maintenant: Date.parse("2026-12-21T10:00:00Z") });
-  assert.match(rdv, /Votre rendez-vous téléphonique avec Carole/);
+  assert.match(rdv, /Votre rendez-vous téléphonique/);
   assert.match(rdv, /Demain à 14 h 30/);
   assert.match(avec, /appel de 5 minutes/);
-  assert.match(avec, /Comment on avance/);
+  assert.match(avec, /Les prochaines étapes/);
   assert.doesNotMatch(avec, /pac-chappee|pac-daikin|pac-hiver/);
   assert.match(avec, /de A à Z/);
   assert.match(avec, /mon-espace\?d=abc/);

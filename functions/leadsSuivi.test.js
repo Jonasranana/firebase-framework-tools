@@ -30,3 +30,17 @@ test("encadré du créneau pour l'équipe : heure en gros, ne pas appeler avant,
   assert.doesNotMatch(asap, /Ne pas appeler avant|calendar/);
   assert.equal(S.blocCreneauEquipe({ creneau: null }, esc), "");
 });
+
+test("fichier de rendez-vous iPhone (.ics) : heure de Paris, rappel 10 min avant", () => {
+  assert.equal(S.parisVersUtc("2026-12-22", "14:30").toISOString(), "2026-12-22T13:30:00.000Z");
+  assert.equal(S.parisVersUtc("2027-07-01", "14:30").toISOString(), "2027-07-01T12:30:00.000Z");
+  const ics = S.icsRdv({ ymd: "2026-12-22", heure: "14:30", nom: "Marie, X", tel: "0600000000", uid: "abc" });
+  assert.match(ics, /DTSTART:20261222T133000Z/);
+  assert.match(ics, /DTEND:20261222T134500Z/);
+  assert.match(ics, /SUMMARY:Appeler Marie\\, X/);
+  assert.match(ics, /TRIGGER:-PT10M/);
+  assert.equal(S.icsRdv({ ymd: "", heure: "" }), "");
+  const bloc = S.blocCreneauEquipe({ creneau: { libelle: "Demain à 14 h 30", texte: "demain à 14 h 30", ymd: "2026-12-22", heure: "14:30" }, icsUrl: "https://x/agendaRdv?lead=abc" }, (v) => String(v));
+  assert.match(bloc, />iPhone</);
+  assert.match(bloc, />Google Agenda</);
+});

@@ -65,8 +65,56 @@ function lienAgenda({ ymd, heure, nom = "", tel = "", ficheUrl = "" }) {
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
 
+// Heure de Paris → instant UTC (gère l'heure d'été).
+function parisVersUtc(ymd, heure) {
+  const [y, mo, d] = ymd.split("-").map(Number);
+  const [h, mi] = heure.split(":").map(Number);
+  const local = Date.UTC(y, mo - 1, d, h, mi);
+  let t = local;
+  for (let i = 0; i < 2; i++) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    const vu = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+    t += local - vu;
+  }
+  return new Date(t);
+}
+
+// Fichier de rendez-vous (.ics) : un appui sur iPhone propose « Ajouter au calendrier »
+// (marche aussi avec Outlook et la plupart des agendas). Rappel 10 min avant.
+function icsRdv({ ymd, heure, nom = "", tel = "", ficheUrl = "", uid = "" }) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd || "") || !/^\d{2}:\d{2}$/.test(heure || "")) return "";
+  const debut = parisVersUtc(ymd, heure);
+  const fin = new Date(debut.getTime() + 15 * 60000);
+  const f = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const e = (t) => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const details = [`Rendez-vous téléphonique choisi par le client sur le site.`, tel && `Téléphone : ${tel}`, ficheUrl && `Fiche : ${ficheUrl}`].filter(Boolean).join("\n");
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//IP5 Energie//Rendez-vous//FR",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${e(uid || `${ymd}-${heure}`)}@ip5energie.fr`,
+    `DTSTAMP:${f(new Date())}`,
+    `DTSTART:${f(debut)}`,
+    `DTEND:${f(fin)}`,
+    `SUMMARY:${e(`Appeler ${nom || "le client"} (lead IP5)`)}`,
+    `DESCRIPTION:${e(details)}`,
+    ...(tel ? [`LOCATION:${e(tel)}`] : []),
+    "BEGIN:VALARM",
+    "TRIGGER:-PT10M",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${e(`Appeler ${nom || "le client"}`)}`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+}
+
 // Encadré du créneau pour l'équipe (mail « Nouveau lead » ou réponse dans la conversation).
-function blocCreneauEquipe({ creneau, nom = "", tel = "", ficheUrl = "" }, esc) {
+function blocCreneauEquipe({ creneau, nom = "", tel = "", ficheUrl = "", icsUrl = "" }, esc) {
   if (!creneau) return "";
   const precis = !!(creneau.ymd && creneau.heure);
   const agenda = precis ? lienAgenda({ ymd: creneau.ymd, heure: creneau.heure, nom, tel, ficheUrl }) : "";
@@ -79,11 +127,16 @@ function blocCreneauEquipe({ creneau, nom = "", tel = "", ficheUrl = "" }, esc) 
           ${precis ? `<p style="margin:6px 0 0 0; font-size:15px; font-weight:bold; color:#b91c1c;">⛔ Ne pas appeler avant ${esc(creneau.heure.replace(":", " h "))} : appeler à l'heure demandée.</p>` : ""}
           ${
             agenda
-              ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr><td bgcolor="#c2410c" style="background-color:#c2410c; border-radius:10px;"><a href="${esc(agenda)}" style="display:inline-block; padding:10px 16px; font-size:14px; font-weight:bold; color:#ffffff; text-decoration:none;">＋ Ajouter à mon agenda</a></td></tr></table>`
+              ? `<p style="margin:12px 0 6px 0; font-size:13px; color:#7c2d12;">Ajouter à mon agenda :</p>
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr>${
+            icsUrl
+              ? `<td bgcolor="#c2410c" style="background-color:#c2410c; border-radius:8px;"><a href="${esc(icsUrl)}" style="display:inline-block; padding:10px 16px; font-size:14px; font-weight:bold; color:#ffffff; text-decoration:none;">iPhone</a></td><td width="8"></td>`
+              : ""
+          }<td bgcolor="#c2410c" style="background-color:#c2410c; border-radius:8px;"><a href="${esc(agenda)}" style="display:inline-block; padding:10px 16px; font-size:14px; font-weight:bold; color:#ffffff; text-decoration:none;">Google Agenda</a></td></tr></table>`
               : ""
           }
         </td>
       </tr></table>`;
 }
 
-module.exports = { telNorm, trouverDoublon, chercherDoublon, attendreCreneau, lienAgenda, blocCreneauEquipe, TROIS_JOURS };
+module.exports = { parisVersUtc, icsRdv, telNorm, trouverDoublon, chercherDoublon, attendreCreneau, lienAgenda, blocCreneauEquipe, TROIS_JOURS };

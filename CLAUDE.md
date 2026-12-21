@@ -943,3 +943,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `functions/rappelMails.js` : mail « à rappeler dans 20 min » : « 📅 Rendez-vous téléphonique d'un lead (site / formulaire Facebook) » + « Le client a choisi cette heure lui-même, appeler à …, pas avant » quand il y a un créneau, sinon « 📞 Lead à rappeler » pour un nouveau lead ; objet et notification du téléphone pareil ; bouton « Ouvrir la fiche ».
 - Limite : sans créneau choisi, le mail « Nouveau lead » part 2 min après la demande (au lieu de tout de suite).
 - Vérifié : 41 tests, chargement de `functions/index.js`, aperçu des mails sur téléphone (avec et sans rendez-vous, encadré équipe). Aucun mail réel envoyé pour cette partie.
+
+### 2026-12-21 — Mail de bienvenue plus sobre et imposant ; agenda iPhone et Google pour l'équipe
+
+- Retours de Jonas : plus épuré, une seule police, pas trop d'icônes, plus « sérieux » et imposant. `functions/bienvenue.js` : en-tête bleu foncé avec le logo blanc (`images/email/logo-ip5-blanc.png`) et le titre « Votre demande est bien enregistrée », photo pleine largeur, « Les prochaines étapes » (1 rendez-vous ou appel de Carole, 2 avis d'imposition + bouton, 3 pré-visite), plus d'émojis, police Helvetica/Arial partout, avantages et mentions en bas en petit, signature de Carole avec son 06.
+- Mail « Nouveau lead » : deux boutons « iPhone » et « Google Agenda » dans l'encadré du rendez-vous. iPhone : nouvelle fonction `agendaRdv` (`functions/index.js`, HTTP, `?lead=<id>`) qui renvoie un fichier de rendez-vous `.ics` (15 min, rappel 10 min avant, heure de Paris) ; `icsRdv` et `parisVersUtc` dans `functions/leadsSuivi.js` (testés).
+- Tests : 42 réussis. Mails de test 3 (client) et 4 (encadré équipe) envoyés à contact@ (le bouton iPhone ne marche qu'une fois déployé).
