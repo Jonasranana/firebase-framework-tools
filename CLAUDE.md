@@ -920,3 +920,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 ### 2026-12-21 — Espace client ouvert (« ouvre l'espace client »)
 
 - `crm_settings/client_space = { enabled: true }` posé par un script et un workflow ponctuels (retirés), relu : avant `false`, après `true`. Vérifié sur le vrai site (iPhone simulé) : ip5energie.fr/mon-espace affiche l'écran de connexion (Google, code SMS, e-mail), aucune erreur de page. À partir de maintenant, le mail de bienvenue contient le lien vers l'espace client. Pour refermer : `enabled: false`.
+
+### 2026-12-21 — Note RGE périmée retirée ; avant-après de /pac avec photos d'illustration ; mail de test
+
+- `client/src/pages/DossierRGE.tsx` : note « En cours » de `jonas-formation` (inscription, acompte) retirée (formation réussie).
+- Demande de Jonas : avant-après de /pac avec de plus belles photos prises sur internet. `client/src/pages/CampagnePAC.tsx` (`ChantierPreuve`) : 6 photos libres de droits Pexels (licence gratuite, usage commercial, sans attribution obligatoire) dans `client/public/images/illustration/` (vieux radiateur « Avant », pompe à chaleur au jardin « Après », 4 détails). Comme ce ne sont pas des chantiers IP5 : titre « Avant, après : adieu le vieux chauffage » (au lieu de « un vrai chantier IP5 ») et mention « Photos d'illustration ». Les vraies photos restent sur /realisations. Les photos de pompe à chaleur portent un petit logo de leur fabricant (alpha innotec). Hôtes images.unsplash.com et images.pexels.com ajoutés au réseau de la session (accord de Jonas).
+- Mail de test du mail de bienvenue envoyé à contact@ (demande de Jonas), objet « [TEST] … », images jointes dans le mail ; lien du créneau factice.
+- Vérifié : tsc 0 erreur, build OK, tests ; aperçu iPhone 13 et 1440 px (aucune erreur, pas de défilement horizontal). Pac Pac non touché.

@@ -58,7 +58,7 @@ const PARTIES: Partie[] = [
     titre: "Formation de Jonas",
     pourquoi: "Pour devenir référent à son tour et ne pas dépendre de Loan.",
     etapes: [
-      { id: "jonas-formation", titre: "Formation QualiPAC de Jonas chez Forma Play, du 14 au 18 décembre 2026", detail: "Une fois réussie, l'attestation se met ici : Jonas pourra être déclaré référent.", enCours: "Inscription reçue le 24/11. Pour la valider : signer la convention (e-signature), payer l'acompte de 30 % (facture F20261104627) et le solde avant le 4/12." },
+      { id: "jonas-formation", titre: "Formation QualiPAC de Jonas chez Forma Play, du 14 au 18 décembre 2026", detail: "Une fois réussie, l'attestation se met ici : Jonas pourra être déclaré référent." },
     ],
   },
   {
