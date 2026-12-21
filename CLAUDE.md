@@ -911,3 +911,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 ### 2026-12-21 — Dossier RGE : formation QualiPAC de Jonas réussie
 
 - Passage programmé (GitHub Actions de nouveau actif) : aucune demande de vérification dans Pac Pac. Dans contact@, Qualit'EnR a envoyé le résultat de l'évaluation du 18/12 (QCM 30/30, pratique favorable, au nom d'IP5 CONSEILS) et Forma Play l'attestation de fin de formation (35 h). Les deux déposés sur la ligne `jonas-formation` via `scripts/rge-depot.mjs` (avis « ok », ligne cochée) : « DEPOSES 2 ». Fichiers chiffrés et copies locales effacés. La note « enCours » de cette ligne (inscription, acompte) est périmée : à retirer à la prochaine mise en ligne (go de Jonas).
+
+### 2026-12-21 — Fichier Kanban du père de Jonas importé dans le Suivi des poses
+
+- Demande de Jonas (« fais passer tout ce qu'il y a dans le Excel »). Fichier « Kanban PAC Dernière action » lu en local avec le code du CRM (`lireClasseur` + `depuisClasseur`), puis envoyé chiffré (clé temporaire créée côté serveur dans `suivi_import_cle/k`, collection fermée aux navigateurs, effacée après usage) par un script et deux workflows ponctuels, retirés ensuite : aucun nom en clair sur GitHub ni dans les journaux.
+- `crm_boards/suivi_pac` : **33 dossiers** (9 attente de signature, 4 à re-signer, 2 attente MPR, 1 signé, 8 pré-visite, 2 pose, 7 installés), relus après écriture : 33/33, mêmes nombres que son Kanban. Fusion avec les mêmes règles que le bouton « Importer le fichier Kanban » (rien avant). Copies locales effacées.
