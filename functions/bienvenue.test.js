@@ -14,8 +14,19 @@ test("prénom propre et sujet du mail de bienvenue", () => {
 
 test("mail : Carole, appel de 5 minutes, lien espace seulement s'il est fourni, bloc MaPrimeRénov' avant 2027", () => {
   const avec = B.htmlBienvenue({ prenom: "Marie", lienEspace: "https://ip5energie.fr/mon-espace?d=abc", maintenant: Date.parse("2026-12-21T10:00:00Z") });
-  assert.match(avec, /Carole, votre conseillère/);
+  assert.match(avec, /Carole, votre conseillère, va vous appeler/);
+  assert.match(avec, /06&nbsp;95&nbsp;92&nbsp;04&nbsp;09/);
+  assert.doesNotMatch(avec, /Choisir l'heure/);
+  const rdv = B.htmlBienvenue({ prenom: "Marie", creneau: { libelle: "Demain à 14 h 30", texte: "demain à 14 h 30" }, maintenant: Date.parse("2026-12-21T10:00:00Z") });
+  assert.match(rdv, /Votre rendez-vous avec Carole/);
+  const rdv2 = B.htmlBienvenue({ creneau: { libelle: "Mardi 22/12, 14 h 30", texte: "mardi 22 décembre à 14 h 30", ymd: "2026-12-22", heure: "14:30" } });
+  assert.match(rdv2, /Mardi 22 décembre/);
+  assert.match(rdv2, /à 14 h 30/);
+  assert.match(rdv2, />DÉC</);
+  assert.match(rdv, /Demain à 14 h 30/);
   assert.match(avec, /appel de 5 minutes/);
+  assert.match(avec, /Les prochaines étapes/);
+  assert.doesNotMatch(avec, /pac-chappee|pac-daikin|pac-hiver/);
   assert.match(avec, /de A à Z/);
   assert.match(avec, /mon-espace\?d=abc/);
   assert.match(avec, /MaPrimeRénov' ne financera plus/);
@@ -52,8 +63,7 @@ test("étapes du client : avis d'imposition puis appel de Carole", () => {
   assert.equal(d[4].cle, "suivi");
 });
 
-test("mail : bouton « choisir l'heure de l'appel » seulement avec un lien", () => {
+test("mail : plus de bouton « choisir l'heure » (le créneau se choisit sur le site)", () => {
   const B = require("./bienvenue");
-  assert.match(B.htmlBienvenue({ prenom: "Marie", lienCreneau: "https://ip5energie.fr/creneau/abc" }), /Choisir l'heure de l'appel/);
-  assert.doesNotMatch(B.htmlBienvenue({ prenom: "Marie" }), /Choisir l'heure de l'appel/);
+  assert.doesNotMatch(B.htmlBienvenue({ prenom: "Marie", lienCreneau: "https://ip5energie.fr/creneau/abc" }), /Choisir l'heure de l'appel/);
 });

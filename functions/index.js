@@ -191,7 +191,7 @@ exports.espaceClient = ESPACE.espaceClient;
 // Mail de bienvenue (functions/bienvenue.js) : un seul par fiche, même si la
 // fonction est rejouée ou si le lead arrive par deux circuits (repère crm_bienvenue/<id>).
 // Le lien vers l'espace client n'est ajouté que lorsque l'espace est ouvert.
-async function envoyerBienvenue({ leadId, email, name }) {
+async function envoyerBienvenue({ leadId, email, name, creneau = null }) {
   const B = require("./bienvenue");
   const to = String(email ?? "").trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return "sans e-mail";
@@ -207,18 +207,6 @@ async function envoyerBienvenue({ leadId, email, name }) {
   } catch (e) {
     logger.warn("Lien espace client non créé", { leadId, error: e.message });
   }
-  // Lien « choisir l'heure de l'appel » (même page que le SMS après NRP, sans connexion) :
-  // le client qui écrit le soir ou le week-end fixe lui-même le rappel de Carole.
-  let lienCreneau = "";
-  let jetonCreneau = "";
-  try {
-    jetonCreneau = crypto.randomBytes(18).toString("base64url").replace(/[^A-Za-z0-9]/g, "").slice(0, 24).padEnd(24, "x");
-    await db.doc(`crm_creneau/${jetonCreneau}`).create({ leadId, creeLe: new Date().toISOString(), origine: "bienvenue" });
-    lienCreneau = `${SITE_URL}/creneau/${jetonCreneau}`;
-  } catch (e) {
-    jetonCreneau = "";
-    logger.warn("Lien créneau non créé", { leadId, error: e.message });
-  }
   const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
   oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
   const gmail = google.gmail({ version: "v1", auth: oauth2Client });
@@ -227,13 +215,12 @@ async function envoyerBienvenue({ leadId, email, name }) {
     to,
     from: GMAIL_SENDER_EMAIL.value(),
     subject: B.sujetBienvenue(prenom),
-    html: B.htmlBienvenue({ prenom, lienEspace, lienCreneau, contactEmail: GMAIL_SENDER_EMAIL.value() }),
+    html: B.htmlBienvenue({ prenom, lienEspace, creneau, contactEmail: GMAIL_SENDER_EMAIL.value() }),
   });
   try {
     await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
   } catch (err) {
     await repere.delete().catch(() => {}); // permet la relance
-    if (jetonCreneau) await db.doc(`crm_creneau/${jetonCreneau}`).delete().catch(() => {});
     throw err;
   }
   await repere.update({ etat: "envoye", avecEspace: !!lienEspace });
@@ -245,6 +232,8 @@ exports.sendLeadWelcomeEmail = onDocumentCreated(
     document: "ip5_leads/{leadId}",
     secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL],
     region: "europe-west9",
+    // Attend jusqu'à 2 min le créneau d'appel choisi sur l'écran « Merci » (21/12).
+    timeoutSeconds: 300,
   },
   async (event) => {
     if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeEmail"))) return;
@@ -260,9 +249,17 @@ exports.sendLeadWelcomeEmail = onDocumentCreated(
       logger.info("Lead sans intérêt PAC, envoi de bienvenue ignoré", { leadId, projectType: data.projectType });
       return;
     }
+    const S = require("./leadsSuivi");
+    // Client qui a refait la simulation : il a déjà reçu son mail de bienvenue.
+    const racine = await S.chercherDoublon(db, leadId, data).catch(() => "");
+    if (racine) {
+      logger.info("Mail de bienvenue ignoré : même client que la demande précédente", { leadId, racine });
+      return;
+    }
+    const creneau = await S.attendreCreneau(event.data.ref, 120000);
     try {
-      const r = await envoyerBienvenue({ leadId, email: data.email, name: data.name });
-      logger.info("Mail de bienvenue (site)", { leadId, resultat: r });
+      const r = await envoyerBienvenue({ leadId, email: data.email, name: data.name, creneau });
+      logger.info("Mail de bienvenue (site)", { leadId, resultat: r, avecCreneau: !!creneau });
     } catch (err) {
       logger.error("Échec de l'envoi du mail de bienvenue", { leadId, error: err.message });
       throw err;
@@ -309,6 +306,8 @@ exports.sendLeadWelcomeSms = onDocumentCreated(
     if (!data) return;
     // Campagnes de réactivation (anciens contacts relancés) : pas de SMS de bienvenue.
     if (String(data.source ?? "").startsWith("reactivation")) return;
+    // Client qui a refait la simulation (même téléphone, moins de 3 jours) : un seul SMS.
+    if (await require("./leadsSuivi").chercherDoublon(db, leadId, data).catch(() => "")) return;
     const to = toE164French(data.phone);
     if (!to || !to.startsWith("+")) {
       logger.info("Lead sans numéro valide, SMS de confirmation ignoré", { leadId });
@@ -491,6 +490,8 @@ exports.notifyNewLead = onDocumentCreated(
     document: "ip5_leads/{leadId}",
     secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL],
     region: "europe-west9",
+    // Attend jusqu'à 2 min le créneau d'appel choisi sur l'écran « Merci » (21/12).
+    timeoutSeconds: 300,
   },
   async (event) => {
     if (!(await require("./automatismes").estActif(db, "notifyNewLead"))) return;
@@ -501,18 +502,52 @@ exports.notifyNewLead = onDocumentCreated(
       logger.info("Lead vide, notification interne ignorée", { leadId });
       return;
     }
+    const S = require("./leadsSuivi");
 
     const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
     oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
     const gmail = google.gmail({ version: "v1", auth: oauth2Client });
-
     const contactEmail = GMAIL_SENDER_EMAIL.value();
-    // Avis rapide + département en clair (demande de Jonas du 10/12, comme le mail des leads Facebook).
     const R = require("./metaLeadResume");
     const { rows: lignesAvis, avis } = R.resumeSite(data);
-    const sujet = (data.requestType
-      ? `📞 Rappel demandé — ${data.name || "sans nom"}`
-      : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`) + ` · ${avis.emoji} ${avis.titre}`;
+
+    // Même client qui refait la simulation (même téléphone, moins de 3 jours) : pas de 2e lead,
+    // une courte réponse dans la conversation du 1er mail (demande de Jonas du 21/12).
+    let racine = "";
+    try {
+      racine = await S.chercherDoublon(db, leadId, data);
+    } catch (e) {
+      logger.warn("Nouveau lead : recherche de doublon impossible", { leadId, error: e.message });
+    }
+    if (racine) {
+      await event.data.ref.update({ doublonDe: racine }).catch(() => {});
+      let base = null;
+      for (let i = 0; i < 16; i++) {
+        base = await db.doc(`ip5_leads/${racine}`).get();
+        if (base.get("notifThreadId")) break;
+        await new Promise((r) => setTimeout(r, 10000));
+      }
+      const thread = base?.get("notifThreadId") || "";
+      const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#173a5e;font-size:15px;max-width:560px;">
+<p style="margin:0 0 6px 0;font-size:16px;font-weight:bold;">🔁 ${escapeHtmlText(data.name || "Le client")} a refait la simulation</p>
+<p style="margin:0 0 12px 0;color:#6b7280;font-size:13px;">Même client (même téléphone) : pas de nouvelle fiche, tout est sur la fiche existante.</p>
+<p style="margin:0;font-size:14px;">${avis.emoji} ${escapeHtmlText(avis.titre)}${data.simulationResult ? ` · ${escapeHtmlText(data.simulationResult)}` : ""}</p>
+<p style="margin:14px 0 0 0;"><a href="https://ip5energie.fr/admin?lead=${encodeURIComponent(racine)}" style="color:#2b5a8f;font-weight:bold;">Ouvrir la fiche</a></p></div>`;
+      const raw = buildRawMessage({ to: contactEmail, from: contactEmail, subject: base?.get("notifSujet") ? `Re: ${base.get("notifSujet")}` : `🔁 Même client — ${data.name || "sans nom"}`, html });
+      await gmail.users.messages.send({ userId: "me", requestBody: { raw, ...(thread ? { threadId: thread } : {}) } });
+      logger.info("Lead en double : réponse dans la conversation du 1er", { leadId, racine });
+      return;
+    }
+
+    // Créneau choisi par le client juste après sa demande : dans ce mail, en gros.
+    const creneau = data.requestType ? null : await S.attendreCreneau(event.data.ref, 120000);
+    const ficheUrl = `https://ip5energie.fr/admin?lead=${encodeURIComponent(leadId)}`;
+    const sujet =
+      (creneau?.heure ? `📅 RDV ${creneau.libelle} — ` : "") +
+      (data.requestType
+        ? `📞 Rappel demandé — ${data.name || "sans nom"}`
+        : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`) +
+      ` · ${avis.emoji} ${avis.titre}`;
     const texte = (v) => (typeof v === "string" || typeof v === "number" ? escapeHtmlText(v) : v);
     const raw = buildRawMessage({
       to: contactEmail,
@@ -521,22 +556,53 @@ exports.notifyNewLead = onDocumentCreated(
       html: buildLeadNotificationEmailHtml({
         ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, texte(v)])),
         extraRows: lignesAvis.map(([l, v]) => [escapeHtmlText(l), escapeHtmlText(v)]),
-        banner: R.bandeauAvis(avis, escapeHtmlText),
-        ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(leadId)}`,
+        banner: S.blocCreneauEquipe({ creneau, nom: data.name || "", tel: data.phone || "", ficheUrl, icsUrl: `${AGENDA_URL}?lead=${encodeURIComponent(leadId)}` }, escapeHtmlText) + R.bandeauAvis(avis, escapeHtmlText),
+        ficheUrl,
       }),
     });
 
     try {
       const envoye = await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
-      // Fil Gmail gardé : le créneau d'appel choisi ensuite par le client arrive dans la même conversation.
-      if (envoye?.data?.threadId) await event.data.ref.update({ notifThreadId: envoye.data.threadId, notifSujet: sujet }).catch(() => {});
-      logger.info("Notification interne nouveau lead envoyée", { leadId, to: contactEmail });
+      // Fil Gmail gardé : un créneau choisi plus tard arrive dans la même conversation (functions/creneauAppel.js).
+      if (envoye?.data?.threadId) await event.data.ref.update({ notifThreadId: envoye.data.threadId, notifSujet: sujet, notifCreneau: creneau?.libelle || "" }).catch(() => {});
+      logger.info("Notification interne nouveau lead envoyée", { leadId, to: contactEmail, avecCreneau: !!creneau });
     } catch (err) {
       logger.error("Échec de l'envoi de la notification interne nouveau lead", { leadId, error: err.message });
       throw err;
     }
   },
 );
+
+// Fichier de rendez-vous (.ics) du créneau choisi par un lead : bouton « iPhone » du mail
+// « Nouveau lead » (21/12). Lien seulement dans les mails de l'équipe ; l'identifiant de la
+// demande (20 caractères au hasard) sert de clé.
+const AGENDA_URL = "https://europe-west9-kachoto-7554c.cloudfunctions.net/agendaRdv";
+exports.agendaRdv = onRequest({ region: "europe-west9", maxInstances: 3 }, async (req, res) => {
+  const lead = String(req.query.lead ?? "");
+  if (!/^[A-Za-z0-9]{10,40}$/.test(lead)) return void res.status(404).send("Introuvable");
+  try {
+    const s = await db.doc(`ip5_leads/${lead}`).get();
+    const S = require("./leadsSuivi");
+    const ics = s.exists
+      ? S.icsRdv({
+          ymd: s.get("creneauYmd") || "",
+          heure: s.get("creneauHeure") || "",
+          nom: s.get("name") || "",
+          tel: s.get("phone") || "",
+          ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(s.get("doublonDe") || lead)}`,
+          uid: lead,
+        })
+      : "";
+    if (!ics) return void res.status(404).send("Pas de rendez-vous pour cette demande.");
+    res.set("Content-Type", "text/calendar; charset=utf-8");
+    res.set("Content-Disposition", 'inline; filename="rendez-vous-ip5.ics"');
+    res.set("Cache-Control", "no-store");
+    res.status(200).send(ics);
+  } catch (e) {
+    logger.warn("agendaRdv", { error: e.message });
+    res.status(500).send("Erreur");
+  }
+});
 
 // Synchronisation immédiate des leads vers Monday (tableau "Pac Pac😀"),
 // en plus de scripts/sync-leads-to-monday.mjs qui continue de tourner
@@ -754,6 +820,27 @@ exports.copyLeadToCrm = onDocumentCreated(
     const f = event.data?.data();
     const leadId = event.params.leadId;
     if (!f) return;
+
+    // Même client qui refait la simulation (même téléphone, moins de 3 jours) : pas de 2e fiche,
+    // une note sur la fiche existante (si elle n'est pas à la corbeille).
+    try {
+      const racine = await require("./leadsSuivi").chercherDoublon(db, leadId, f);
+      if (racine) {
+        const fiche = await db.doc(`crm_leads/${racine}`).get();
+        if (fiche.exists && !fiche.get("deletedAt")) {
+          const resume = [f.simulationResult, f.currentHeating, f.surface ? `${f.surface} m²` : "", f.incomeBracket].map((v) => String(v ?? "").trim()).filter(Boolean).join(" · ");
+          await fiche.ref.update({
+            notes: FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 10), text: `🔁 Le client a refait la simulation sur le site${resume ? ` : ${resume}` : ""}.`, by: "Site", at: new Date().toISOString(), kind: "note" }),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          await event.data.ref.update({ doublonDe: racine }).catch(() => {});
+          logger.info("Lead en double : note sur la fiche existante", { leadId, racine });
+          return;
+        }
+      }
+    } catch (e) {
+      logger.warn("Copie CRM : recherche de doublon impossible", { leadId, error: e.message });
+    }
 
     const details = {
       "Revenus": f.incomeBracket,

@@ -575,56 +575,51 @@ const QuickStart = ({ source }: { source: string }) => {
   );
 };
 
-// Preuve par l'image juste sous le hero : le vrai chantier avant / après est
-// ce qui rassure le plus un visiteur venu d'une pub.
+// Avant / après sous le hero (21/12, demande de Jonas) : photos d'illustration libres de droits
+// (Pexels, licence gratuite usage commercial), présentées comme telles, pas comme un chantier IP5.
+const ILLU = "/images/illustration/";
 const CHANTIER_DETAILS = [
-  { src: "unite-exterieure.jpg", alt: "Unité extérieure de la pompe à chaleur posée sur plot béton", caption: "Unité extérieure" },
-  { src: "detail-module-hydraulique.jpg", alt: "Détail du module hydraulique", caption: "Module intérieur" },
-  { src: "tableau-electrique-etiquete.jpg", alt: "Tableau électrique dédié et étiqueté", caption: "Tableau dédié" },
-  { src: "coffret-securite-exterieur.jpg", alt: "Coffret de coupure extérieur aux normes", caption: "Coffret de coupure" },
+  { src: "pac-murale.jpg", alt: "Unité extérieure de pompe à chaleur fixée au mur d'une maison", caption: "Fixée au mur" },
+  { src: "pac-sur-dalle.jpg", alt: "Pompe à chaleur posée sur une dalle dans un jardin", caption: "Posée au jardin" },
+  { src: "module-interieur.jpg", alt: "Module intérieur de pompe à chaleur", caption: "Module intérieur" },
+  { src: "local-technique.jpg", alt: "Local technique avec ballon d'eau chaude", caption: "Eau chaude" },
 ];
 
 const ChantierPreuve = () => (
   <section className="py-14 md:py-24 bg-white dark:bg-slate-950">
     <div className="max-w-5xl xl:max-w-6xl 2xl:max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
       <SectionHead
-        kicker="Un chantier récent"
-        title="Avant, après : un vrai chantier IP5"
-        subtitle="Remplacement d'une chaudière fioul par une pompe à chaleur air/eau."
+        kicker="Ce qui change chez vous"
+        title="Avant, après : adieu le vieux chauffage"
+        subtitle="La pompe à chaleur remplace votre chaudière fioul ou gaz : plus de chaleur, une facture bien plus légère."
       />
       <div className="grid grid-cols-2 gap-3 sm:gap-6">
         {[
-          { src: "avant-ancienne-chaudiere.jpg", alt: "Ancienne chaudière fioul avant remplacement", label: "Avant", badge: "bg-[#0b1a2c]/85 text-white" },
-          { src: "interieur-pac-ballon.jpg", alt: "Pompe à chaleur et ballon d'eau chaude installés", label: "Après", badge: "bg-amber-300 text-[#0b1a2c]" },
+          { src: "avant-vieux-radiateur.jpg", alt: "Vieux radiateur rouillé, chauffage d'autrefois", label: "Avant", badge: "bg-[#0b1a2c]/85 text-white", legende: "Vieux chauffage, grosse facture" },
+          { src: "apres-pac-jardin.jpg", alt: "Pompe à chaleur moderne installée devant une maison", label: "Après", badge: "bg-amber-300 text-[#0b1a2c]", legende: "Une pompe à chaleur discrète et économe" },
         ].map((photo) => (
           <figure key={photo.src} className="relative rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
-            <img
-              src={`/images/realisations/${photo.src}`}
-              alt={photo.alt}
-              className="w-full h-56 sm:h-80 object-cover"
-              loading="lazy"
-            />
+            <img src={ILLU + photo.src} alt={photo.alt} className="w-full h-56 sm:h-80 object-cover" loading="lazy" />
             <span className={`absolute top-3 left-3 ${photo.badge} text-[11px] sm:text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow`}>
               {photo.label}
             </span>
+            <figcaption className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent text-white text-[12px] sm:text-sm font-medium px-3 sm:px-5 pt-8 pb-3 leading-snug">
+              {photo.legende}
+            </figcaption>
           </figure>
         ))}
       </div>
       <div className="grid grid-cols-4 gap-2 sm:gap-4 mt-3 sm:mt-6">
         {CHANTIER_DETAILS.map((photo) => (
           <figure key={photo.src} className="rounded-xl overflow-hidden border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <img
-              src={`/images/realisations/${photo.src}`}
-              alt={photo.alt}
-              className="w-full h-20 sm:h-36 object-cover"
-              loading="lazy"
-            />
+            <img src={ILLU + photo.src} alt={photo.alt} className="w-full h-20 sm:h-36 object-cover" loading="lazy" />
             <figcaption className="text-[10px] sm:text-xs font-medium text-slate-500 dark:text-slate-300 px-1.5 py-1.5 text-center leading-tight">
               {photo.caption}
             </figcaption>
           </figure>
         ))}
       </div>
+      <p className="mt-3 text-center text-[11px] text-slate-400">Photos d'illustration.</p>
     </div>
   </section>
 );
