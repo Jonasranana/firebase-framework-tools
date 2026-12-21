@@ -1912,7 +1912,9 @@ const REACTIVATION_ALLOWED_STATUSES = new Set([
   "a relancer",
   "rappel demandé",
   "me rapelle",
+  "me rappelle",
   "manque les info",
+  "manque les infos",
   "🆕 nouveau lead",
 ]);
 const INTERNAL_EMAILS = new Set([
@@ -3275,6 +3277,19 @@ Object.assign(
 // ── 🤖 Appels robot (demande de Jonas du 8/12) : voir functions/appelsRobot.js ──
 Object.assign(exports, require("./automatismes")({ db, onCall, HttpsError, isCrmMember, FieldValue: require("firebase-admin/firestore").FieldValue }));
 Object.assign(exports, require("./appelsRobot")({ db, logger, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, google }));
+
+// ── ⭐ Vrais avis Google sur le site (demande de Jonas du 15/12) : voir functions/avisGoogle.js ──
+Object.assign(
+  exports,
+  require("./avisGoogle")({
+    db,
+    logger,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
+    onRequest,
+    google,
+    secrets: { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN },
+  }),
+);
 
 // ── Créneau d'appel choisi par le client sur l'écran « Merci » de /pac ──
 // Voir functions/creneauAppel.js.

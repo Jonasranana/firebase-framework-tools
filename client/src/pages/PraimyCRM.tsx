@@ -1,4 +1,5 @@
-import React, { Fragment, useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
+import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import {
   ExternalLink,
   Search,
@@ -14,6 +15,8 @@ import {
   CheckCircle2,
   Phone,
   Check,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -223,14 +226,14 @@ function Avancement({ lead, email, dossier, leads }: { lead: Lead | null; email:
 // Groupes du tableau : ce qu'il faut faire pour le client (le plus urgent en haut).
 // Couleurs : rouge = urgent, bleu = à nous d'agir, ambre = on attend, vert = ok, gris = à ranger.
 const A_FAIRE: { k: string; titre: string; couleur: string }[] = [
-  { k: "attente", titre: "⚠️ PRAIMY attend quelque chose de nous", couleur: "#dc2626" },
-  { k: "propal", titre: "Proposition à envoyer ou à faire signer", couleur: "#1f4b7f" },
-  { k: "mpr", titre: "Demande MaPrimeRénov' à faire", couleur: "#1f4b7f" },
-  { k: "vt", titre: "Pré-visite à programmer", couleur: "#1f4b7f" },
-  { k: "pose", titre: "Installation à programmer", couleur: "#1f4b7f" },
+  { k: "attente", titre: "PRAIMY attend quelque chose de nous", couleur: "#dc2626" },
+  { k: "propal", titre: "Proposition à envoyer ou à faire signer", couleur: "#579bfc" },
+  { k: "mpr", titre: "Demande MaPrimeRénov' à faire", couleur: "#a25ddc" },
+  { k: "vt", titre: "Pré-visite à programmer", couleur: "#ff642e" },
+  { k: "pose", titre: "Installation à programmer", couleur: "#fdab3d" },
   { k: "attendre", titre: "On attend l'accord MaPrimeRénov'", couleur: "#d97706" },
-  { k: "suivre", titre: "Installation calée : suivre la pose", couleur: "#059669" },
-  { k: "fini", titre: "✅ Installés", couleur: "#059669" },
+  { k: "suivre", titre: "Installation calée : suivre la pose", couleur: "#00c875" },
+  { k: "fini", titre: "Installés", couleur: "#037f4c" },
   { k: "relier", titre: "Client à choisir dans Pac Pac", couleur: "#7f8794" },
 ];
 function aFaire(d: PraimyDossier, lead: Lead | null): number {
@@ -258,6 +261,14 @@ export default function PraimyCRM({ email }: { email: string }) {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filterStatut, setFilterStatut] = useState<string>("all");
+  const [fermes, setFermes] = useState<Set<string>>(new Set());
+  const basculer = (k: string) =>
+    setFermes((f) => {
+      const n = new Set(f);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
   // « Mettre à jour » : recharge les dossiers PRAIMY et recopie leurs étapes dans Pac Pac, en un seul bouton.
   const mettreAJour = () => {
     loadDossiers(true);
@@ -341,27 +352,48 @@ export default function PraimyCRM({ email }: { email: string }) {
   const liste = filterStatut === "__attente" ? filtered.filter((d) => d.awaiting_me) : filterStatut === "__relier" ? filtered.filter((d) => !matchLead(d.reference, d.client_nom)) : filtered;
 
   return (
-    <div className="max-w-[1900px] mx-auto space-y-3">
-      {/* En-tête compact : titre, recherche, actions */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="mr-auto">
-          <p className="text-[13px] text-gray-500">Les clients signés chez PRAIMY : on fait avancer chaque projet jusqu'à l'installation.</p>
-        </div>
-        <div className="relative w-full sm:w-64">
+    <div className="space-y-2">
+      {/* Barre du haut comme Pac Pac (14/12) : filtres à gauche, recherche et actions à droite. */}
+      <BarrePage className="!mb-0 flex-nowrap overflow-x-auto no-scrollbar">
+        <LibelleBarre>Dossiers</LibelleBarre>
+        {(
+          [
+            ["all", "Tous", stats.total, true, null],
+            ["__attente", "PRAIMY attend de nous", attente, attente > 0, AlertCircle],
+            ["__relier", "Client à choisir", aRelier, aRelier > 0, Link2],
+          ] as [string, string, number, boolean, typeof Link2 | null][]
+        )
+          .filter(([, , , voir]) => voir)
+          .map(([k, l, n, , I]) => {
+            const on = filterStatut === k;
+            const rouge = k === "__attente";
+            return (
+              <button
+                key={k}
+                onClick={() => setFilterStatut(on && k !== "all" ? "all" : k)}
+                className={rouge ? `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${on ? "bg-red-50 text-[#b91c1c]" : "text-[#b91c1c] hover:bg-red-50"}` : ongletClasse(on)}
+              >
+                {I && <I size={14} />}
+                {l}
+                <span className={`text-[11px] font-bold ${rouge ? "text-[#b91c1c]" : "text-gray-400"}`}>{n}</span>
+              </button>
+            );
+          })}
+        <div className="relative ml-auto shrink-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             placeholder="Client, ville ou référence…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-[#1f4b7f]"
+            className="w-64 rounded-full border-2 border-[#e6eaf2] bg-white pl-9 pr-3 py-1.5 text-sm outline-none focus:border-[#1f4b7f]"
           />
         </div>
         <button
           onClick={mettreAJour}
           disabled={loading || refreshing}
           title="Recharger les dossiers depuis PRAIMY et recopier leurs étapes dans Pac Pac"
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-[#1f4b7f] bg-[#edf2f8] rounded-xl hover:bg-[#dde6f1] transition disabled:opacity-50"
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8] disabled:opacity-50"
         >
           <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
           Mettre à jour
@@ -370,40 +402,11 @@ export default function PraimyCRM({ email }: { email: string }) {
           href="https://portail.praimy.fr"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white rounded-xl shadow-sm transition hover:brightness-110"
-          style={{ background: "var(--brand-grad-120)" }}
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-white shadow-sm bg-[#f97316] hover:bg-[#ea580c]"
         >
           Portail PRAIMY <ExternalLink size={13} />
         </a>
-      </div>
-
-      {/* 3 filtres simples ; les étapes PRAIMY sont les titres de groupes dans le tableau */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        {(
-          [
-            ["all", `Tous les dossiers · ${stats.total}`, true],
-            ["__attente", `⚠️ PRAIMY attend de nous · ${attente}`, attente > 0],
-            ["__relier", `🔗 Client à choisir · ${aRelier}`, aRelier > 0],
-          ] as [string, string, boolean][]
-        )
-          .filter(([, , voir]) => voir || false)
-          .map(([k, l]) => {
-            const on = filterStatut === k;
-            const rouge = k === "__attente";
-            return (
-              <button
-                key={k}
-                onClick={() => setFilterStatut(on && k !== "all" ? "all" : k)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold border transition ${
-                  on ? (rouge ? "bg-[#dc2626] text-white border-[#dc2626]" : "text-white border-transparent shadow-sm") : rouge ? "bg-red-50 text-[#b91c1c] border-red-200 hover:bg-red-100" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
-                }`}
-                style={on && !rouge ? { background: "var(--brand-grad-120)" } : undefined}
-              >
-                {l}
-              </button>
-            );
-          })}
-      </div>
+      </BarrePage>
 
       {loading ? (
         <div className="py-20 flex flex-col items-center justify-center">
@@ -427,130 +430,132 @@ export default function PraimyCRM({ email }: { email: string }) {
           <p className="font-medium text-sm">Aucun dossier</p>
         </div>
       ) : (
-        /* Tableau des dossiers : prend toute la hauteur, en-tête collé en haut */
-        <div className="bg-white border border-[#e6eaf2] rounded-2xl shadow-sm overflow-auto max-h-[calc(100vh-190px)]">
-          <table className="w-full text-left border-separate border-spacing-0 text-sm">
-            <thead>
-              <tr className="text-[11px] font-bold text-gray-500 uppercase tracking-wide [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-[#f7f9fc] [&>th]:border-b [&>th]:border-[#e6eaf2] [&>th]:py-2.5 [&>th]:px-3">
-                <th>Client</th>
-                <th>Avancement</th>
-                <th>À savoir</th>
-                <th>Pré-visite</th>
-                <th>Pose</th>
-                <th className="text-right">Reste à charge</th>
-                <th title="Vert : moins de 6 jours · orange : 6 à 14 jours · rouge : 15 jours et plus">Dernière action</th>
-                <th>Chez PRAIMY</th>
-              </tr>
-            </thead>
-            <tbody>
-              {liste.map((d, idx) => {
-                const badge = formatStatus(d.statut, d.global_status);
-                const si = stepIndex(d.statut);
-                const lead = matchLead(d.reference, d.client_nom);
-                const gi = aFaire(d, lead);
-                const groupe = A_FAIRE[gi];
-                const newStep = idx === 0 || aFaire(liste[idx - 1], matchLead(liste[idx - 1].reference, liste[idx - 1].client_nom)) !== gi;
-                const color = STEPS[si]?.color ?? "#9ca3af";
-                const etapes = prochainesEtapes(lead);
-                const vt = dateVtOf(lead);
-                const pose = datePoseOf(lead);
-                const r = relance(derniereAction(d.updated_at, lead));
-                return (
-                  <Fragment key={d.id}>
-                    {newStep && (
-                      <tr>
-                        <td colSpan={8} className="pt-4 pb-1.5 px-3 border-b border-[#e6eaf2]">
-                          <span className="inline-flex items-center gap-2 text-[14px] font-extrabold" style={{ color: groupe.couleur }}>
-                            <span className="h-2.5 w-2.5 rounded-full" style={{ background: groupe.couleur }} />
-                            {groupe.titre}
-                            <span className="rounded-full bg-gray-100 px-2 py-0.5 font-bold text-gray-600 text-[11px]">
-                              {liste.filter((x) => aFaire(x, matchLead(x.reference, x.client_nom)) === gi).length}
-                            </span>
-                          </span>
-                        </td>
-                      </tr>
-                    )}
-                    <tr className="group hover:bg-[#f7f9fc] [&>td]:border-b [&>td]:border-gray-100 [&>td]:py-2.5 [&>td]:px-3 align-middle">
-                      <td className="whitespace-nowrap" style={{ boxShadow: `inset 4px 0 0 ${groupe.couleur}` }}>
-                        <div className="flex items-center gap-1.5 font-bold text-gray-900">
-                          {d.is_urgent && <Flame size={14} className="text-[#dc2626] fill-[#dc2626]" />}
-                          {d.client_nom || "Client sans nom"}
-                          {lead?.phone && (
-                            <a href={`tel:${lead.phone.replace(/\s/g, "")}`} title={`Appeler ${lead.phone}`} className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#edf2f8] text-[#1f4b7f] hover:bg-[#dde6f1]">
-                              <Phone size={12} />
-                            </a>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-gray-500 flex items-center gap-1">
-                          <MapPin size={11} /> {d.client_ville || d.ville || "—"}
-                        </div>
-                      </td>
-                      <td>
-                        <Avancement lead={lead} email={email} dossier={d} leads={allLeads ?? []} />
-                      </td>
-                      <td className="min-w-[200px] max-w-[320px] text-xs">
-                        {d.next_action_label && (
-                          <p className={d.awaiting_me ? "font-semibold text-[#dc2626]" : "text-gray-600"}>
-                            {d.awaiting_me ? "PRAIMY attend : " : "PRAIMY : "}
-                            {d.next_action_label}
-                          </p>
-                        )}
-                        {etapes.slice(gi === 0 ? 0 : 1).filter((e) => !e.startsWith("✅")).map((e) => (
-                          <p key={e} className="text-[#1f4b7f]">➜ {e}</p>
-                        ))}
-                        {!d.next_action_label && etapes.length <= (gi === 0 ? 0 : 1) && <span className="text-gray-300">—</span>}
-                      </td>
-                      <td className="text-xs whitespace-nowrap">
-                        {vt ? (
-                          <span className="font-semibold text-gray-800">
-                            {frCourt(vt)}
-                            {lead?.fields.heureVt ? ` · ${lead.fields.heureVt}` : ""}
-                          </span>
-                        ) : (
-                          <span className="text-gray-300">—</span>
-                        )}
-                      </td>
-                      <td className="text-xs whitespace-nowrap">
-                        {pose ? (
-                          <span className="font-semibold text-gray-800">
-                            {frCourt(pose)}
-                            {lead?.fields.heurePose ? ` · ${lead.fields.heurePose}` : ""}
-                          </span>
-                        ) : (
-                          <span className="text-gray-300">—</span>
-                        )}
-                      </td>
-                      <td className="text-right text-xs font-semibold text-gray-900 whitespace-nowrap">
-                        {typeof d.reste_a_charge_ttc === "number" ? `${d.reste_a_charge_ttc.toLocaleString("fr-FR")} €` : "—"}
-                      </td>
-                      <td className="text-xs whitespace-nowrap">
-                        {r.jours === null ? (
-                          <span className="text-gray-300">—</span>
-                        ) : (
-                          <span className={`inline-block rounded-full px-2 py-0.5 font-semibold ${r.cls}`}>{r.jours === 0 ? "aujourd'hui" : `il y a ${r.jours} j`}</span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap">
-                        <a
-                          href={`https://portail.praimy.fr/dossiers/${d.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={`Ouvrir le dossier ${d.reference || ""} chez PRAIMY`}
-                          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200"
-                        >
-                          <span className="w-2 h-2 rounded-full" style={{ background: color }} />
-                          {badge.label}
-                          {d.is_blocked && <ShieldAlert size={12} className="text-[#dc2626]" />}
-                          <ExternalLink size={11} className="text-gray-400" />
-                        </a>
-                        <div className="mt-0.5 font-mono text-[10px] text-gray-400">{d.reference || d.id.slice(0, 8)}</div>
-                      </td>
-                    </tr>
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+        /* Même format que le tableau de Pac Pac (15/12) : un groupe par chose à faire, titre en couleur repliable,
+           carte avec en-tête de colonnes, bande de couleur à gauche, cases séparées par un trait. */
+        <div className="space-y-5 pb-6">
+          {A_FAIRE.map((groupe, gi) => {
+            const rows = liste.filter((d) => aFaire(d, matchLead(d.reference, d.client_nom)) === gi);
+            if (!rows.length) return null;
+            const ferme = fermes.has(groupe.k);
+            return (
+              <section key={groupe.k}>
+                <div className="flex items-center gap-1 h-9 px-1">
+                  <button onClick={() => basculer(groupe.k)} className="flex items-center gap-2" style={{ color: groupe.couleur }}>
+                    {ferme ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
+                    <span className="text-lg font-bold">{groupe.titre}</span>
+                    <span className="text-xs font-bold rounded-full px-2.5 py-0.5" style={{ background: `${groupe.couleur}1f`, color: groupe.couleur }}>
+                      {rows.length} dossier{rows.length > 1 ? "s" : ""}
+                    </span>
+                  </button>
+                </div>
+                {!ferme && (
+                  <div className="bg-white rounded-lg border border-[#e6e9f0] overflow-x-auto">
+                    <table data-tableau-libre="" className="w-full min-w-[1120px] table-fixed border-separate border-spacing-0 text-sm">
+                      <colgroup>
+                        <col style={{ width: 210 }} />
+                        <col style={{ width: 228 }} />
+                        <col />
+                        <col style={{ width: 88 }} />
+                        <col style={{ width: 88 }} />
+                        <col style={{ width: 98 }} />
+                        <col style={{ width: 108 }} />
+                        <col style={{ width: 168 }} />
+                      </colgroup>
+                      <thead>
+                        <tr className="text-xs font-semibold text-gray-500 [&>th]:h-10 [&>th]:px-3 [&>th]:font-semibold [&>th]:text-center [&>th]:border-b [&>th]:border-r [&>th]:border-[#e6e9f0] [&>th:last-child]:border-r-0">
+                          <th className="!text-left" style={{ boxShadow: `inset 6px 0 0 ${groupe.couleur}` }}>
+                            <span className="pl-2">Client</span>
+                          </th>
+                          <th>Avancement</th>
+                          <th>À savoir</th>
+                          <th>Pré-visite</th>
+                          <th>Pose</th>
+                          <th>Reste à charge</th>
+                          <th title="Vert : moins de 6 jours · orange : 6 à 14 jours · rouge : 15 jours et plus">Dernière action</th>
+                          <th>Chez PRAIMY</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((d) => {
+                          const badge = formatStatus(d.statut, d.global_status);
+                          const color = STEPS[stepIndex(d.statut)]?.color ?? "#9ca3af";
+                          const lead = matchLead(d.reference, d.client_nom);
+                          const etapes = prochainesEtapes(lead);
+                          const vt = dateVtOf(lead);
+                          const pose = datePoseOf(lead);
+                          const r = relance(derniereAction(d.updated_at, lead));
+                          return (
+                            <tr key={d.id} className="group hover:bg-[#f5f8fd] [&>td]:border-b [&>td]:border-r [&>td]:border-[#e6e9f0] [&>td:last-child]:border-r-0 [&>td]:px-3 [&>td]:py-2 align-middle">
+                              <td style={{ boxShadow: `inset 6px 0 0 ${groupe.couleur}` }}>
+                                <div className="pl-2 min-w-0">
+                                  <div className="flex items-center gap-1.5 font-semibold text-gray-900 truncate">
+                                    {d.is_urgent && <Flame size={14} className="shrink-0 text-[#dc2626] fill-[#dc2626]" />}
+                                    <span className="truncate">{d.client_nom || "Client sans nom"}</span>
+                                    {lead?.phone && (
+                                      <a href={`tel:${lead.phone.replace(/\s/g, "")}`} title={`Appeler ${lead.phone}`} className="ml-auto shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#edf2f8] text-[#1f4b7f] hover:bg-[#dde6f1]">
+                                        <Phone size={12} />
+                                      </a>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] text-gray-500 flex items-center gap-1 truncate">
+                                    <MapPin size={11} className="shrink-0" /> {d.client_ville || d.ville || "—"}
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <Avancement lead={lead} email={email} dossier={d} leads={allLeads ?? []} />
+                              </td>
+                              <td className="text-xs">
+                                {d.next_action_label && (
+                                  <p className={d.awaiting_me ? "font-semibold text-[#dc2626]" : "text-gray-600"}>
+                                    {d.awaiting_me ? "PRAIMY attend : " : "PRAIMY : "}
+                                    {d.next_action_label}
+                                  </p>
+                                )}
+                                {etapes.slice(gi === 0 ? 0 : 1).filter((e) => !e.startsWith("✅")).map((e) => (
+                                  <p key={e} className="text-[#1f4b7f]">➜ {e}</p>
+                                ))}
+                                {!d.next_action_label && etapes.length <= (gi === 0 ? 0 : 1) && <span className="text-gray-300">—</span>}
+                              </td>
+                              <td className="text-center text-xs whitespace-nowrap">
+                                {vt ? <span className="font-semibold text-gray-800">{frCourt(vt)}{lead?.fields.heureVt ? ` · ${lead.fields.heureVt}` : ""}</span> : <span className="text-gray-300">—</span>}
+                              </td>
+                              <td className="text-center text-xs whitespace-nowrap">
+                                {pose ? <span className="font-semibold text-gray-800">{frCourt(pose)}{lead?.fields.heurePose ? ` · ${lead.fields.heurePose}` : ""}</span> : <span className="text-gray-300">—</span>}
+                              </td>
+                              <td className="text-center text-xs font-semibold text-gray-900 whitespace-nowrap">
+                                {typeof d.reste_a_charge_ttc === "number" ? `${d.reste_a_charge_ttc.toLocaleString("fr-FR")} €` : "—"}
+                              </td>
+                              <td className="text-center text-xs whitespace-nowrap">
+                                {r.jours === null ? <span className="text-gray-300">—</span> : <span className={`inline-block rounded-full px-2 py-0.5 font-semibold ${r.cls}`}>{r.jours === 0 ? "aujourd'hui" : `il y a ${r.jours} j`}</span>}
+                              </td>
+                              <td className="!p-0">
+                                <a
+                                  href={`https://portail.praimy.fr/dossiers/${d.id}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={`Ouvrir le dossier ${d.reference || ""} chez PRAIMY`}
+                                  className="mx-1.5 my-1.5 flex min-h-[38px] flex-col items-center justify-center rounded-md px-2 text-white text-[13px] font-semibold hover:brightness-95"
+                                  style={{ background: color }}
+                                >
+                                  <span className="inline-flex items-center gap-1">
+                                    {badge.label}
+                                    {d.is_blocked && <ShieldAlert size={12} />}
+                                    <ExternalLink size={11} className="opacity-80" />
+                                  </span>
+                                  <span className="font-mono text-[10px] opacity-80">{d.reference || d.id.slice(0, 8)}</span>
+                                </a>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       )}
     </div>

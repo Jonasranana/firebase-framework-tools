@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { BarrePage, TexteBarre } from "@/components/BarrePage";
 import { RotateCcw, Search, Trash2 } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
@@ -83,19 +84,14 @@ export default function PacPacArchive({ email, onOpenLead }: { email: string; on
   if (!cfg || !leads) return <p className="text-sm text-gray-500 py-10 text-center">Chargement…</p>;
 
   return (
-    <div className="max-w-[1500px] mx-auto space-y-4 [color-scheme:light] [&_input]:bg-white [&_input]:text-gray-900">
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="flex-1 min-w-[280px]">
-          <p className="text-[13px] text-gray-500">
-            Les colonnes archivées de Pac Pac, avec toutes leurs valeurs. Réactivez une colonne pour la remettre dans Pac Pac à sa place, ou supprimez-la
-            définitivement.
-          </p>
+    <div className="w-full space-y-4 [color-scheme:light] [&_input]:bg-white [&_input]:text-gray-900">
+      <BarrePage className="!mb-0">
+        <TexteBarre>Les colonnes archivées de Pac Pac, avec leurs valeurs. Réactivez une colonne pour la remettre à sa place, ou supprimez-la.</TexteBarre>
+        <div className="relative ml-auto">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client…" className="w-64 rounded-full border-2 border-[#e6eaf2] bg-white pl-9 pr-3 py-1.5 text-sm outline-none focus:border-[#1f4b7f]" />
         </div>
-        <div className="relative">
-          <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client…" className="pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-lg w-64" />
-        </div>
-      </div>
+      </BarrePage>
       {err && <p className="text-sm text-red-600">{err}</p>}
 
       {!cols.length ? (
@@ -114,7 +110,7 @@ export default function PacPacArchive({ email, onOpenLead }: { email: string; on
             </label>
           </div>
           <div className="bg-white border border-[#eceef3] rounded-2xl overflow-auto max-h-[calc(100vh-240px)]">
-            <table className="text-sm border-separate border-spacing-0">
+            <table data-tableau-libre="" className="text-sm border-separate border-spacing-0">
               <thead>
                 <tr>
                   <th className="sticky top-0 left-0 z-20 bg-gray-50 border-b border-r border-[#eceef3] text-left px-3 py-2 min-w-[220px]">Client</th>

@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
+import { Target, PhoneCall, MapPin, Users, CalendarDays, Receipt, FlaskConical, Download, Siren, AlertTriangle, BarChart3, Globe, Settings } from "lucide-react";
+import StatsCRM from "@/pages/StatsCRM";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { statusInfo, type Lead } from "@/lib/crm";
@@ -114,7 +117,7 @@ function MetaCapiReglages() {
     <div className="rounded-2xl border-2 border-[#dde6f1] bg-white p-4 md:p-5">
       <div className="flex flex-wrap items-start gap-3">
         <div className="mr-auto">
-          <h2 className="text-lg font-black text-gray-900">🎯 Dire à Meta qui sont les bons clients</h2>
+          <h2 className="flex items-center gap-2 text-lg font-black text-gray-900"><Target size={18} className="shrink-0 text-[#1f4b7f]" />Dire à Meta qui sont les bons clients</h2>
           <p className="text-sm text-gray-600 max-w-3xl">
             Quand un lead venu des pubs devient intéressé (propal, RDV…) puis signé, le CRM le dit à Meta. Les leads du formulaire Facebook sont reconnus exactement (ensemble « IP5 CRM »). Meta apprend à chercher des gens qui ressemblent aux clients qui signent, pas aux NRP. Les données partent chiffrées. Visible seulement par vous.
           </p>
@@ -187,11 +190,40 @@ function MetaCapiReglages() {
   );
 }
 
+// Onglets de la page : une partie à la fois, pour que la page reste lisible.
+const ONGLETS = [
+  { id: "pubs", label: "Pubs et dépense", icone: BarChart3, aide: "Ce que dit Meta : dépense, prospects et coût par prospect, campagne par campagne et pub par pub." },
+  { id: "clients", label: "Clients signés", icone: Receipt, aide: "Les clients venus de la pub, ce qu'ils rapportent, et les dépenses de pub saisies à la main." },
+  { id: "leads", label: "Leads", icone: PhoneCall, aide: "Site ou formulaire Facebook : qui décroche, qui va jusqu'au devis, et pourquoi on perd des leads." },
+  { id: "site", label: "Page /pac", icone: Globe, aide: "Ce que font les visiteurs de la page /pac : où ils quittent le formulaire, pages par département, test des titres." },
+  { id: "equipe", label: "Équipe", icone: Users, aide: "Tous les leads de Pac Pac (pub et autres) : réactivité de l'équipe, appels, rappels, sources." },
+  { id: "reglages", label: "Réglages Meta", icone: Settings, aide: "Envoi des bons clients à Meta (API Conversions). Réservé à Jonas." },
+] as const;
+type Onglet = (typeof ONGLETS)[number]["id"];
+
 export default function RentaMeta({ email }: { email: string }) {
   const { data: allLeads } = useLeads();
   // Charge les étiquettes du tableau Pac Pac (noms des statuts ajoutés, ex. « Signé en novembre »).
   const { version: colsVersion } = useColumnsConfig(email, "leads");
   const [[du, au], setPeriode] = useState<[string, string]>(PERIODES[4][1]());
+  const estJonas = email.toLowerCase() === "jonassitbon8@gmail.com";
+  const [onglet, setOnglet] = useState<Onglet>(() => {
+    try {
+      const o = localStorage.getItem("crm-pubmeta-onglet") as Onglet | null;
+      if (o && ONGLETS.some((x) => x.id === o) && (o !== "reglages" || email.toLowerCase() === "jonassitbon8@gmail.com")) return o;
+    } catch {
+      /* stockage indisponible */
+    }
+    return "pubs";
+  });
+  const choisirOnglet = (o: Onglet) => {
+    setOnglet(o);
+    try {
+      localStorage.setItem("crm-pubmeta-onglet", o);
+    } catch {
+      /* stockage indisponible */
+    }
+  };
   const [depenses, setDepenses] = useState<Depense[]>([]);
   const [erreur, setErreur] = useState("");
   // Compteur anonyme du formulaire du site (site_entonnoir/<jour>) : combien de visiteurs voient chaque étape.
@@ -466,16 +498,47 @@ export default function RentaMeta({ email }: { email: string }) {
     return cpl >= refCpl * 1.5 ? { cpl, refCpl, der } : null;
   })();
   const parCampagne = useMemo(() => {
-    const m = new Map<string, { dep: number; leads: number; imp: number; dernier: string; budget: number }>();
+    const m = new Map<string, { dep: number; leads: number; imp: number; dernier: string; budget: number; statut: string; canal: MetaJour["canal"] }>();
     for (const j of jours) {
       if (dayMs(j.jour) < from || dayMs(j.jour) >= to) continue;
-      const e = m.get(j.campagne) ?? { dep: 0, leads: 0, imp: 0, dernier: "", budget: 0 };
+      const e = m.get(j.campagne) ?? { dep: 0, leads: 0, imp: 0, dernier: "", budget: 0, statut: "", canal: j.canal };
       e.dep += j.depense; e.leads += j.leads; e.imp += j.impressions;
-      if (j.jour > e.dernier) { e.dernier = j.jour; e.budget = j.budget; }
+      if (j.jour > e.dernier) { e.dernier = j.jour; e.budget = j.budget; e.statut = j.statut; }
       m.set(j.campagne, e);
     }
     return Array.from(m.entries()).sort((a, b) => b[1].dep - a[1].dep);
   }, [jours, from, to]);
+  // Tableau de bord : 7 derniers jours reçus de Meta contre les 7 d'avant, 30 jours jour par jour, site / formulaire.
+  const bord = useMemo(() => {
+    if (!dernierJour) return null;
+    const fin = dayMs(dernierJour);
+    const somme = (a: number, b: number) => {
+      const r = { dep: 0, leads: 0, form: { dep: 0, leads: 0 }, site: { dep: 0, leads: 0 } };
+      for (const j of jours) {
+        const t = dayMs(j.jour);
+        if (j.canal === "autre" || t < a || t > b) continue;
+        r.dep += j.depense; r.leads += j.leads;
+        const c = j.canal === "formulaire" ? r.form : r.site;
+        c.dep += j.depense; c.leads += j.leads;
+      }
+      return r;
+    };
+    const sem = somme(fin - 6 * DAY, fin), avant = somme(fin - 13 * DAY, fin - 7 * DAY);
+    const serie = Array.from({ length: 30 }, (_, i) => {
+      const t = fin - (29 - i) * DAY;
+      const d = { jour: iso(t + 12 * 3600000), dep: 0, leads: 0, form: 0, site: 0 };
+      for (const j of jours) if (j.canal !== "autre" && dayMs(j.jour) === t) { d.dep += j.depense; d.leads += j.leads; if (j.canal === "formulaire") d.form += j.leads; else d.site += j.leads; }
+      return d;
+    });
+    const canal = (c: "formulaire" | "site") => {
+      const r = { dep: 0, leads: 0, imp: 0, couv: 0 };
+      for (const j of jours) if (j.canal === c && dayMs(j.jour) >= from && dayMs(j.jour) < to) { r.dep += j.depense; r.leads += j.leads; r.imp += j.impressions; r.couv += j.couverture || 0; }
+      return r;
+    };
+    const actives = parCampagne.filter(([, e]) => e.dernier === dernierJour && e.dep > 0);
+    return { sem, avant, serie, form: canal("formulaire"), site: canal("site"), actives, budgetJour: actives.reduce((x, [, e]) => x + (e.budget || 0), 0) };
+  }, [jours, dernierJour, from, to, parCampagne]);
+  const parMeta = jours.some((j) => (j as any).importePar === "windsor");
   const couleurCpl = (c: number | null) => (c === null ? "text-red-600" : c <= 22 ? "text-emerald-700" : c <= 35 ? "text-amber-600" : "text-red-600");
   const jourFr = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
@@ -498,7 +561,7 @@ export default function RentaMeta({ email }: { email: string }) {
 
   const [voirDepenses, setVoirDepenses] = useState(false);
   const champ = "rounded-lg border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 [color-scheme:light] px-2 py-1.5 text-sm";
-  const carte = "rounded-2xl border border-gray-200 bg-white p-4 md:p-5";
+  const carte = "rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm";
   const titre = (t: string, sous?: string) => (
     <div className="mb-3">
       <h2 className="text-base font-black text-gray-900">{t}</h2>
@@ -554,48 +617,60 @@ export default function RentaMeta({ email }: { email: string }) {
       <tr>
         <th className="text-left py-3 px-3">Client</th>
         <th className="text-left px-3">Signé en</th>
-        <th className="text-right px-3">💶 Encaissé vite (CEE){sousTitre("CEE moins la pose · 1 semaine après l'installation")}</th>
+        <th className="text-right px-3">Encaissé vite (CEE){sousTitre("CEE moins la pose · 1 semaine après l'installation")}</th>
         <th className="text-right px-3">⏳ Encaissé plus tard (MPR){sousTitre("MaPrimeRénov' moins les frais Praimy")}</th>
-        <th className="text-right px-3">💰 Total pour IP5{sousTitre("ce qu'on gagne sur le client")}</th>
-        <th className="text-center px-3">🔧 Peut-on poser ?</th>
+        <th className="text-right px-3">Total pour IP5{sousTitre("ce qu'on gagne sur le client")}</th>
+        <th className="text-center px-3">Peut-on poser ?</th>
       </tr>
     </thead>
   );
 
   return (
-    <div className="w-full space-y-4 pb-10">
+    <div className="w-full space-y-3 pb-10">
+      {/* Onglets : une partie à la fois */}
+      <BarrePage className="!mb-0">
+        {ONGLETS.filter((o) => o.id !== "reglages" || estJonas).map((o) => (
+          <button key={o.id} onClick={() => choisirOnglet(o.id)} title={o.aide} className={ongletClasse(onglet === o.id)}>
+            <o.icone size={14} className="shrink-0" />
+            {o.label}
+          </button>
+        ))}
+      </BarrePage>
+      {onglet !== "equipe" && (
+      <>
       {/* Période */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3 shadow-md" style={{ background: "linear-gradient(120deg,#173a5e,#2b5a8f)" }}>
-        <span className="text-base font-black text-white mr-2">Période</span>
+      <BarrePage className="!mb-0">
+        <LibelleBarre>Période</LibelleBarre>
         {PERIODES.map(([label, f]) => {
           const [a, b] = f();
+          const on = a === du && b === au;
           return (
-            <button key={label} onClick={() => setPeriode([a, b])} className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition ${a === du && b === au ? "bg-white text-[#173a5e] border-white shadow" : "bg-white/10 text-white border-white/25 hover:bg-white/20"}`}>
+            <button key={label} onClick={() => setPeriode([a, b])} className={ongletClasse(on)}>
               {label}
             </button>
           );
         })}
-        <span className="ml-auto flex items-center gap-2 text-sm font-semibold text-white/80">
+        <span className="ml-auto flex items-center gap-2 text-[13px] font-semibold text-gray-500">
           du <input type="date" value={du} onChange={(e) => e.target.value && setPeriode([e.target.value, au])} className={champ} />
           au <input type="date" value={au} onChange={(e) => e.target.value && setPeriode([du, e.target.value])} className={champ} />
         </span>
-      </div>
+      </BarrePage>
 
       {/* Les chiffres qui comptent : l'argent, puis l'efficacité de la pub */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-[#e6eaf2] bg-white px-5 py-4 shadow-sm">
+        <div className="rounded-xl border border-[#e6eaf2] bg-white px-5 py-4">
           <p className="text-sm font-semibold text-gray-500">Pub dépensée</p>
           <p className="text-3xl font-black text-gray-900 mt-0.5">{eur(tot.depense)}</p>
         </div>
-        <div className="rounded-2xl border border-[#e6eaf2] bg-white px-5 py-4 shadow-sm">
+        <div className="rounded-xl border border-[#e6eaf2] bg-white px-5 py-4">
           <p className="text-sm font-semibold text-gray-500">On touche sur ces clients</p>
           <p className="text-3xl font-black text-[#1f4b7f] mt-0.5">{eur(tot.marge)}</p>
           <p className="text-xs text-gray-500">dont {eur(tot.ceeSeule)} vite (CEE), le reste avec MaPrimeRénov'</p>
         </div>
-        <div className={`rounded-2xl px-5 py-4 text-white shadow-md ${benef >= 0 ? "bg-gradient-to-br from-emerald-600 to-emerald-700" : "bg-gradient-to-br from-red-600 to-red-700"}`}>
-          <p className="text-sm font-semibold text-white/90">Bénéfice net après pub</p>
-          <p className="text-4xl font-black mt-0.5">{eur(benef)}</p>
-          <p className="text-xs text-white/85">
+        <div className="rounded-xl border border-[#e6eaf2] bg-white px-5 py-4">
+          <p className="text-sm font-semibold text-gray-500">Bénéfice net après pub</p>
+          <p className={`text-3xl font-black mt-0.5 ${benef > 0 ? "text-[#059669]" : benef < 0 ? "text-[#dc2626]" : "text-gray-900"}`}>{eur(benef)}</p>
+          <p className="text-xs text-gray-500">
             {tot.depense > 0 ? `1 € de pub rapporte ${(tot.marge / tot.depense).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} €` : "aucune pub enregistrée sur la période"}
           </p>
         </div>
@@ -609,85 +684,183 @@ export default function RentaMeta({ email }: { email: string }) {
       </div>
       {tot.aCompleter > 0 && (
         <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">
-          ⚠️ {tot.aCompleter} signé{tot.aCompleter > 1 ? "s" : ""} sans montant : pas compté{tot.aCompleter > 1 ? "s" : ""}. Remplis « 🔗 Réf Praimy » ou « 💵 Marge nette » sur la fiche.
+          <AlertTriangle size={15} className="mr-1 inline -mt-0.5" />{tot.aCompleter} signé{tot.aCompleter > 1 ? "s" : ""} sans montant : pas compté{tot.aCompleter > 1 ? "s" : ""}. Remplis « 🔗 Réf Praimy » ou « 💵 Marge nette » sur la fiche.
         </p>
       )}
 
-      {/* Export Meta : semaine par semaine, alerte, campagnes, import */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
-        <div className="flex flex-wrap items-start gap-3 mb-3">
-          <div className="mr-auto">
-            <h2 className="text-lg font-black text-gray-900">Ce que dit Meta, semaine par semaine</h2>
-            <p className="text-sm text-gray-600">
-              {dernierJour ? `Export Meta importé jusqu'au ${jourFr(dernierJour)}` : "Aucun export Meta importé pour l'instant"} · Renvoyez l'export depuis le début : tout est remplacé, rien n'est compté deux fois.
-            </p>
-          </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold text-white shadow-md hover:brightness-110" style={{ background: "linear-gradient(120deg,#173a5e,#2b5a8f)" }}>
-            📥 Importer l'export Meta
-            <input type="file" accept=".xls,.xml,.csv,text/csv,application/vnd.ms-excel" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importer(f); e.target.value = ""; }} />
-          </label>
+      </>
+      )}
+
+      {onglet === "pubs" && (
+      <>
+      {!bord ? (
+        <div className={carte}><p className="text-sm text-gray-600">Aucun chiffre Meta reçu pour l'instant. Ils arrivent tout seuls chaque matin.</p></div>
+      ) : (
+      <>
+      {/* 1. Le point de la semaine */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#173a5e] to-[#1f4b7f] p-4 md:p-5 text-white shadow-md">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-lg font-black">Le point des 7 derniers jours</h2>
+          <span className="text-xs text-white/75">du {jourFr(iso(dayMs(dernierJour) - 6 * DAY + 12 * 3600000))} au {jourFr(dernierJour)} · comparé aux 7 jours d'avant</span>
         </div>
-        {importMsg && <p className="mb-3 rounded-lg bg-[#edf2f8] px-3 py-2 text-sm font-semibold text-[#1f4b7f]">{importMsg}</p>}
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {([
+            ["Pub dépensée", eur(bord.sem.dep), bord.avant.dep ? bord.sem.dep / bord.avant.dep - 1 : null, false],
+            ["Prospects (selon Meta)", String(bord.sem.leads), bord.avant.leads ? bord.sem.leads / bord.avant.leads - 1 : null, true],
+            ["Coût par prospect", bord.sem.leads ? eur(bord.sem.dep / bord.sem.leads) : "aucun prospect", bord.sem.leads && bord.avant.leads ? bord.sem.dep / bord.sem.leads / (bord.avant.dep / bord.avant.leads) - 1 : null, false],
+          ] as [string, string, number | null, boolean][]).map(([l, v, d, plusBon], i) => {
+            const bon = d === null ? null : i === 0 ? null : plusBon ? d >= 0 : d <= 0;
+            return (
+              <div key={l} className="rounded-xl bg-white/10 px-4 py-3">
+                <p className="text-xs font-semibold text-white/80">{l}</p>
+                <p className="text-2xl font-black">{v}</p>
+                {d !== null && Number.isFinite(d) && (
+                  <p className={`text-xs font-bold ${bon === null ? "text-white/80" : bon ? "text-emerald-300" : "text-red-300"}`}>
+                    {d >= 0 ? "▲" : "▼"} {Math.abs(Math.round(d * 100))} % par rapport aux 7 jours d'avant
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-sm text-white/90">
+          {bord.actives.length > 0
+            ? `En ce moment : ${bord.actives.length} campagne${bord.actives.length > 1 ? "s" : ""} en route, ${eur(bord.budgetJour)} par jour au total.`
+            : "Aucune campagne n'a dépensé le dernier jour reçu."}{" "}
+          {bord.sem.form.leads > 0 && bord.sem.site.leads > 0
+            ? `Le formulaire Facebook coûte ${eur(bord.sem.form.dep / bord.sem.form.leads)} par prospect, le site ${eur(bord.sem.site.dep / bord.sem.site.leads)}.`
+            : bord.sem.form.leads > 0 && bord.sem.site.dep > 0
+              ? `Le formulaire Facebook coûte ${eur(bord.sem.form.dep / bord.sem.form.leads)} par prospect ; le site n'a amené aucun prospect selon Meta.`
+              : ""}
+        </p>
+      </div>
+
+      {/* 2. Jour par jour */}
+      <div className={carte}>
+        <h2 className="text-lg font-black text-gray-900">Jour par jour, sur 30 jours</h2>
+        <p className="mb-3 text-sm text-gray-600">En haut ce qu'on dépense, en bas les prospects que Meta compte. Passez la souris sur un jour pour le détail.</p>
+        {(() => {
+          const maxDep = Math.max(1, ...bord.serie.map((d) => d.dep));
+          const maxLeads = Math.max(1, ...bord.serie.map((d) => d.leads));
+          return (
+            <div className="relative">
+              <div className="flex items-end gap-[2px] h-28 border-b border-gray-200">
+                {bord.serie.map((d) => (
+                  <div key={d.jour} className="group relative flex h-full flex-1 items-end">
+                    <div className="w-full rounded-t-[4px] bg-[#1f4b7f] group-hover:bg-[#2b6cb0]" style={{ height: `${(d.dep / maxDep) * 100}%`, minHeight: d.dep > 0 ? 2 : 0 }} />
+                    <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1.5 text-[11px] text-white shadow-lg group-hover:block">
+                      <b>{jourFr(d.jour)}</b> · {eur(d.dep)} · {d.leads} prospect{d.leads > 1 ? "s" : ""}{d.leads ? ` (${d.form} formulaire, ${d.site} site)` : ""}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-1 text-[11px] font-semibold text-gray-500">Dépense par jour · le plus haut : {eur(maxDep)}</p>
+              <div className="mt-2 flex items-start gap-[2px] h-14">
+                {bord.serie.map((d) => (
+                  <div key={d.jour} className="flex h-full flex-1 items-start">
+                    <div className="w-full rounded-b-[4px] bg-emerald-600" style={{ height: `${(d.leads / maxLeads) * 100}%` }} title={`${jourFr(d.jour)} : ${d.leads} prospect${d.leads > 1 ? "s" : ""}`} />
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] font-semibold text-gray-500">Prospects par jour · le plus haut : {maxLeads}</p>
+              <div className="mt-1 flex justify-between text-[11px] text-gray-400">
+                <span>{jourFr(bord.serie[0].jour)}</span>
+                <span>{jourFr(bord.serie[15].jour)}</span>
+                <span>{jourFr(bord.serie[29].jour)}</span>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* 3. Formulaire ou site */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {([["formulaire", "Formulaire Facebook", "Le client remplit ses infos sans quitter Facebook.", bord.form, fb], ["site", "Site ip5energie.fr/pac", "Le client clique et remplit le simulateur sur le site.", bord.site, site]] as const).map(([k, nom, expl, c, crm]) => {
+          const cpl = c.leads ? c.dep / c.leads : null;
+          return (
+            <div key={k} className={carte}>
+              <div className="flex items-start gap-2">
+                <span className={`mt-0.5 rounded-lg px-2 py-0.5 text-[11px] font-bold ${k === "formulaire" ? "bg-blue-50 text-[#1f4b7f]" : "bg-violet-50 text-violet-700"}`}>{k === "formulaire" ? "Facebook" : "Site"}</span>
+                <div>
+                  <h3 className="text-base font-black text-gray-900">{nom}</h3>
+                  <p className="text-xs text-gray-500">{expl} Sur la période choisie.</p>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-gray-50 py-2"><p className="text-[11px] text-gray-500">Dépensé</p><p className="text-lg font-black text-gray-900">{eur(c.dep)}</p></div>
+                <div className="rounded-xl bg-gray-50 py-2"><p className="text-[11px] text-gray-500">Prospects Meta</p><p className="text-lg font-black text-gray-900">{c.leads}</p></div>
+                <div className="rounded-xl bg-gray-50 py-2"><p className="text-[11px] text-gray-500">Coût par prospect</p><p className={`text-lg font-black ${couleurCpl(cpl)}`}>{cpl === null ? "—" : eur(cpl)}</p></div>
+              </div>
+              <ul className="mt-3 space-y-1 text-sm text-gray-700">
+                <li>Arrivés dans Pac Pac : <b>{crm.ls.length}</b>{crm.signes.length > 0 && <> · signés : <b className="text-emerald-700">{crm.signes.length}</b></>}</li>
+                <li>Pub vue {Math.round(c.imp).toLocaleString("fr-FR")} fois{c.dep > 0 && c.imp > 0 && <> · {eur((c.dep / c.imp) * 1000)} les 1 000 affichages</>}</li>
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 4. Campagnes */}
+      {parCampagne.length > 0 && (
+        <div className={carte}>
+          <h2 className="text-lg font-black text-gray-900">Les campagnes</h2>
+          <p className="mb-3 text-sm text-gray-600">Sur la période choisie. « En route » = elle a dépensé le dernier jour reçu de Meta.</p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+            {parCampagne.map(([c, e]) => {
+              const enRoute = e.dernier === dernierJour && e.dep > 0;
+              return (
+                <div key={c} className={`rounded-xl border px-3 py-2.5 ${enRoute ? "border-emerald-200 bg-emerald-50/40" : "border-gray-200 bg-gray-50/60"}`}>
+                  <div className="flex items-start gap-2">
+                    <p className="mr-auto font-bold text-gray-900 leading-tight">{c}</p>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${enRoute ? "bg-emerald-100 text-emerald-800" : "bg-gray-200 text-gray-600"}`}>{enRoute ? "● En route" : "Arrêtée"}</span>
+                  </div>
+                  <p className="mt-1 text-sm text-gray-700">
+                    {eur(e.dep)} · {e.leads} prospect{e.leads > 1 ? "s" : ""} · <b className={couleurCpl(e.leads ? e.dep / e.leads : null)}>{e.leads ? `${eur(e.dep / e.leads)} par prospect` : "aucun prospect"}</b>
+                  </p>
+                  <p className="text-xs text-gray-500">{e.budget ? `Budget ${eur(e.budget)} par jour · ` : ""}dernier jour actif : {e.dernier ? jourFr(e.dernier) : "—"}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      </>
+      )}
+
+      {/* 5. Semaine par semaine */}
+      <div className={carte}>
+        <h2 className="text-lg font-black text-gray-900">Semaine par semaine</h2>
+        <p className="mb-3 text-sm text-gray-600">Ce que Meta compte, à côté de ce qui arrive vraiment dans Pac Pac et de ce qui signe.</p>
         {alerte && (
           <div className="mb-3 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            <b>🚨 Le coût par lead a explosé :</b> {alerte.cpl === Infinity ? "aucun lead" : eur(alerte.cpl)} la semaine du {new Date(alerte.der.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, contre {eur(alerte.refCpl)} les semaines d'avant.
+            <Siren size={15} className="mr-1 inline -mt-0.5" /><b>Le coût par prospect a explosé :</b> {alerte.cpl === Infinity ? "aucun prospect" : eur(alerte.cpl)} la semaine du {new Date(alerte.der.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, contre {eur(alerte.refCpl)} les semaines d'avant.
             <span className="block mt-0.5 text-red-700">Pistes : changer les pubs (les mêmes depuis longtemps fatiguent), baisser le budget de la campagne en cause, relancer le formulaire Facebook.</span>
           </div>
         )}
         {semaines.length > 0 && (
           <div className="overflow-x-auto">
-            <table className={`w-full text-sm ${lignesCol}`}>
-              <thead className="bg-gray-50 text-[12px] font-bold text-gray-700">
+            <table className="w-full text-sm">
+              <thead>
                 <tr>
                   <th className="text-left py-2 px-3">Semaine du</th>
                   <th className="text-right px-3">Dépensé</th>
-                  <th className="text-right px-3">Leads selon Meta</th>
-                  <th className="text-right px-3">Coût par lead</th>
-                  <th className="text-right px-3">Leads arrivés dans le CRM</th>
+                  <th className="text-right px-3">Prospects Meta</th>
+                  <th className="text-right px-3">Coût par prospect</th>
+                  <th className="text-right px-3">Arrivés dans Pac Pac</th>
                   <th className="text-right px-3">Signés</th>
-                  <th className="text-right px-3">Affichages de la pub</th>
+                  <th className="text-right px-3">Pub vue</th>
                 </tr>
               </thead>
               <tbody>
                 {semaines.map((w) => (
-                  <tr key={w.k} className="border-t border-gray-100">
-                    <td className="py-1.5 px-3 font-semibold text-gray-800">{new Date(w.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{w.k + 7 * DAY > Date.now() ? " (en cours)" : ""}</td>
+                  <tr key={w.k}>
+                    <td className="py-1.5 px-3 font-semibold text-gray-800">{new Date(w.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{w.k + 7 * DAY > Date.now() ? <span className="ml-1 text-xs font-normal text-gray-400">(en cours)</span> : ""}</td>
                     <td className="text-right px-3">{eur(w.dep)}</td>
                     <td className="text-right px-3">{w.leads}</td>
                     <td className={`text-right px-3 font-black ${couleurCpl(w.cpl)}`}>{w.cpl === null ? "aucun" : eur(w.cpl)}</td>
                     <td className="text-right px-3">{w.crm}</td>
                     <td className={`text-right px-3 ${w.signes ? "font-bold text-emerald-700" : "text-gray-400"}`}>{w.signes || "—"}</td>
-                    <td className="text-right px-3 text-gray-500">{Math.round(w.imp).toLocaleString("fr-FR")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-1.5 text-xs text-gray-500">Coût par lead : vert jusqu'à 22 €, orange jusqu'à 35 €, rouge au-delà.</p>
-          </div>
-        )}
-        {parCampagne.length > 0 && (
-          <div className="mt-4 overflow-x-auto">
-            <p className="mb-1 text-sm font-black text-gray-900">Par campagne, sur la période choisie</p>
-            <table className={`w-full text-sm ${lignesCol}`}>
-              <thead className="bg-gray-50 text-[12px] font-bold text-gray-700">
-                <tr>
-                  <th className="text-left py-2 px-3">Campagne</th>
-                  <th className="text-right px-3">Dépensé</th>
-                  <th className="text-right px-3">Leads selon Meta</th>
-                  <th className="text-right px-3">Coût par lead</th>
-                  <th className="text-right px-3">Budget / jour</th>
-                  <th className="text-right px-3">Dernier jour actif</th>
-                </tr>
-              </thead>
-              <tbody>
-                {parCampagne.map(([c, e]) => (
-                  <tr key={c} className="border-t border-gray-100">
-                    <td className="py-1.5 px-3 font-semibold text-gray-800">{c}</td>
-                    <td className="text-right px-3">{eur(e.dep)}</td>
-                    <td className="text-right px-3">{e.leads}</td>
-                    <td className={`text-right px-3 font-black ${couleurCpl(e.leads ? e.dep / e.leads : null)}`}>{e.leads ? eur(e.dep / e.leads) : "aucun"}</td>
-                    <td className="text-right px-3 text-gray-600">{e.budget ? eur(e.budget) : "—"}</td>
-                    <td className="text-right px-3 text-gray-600">{e.dernier ? jourFr(e.dernier) : "—"}</td>
+                    <td className="text-right px-3 text-gray-500">{Math.round(w.imp).toLocaleString("fr-FR")} fois</td>
                   </tr>
                 ))}
               </tbody>
@@ -695,10 +868,18 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+      </>
+      )}
 
-      {email.toLowerCase() === "jonassitbon8@gmail.com" && <MetaCapiReglages />}
+      {onglet === "reglages" && (
+      <>
+      {estJonas && <MetaCapiReglages />}
+      </>
+      )}
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+      {onglet === "leads" && (
+      <>
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-lg font-black text-gray-900">Pourquoi on perd des leads</h2>
         <p className="text-sm text-gray-600 mb-3">
           Raison choisie quand un lead passe en « perdu » (leads arrivés sur la période). {pertes.sansRaison > 0 && `${pertes.sansRaison} lead${pertes.sansRaison > 1 ? "s" : ""} perdu${pertes.sansRaison > 1 ? "s" : ""} sans raison (avant la mise en place, ou « plus tard »).`}
@@ -733,9 +914,13 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+      </>
+      )}
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
-        <h2 className="text-lg font-black text-gray-900">Quelle pub marche ?</h2>
+      {onglet === "pubs" && (
+      <>
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
+        <h2 className="text-lg font-black text-gray-900">Quelle pub amène des clients ?</h2>
         <p className="text-sm text-gray-600 mb-3">Les demandes du site sur la période, rangées par annonce Meta : combien de leads, combien avancent, combien signent.</p>
         {parPub.length === 0 ? (
           <p className="text-sm text-gray-500">Aucune demande du site sur cette période.</p>
@@ -780,8 +965,35 @@ export default function RentaMeta({ email }: { email: string }) {
         </p>
       </div>
 
+      {/* D'où viennent les chiffres + import à la main, en bas */}
+      <div className="rounded-2xl border border-dashed border-[#d5dce8] bg-[#f8fafc] p-4 md:p-5">
+        <h2 className="text-base font-black text-gray-900">D'où viennent ces chiffres</h2>
+        <p className="mt-1 text-sm text-gray-600">
+          {parMeta ? "Mis à jour tout seuls chaque matin vers 8 h 45, directement depuis Meta." : "Chiffres importés depuis l'export Meta."}{" "}
+          {dernierJour ? `Dernier jour reçu : ${jourFr(dernierJour).replace(/\.$/, "")}.` : ""} La journée d'aujourd'hui arrive demain matin.
+        </p>
+        <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+          <div><dt className="inline font-bold text-gray-800">Prospect (selon Meta) : </dt><dd className="inline text-gray-600">une personne qui a envoyé le formulaire Facebook ou une demande sur le site, comptée par Meta.</dd></div>
+          <div><dt className="inline font-bold text-gray-800">Coût par prospect : </dt><dd className="inline text-gray-600">pub dépensée ÷ prospects. Vert jusqu'à 22 €, orange jusqu'à 35 €, rouge au-delà.</dd></div>
+          <div><dt className="inline font-bold text-gray-800">Arrivés dans Pac Pac : </dt><dd className="inline text-gray-600">les fiches vraiment reçues. Un écart avec Meta peut venir des tests ou des demandes pas finies.</dd></div>
+          <div><dt className="inline font-bold text-gray-800">Pub vue : </dt><dd className="inline text-gray-600">nombre de fois où la pub s'est affichée (« impressions » dans Meta).</dd></div>
+        </dl>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-200 pt-3">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+            <Download size={14} /> Importer un export Meta à la main
+            <input type="file" accept=".xls,.xml,.csv,text/csv,application/vnd.ms-excel" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importer(f); e.target.value = ""; }} />
+          </label>
+          <span className="text-xs text-gray-500">Seulement si la mise à jour automatique s'arrête. Les jours déjà là sont remplacés, rien n'est compté deux fois.</span>
+        </div>
+        {importMsg && <p className="mt-2 rounded-lg bg-[#edf2f8] px-3 py-2 text-sm font-semibold text-[#1f4b7f]">{importMsg}</p>}
+      </div>
+      </>
+      )}
+
+      {onglet === "leads" && (
+      <>
       <div className="rounded-2xl border-2 border-[#dde6f1] bg-white p-4 md:p-5">
-        <h2 className="text-lg font-black text-gray-900">📞 Landing ou formulaire : qui décroche, qui va jusqu'au devis</h2>
+        <h2 className="flex items-center gap-2 text-lg font-black text-gray-900"><PhoneCall size={18} className="shrink-0 text-[#1f4b7f]" />Landing ou formulaire : qui décroche, qui va jusqu'au devis</h2>
         <p className="text-sm text-gray-600 mb-3">Leads arrivés sur la période choisie en haut. « A décroché » = on a pu parler au client (étiquette autre que NRP / À appeler / Mauvais numéro).</p>
         {qualite.length === 0 ? (
           <p className="text-sm text-gray-500">Aucun lead de la landing ou du formulaire sur cette période.</p>
@@ -824,9 +1036,13 @@ export default function RentaMeta({ email }: { email: string }) {
         )}
         <p className="mt-2 text-[11px] text-gray-500">« Ont décroché » en % des leads appelés ; « pas bons » et « propositions » en % des leads. Propositions = à faire, envoyées ou à signer.</p>
       </div>
+      </>
+      )}
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
-        <h2 className="text-lg font-black text-gray-900">📍 Pages par département</h2>
+      {onglet === "site" && (
+      <>
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
+        <h2 className="flex items-center gap-2 text-lg font-black text-gray-900"><MapPin size={18} className="shrink-0 text-[#1f4b7f]" />Pages par département</h2>
         <p className="text-sm text-gray-600 mb-3">
           Une page par département éligible ({DEPARTEMENTS.length} pages), par exemple <code className="bg-gray-100 rounded px-1">ip5energie.fr/pac/essonne</code> ou{" "}
           <code className="bg-gray-100 rounded px-1">ip5energie.fr/pac/91</code>. Pour une pub Meta ciblée sur un département, mettre ce lien dans la pub. Demandes de la période :
@@ -863,7 +1079,11 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+      </>
+      )}
 
+      {onglet === "clients" && (
+      <>
       <div className="grid lg:grid-cols-3 gap-4 items-start">
         {/* Gauche : 1) clients venus de la pub (comptés), 2) les autres signés (pas comptés) */}
         <div className="lg:col-span-2 space-y-4">
@@ -892,7 +1112,7 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
 
           <div className="rounded-2xl border-2 border-gray-200 bg-gray-50 p-4 md:p-5">
-            <h2 className="text-lg font-black text-gray-700">👥 Autres clients signés</h2>
+            <h2 className="flex items-center gap-2 text-lg font-black text-gray-700"><Users size={18} className="shrink-0 text-[#1f4b7f]" />Autres clients signés</h2>
             <p className="text-sm text-gray-600 mb-3">
               Pas venus de la pub (anciens clients LED, bouche-à-oreille, ancien fichier…) : <b>ils ne comptent pas</b> dans le bénéfice.
               Si l'un d'eux vient en fait de la pub, clique sur « ➕ Vient de la pub ».
@@ -914,7 +1134,7 @@ export default function RentaMeta({ email }: { email: string }) {
         {/* Droite : mois par mois, site / formulaire, dépenses */}
         <div className="space-y-4">
           <div className={carte}>
-            {titre("📅 Mois par mois")}
+            {titre("Mois par mois")}
             <table className={`w-full text-sm ${lignesCol}`}>
               <thead className="text-gray-500 text-xs border-b">
                 <tr><th className="text-left py-2">Mois</th><th className="text-right">Pub</th><th className="text-right">Leads</th><th className="text-right">Signés</th><th className="text-right">Bénéfice</th></tr>
@@ -956,7 +1176,7 @@ export default function RentaMeta({ email }: { email: string }) {
       <div className={carte}>
         <button onClick={() => setVoirDepenses((v) => !v)} className="w-full flex items-center justify-between text-left">
           <span>
-            <span className="text-base font-black text-gray-900">🧾 Dépenses pub enregistrées</span>
+            <span className="flex items-center gap-2 text-base font-black text-gray-900"><Receipt size={16} className="shrink-0 text-[#1f4b7f]" />Dépenses pub enregistrées</span>
             <span className="block text-xs text-gray-500">{depenses.length} lignes · {eur(depenses.reduce((x, d) => x + d.montant, 0))} au total · ajouter une dépense</span>
           </span>
           <span className="text-gray-400 text-sm">{voirDepenses ? "▲ masquer" : "▼ voir"}</span>
@@ -996,8 +1216,12 @@ export default function RentaMeta({ email }: { email: string }) {
       </div>
         </div>
       </div>
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
-        <h2 className="text-base font-black text-gray-900">🧪 Test des deux titres de /pac</h2>
+      </>
+      )}
+      {onglet === "site" && (
+      <>
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
+        <h2 className="flex items-center gap-2 text-base font-black text-gray-900"><FlaskConical size={16} className="shrink-0 text-[#1f4b7f]" />Test des deux titres de /pac</h2>
         <p className="text-sm text-gray-600 mb-3">Chaque visiteur voit l'un des deux titres, au hasard. On garde celui qui donne le plus de demandes (attendre au moins 300 visites par titre avant de décider).</p>
         <div className="grid gap-2 md:grid-cols-2">
           {(
@@ -1023,7 +1247,7 @@ export default function RentaMeta({ email }: { email: string }) {
           })}
         </div>
       </div>
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-base font-black text-gray-900">Ce que font les visiteurs de la page /pac</h2>
         <p className="text-sm text-gray-600 mb-3">Compteur anonyme, une fois par visite. Le pourcentage est calculé sur les visiteurs arrivés sur la page.</p>
         {!vus.page ? (
@@ -1052,7 +1276,7 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 md:p-5">
+      <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-base font-black text-gray-900">Où les visiteurs quittent le formulaire du site</h2>
         <p className="text-sm text-gray-600 mb-3">Nombre de visiteurs qui voient chaque étape du simulateur du site (compteur anonyme, une fois par visite).</p>
         {!vus.arrivee ? (
@@ -1078,7 +1302,10 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+      </>
+      )}
 
+      {onglet === "equipe" && <StatsCRM email={email} />}
     </div>
   );
 }

@@ -2,7 +2,9 @@
 // on voit d'un coup d'œil les leads les plus récents, notamment dans le groupe NRP (demande de Jonas, 30/11).
 // Vert : aujourd'hui / hier · bleu : moins d'une semaine · ambre : moins d'un mois · gris : plus ancien.
 const J = 86400000;
-const jourParis = (t: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(t);
+// Un seul formateur pour toutes les lignes (en créer un par ligne coûtait cher à l'ouverture du tableau).
+const FMT = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" });
+const jourParis = (t: number) => FMT.format(t);
 
 export function arrivee(createdAt: string, now = Date.now()) {
   const t = Date.parse(createdAt);
@@ -21,7 +23,7 @@ export default function ArriveeBadge({ createdAt, className = "", compact = fals
   // Version courte pour la colonne « Arrivée » du tableau : « Auj. », « Hier », « 3 j », « 20/11 ».
   if (compact)
     return (
-      <span title={a.titre} className={`inline-flex items-center justify-center rounded-md px-1.5 py-0.5 text-[11px] font-bold leading-none whitespace-nowrap tabular-nums ${className}`} style={a.style}>
+      <span title={a.titre} className={`inline-flex items-center justify-center rounded-md px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap tabular-nums ${a.style.background === "#dcfce7" ? "font-bold" : "font-medium text-gray-500"} ${className}`} style={a.style.background === "#dcfce7" ? a.style : undefined}>
         {a.texte === "Aujourd'hui" ? "Auj." : a.texte.replace("Il y a ", "")}
       </span>
     );

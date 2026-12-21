@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BarrePage, TexteBarre } from "@/components/BarrePage";
 import { BellOff, Check, Loader2, Pencil, Phone, Trash2, UserPlus, X } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { callTeam, isRootAdmin, useTeam, type TeamMember } from "@/lib/crmTeam";
@@ -173,11 +174,13 @@ export default function TeamPage({ email, onOpenLead }: { email: string; onOpenL
   );
 
   return (
-    <div className={`[color-scheme:light] ${admin ? "max-w-[1400px] mx-auto" : "max-w-2xl mx-auto"}`}>
-      <p className="text-sm text-gray-500 mb-4">
-        Les personnes ci-dessous peuvent se connecter à ce CRM avec leur compte Google.
-        {admin ? " Cliquez sur une personne pour voir ses accès et son activité." : " Vous pouvez modifier votre profil ; seuls les administrateurs ajoutent ou retirent quelqu'un."}
-      </p>
+    <div className={`[color-scheme:light] w-full`}>
+      <BarrePage>
+        <TexteBarre>
+          Les personnes ci-dessous peuvent se connecter à ce CRM avec leur compte Google.
+          {admin ? " Cliquez sur une personne pour voir ses accès et son activité." : " Vous pouvez modifier votre profil ; seuls les administrateurs ajoutent ou retirent quelqu'un."}
+        </TexteBarre>
+      </BarrePage>
       {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
       {!members && (
         <div className="py-8 text-center text-gray-400">
@@ -470,7 +473,7 @@ function FichePersonne({ m, onOpenLead }: { m: TeamMember; onOpenLead?: (id: str
                   <button
                     disabled={!onOpenLead}
                     onClick={() => onOpenLead?.(a.lead.id)}
-                    className="font-semibold text-gray-900 hover:text-[#0073ea] hover:underline disabled:hover:no-underline disabled:hover:text-gray-900"
+                    className="font-semibold text-gray-900 hover:text-[#1f4b7f] hover:underline disabled:hover:no-underline disabled:hover:text-gray-900"
                   >
                     {a.lead.name || "Fiche sans nom"}
                   </button>

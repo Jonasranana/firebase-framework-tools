@@ -2,6 +2,7 @@ import { useState } from "react";
 import type React from "react";
 import {
   Activity,
+  ClipboardCheck,
   Handshake,
   Archive,
   BarChart3,
@@ -59,11 +60,14 @@ const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
   activite: Activity,
   parrainage: Handshake,
   rge: BadgeCheck,
+  terrain: ClipboardCheck,
 };
 
 // Groupes fixes du menu, dans l'ordre d'usage.
 const GROUPES: { id: string; titre: string; couleur: string; pages: AdminPageKey[] }[] = [
   { id: "g_tableau", titre: "Tableau", couleur: "#1f4b7f", pages: ["leads", "parrainage"] },
+  // Formulaires de chantier (pré-visite, PV de pose) : rubrique à part (demande de Jonas du 15/12).
+  { id: "g_terrain", titre: "Terrain", couleur: "#ea580c", pages: ["terrain"] },
   { id: "g_bets", titre: "BETS", couleur: "#4f46e5", pages: ["bets"] },
   { id: "g_praimy", titre: "PRAIMY", couleur: "#7c3aed", pages: ["praimy", "marges", "bareme"] },
   { id: "g_loan", titre: "Loan · Chantiers", couleur: "#0891b2", pages: ["planning", "loan"] },
@@ -72,11 +76,15 @@ const GROUPES: { id: string; titre: string; couleur: string; pages: AdminPageKey
   // Tableaux de l'activité LED (ex. « Tableau pour Dépôt ») : les tableaux ajoutés avant le nouveau menu.
   { id: "g_led", titre: "LED", couleur: "#eab308", pages: [] },
 ];
+// Rubriques créées après que le menu a été rangé à la souris : elles s'ajoutent seules.
+const GROUPES_NOUVEAUX = ["g_terrain"];
 // Rangé dans « Paramètres » (en bas à gauche).
 const PARAMETRES: AdminPageKey[] = ["activite", "actus", "documents", "corbeille", "pacarchive", "archives", "clients", "gonflage", "artisans"];
 const COULEURS_GROUPES = ["#0ea5e9", "#6366f1", "#c026d3", "#0e7490", "#475569"]; // jamais vert, ambre ni rouge (réservés aux statuts)
 
 const POP = "bg-white text-gray-900 border border-gray-200 shadow-xl";
+// Planning et Tournées réunis (14/12) : ancien nom enregistré dans le menu → nouveau nom.
+const nom = (i: SideItem) => (i.kind === "page" && i.page === "planning" && i.title === "Planning chantiers" ? "Chantiers et tournées" : i.title);
 const visible = (i: SideItem, hidden: string[]) => !i.archived && !i.deletedAt && !hidden.includes(i.page);
 
 const replie = (id: string) => {
@@ -134,6 +142,12 @@ export default function AdminSidebar({
     if (!config.menu?.length) return defauts;
     const menu = config.menu.map((g) => ({ ...g, items: g.items.filter((id) => parId.has(id)) }));
     const places = new Set(menu.flatMap((g) => g.items));
+    // Nouvelle rubrique à part (pas encore dans le menu rangé) : ajoutée en 2e position.
+    for (const id of GROUPES_NOUVEAUX) {
+      const d = defauts.find((g) => g.id === id);
+      if (!d || menu.some((g) => g.id === id) || d.items.every((x) => places.has(x))) continue;
+      menu.splice(Math.min(1, menu.length), 0, { ...d, items: [] });
+    }
     for (const d of defauts) {
       for (const id of d.items) {
         if (places.has(id)) continue;
@@ -258,7 +272,7 @@ export default function AdminSidebar({
                   <button
                     key={it.id}
                     onClick={() => onSelect(it)}
-                    title={`${g.titre} · ${it.title}`}
+                    title={`${g.titre} · ${nom(it)}`}
                     className={`w-full flex justify-center py-2.5 rounded-md ${it.id === activeId ? "bg-[#fff0e6] text-[#c2410c]" : "text-gray-500 hover:bg-orange-50"}`}
                   >
                     <Icon size={18} />
@@ -277,10 +291,7 @@ export default function AdminSidebar({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-3 pt-3 pb-2">
-        <NouveauGroupe onCreate={creerGroupe} />
-      </div>
-      <nav className="crm-scroll flex-1 min-h-0 overflow-y-auto px-2 pb-3 space-y-4" onDragEnd={() => (setGlisse(null), setVise(null))}>
+      <nav className="crm-scroll flex-1 min-h-0 overflow-y-auto px-2 pt-3 pb-3 space-y-4" onDragEnd={() => (setGlisse(null), setVise(null))}>
         {groupes.map((g) => (
           <section
             key={g.id}
@@ -356,7 +367,7 @@ export default function AdminSidebar({
                           className={`flex-1 min-w-0 flex items-center gap-2.5 text-[13.5px] pl-3 pr-2 py-[6px] cursor-pointer ${actif ? "font-semibold text-[#c2410c]" : "font-medium text-gray-600"}`}
                         >
                           <Icon size={16} strokeWidth={1.75} className={`shrink-0 ${actif ? "" : "text-gray-400"}`} />
-                          <span className="truncate">{it.title}</span>
+                          <span className="truncate">{nom(it)}</span>
                         </a>
                         <MenuPerso
                           titre={it.title}
@@ -376,6 +387,9 @@ export default function AdminSidebar({
             )}
           </section>
         ))}
+        <div className="px-1">
+          <NouveauGroupe onCreate={creerGroupe} />
+        </div>
       </nav>
       <div className="px-2 py-1.5 border-t border-gray-100">
         <Parametres items={parametres} activeId={activeId} onSelect={onSelect} />
@@ -384,7 +398,7 @@ export default function AdminSidebar({
   );
 }
 
-// Bouton du haut : créer un groupe (un titre dans le menu, où glisser des tableaux).
+// Bouton en bas du menu : créer un groupe (un titre dans le menu, où glisser des tableaux).
 function NouveauGroupe({ onCreate }: { onCreate: (titre: string) => void }) {
   const [open, setOpen] = useState(false);
   const [titre, setTitre] = useState("");
@@ -399,7 +413,7 @@ function NouveauGroupe({ onCreate }: { onCreate: (titre: string) => void }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
-          className="w-full inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#1f4b7f] bg-white border border-dashed border-[#c5d4e6] rounded-lg px-3 py-1.5 hover:bg-[#edf2f8] transition"
+          className="w-full inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-gray-400 rounded-lg px-2 py-1.5 hover:bg-[#edf2f8] hover:text-[#1f4b7f] transition"
         >
           <Plus size={14} strokeWidth={2.5} /> Nouveau groupe
         </button>
@@ -581,7 +595,7 @@ function Parametres({
               className={`w-full flex items-center gap-2.5 text-left text-sm font-semibold px-2.5 py-1.5 rounded-md ${actif ? "bg-[#fff0e6] text-[#c2410c]" : "text-gray-700 hover:bg-gray-100"}`}
             >
               <Icon size={16} className="shrink-0 text-gray-400" />
-              <span className="truncate">{it.title}</span>
+              <span className="truncate">{nom(it)}</span>
             </button>
           );
         })}

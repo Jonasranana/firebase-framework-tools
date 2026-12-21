@@ -61,7 +61,7 @@ function noteLead(l) {
 }
 
 // Libellés d'origine des étiquettes (client/src/lib/crm.ts) : complétés par ceux du tableau (étiquettes ajoutées).
-const BASE = { a_appeler: "À appeler", rappel_demande: "Rappel demandé", interesse: "Intéressé", rdv_pris: "RDV pris", vt_faite_bets: "VT faite par bets", en_cours_bets: "En cours chez BETS", en_cours: "en cours", attente_docs: "Attente docs", docs_recu: "Docs recu", a_relancer: "A Relancer", manque_revenu: "Manque les Revenu", manque_info: "Manque les info", nrp: "NRP", nrp2: "NRP 2", mauvais_numero: "Mauvais numéro", pas_interesse: "Pas intéressé", pas_eligible_revenu: "Pas éligible revenu", pas_eligible_pac: "Pas eligible a la Pac", panneau_solaire: "Panneau solaire", proposition_envoyee: "Proposition envoyer", me_rappelle: "ME RAPELLE", instal_prevu: "Instal Prevu", propal_praimy: "PROPAL PRAIMY A FAIRE", nouveau_lead: "🆕 Nouveau lead", complique: "Compliqué", pas_adapte: "Pas adapté", propal_recu: "PROPAL RECU", installer_bets: "installer bets", pas_bon: "PAS BON", whatsapp_envoye: "whattapp envoyé", attente_revenus: "Attente revenus", vt_praimy: "VT PRAIMY", a_rap_carole: "A RAP CAROLE" };
+const BASE = { a_appeler: "À appeler", rappel_demande: "Rappel demandé", interesse: "Intéressé", rdv_pris: "RDV pris", vt_faite_bets: "VT faite par bets", en_cours_bets: "En cours chez BETS", en_cours: "en cours", attente_docs: "Attente docs", docs_recu: "Docs recu", a_relancer: "A Relancer", manque_revenu: "Manque les Revenu", manque_info: "Manque les infos", nrp: "NRP", nrp2: "NRP 2", mauvais_numero: "Mauvais numéro", pas_interesse: "Pas intéressé", pas_eligible_revenu: "Pas éligible revenu", pas_eligible_pac: "Pas éligible à la PAC", panneau_solaire: "Panneau solaire", proposition_envoyee: "Proposition envoyer", me_rappelle: "Me rappelle", instal_prevu: "Installation prévue", propal_praimy: "Proposition PRAIMY à faire", nouveau_lead: "🆕 Nouveau lead", complique: "Compliqué", pas_adapte: "Pas adapté", propal_recu: "PROPAL RECU", installer_bets: "installer bets", pas_bon: "PAS BON", whatsapp_envoye: "whattapp envoyé", attente_revenus: "Attente revenus", vt_praimy: "VT PRAIMY", a_rap_carole: "A RAP CAROLE" };
 
 const PIECES = ["Avis d'imposition", "Pièce d'identité", "Facture énergie"];
 const SLOTS = [["premierAppel", "1er"], ["deuxiemeAppel", "2e"], ["troisiemeAppel", "3e"], ["quatriemeAppel", "4e"], ["cinquiemeAppel", "5e"]];
@@ -118,7 +118,7 @@ function priorites(leads, labels, now, optouts = new Set()) {
     const pipe = sans(a.f.pipeline);
     if (/^(pose|termine|installe)/.test(et) || /installe$/.test(pipe)) continue; // chantier terminé
     // Dossier avancé : étape « 🧭 Étape » renseignée (hors tout début), étiquette ou pipeline d'un dossier en cours.
-    const avance = (et && !/^(rdv|nouveau|a appeler)/.test(et)) || /sign|attente docs|docs? recu|manque|installer|instal prevu|en cours chez bets|propal praimy|vt |en traitement|attente retour|attente d'un tiers|attente info/.test(a.tag) || /pose programmee|mandat|devis en signature|audit/.test(pipe);
+    const avance = (et && !/^(rdv|nouveau|a appeler)/.test(et)) || /sign|attente docs|docs? recu|manque|installer|instal prevu|installation prevue|en cours chez bets|propal praimy|proposition praimy|vt |en traitement|attente retour|attente d'un tiers|attente info/.test(a.tag) || /pose programmee|mandat|devis en signature|audit/.test(pipe);
     const interesse = /interesse|client qualifie|rdv pris/.test(a.tag);
     let section, pourquoi, quoi, poids = 0;
     if (rappel === today) {
@@ -148,13 +148,13 @@ function priorites(leads, labels, now, optouts = new Set()) {
       else if (/audit en cours|audit/.test(tout)) quoi = "Vérifier dans Praimy si l'audit est validé ; sinon relancer l'auditeur et prévenir le client.";
       else if (/complique/.test(tout)) quoi = "Dossier compliqué : relire la dernière note et décider avec l'équipe (continuer, attendre ou classer).";
       else if (/bloque/.test(et)) quoi = "Dossier bloqué : relire la dernière note, appeler le client (ou le partenaire) pour lever le blocage et noter la suite.";
-      else if (/pose programmee|installer|instal prevu/.test(tout)) quoi = `Confirmer la date de pose${a.f.datePose ? ` (${jj(String(a.f.datePose))})` : ""} avec le client et l'installateur.`;
+      else if (/pose programmee|installer|instal prevu|installation prevue/.test(tout)) quoi = `Confirmer la date de pose${a.f.datePose ? ` (${jj(String(a.f.datePose))})` : ""} avec le client et l'installateur.`;
       else if (/visite technique|vt /.test(tout)) quoi = "Confirmer la visite technique (date, heure) avec le client.";
       else if (/manque.*info|attente info|manque les info/.test(tout)) quoi = "Rappeler le client pour obtenir les informations qui manquent (revenus, foyer, chauffage) et compléter la fiche.";
       else if (/manque.*revenu|attente revenus/.test(tout)) quoi = "Récupérer l'avis d'imposition (revenus) pour calculer les aides.";
       else if (/attente docs|docs demandes/.test(tout)) quoi = a.pieces.length ? `Relancer pour les documents manquants : ${a.pieces.join(", ")}.` : "Relancer pour les documents manquants et les ranger dans la fiche.";
       else if (/docs? recus?/.test(tout)) quoi = "Vérifier les documents reçus et lancer le dossier (Praimy / BETS).";
-      else if (/propal praimy|propal.*a faire/.test(tout)) quoi = "Préparer et envoyer la proposition Praimy.";
+      else if (/propal praimy|proposition praimy|propal.*a faire/.test(tout)) quoi = "Préparer et envoyer la proposition Praimy.";
       else if (/attente retour|attente d'un tiers/.test(tout)) quoi = "Relancer la personne qu'on attend (client ou partenaire) et noter la réponse.";
       else if (/sign/.test(tout)) quoi = "Client signé : vérifier où en est le dossier dans Praimy et écrire la prochaine étape dans la fiche.";
       else quoi = `Faire avancer le dossier (étape « ${a.etape || a.label} ») et noter la prochaine action.`;

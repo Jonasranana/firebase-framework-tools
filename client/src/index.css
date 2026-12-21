@@ -194,6 +194,10 @@ html.crm-dark .crm-soft { background: var(--soft-dark) !important; }
   mask-repeat: no-repeat;
   animation: ip5-shine 1.9s ease-in-out infinite;
 }
+@keyframes ip5-barre {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
 @keyframes ip5-shine {
   0% { -webkit-mask-position: 130% 0; mask-position: 130% 0; }
   100% { -webkit-mask-position: -30% 0; mask-position: -30% 0; }
@@ -350,4 +354,121 @@ html.crm-v2 ::-webkit-scrollbar-thumb:hover, html.crm-v2 ::-webkit-scrollbar-thu
   --brand-grad-v: linear-gradient(180deg, #2b5a8f, #173a5e);
   --brand-grad-120: linear-gradient(120deg, #173a5e, #2b5a8f);
   --brand-or: #fde68a;
+}
+
+/* ── Mode sombre du CRM (classe crm-sombre sur <html>, posée par AdminShell) ──
+   Toute la page est inversée (clair ↔ sombre, mêmes teintes), puis photos, vidéos et cartes
+   sont remises à l'endroit. Couvre toutes les pages, fenêtres et menus du CRM. */
+html.crm-sombre { background: #fff; filter: invert(0.9) hue-rotate(180deg); }
+html.crm-sombre body { background: #fff; }
+html.crm-sombre img,
+html.crm-sombre video,
+html.crm-sombre canvas,
+html.crm-sombre iframe,
+html.crm-sombre .leaflet-container,
+html.crm-sombre [data-garder-couleurs],
+html.crm-sombre .bg-black\/20,
+html.crm-sombre .bg-black\/30,
+html.crm-sombre .bg-black\/40,
+html.crm-sombre .bg-black\/80 { filter: invert(1) hue-rotate(180deg); }
+html.crm-sombre [data-garder-couleurs] img { filter: none; }
+html.crm-sombre .leaflet-container img { filter: none; }
+
+/* Mode sombre : les fonds vert / orange / rouge des lignes de Pac Pac (Tableau et Liste) gardent
+   de vraies couleurs (pas des couleurs inversées). Le fond est posé sur un calque à part
+   ([data-fond-ligne], ajouté seulement quand la ligne a une couleur), remis à l'endroit. */
+html.crm-sombre [data-age]:has(> [data-fond-ligne]) { background: transparent !important; position: relative; isolation: isolate; }
+html.crm-sombre [data-namecell]:has(> [data-fond-ligne]) { background: transparent !important; isolation: isolate; }
+html.crm-sombre [data-fond-ligne] { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; filter: invert(1) hue-rotate(180deg); }
+html.crm-sombre [data-fond-ligne][data-fond-liste] { left: 6px; }
+html.crm-sombre [data-fond-ligne="vert"] { background: #1c6b3e; }
+html.crm-sombre [data-fond-ligne="orange"] { background: #9a5a0c; }
+html.crm-sombre [data-fond-ligne="rouge"] { background: #8e2424; }
+
+/* Tableaux des pages du CRM (14/12, « tout le CRM homogène », Jonas) : même en-tête et mêmes lignes
+   que la Liste de Pac Pac. `data-tableau-libre` garde la présentation propre d'un tableau (barème, archive). */
+[data-crm-page] table:not([data-tableau-libre]) > thead > tr > th {
+  background: #f6f8fb;
+  color: #6b7280;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid #e6eaf2;
+}
+[data-crm-page] table:not([data-tableau-libre]) > tbody > tr > td { border-color: #eef1f6; }
+[data-crm-page] table:not([data-tableau-libre]) > tbody > tr:hover > td { background-color: #f7f9fc; }
+
+/* Simulateur et blocs du site quand le téléphone ou l'ordinateur est en mode
+   sombre (classe « dark » posée par index.html selon le réglage de l'appareil).
+   Une seule règle pour tous les écrans du simulateur, sans toucher aux étapes. */
+html.dark .ip5-simu, html.dark .ip5-simu .bg-white { background-color: #0f172a !important; }
+html.dark .ip5-simu .bg-slate-50, html.dark .ip5-simu .bg-gray-50 { background-color: #1e293b !important; }
+html.dark .ip5-simu .bg-slate-100, html.dark .ip5-simu .bg-blue-50 { background-color: #1e293b !important; }
+html.dark .ip5-simu .bg-amber-50 { background-color: rgba(251, 191, 36, 0.12) !important; }
+html.dark .ip5-simu .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14) !important; }
+html.dark .ip5-simu, html.dark .ip5-simu [class*="border-slate-"], html.dark .ip5-simu [class*="border-gray-"] { border-color: #334155 !important; }
+html.dark .ip5-simu .border-emerald-200 { border-color: rgba(16, 185, 129, 0.35) !important; }
+html.dark .ip5-simu .text-gray-900, html.dark .ip5-simu .text-gray-800, html.dark .ip5-simu .text-gray-700,
+html.dark .ip5-simu .text-slate-800, html.dark .ip5-simu .text-slate-700,
+html.dark .ip5-simu .text-\[\#0f2a47\], html.dark .ip5-simu .text-\[\#173a5e\] { color: #f1f5f9 !important; }
+html.dark .ip5-simu, html.dark .ip5-simu .text-gray-600, html.dark .ip5-simu .text-slate-600 { color: #cbd5e1; }
+html.dark .ip5-simu .text-gray-600, html.dark .ip5-simu .text-slate-600, html.dark .ip5-simu .text-gray-500, html.dark .ip5-simu .text-slate-500 { color: #a5b4c8 !important; }
+html.dark .ip5-simu .text-gray-400, html.dark .ip5-simu .text-slate-400 { color: #8494ab !important; }
+html.dark .ip5-simu .text-\[\#1f4b7f\], html.dark .ip5-simu .text-\[\#2b5a8f\] { color: #93c5fd !important; }
+html.dark .ip5-simu .text-emerald-800, html.dark .ip5-simu .text-emerald-700 { color: #6ee7b7 !important; }
+html.dark .ip5-simu input, html.dark .ip5-simu select, html.dark .ip5-simu textarea { background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+html.dark .ip5-simu input::placeholder { color: #8494ab !important; }
+html.dark .ip5-simu option { color: #0b1a2c; }
+html.dark .ip5-simu .ip5-stage { background: #16233a !important; border-color: #263852 !important; }
+html.dark .ip5-simu .bg-clip-text { background-image: linear-gradient(90deg, #fcd34d, #fef3c7) !important; }
+html.dark .ip5-simu .max-lg\:\!bg-amber-50 { background-color: rgba(251, 191, 36, 0.14) !important; }
+
+/* Choix du chauffage sur /pac (téléphone) : icônes vivantes, très discrètes. */
+.ip5-ico-reflet { animation: ip5-ico-reflet 3.2s ease-in-out infinite; }
+@keyframes ip5-ico-reflet { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(260%); } }
+.ip5-ico-flamme { transform-origin: 50% 90%; animation: ip5-ico-flamme 2.4s ease-in-out infinite; }
+@keyframes ip5-ico-flamme { 0%, 100% { transform: rotate(-4deg) scaleY(1); } 50% { transform: rotate(4deg) scaleY(1.06); } }
+.ip5-ico-eclair { animation: ip5-ico-eclair 2.2s ease-in-out infinite; }
+@keyframes ip5-ico-eclair { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .75; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .ip5-ico-reflet, .ip5-ico-flamme, .ip5-ico-eclair { animation: none; } }
+
+
+/* Simulateur (16/12) : coche dessinée, petit ressort, reflet qui traverse le badge « 0 € de reste à charge ». */
+@keyframes ip5-ressort { 0% { transform: scale(.4); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+@keyframes ip5-trace { from { stroke-dashoffset: 22 } to { stroke-dashoffset: 0 } }
+.ip5-brille::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); transform: translateX(-120%); animation: ip5-brille 2.6s ease-in-out .8s infinite; }
+@keyframes ip5-brille { 0% { transform: translateX(-120%) } 45%, 100% { transform: translateX(320%) } }
+@media (prefers-reduced-motion: reduce) { .ip5-brille::after { animation: none; display: none; } }
+html.dark .ip5-simu .text-\[\#1E3A5F\] { color: #93c5fd !important; }
+/* Écran du résultat en sombre : cartes vertes, bleues et grises lisibles. */
+html.dark .ip5-simu .bg-green-50 { background-color: rgba(16, 185, 129, 0.12) !important; }
+html.dark .ip5-simu .border-green-200 { border-color: rgba(16, 185, 129, 0.35) !important; }
+html.dark .ip5-simu .bg-green-100 { background-color: rgba(16, 185, 129, 0.2) !important; }
+html.dark .ip5-simu .text-green-800 { color: #6ee7b7 !important; }
+html.dark .ip5-simu .border-blue-100 { border-color: #334155 !important; }
+html.dark .ip5-simu .border-gray-200 { border-color: #334155 !important; }
+
+/* Simulateur sur téléphone : le dessin 3D n'est plus dans un cadre.
+   Le sol quadrillé continue derrière le titre et les boutons, qui flottent dessus. */
+@media (max-width: 1023px) {
+  /* L'étape prend toute la hauteur de l'écran : la scène grandit dans l'espace libre,
+     le titre et les boutons descendent d'autant. */
+  .ip5-etape { display: flex; flex-direction: column; min-height: calc(100svh - 250px); }
+  .ip5-scene { position: relative; flex: 0 1 min(calc((100vw + 32px) * 0.469 - 16px), calc(100svh - 500px)); min-height: 118px; max-height: 196px; margin-bottom: 6px; }
+  .ip5-etape > .ip5-scene ~ :last-child { margin-bottom: 8px; }
+  /* Écran des coordonnées : plus de champs, le dessin cède de la place sur les écrans courts. */
+  .ip5-scene.ip5-scene-court { flex-basis: min(calc((100vw + 32px) * 0.469 - 16px), calc(100svh - 560px)); }
+  .ip5-scene > .ip5-stage {
+    position: absolute !important; left: -16px; right: -16px; top: -16px; bottom: -10px;
+    height: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+    overflow: visible !important; z-index: 0;
+    background: linear-gradient(to bottom, #e6f0fb 0%, rgba(239, 245, 252, 0.6) 60%, rgba(255, 255, 255, 0) 100%) !important;
+  }
+  .ip5-scene ~ * { position: relative; z-index: 1; }
+  .ip5-flotte:not([class*="!bg-"]) { background-color: rgba(255, 255, 255, 0.86); }
+  html.dark .ip5-simu .ip5-scene > .ip5-stage {
+    background: linear-gradient(to bottom, #16233a 0%, rgba(22, 35, 58, 0.5) 60%, rgba(15, 23, 42, 0) 100%) !important;
+  }
+  html.dark .ip5-simu .ip5-flotte:not([class*="!bg-"]) { background-color: rgba(15, 23, 42, 0.86) !important; }
 }

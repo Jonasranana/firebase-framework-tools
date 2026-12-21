@@ -7,12 +7,14 @@ import {
   EyeOff,
   Filter,
   FolderOpen,
+  FolderPlus,
   Layers,
   MoreHorizontal,
   Plus,
   RefreshCw,
   Search,
   Trash2,
+  UserPlus,
   X,
   ZoomIn,
   ZoomOut,
@@ -36,29 +38,30 @@ import type { Lead, LeadGroup } from "@/lib/crm";
 
 const POP = "bg-white text-gray-900 border border-gray-200 shadow-xl";
 const btn =
-  "inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md text-gray-700 hover:bg-orange-50 hover:text-[#c2410c] data-[state=open]:bg-orange-50 data-[state=open]:text-[#c2410c]";
-const btnOn = "inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md bg-[#fff0e6] text-[#c2410c]";
+  "inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=open]:bg-gray-100 data-[state=open]:text-gray-900";
+const btnOn = "inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md bg-[#edf2f8] text-[#1f4b7f]";
 
 // ── Ajouter ▾ ──────────────────────────────────────────────────────────────
 export function AddSplit({ onAddLead, onAddGroup }: { onAddLead: () => void; onAddGroup: () => void }) {
   return (
     <div className="inline-flex rounded-md overflow-hidden shadow-sm">
-      <button onClick={onAddLead} className="inline-flex items-center gap-1.5 bg-[#ff6a1a] hover:bg-[#e85a0c] text-white text-sm font-semibold px-3 py-1.5">
-        <Plus size={15} /> <span className="hidden sm:inline">Ajouter noms sociétés</span>
+      {/* Bouton principal en orange (règle « Couleurs du CRM » de Jonas, 11/12). */}
+      <button onClick={onAddLead} className="inline-flex items-center gap-1.5 bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-3 py-1.5">
+        <UserPlus size={16} strokeWidth={2.25} /> <span className="hidden sm:inline">Ajouter un client</span>
         <span className="sm:hidden">Ajouter</span>
       </button>
       <Popover>
         <PopoverTrigger asChild>
-          <button aria-label="Plus d'options" className="bg-[#ff6a1a] hover:bg-[#e85a0c] text-white px-1.5 border-l border-white/30">
+          <button aria-label="Plus d'options" className="bg-[#f97316] hover:bg-[#ea580c] text-white px-1.5 border-l border-white/30">
             <ChevronDown size={15} />
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className={`w-56 p-1.5 ${POP}`}>
-          <button onClick={onAddLead} className="w-full text-left text-sm px-2.5 py-1.5 rounded-md hover:bg-gray-100">
-            Nouvelle fiche complète
+          <button onClick={onAddLead} className="w-full flex items-center gap-2 text-left text-sm px-2.5 py-1.5 rounded-md hover:bg-gray-100">
+            <UserPlus size={15} className="text-[#1f4b7f]" /> Nouvelle fiche client
           </button>
-          <button onClick={onAddGroup} className="w-full text-left text-sm px-2.5 py-1.5 rounded-md hover:bg-gray-100">
-            Ajouter un groupe
+          <button onClick={onAddGroup} className="w-full flex items-center gap-2 text-left text-sm px-2.5 py-1.5 rounded-md hover:bg-gray-100">
+            <FolderPlus size={15} className="text-[#1f4b7f]" /> Ajouter un groupe
           </button>
         </PopoverContent>
       </Popover>
@@ -91,7 +94,7 @@ export function SearchToggle({ value, onChange }: { value: string; onChange: (v:
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && (onChange(""), (e.target as HTMLInputElement).blur())}
         placeholder="Rechercher : nom, téléphone, ville…"
-        className={`w-72 lg:w-96 text-sm font-medium rounded-full border-2 pl-9 pr-8 py-1.5 outline-none transition placeholder:text-gray-500 ${
+        className={`w-52 2xl:w-64 text-sm font-medium rounded-full border-2 pl-9 pr-8 py-1.5 outline-none transition placeholder:text-gray-500 ${
           value ? "bg-white border-[#1f4b7f]" : "bg-[#edf2f8] border-[#cddaea] hover:border-[#9fb4cf] focus:bg-white focus:border-[#1f4b7f]"
         }`}
       />
@@ -229,7 +232,7 @@ export function QuickFilter({
               }
             }}
             placeholder="Enregistrer en tant que nouvel affichage"
-            className="w-60 text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 outline-none focus:border-[#0073ea]"
+            className="w-60 text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 outline-none focus:border-[#1f4b7f]"
           />
         </div>
 
@@ -344,7 +347,7 @@ export function SortMenu({ sorts, onChange }: { sorts: LeadSort[]; onChange: (s:
         </div>
         <button
           onClick={() => onChange([...sorts, { col: "creation", dir: "desc" }])}
-          className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0073ea]"
+          className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#1f4b7f]"
         >
           <Plus size={13} /> Nouveau tri
         </button>
@@ -361,7 +364,7 @@ export function GroupByMenu({ value, onChange }: { value: string; onChange: (v: 
     <Popover>
       <PopoverTrigger asChild>
         <button className={value ? btnOn : btn}>
-          <Layers size={15} /> Grouper par{label ? ` / ${label.replace(/^\S+\s/, "")}` : ""}
+          <Layers size={15} /> Grouper{label ? ` / ${label.replace(/^\S+\s/, "")}` : ""}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className={`w-64 p-1.5 max-h-80 overflow-y-auto ${POP}`}>
@@ -419,7 +422,7 @@ export function GroupesMenu({
       <PopoverTrigger asChild>
         <button className={tous ? btn : btnOn}>
           <FolderOpen size={15} /> Groupes
-          <span className={`rounded-full px-1.5 text-[11px] font-bold ${tous ? "bg-gray-100 text-gray-600" : "bg-white text-[#c2410c]"}`}>{tous ? "tous" : `${actifs.length} / ${vis.length}`}</span>
+          {!tous && <span className="rounded-full px-1.5 text-[11px] font-bold bg-white text-[#1f4b7f]">{`${actifs.length} / ${vis.length}`}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" dir="ltr" className={`w-80 p-2 text-left ${POP}`}>

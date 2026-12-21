@@ -1,4 +1,5 @@
 import React from "react";
+import IsometricHouseIllustration from "@/components/IsometricHouseIllustration";
 
 // Illustrations animées du simulateur, dessinées en SVG aux couleurs IP5
 // (pas d'images externes : tout est vectoriel, léger et sans droits à gérer).
@@ -26,7 +27,7 @@ const anim = (name: string, dur: string, delay = "0s", timing = "ease-in-out") =
 
 // Scène commune : fond dégradé doux, sans fioritures.
 const Stage = ({ children }: { children: React.ReactNode }) => (
-  <div className="ip5-stage relative h-36 mb-5 rounded-2xl bg-gradient-to-br from-[#eaf2fb] via-white to-[#fdf3d8] border border-slate-100 overflow-hidden flex items-center justify-center">
+  <div className="ip5-stage relative h-36 mb-5 rounded-2xl bg-gradient-to-b from-[#eaf2fb] to-white border border-slate-100 overflow-hidden flex items-center justify-center">
     <svg viewBox="0 0 220 120" className="relative h-full w-auto" aria-hidden="true">
       {children}
     </svg>
@@ -119,31 +120,8 @@ const OwnerScene = () => (
   </Stage>
 );
 
-// 3 — Surface : la maison seule, au centre, qui grandit avec le curseur
-// (30 → 300 m²) pendant qu'il neige autour. La valeur est déjà affichée en
-// grand sous l'illustration, on ne la répète pas ici.
-const SurfaceScene = ({ surface = 100 }: { surface?: number }) => {
-  const scale = 0.72 + ((surface - 30) / 270) * 0.6;
-  return (
-    <Stage>
-      {/* Sol dessiné en premier : il passe derrière les objets. */}
-      <ellipse cx="110" cy="106" rx="95" ry="5" fill="#bfdbfe" opacity=".6" />
-      <Snowflake x={30} y={34} />
-      <Snowflake x={52} y={62} delay=".9s" />
-      <Snowflake x={168} y={30} delay=".4s" />
-      <Snowflake x={192} y={60} delay="1.4s" />
-      <g
-        style={{
-          transform: `scale(${scale})`,
-          transformOrigin: "110px 104px",
-          transition: "transform .25s ease-out",
-        }}
-      >
-        <House x={60} y={4} />
-      </g>
-    </Stage>
-  );
-};
+// 3 — Surface : voir components/IsometricHouseIllustration.tsx (maison
+// en 3D légère qui s'agrandit avec la surface).
 
 // 4 — Chauffage actuel : le bon vieux radiateur qui chauffe à plein régime
 // pendant qu'il neige dehors — tout le monde le reconnaît.
@@ -421,7 +399,7 @@ export const StepIllustration = ({
     case 2:
       return <OwnerScene />;
     case 3:
-      return <SurfaceScene surface={surface} />;
+      return <IsometricHouseIllustration surface={surface} />;
     case 4:
       return <HeatingScene />;
     case 5:
@@ -435,7 +413,7 @@ export const StepIllustration = ({
     case 9:
       return <ResultScene />;
     case 10:
-      return <SuccessScene />;
+      return <IsometricHouseIllustration surface={surface} fete />;
     default:
       return null;
   }

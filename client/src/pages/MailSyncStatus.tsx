@@ -69,18 +69,19 @@ export default function MailSyncStatus({ email }: { email: string }) {
       ? "Boîte contact@ non connectée"
       : "Erreur boîte contact@"
     : last
-      ? `Boîte contact@ ${ago(last)}`
-      : "Boîte contact@ : jamais synchronisée";
+      ? `Mails ${ago(last)}`
+      : "Mails : jamais lus";
 
   return (
     <div
       className={`ml-auto flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full border ${
         bad ? "bg-red-50 text-red-700 border-red-200" : "bg-gray-50 text-gray-600 border-gray-200"
       }`}
-      title={state?.message ?? ""}
+      title={state?.message || (last ? `Boîte contact@ lue ${ago(last)}` : "")}
     >
       <Mail size={13} className="shrink-0" />
-      <span className="hidden sm:inline">{label}</span>
+      {/* Texte seulement sur grand écran, ou toujours en cas d'erreur (sinon l'icône suffit). */}
+      <span className={bad ? "hidden sm:inline" : "hidden xl:inline"}>{label}</span>
       <button onClick={refresh} disabled={busy} aria-label="Actualiser les mails" className="text-[#2b5a8f]">
         {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
       </button>

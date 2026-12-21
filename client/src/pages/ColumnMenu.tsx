@@ -43,7 +43,7 @@ const Entry = ({ icon: Icon, label, onClick, disabled, danger, more, checked }: 
   >
     <Icon size={15} className="shrink-0" />
     <span className="flex-1">{label}</span>
-    {checked && <Check size={14} className="text-[#0073ea]" />}
+    {checked && <Check size={14} className="text-[#1f4b7f]" />}
     {more && <ArrowRight size={13} className="text-gray-400" />}
   </button>
 );
@@ -266,7 +266,7 @@ function ColumnMenuFull({
                   {t.letter}
                 </span>
                 <span className="flex-1 text-left">{t.label}</span>
-                {col.type === t.type && <Check size={14} className="text-[#0073ea]" />}
+                {col.type === t.type && <Check size={14} className="text-[#1f4b7f]" />}
               </button>
             ))}
           </>
@@ -285,14 +285,14 @@ function ColumnMenuFull({
                   close();
                 }
               }}
-              className="w-full text-sm border-2 border-gray-200 rounded-lg px-2 py-1.5 outline-none focus:border-[#0073ea]"
+              className="w-full text-sm border-2 border-gray-200 rounded-lg px-2 py-1.5 outline-none focus:border-[#1f4b7f]"
             />
             <button
               onClick={() => {
                 if (title.trim()) api.rename(col.key, title.trim());
                 close();
               }}
-              className="mt-2 w-full text-sm font-bold text-white bg-[#0073ea] rounded-lg py-1.5"
+              className="mt-2 w-full text-sm font-bold text-white bg-[#1f4b7f] rounded-lg py-1.5"
             >
               Renommer
             </button>

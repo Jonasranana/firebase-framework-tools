@@ -37,8 +37,8 @@ function derniereNote(l: Lead) {
 }
 
 // Colonnes (même grille pour l'en-tête et les lignes). En mode « Par groupe », la colonne Groupe est retirée.
-const COLS_TOUT = "52px minmax(170px,1.2fr) 122px minmax(120px,0.8fr) 96px minmax(150px,1.7fr) 86px 172px 108px";
-const COLS_GROUPE = "52px minmax(170px,1.2fr) 122px 96px minmax(150px,1.9fr) 86px 172px 108px";
+const COLS_TOUT = "52px minmax(160px,1.2fr) 112px minmax(104px,0.8fr) 84px minmax(140px,1.7fr) 76px 150px 108px";
+const COLS_GROUPE = "52px minmax(160px,1.2fr) 112px 84px minmax(140px,1.9fr) 76px 150px 108px";
 
 function lireMode() {
   try {
@@ -121,10 +121,11 @@ export default function LeadsListe({
         tabIndex={0}
         onClick={() => onOpen(l.id)}
         onKeyDown={(e) => e.key === "Enter" && onOpen(l.id)}
-        className="grid items-center gap-3 px-3 py-2 cursor-pointer hover:brightness-[0.97] focus:brightness-[0.97] outline-none"
+        className="grid items-center gap-2.5 px-3 py-2 cursor-pointer hover:brightness-[0.97] focus:brightness-[0.97] outline-none"
         data-age={couleur?.niveau}
         style={{ gridTemplateColumns: cols, ...(g ? { boxShadow: `inset 6px 0 0 ${g.color}` } : {}), ...(couleur ? { background: couleur.fond } : {}) }}
       >
+        {couleur && <span aria-hidden data-fond-ligne={couleur.niveau} data-fond-liste="" className="hidden" />}
         <span className="flex justify-center">
           <ArriveeBadge createdAt={l.createdAt} compact />
         </span>
@@ -173,12 +174,12 @@ export default function LeadsListe({
         </div>
         <div className="flex justify-end gap-1" onClick={stop}>
           {tel && (
-            <a href={tel} title={`Appeler ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-[#2b5a8f] text-white hover:opacity-90">
+            <a href={tel} title={`Appeler ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full border border-gray-200 bg-white text-[#1f4b7f] hover:bg-[#edf2f8]">
               <Phone size={14} />
             </a>
           )}
           {tel && (
-            <a href={whatsappHref(l.phone)} target="_blank" rel="noreferrer" title={`WhatsApp ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full bg-green-500 text-white hover:opacity-90">
+            <a href={whatsappHref(l.phone)} target="_blank" rel="noreferrer" title={`WhatsApp ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full border border-gray-200 bg-white text-green-600 hover:bg-green-50">
               <MessageCircle size={14} />
             </a>
           )}
@@ -192,7 +193,7 @@ export default function LeadsListe({
 
   const entete = (
     <div
-      className="grid gap-3 px-3 py-2 bg-[#f6f8fb] border-b border-[#e6eaf2] text-[11px] font-bold uppercase tracking-wide text-gray-500"
+      className="grid gap-2.5 px-3 py-2 bg-[#f6f8fb] border-b border-[#e6eaf2] text-[11px] font-bold uppercase tracking-wide text-gray-500"
       style={{ gridTemplateColumns: cols }}
     >
       <span className="text-center">Arrivée</span>
@@ -213,7 +214,7 @@ export default function LeadsListe({
       onClick={onClick}
       title={aide}
       className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-bold transition-colors ${
-        actif ? "bg-[#1f4b7f] text-white shadow-sm" : "text-gray-600 hover:bg-white"
+        actif ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:bg-white"
       }`}
     >
       {icone}

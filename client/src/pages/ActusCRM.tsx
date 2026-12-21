@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { BarrePage, TexteBarre, ongletClasse } from "@/components/BarrePage";
+import { AlertTriangle } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -96,58 +98,39 @@ export default function ActusCRM() {
   }, []);
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <div className="mb-5">
-        <p className="text-[13px] text-gray-500">
-          Chaque soir vers 20 h : MaPrimeRénov', primes CEE, fiche pompe à chaleur (BAR-TH-171) et réglementation, avec les sources.
-        </p>
-      </div>
+    <div className="w-full">
+      <BarrePage className="flex-nowrap overflow-x-auto no-scrollbar">
+        {days?.map((d, i) => {
+          const on = (pick || days[0].id) === d.id;
+          const n = d.items?.length ?? 0;
+          const iso = d.date ?? d.id;
+          const label =
+            i === 0 && iso === new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" })
+              ? "Aujourd'hui"
+              : new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+          return (
+            <button key={d.id} onClick={() => setPick(d.id)} className={`${ongletClasse(on)} capitalize`}>
+              {label} <span className="text-gray-400">· {n}</span>
+            </button>
+          );
+        })}
+        {days && days.length > 1 && (
+          <button onClick={() => setPick("all")} className={ongletClasse(pick === "all")}>
+            Tout voir
+          </button>
+        )}
+        <span className="ml-auto shrink-0"><TexteBarre>Chaque soir vers 20 h : MaPrimeRénov', primes CEE, BAR-TH-171 et réglementation, avec les sources.</TexteBarre></span>
+      </BarrePage>
       {error && <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl p-3">{error}</p>}
       {!error && days === null && <p className="text-sm text-gray-400 py-10 text-center">Chargement…</p>}
       {!error && days?.length === 0 && (
         <p className="text-sm text-gray-500 py-10 text-center">La première veille arrivera ce soir vers 20 h.</p>
       )}
-      {!!days?.length && (
-        <div className="mb-4 -mx-3 px-3 sm:mx-0 sm:px-0 overflow-x-auto">
-          <div className="flex gap-2 w-max pb-1">
-            {days.map((d, i) => {
-              const on = (pick || days[0].id) === d.id;
-              const n = d.items?.length ?? 0;
-              const iso = d.date ?? d.id;
-              const label =
-                i === 0 && iso === new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" })
-                  ? "Aujourd'hui"
-                  : new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
-              return (
-                <button
-                  key={d.id}
-                  onClick={() => setPick(d.id)}
-                  className={`shrink-0 text-sm font-semibold rounded-full border px-3 py-1.5 capitalize ${
-                    on ? "bg-[#173a5e] border-[#173a5e] text-white" : "bg-white border-gray-200 text-gray-700 hover:border-[#173a5e]"
-                  }`}
-                >
-                  {label} <span className={on ? "text-blue-100" : "text-gray-400"}>· {n}</span>
-                </button>
-              );
-            })}
-            {days.length > 1 && (
-              <button
-                onClick={() => setPick("all")}
-                className={`shrink-0 text-sm font-semibold rounded-full border px-3 py-1.5 ${
-                  pick === "all" ? "bg-[#173a5e] border-[#173a5e] text-white" : "bg-white border-gray-200 text-gray-700 hover:border-[#173a5e]"
-                }`}
-              >
-                Tout voir
-              </button>
-            )}
-          </div>
-        </div>
-      )}
       <div className="space-y-5">
         {days?.filter((d) => pick === "all" || d.id === (pick || days[0].id)).map((d) => {
           const isNew = (d.date ?? "") > seen && !d.nothingNew;
           return (
-            <section key={d.id} className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+            <section key={d.id} className="rounded-2xl border border-[#e6eaf2] bg-white shadow-sm overflow-hidden">
               <header className="px-4 sm:px-5 py-3 bg-gray-50 border-b border-gray-100 flex items-center gap-2 flex-wrap">
                 <span className="text-sm font-bold text-gray-800 capitalize">{frDate(d.date ?? d.id)}</span>
                 {isNew && <span className="text-[11px] font-bold uppercase tracking-wide bg-red-500 text-white rounded-full px-2 py-0.5">Nouveau</span>}
@@ -167,7 +150,7 @@ export default function ActusCRM() {
                             {it.category}
                           </span>
                         )}
-                        {it.importance === "haute" && <span className="text-[11px] font-bold text-red-600">⚠️ Important</span>}
+                        {it.importance === "haute" && <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600"><AlertTriangle size={12} />Important</span>}
                         {it.publishedAt && <span className="text-[11px] text-gray-400">{it.publishedAt}</span>}
                       </div>
                       {it.title && <p className="font-bold text-gray-900 leading-snug">{it.title}</p>}

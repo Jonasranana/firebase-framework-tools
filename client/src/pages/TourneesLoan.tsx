@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Car, ExternalLink, FileUp, Home, Hotel, Map as MapIcon, Maximize2, RotateCcw, Trash2, Truck, UserPlus, Wrench } from "lucide-react";
+import { CalendarCheck, Car, ExternalLink, FileUp, Home, Hotel, Map as MapIcon, Maximize2, RotateCcw, Trash2, Truck, UserPlus, Wrench, MapPin, AlertTriangle, CheckCircle2, Settings, X } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import {
   PARAMS_DEFAUT,
@@ -12,7 +12,9 @@ import {
   type Geo,
   type ModeLogement,
   type ParamsLoan,
+  type PrevuLoan,
   type Resultat,
+  prevusDe,
 } from "@/lib/tourneesLoan";
 import { useSimuParams } from "@/lib/margeSimu";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -86,7 +88,17 @@ const GROUPES: { titre: string; icon: typeof Wrench; champs: Champ[] }[] = [
   },
 ];
 
-export default function TourneesLoan({ email }: { email: string }) {
+export default function TourneesLoan({
+  email,
+  onPlan,
+  datesPose,
+  onFixer,
+}: {
+  email: string;
+  onPlan?: (prevus: PrevuLoan[]) => void; // poses prévues, pour le calendrier des chantiers
+  datesPose?: Record<string, string>; // date de pose déjà inscrite dans la fiche Pac Pac (par fiche)
+  onFixer?: (leadId: string, date: string) => void; // inscrire la date de la tournée dans la fiche
+}) {
   // Téléphone : les jours de chaque semaine sont empilés (au lieu de 5 à 7 colonnes serrées).
   const mobile = useIsMobile();
   const [dossiers, setDossiers] = useState<DossierLoan[]>([]);
@@ -202,6 +214,9 @@ export default function TourneesLoan({ email }: { email: string }) {
       s("Restent sur place le week-end · Airbnb dès " + params.airbnbDesNuits + " nuits", { ...params, retourWeekend: false }, "auto"),
     ];
   }, [geo, dossiers, params, simu]);
+  useEffect(() => {
+    onPlan?.(prevusDe(res));
+  }, [res, onPlan]);
   const meilleur = scenarios.length ? scenarios.reduce((a, b) => (a.r.total.cout <= b.r.total.cout ? a : b)) : null;
 
   const setP = (k: keyof ParamsLoan, v: any) => enregistrer({ params: { ...params, [k]: v } });
@@ -235,7 +250,7 @@ export default function TourneesLoan({ email }: { email: string }) {
   if (!loaded) return <p className="text-sm text-gray-500 py-10 text-center">Chargement…</p>;
 
   return (
-    <div className="max-w-[1400px] mx-auto space-y-4 sm:space-y-6 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900 [&_input[type=checkbox]]:accent-[#0073ea]">
+    <div className="w-full space-y-4 sm:space-y-6 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900 [&_input[type=checkbox]]:accent-[#1f4b7f]">
       {/* En-tête */}
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex-1 min-w-[260px]">
@@ -301,7 +316,7 @@ export default function TourneesLoan({ email }: { email: string }) {
                   Règles de la tournée : jusqu'à {params.rayonMax} km de {params.depart}, plus loin seulement en groupe
                 </summary>
             <div className="px-3 pb-3 text-sm text-gray-700 flex flex-wrap items-center gap-2">
-              <span>📍 On va jusqu'à</span>
+              <span className="inline-flex items-center gap-1"><MapPin size={14} />On va jusqu'à</span>
               <input type="number" value={params.rayonMax} onChange={(e) => setP("rayonMax", Number(e.target.value) || 0)} className="w-20 border border-gray-300 rounded-md px-2 py-1 text-right" />
               <span>km de {params.depart}. Plus loin, seulement s'il y a au moins</span>
               <input type="number" value={params.groupeMin} onChange={(e) => setP("groupeMin", Number(e.target.value) || 1)} className="w-14 border border-gray-300 rounded-md px-2 py-1 text-right" />
@@ -385,9 +400,9 @@ export default function TourneesLoan({ email }: { email: string }) {
                           {!t.refs.length ? (
                             <span>Pas de pose cette semaine pour l'instant.</span>
                           ) : pb.length ? (
-                            <span>⚠️ {pb.join(" · ")}</span>
+                            <span className="inline-flex items-start gap-1.5"><AlertTriangle size={15} className="mt-0.5 shrink-0" />{pb.join(" · ")}</span>
                           ) : (
-                            <span>✅ Ça tient : {joursP} jour{joursP > 1 ? "s" : ""} de pose sur 5, retour à {params.depart} {params.retourWeekend ? "le vendredi" : "en fin de tournée"}.</span>
+                            <span className="inline-flex items-start gap-1.5"><CheckCircle2 size={15} className="mt-0.5 shrink-0" />Ça tient : {joursP} jour{joursP > 1 ? "s" : ""} de pose sur 5, retour à {params.depart} {params.retourWeekend ? "le vendredi" : "en fin de tournée"}.</span>
                           )}
                         </div>
                       );
@@ -469,6 +484,22 @@ export default function TourneesLoan({ email }: { email: string }) {
                                         </button>
                                       </span>
                                     )}
+                                    {lig?.d.leadId && onFixer && !j.texte.includes("jour 2") && (() => {
+                                      const dansFiche = datesPose?.[lig.d.leadId!] ?? "";
+                                      return dansFiche === j.date ? (
+                                        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 align-middle" title="Cette date est inscrite dans la fiche Pac Pac">
+                                          <CheckCircle2 size={11} /> Date dans la fiche
+                                        </span>
+                                      ) : (
+                                        <button
+                                          onClick={() => onFixer(lig.d.leadId!, j.date)}
+                                          className="ml-2 inline-flex items-center gap-1 rounded-full border border-[#c5d4e6] bg-white px-2 py-0.5 text-[11px] font-bold text-[#1f4b7f] hover:bg-[#edf2f8] align-middle"
+                                          title={dansFiche ? `La fiche a une autre date de pose (${jourFr(dansFiche)}) : la remplacer par celle de la tournée` : "Inscrire cette date de pose dans la fiche Pac Pac (elle apparaît dans le calendrier)"}
+                                        >
+                                          <CalendarCheck size={11} /> {dansFiche ? `Fiche : ${jourFr(dansFiche)} · mettre ce jour` : "Fixer dans la fiche"}
+                                        </button>
+                                      );
+                                    })()}
                                     {lig && lig.jours > 1 && <span className="text-gray-400"> · {j.texte.includes("jour 2") ? "2e jour" : "1er jour"}</span>}
                                     {j.km > 150 && (
                                       <span className="block text-[11px] text-[#d97706]">
@@ -771,7 +802,7 @@ export default function TourneesLoan({ email }: { email: string }) {
           {/* Réglages et détails, repliés */}
           <details className="bg-white border border-gray-200 rounded-2xl group">
             <summary className="px-5 py-4 cursor-pointer select-none flex items-center gap-2 text-gray-800 font-bold">
-              ⚙️ Réglages, prix et détail des calculs
+              <Settings size={17} className="text-gray-500" /> Réglages, prix et détail des calculs
               <span className="text-sm font-normal text-gray-500">(à ouvrir si besoin)</span>
             </summary>
             <div className="px-5 pb-5 space-y-5">

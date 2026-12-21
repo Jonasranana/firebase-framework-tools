@@ -2,7 +2,12 @@ import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/li
 // Menu allégé pour les personnes qui ne sont pas de la direction (ex. Mebarek, premiers appels) :
 // ces pages ne leur servent pas au quotidien. Demande de Jonas du 5/12.
 const EQUIPE_DIRECTION = [...STATS_VIEWERS];
-const PAGES_DIRECTION = ["gonflage", "archives", "clients", "praimy", "bets"];
+const PAGES_DIRECTION = ["praimy", "bets"];
+// Pages que personne d'autre n'a ouvertes en 30 jours (audit du 14/12) : visibles pour Jonas seulement.
+// « Archives Monday » : tout l'historique Monday copié dans le CRM (Jonas n'a plus accès à Monday, 15/12).
+const PAGES_JONAS = ["stats", "actus", "documents", "pacarchive", "archives"];
+// Retirées du menu pour tout le monde (audit, « go » de Jonas du 15/12) : rien n'est effacé, il suffit de les retirer d'ici.
+const PAGES_RETIREES = ["clients", "gonflage", "artisans"];
 import AutomatismesBouton from "@/components/AutomatismesBouton";
 import { useEffect, useState } from "react";
 import {
@@ -20,7 +25,9 @@ import {
   UserPlus,
   LogOut,
   Menu,
+  Moon,
   Percent,
+  Sun,
   Users,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -80,7 +87,8 @@ export type AdminPage =
   | "pacarchive"
   | "activite"
   | "parrainage"
-  | "rge";
+  | "rge"
+  | "terrain";
 
 export const PAGE_TITLES: Record<AdminPage, string> = {
   leads: "Pac Pac",
@@ -98,13 +106,14 @@ export const PAGE_TITLES: Record<AdminPage, string> = {
   archives: "Archives Monday",
   actus: "Actualités aides",
   renta: "Pub Meta",
-  planning: "Planning chantiers",
+  planning: "Chantiers et tournées",
   bets: "Dossiers BETS",
   loan: "Tournées Loan",
   pacarchive: "Les archives de Pac Pac",
   activite: "Activité de l'équipe",
   parrainage: "Parrainage",
   rge: "Dossier RGE",
+  terrain: "Terrain",
 };
 
 // Petit nom gris sous le titre de la barre du haut : dit ce qu'est la page (demande de Jonas du 11/12).
@@ -123,14 +132,15 @@ export const PAGE_KINDS: Record<AdminPage, string> = {
   praimy: "Suivi des dossiers",
   archives: "Archives",
   actus: "Veille des aides",
-  renta: "Tableau de bord de la pub",
-  planning: "Calendrier des chantiers",
+  renta: "Pubs, clients signés, leads, page /pac et équipe",
+  planning: "Calendrier des chantiers et tournées de Loan",
   bets: "Suivi des dossiers",
   loan: "Planning des tournées",
   pacarchive: "Colonnes archivées",
   activite: "Suivi de l'équipe",
   parrainage: "Programme de parrainage",
   rge: "Liste des pièces",
+  terrain: "Formulaires de chantier",
 };
 
 const PAGES = Object.keys(PAGE_TITLES) as AdminPage[];
@@ -160,7 +170,7 @@ export function rememberPage(p: AdminPage, item?: SideItem | null) {
 
 // Pastille « Connecté en tant que … » (barre du haut) : photo de profil, nom,
 // poste, et menu (modifier mon profil, équipe et accès, déconnexion).
-const UserChip = ({ name, email, onNavigate, onSignOut }: { name: string; email: string; onNavigate: (p: AdminPage, item?: SideItem) => void; onSignOut: () => void }) => {
+const UserChip = ({ name, email, onNavigate, onSignOut, sombre, onTheme }: { name: string; email: string; onNavigate: (p: AdminPage, item?: SideItem) => void; onSignOut: () => void; sombre: boolean; onTheme: () => void }) => {
   const team = useTeam();
   const me = team?.find((m) => m.email === email.toLowerCase());
   const shownName = me?.name || name;
@@ -204,6 +214,12 @@ const UserChip = ({ name, email, onNavigate, onSignOut }: { name: string; email:
               <UserPlus size={15} /> Équipe et accès
             </button>
             <button
+              onClick={onTheme}
+              className="w-full flex items-center gap-2 text-left text-sm font-semibold text-gray-700 hover:bg-gray-100 rounded-lg px-2.5 py-2"
+            >
+              {sombre ? <Sun size={15} /> : <Moon size={15} />} {sombre ? "Mode clair" : "Mode sombre"}
+            </button>
+            <button
               onClick={onSignOut}
               className="w-full flex items-center gap-2 text-left text-sm font-semibold text-red-600 hover:bg-red-50 rounded-lg px-2.5 py-2"
             >
@@ -245,7 +261,7 @@ const SidebarBody = ({
 }) => (
   <div className="flex flex-col h-full">
     <div className="flex-1 min-h-0">
-      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={[...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges", "loan"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite"]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
+      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={["loan", "stats", ...PAGES_RETIREES, ...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite", ...PAGES_JONAS]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
     </div>
     {error && !compact && <p className="px-3 py-1 text-[11px] text-red-600">{error}</p>}
     <div className="border-t border-gray-100 p-2 space-y-0.5">
@@ -333,7 +349,7 @@ export default function AdminShell({
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  useAdminTheme();
+  const [theme, basculerTheme] = useAdminTheme();
   // Design du CRM (pour tout le monde) : classe .crm-v2 sur la page, styles dans index.css.
   useEffect(() => {
     document.documentElement.classList.add("crm-v2");
@@ -417,7 +433,9 @@ export default function AdminShell({
       save({ ...config, folders: config.folders.map((f) => ({ ...f, items: f.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) })) }),
   };
   const activeId = activeItem?.id ?? items.find((i) => i.kind === "page" && i.page === page)?.id ?? "";
-  const title = activeItem?.title ?? items.find((i) => i.kind === "page" && i.page === page)?.title ?? PAGE_TITLES[page];
+  const titleBrut = activeItem?.title ?? items.find((i) => i.kind === "page" && i.page === page)?.title ?? PAGE_TITLES[page];
+  // Planning et Tournées réunis (14/12) : ancien nom enregistré dans le menu → nouveau nom.
+  const title = titleBrut === "Planning chantiers" ? PAGE_TITLES.planning : titleBrut;
   const kind = activeItem?.kind === "view" ? "Tableau" : PAGE_KINDS[page];
 
   // Lien direct vers un tableau « vue » (#view-<id>) : ouvert quand le menu est chargé.
@@ -484,6 +502,7 @@ export default function AdminShell({
         {/* En-tête de marque : logo IP5 Énergie en blanc sur un bandeau dégradé (comme Monday). */}
         {/* En-tête de marque orange (gardé aussi avec le nouveau design, à la demande d'Alexis). */}
         <div
+          data-garder-couleurs=""
           className={`relative flex items-center h-20 text-white overflow-hidden ${compact ? "justify-center" : "pl-5 pr-2 justify-between"}`}
           style={{ background: "linear-gradient(120deg,#173a5e 0%,#2b5a8f 100%)" }}
         >
@@ -525,7 +544,7 @@ export default function AdminShell({
       <Sheet open={drawer} onOpenChange={setDrawer}>
         <SheetContent side="left" className="w-72 p-0" dir="ltr">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          <div className="relative h-20 flex items-center gap-2.5 px-5 text-white overflow-hidden" style={{ background: "linear-gradient(120deg,#173a5e 0%,#2b5a8f 100%)" }}>
+          <div data-garder-couleurs="" className="relative h-20 flex items-center gap-2.5 px-5 text-white overflow-hidden" style={{ background: "linear-gradient(120deg,#173a5e 0%,#2b5a8f 100%)" }}>
             <LogoIP5 className="!h-12 !text-white" />
             <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/90 bg-white/15 rounded-full px-2 py-0.5">CRM</span>
             <span className="absolute inset-x-0 bottom-0 h-1" style={{ background: "linear-gradient(90deg,#ffd166,#ffffff80,#ffd166)" }} />
@@ -569,11 +588,20 @@ export default function AdminShell({
             <AideRubrique page={activeItem?.kind === "view" ? "view" : page} />
             <AutomatismesBouton email={email} />
             <MailSyncStatus email={email} />
+            <button
+              type="button"
+              onClick={basculerTheme}
+              title={theme === "sombre" ? "Passer en mode clair" : "Passer en mode sombre"}
+              aria-label={theme === "sombre" ? "Passer en mode clair" : "Passer en mode sombre"}
+              className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full text-[#1f4b7f] hover:bg-[#eef3fa]"
+            >
+              {theme === "sombre" ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             <PushBell email={email} onNavigate={(p) => onNavigate(p as AdminPage)} />
-            <UserChip name={userName || email} email={email} onNavigate={onNavigate} onSignOut={onSignOut} />
+            <UserChip name={userName || email} email={email} onNavigate={onNavigate} onSignOut={onSignOut} sombre={theme === "sombre"} onTheme={basculerTheme} />
           </div>
         </header>
-        <main className={`flex-1 min-w-0 p-2 sm:p-4 ${page === "leads" ? "md:px-5 md:pt-3 md:pb-5" : "md:p-6"}`}>{waitingView ? (
+        <main data-crm-page="" className={`flex-1 min-w-0 p-2 sm:p-4 md:px-5 md:pt-3 md:pb-5`}>{waitingView ? (
             <BrandLoader />
           ) : (
             <>

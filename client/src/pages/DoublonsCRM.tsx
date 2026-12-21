@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Users } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { CRM_LEADS_COLLECTION, formatPhone, phoneDigitsIntl, statusInfo, type Lead } from "@/lib/crm";
 import { CRM_DOCUMENTS_COLLECTION } from "@/lib/crmDocs";
@@ -176,19 +176,15 @@ export default function DoublonsCRM({ email, onOpenLead }: { email: string; onOp
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4">
-      <h2 className="text-xl font-extrabold text-gray-900">👥 Doublons</h2>
-      <p className="text-sm text-gray-500">
-        Fiches avec le même téléphone ou le même e-mail. <b>Rien n'est fusionné sans votre clic.</b> Les fiches fusionnées vont à la corbeille 30 jours.
-      </p>
-      {groups.length === 0 && <p className="text-sm text-gray-400 py-8 text-center">Aucun doublon détecté 🎉</p>}
+    <div className="w-full space-y-4">
+      {groups.length === 0 && <p className="text-sm text-gray-400 py-8 text-center">Aucun doublon détecté</p>}
       {groups.slice(0, 50).map((g) => {
         const key = clusterKey(g);
         const main = picked[key] ?? bestOf(g);
         return (
           <section key={key} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-2">
             {g.map((l) => (
-              <label key={l.id} className={`flex items-start gap-3 rounded-lg border p-2.5 cursor-pointer ${main === l.id ? "border-[#0073ea] bg-blue-50" : "border-gray-200"}`}>
+              <label key={l.id} className={`flex items-start gap-3 rounded-lg border p-2.5 cursor-pointer ${main === l.id ? "border-[#1f4b7f] bg-blue-50" : "border-gray-200"}`}>
                 <input type="radio" name={key} checked={main === l.id} onChange={() => setPicked({ ...picked, [key]: l.id })} className="mt-1" />
                 <div className="flex-1 min-w-0 text-sm">
                   <div className="font-semibold text-gray-900">
@@ -203,7 +199,7 @@ export default function DoublonsCRM({ email, onOpenLead }: { email: string; onOp
                     {l.source ? ` · ${l.source}` : ""}
                   </div>
                 </div>
-                <button type="button" onClick={(e) => (e.preventDefault(), onOpenLead(l.id))} className="text-xs font-semibold text-[#0073ea]">
+                <button type="button" onClick={(e) => (e.preventDefault(), onOpenLead(l.id))} className="text-xs font-semibold text-[#1f4b7f]">
                   Ouvrir
                 </button>
               </label>
@@ -215,7 +211,7 @@ export default function DoublonsCRM({ email, onOpenLead }: { email: string; onOp
               <button
                 disabled={busy === key}
                 onClick={() => doMerge(g)}
-                className="text-sm font-semibold text-white bg-[#0073ea] hover:bg-[#0060c2] rounded-md px-4 py-1.5 disabled:opacity-50"
+                className="text-sm font-semibold text-white bg-[#1f4b7f] hover:bg-[#173a5e] rounded-md px-4 py-1.5 disabled:opacity-50"
               >
                 {busy === key ? "Fusion…" : "Fusionner (garder la fiche cochée)"}
               </button>

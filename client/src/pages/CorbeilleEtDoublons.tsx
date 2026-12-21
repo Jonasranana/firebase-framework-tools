@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BarrePage, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import CorbeilleCRM from "./CorbeilleCRM";
 import DoublonsCRM from "./DoublonsCRM";
 import { allItems, useSidebar } from "@/lib/crmSidebar";
@@ -25,14 +26,14 @@ function TableauxSupprimes({ email }: { email: string }) {
     });
   const left = (iso: string) => Math.max(0, 30 - Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
   return (
-    <div className="max-w-3xl mx-auto bg-white rounded-xl border border-gray-200 p-4">
+    <div className="w-full bg-white rounded-xl border border-gray-200 p-4">
       <h3 className="text-sm font-bold text-gray-800 mb-2">Tableaux supprimés du menu</h3>
       <ul className="divide-y divide-gray-100">
         {trashed.map((t) => (
           <li key={t.id} className="flex items-center gap-3 py-2">
             <span className="flex-1 text-sm font-semibold text-gray-900 truncate">{t.title}</span>
             <span className="text-xs text-gray-400">{t.core ? "page d'origine" : `${left(t.deletedAt!)} j restants`}</span>
-            <button onClick={() => restore(t.id)} className="text-xs font-bold text-white bg-[#0073ea] rounded-md px-3 py-1.5">
+            <button onClick={() => restore(t.id)} className="text-xs font-bold text-white bg-[#1f4b7f] hover:bg-[#173a5e] rounded-md px-3 py-1.5">
               Restaurer
             </button>
           </li>
@@ -67,14 +68,14 @@ function ColonnesTableau({ boardId, title, email }: { boardId: string; title: st
   const list = cfg.colTrash ?? [];
   if (!list.length) return null;
   return (
-    <div className="max-w-3xl mx-auto bg-white rounded-xl border border-gray-200 p-4">
+    <div className="w-full bg-white rounded-xl border border-gray-200 p-4">
       <h3 className="text-sm font-bold text-gray-800 mb-2">Colonnes — {title}</h3>
       <ul className="divide-y divide-gray-100">
         {list.map((e) => (
           <li key={e.key} className="flex items-center gap-3 py-2">
             <span className="flex-1 text-sm font-semibold text-gray-900 truncate">{e.title}</span>
             <span className="text-xs text-gray-500">{e.kind === "archive" ? "Archivée (gardée sans limite)" : `Supprimée · ${colDaysLeft(e)} j restants`}</span>
-            <button onClick={() => write(restoreColumn(cfg, e.key))} className="text-xs font-bold text-white bg-[#0073ea] rounded-md px-3 py-1.5">
+            <button onClick={() => write(restoreColumn(cfg, e.key))} className="text-xs font-bold text-white bg-[#1f4b7f] rounded-md px-3 py-1.5">
               Réactiver
             </button>
             <button
@@ -109,19 +110,21 @@ function ColonnesSupprimees({ email }: { email: string }) {
 export default function CorbeilleEtDoublons({ email, onOpenLead }: { email: string; onOpenLead: (id: string) => void }) {
   const [tab, setTab] = useState<"corbeille" | "doublons">("corbeille");
   const btn = (k: typeof tab, label: string) => (
-    <button
-      onClick={() => setTab(k)}
-      className={`px-4 py-2 text-sm font-semibold rounded-full border ${tab === k ? "bg-[#0073ea] text-white border-[#0073ea]" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"}`}
-    >
+    <button onClick={() => setTab(k)} className={ongletClasse(tab === k)}>
       {label}
     </button>
   );
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2 justify-center">
-        {btn("corbeille", "🗑️ Corbeille")}
-        {btn("doublons", "👥 Doublons")}
-      </div>
+    <div className="space-y-3">
+      <BarrePage className="!mb-0">
+        {btn("corbeille", "Corbeille")}
+        {btn("doublons", "Doublons")}
+        <TexteBarre>
+          {tab === "corbeille"
+            ? "Les fiches supprimées ou fusionnées restent ici 30 jours, puis sont effacées. D'ici là, on peut les restaurer."
+            : "Fiches avec le même téléphone ou le même e-mail. Rien n'est fusionné sans votre clic."}
+        </TexteBarre>
+      </BarrePage>
       {tab === "corbeille" && <TableauxSupprimes email={email} />}
       {tab === "corbeille" && <ColonnesSupprimees email={email} />}
       {tab === "corbeille" ? <CorbeilleCRM email={email} /> : <DoublonsCRM email={email} onOpenLead={onOpenLead} />}

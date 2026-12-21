@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { BarrePage, TexteBarre } from "@/components/BarrePage";
+import { Check, Copy, MessageSquare } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { statusInfo, type Lead } from "@/lib/crm";
@@ -64,15 +66,15 @@ export default function ParrainageCRM({ email }: { email: string }) {
   const signesFilleuls = filleuls.filter(isSigne);
   // La prime est due quand le filleul est installé (comme promis dans le SMS).
   const dues = filleuls.filter((f) => installe(f) && f.fields?.primeParrain !== "payée");
-  const tuile = "rounded-2xl border border-[#e6eaf2] bg-white px-4 py-3 shadow-sm";
+  const tuile = "rounded-xl border border-[#e6eaf2] bg-white px-4 py-3";
 
   return (
-    <div className="max-w-[1300px] mx-auto space-y-4">
-      <div>
-        <p className="text-[13px] text-gray-500">
-          Chaque client signé a son lien personnel. S'il l'envoie à un proche et que ce proche installe sa pompe à chaleur, le client touche {PRIME_PARRAIN} €. Les demandes des proches arrivent dans Pac Pac comme les autres (source « parrainage »).
-        </p>
-      </div>
+    <div className="w-full space-y-4">
+      <BarrePage className="!mb-0">
+        <TexteBarre>
+          Chaque client signé a son lien personnel. Si un proche installe sa pompe à chaleur, le client touche {PRIME_PARRAIN} €. Les demandes des proches arrivent dans Pac Pac (source « parrainage »).
+        </TexteBarre>
+      </BarrePage>
       {msg && <p className="text-sm text-red-600">{msg}</p>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -83,8 +85,8 @@ export default function ParrainageCRM({ email }: { email: string }) {
       </div>
 
       {/* Filleuls */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-4">
-        <h2 className="text-base font-black text-gray-900">Les proches envoyés par nos clients</h2>
+      <div className="rounded-xl border border-[#e6eaf2] bg-white p-4">
+        <h2 className="text-[15px] font-bold text-gray-900">Les proches envoyés par nos clients</h2>
         {filleuls.length === 0 ? (
           <p className="mt-1 text-sm text-gray-500">Pas encore de filleul. Envoyez le lien aux clients signés ci-dessous.</p>
         ) : (
@@ -126,8 +128,8 @@ export default function ParrainageCRM({ email }: { email: string }) {
       </div>
 
       {/* Parrains */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-4">
-        <h2 className="text-base font-black text-gray-900">Proposer le parrainage aux clients signés</h2>
+      <div className="rounded-xl border border-[#e6eaf2] bg-white p-4">
+        <h2 className="text-[15px] font-bold text-gray-900">Proposer le parrainage aux clients signés</h2>
         <p className="text-sm text-gray-600">Le bon moment : juste après la pose, quand le client est content. Le SMS contient son lien personnel.</p>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-sm">
@@ -150,8 +152,8 @@ export default function ParrainageCRM({ email }: { email: string }) {
                     <td className="text-gray-500">{propose ? jour(propose) : "jamais"}</td>
                     <td className="text-right whitespace-nowrap">
                       {l.phone && (
-                        <a href={lienSms(l.phone, texte)} onClick={() => partager(l, "SMS")} className="md:hidden rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f]">
-                          💬 SMS
+                        <a href={lienSms(l.phone, texte)} onClick={() => partager(l, "SMS")} className="md:hidden inline-flex items-center gap-1 rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f]">
+                          <MessageSquare size={13} /> SMS
                         </a>
                       )}
                       <button
@@ -161,9 +163,9 @@ export default function ParrainageCRM({ email }: { email: string }) {
                           partager(l, "SMS copié");
                         }}
                         title={texte}
-                        className="hidden md:inline rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f] hover:bg-[#dde6f1]"
+                        className="hidden md:inline-flex items-center gap-1 rounded-lg bg-[#edf2f8] px-2 py-1 text-xs font-bold text-[#1f4b7f] hover:bg-[#dde6f1]"
                       >
-                        {copie === l.id ? "✓ Copié" : "💬 Copier le SMS"}
+                        {copie === l.id ? <><Check size={13} /> Copié</> : <><Copy size={13} /> Copier le SMS</>}
                       </button>
                     </td>
                   </tr>

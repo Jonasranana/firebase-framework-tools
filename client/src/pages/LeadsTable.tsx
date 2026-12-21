@@ -36,9 +36,10 @@ import {
   Phone,
   Plus,
   Trash2,
+  UserPlus,
 } from "lucide-react";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
-import { LEAD_STATUSES, couleurLigne } from "@/lib/crm";
+import { LEAD_STATUSES, couleurLigne, formatPhone } from "@/lib/crm";
 import { useTeam } from "@/lib/crmTeam";
 import { AddTypeList } from "./ColumnMenu";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -379,7 +380,7 @@ const AddRow = ({ color, onAdd, focus, nameWidth = 300 }: { color: string; onAdd
               setV("");
             }
           }}
-          placeholder="Ajouter un lead (nom + Entrée)"
+          placeholder="Ajouter un client (nom + Entrée)"
           className="w-full text-sm bg-transparent outline-none placeholder:text-gray-400"
         />
       </div>
@@ -395,7 +396,7 @@ const AjoutManuel = ({ color, onClick, haut }: { color: string; onClick: () => v
       className={`inline-flex items-center gap-1.5 text-[13px] font-bold text-[#1f4b7f] hover:bg-[#edf2f8] ${haut ? "rounded-lg border border-dashed border-[#c5d4e6] bg-white px-3 py-1" : "px-3 h-9"}`}
       style={haut ? undefined : { borderLeft: `6px solid ${color}` }}
     >
-      <Plus size={15} strokeWidth={2.5} /> Ajouter un lead
+      <UserPlus size={15} strokeWidth={2.25} /> Ajouter un client
     </button>
   </div>
 );
@@ -471,7 +472,7 @@ const GroupMenu = ({
       <PopoverContent className="w-64 p-1.5 bg-white text-gray-900 border border-gray-200 shadow-xl" align="start">
         {panel === "" && (
           <>
-            <Item icon={Plus} label="Ajouter un lead au groupe" onClick={() => { close(); onAddLead(); }} />
+            <Item icon={Plus} label="Ajouter un client au groupe" onClick={() => { close(); onAddLead(); }} />
             <Item icon={collapsed ? ChevronDown : ChevronRight} label={collapsed ? "Développer ce groupe" : "Réduire ce groupe"} onClick={() => { close(); onToggle(); }} />
             <Item icon={ChevronsDownUp} label="Réduire tous les groupes" onClick={() => { close(); onCollapseAll(); }} />
             <Item icon={ChevronsUpDown} label="Développer tous les groupes" onClick={() => { close(); onExpandAll(); }} />
@@ -630,7 +631,7 @@ const PeopleCell = ({ value, onSave }: { value: string; onSave: (v: string) => v
           <button key={n} onClick={() => toggle(n)} className="w-full flex items-center gap-2 text-sm px-2 py-1.5 rounded-md hover:bg-gray-100">
             <Avatar name={n} photoUrl={team?.find((m) => m.name === n)?.photoUrl} size={22} />
             <span className="flex-1 text-left truncate">{n}</span>
-            {selected.includes(n) && <span className="text-[#0073ea] text-xs font-bold">✓</span>}
+            {selected.includes(n) && <span className="text-[#1f4b7f] text-xs font-bold">✓</span>}
           </button>
         ))}
       </PopoverContent>
@@ -750,8 +751,8 @@ export const ColumnsMenu = ({ visible, onChange }: { visible: string[]; onChange
   <Popover>
     <PopoverTrigger asChild>
       <button
-        className={`inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md hover:bg-orange-50 hover:text-[#c2410c] data-[state=open]:bg-orange-50 ${
-          visible.length < LEAD_COLUMNS.length ? "bg-[#fff0e6] text-[#c2410c]" : "text-gray-700"
+        className={`inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-md hover:bg-gray-100 hover:text-gray-900 data-[state=open]:bg-gray-100 ${
+          visible.length < LEAD_COLUMNS.length ? "bg-[#edf2f8] text-[#1f4b7f]" : "text-gray-700"
         }`}
       >
         <EyeOff size={15} /> Masquer{visible.length < LEAD_COLUMNS.length ? ` / ${LEAD_COLUMNS.length - visible.length}` : ""}
@@ -802,7 +803,7 @@ const RowCheck = ({ checked, onChange, label, className = "" }: { checked: boole
       onChange(!checked);
     }}
     className={`shrink-0 w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center transition-colors ${
-      checked ? "bg-[#0073ea] border-[#0073ea] text-white" : "bg-white border-gray-300 hover:border-[#0073ea]"
+      checked ? "bg-[#1f4b7f] border-[#1f4b7f] text-white" : "bg-white border-gray-300 hover:border-[#1f4b7f]"
     } ${className}`}
   >
     {checked && <Check size={12} strokeWidth={3.5} />}
@@ -828,7 +829,7 @@ const BulkBar = ({
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 rounded-2xl bg-white text-gray-900 border border-gray-200 shadow-[0_12px_40px_rgba(0,0,0,0.22)] pl-1.5 pr-2 py-1.5 max-w-[96vw]">
       <div className="flex items-center gap-2 pl-2 pr-3 mr-1 border-r border-gray-200">
-        <span className="min-w-[26px] h-[26px] px-1.5 rounded-full bg-[#0073ea] text-white text-sm font-bold flex items-center justify-center">{ids.length}</span>
+        <span className="min-w-[26px] h-[26px] px-1.5 rounded-full bg-[#1f4b7f] text-white text-sm font-bold flex items-center justify-center">{ids.length}</span>
         <span className="text-sm font-semibold text-gray-700">sélectionné{ids.length > 1 ? "s" : ""}</span>
       </div>
 
@@ -977,6 +978,7 @@ const LeadRow = memo(function LeadRow({
       className={`group grid items-stretch border-b border-[#e6e9f0] h-9 ${selected ? "bg-blue-50" : ageBg ? "hover:brightness-95" : "hover:bg-gray-50"}`}
       style={{ gridTemplateColumns: template, background: ageBg }}
     >
+      {ageBg && age && <span aria-hidden data-fond-ligne={age} className="hidden" />}
       {cols.map((c, i) => {
         const horsEcran = (k: number) => k < cols.length && cols[k].type !== "name" && (k < colA || k > colB);
         if (horsEcran(i)) {
@@ -993,6 +995,7 @@ const LeadRow = memo(function LeadRow({
             className={`sticky left-0 z-10 group-hover:bg-gray-50 flex items-center gap-1 pr-1 border-r border-[#e6e9f0] ${selected ? "bg-blue-50" : "bg-white"} shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]`}
             style={{ borderLeft: `6px solid ${color}`, background: ageBg }}
           >
+            {ageBg && age && <span aria-hidden data-fond-ligne={age} className="hidden" />}
             {draggable && (
               // Bande de couleur du groupe, tout à gauche : la main apparaît ici, on attrape la ligne.
               <span
@@ -1061,7 +1064,7 @@ const LeadRow = memo(function LeadRow({
         ) : c.type === "phone" ? (
           <div key={c.key} data-cell={c.key} className="border-l border-[#e6e9f0] flex items-center min-w-0">
             <div className="flex-1 min-w-0 h-full">
-              <EditableCell value={l.phone} type="tel" onSave={(v) => onPatch(l.id, { phone: v })} />
+              <EditableCell value={l.phone} type="tel" display={formatPhone} onSave={(v) => onPatch(l.id, { phone: v })} />
             </div>
             {telHref(l.phone) && (
               <span className="flex gap-1 pr-1 shrink-0 opacity-0 group-hover:opacity-100">
@@ -1090,7 +1093,7 @@ const LeadRow = memo(function LeadRow({
 const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTotals }: { cols: LeadColumn[]; template: string; rows: Lead[]; showTotals: boolean }) {
   if (!rows.length) return null;
   return (
-    <div className="grid items-stretch h-11 text-[12px]" style={{ gridTemplateColumns: template }}>
+    <div className="grid items-stretch h-8 text-[12px]" style={{ gridTemplateColumns: template }}>
       {cols.map((c, i) => {
         if (i === 0) return <div key={c.key} className="sticky left-0 z-10 bg-gray-50" />;
         if (c.type === "status") {
@@ -1102,15 +1105,15 @@ const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTota
           const segs = Array.from(counts.entries())
             .map(([k, n]) => {
               const o = (c.options ?? []).find((x) => x.key === k);
-              return { label: o?.label || "Vide", hex: o && o.label ? o.hex : "#c4c4c4", n };
+              return { k, label: o?.label || "Vide", hex: o && o.label ? o.hex : "#c4c4c4", n };
             })
             .sort((a, b) => b.n - a.n);
           return (
-            <div key={c.key} className="border border-[#e6e9f0] border-t-0 bg-white flex items-center px-1.5">
-              <div className="flex w-full h-6 rounded-sm overflow-hidden">
+            <div key={c.key} className="bg-white flex items-center px-2">
+              <div className="flex w-full h-1.5 rounded-full overflow-hidden">
                 {segs.map((g) => (
                   <span
-                    key={g.label}
+                    key={g.k}
                     title={`${g.label} : ${g.n} (${Math.round((g.n / rows.length) * 100)} %)`}
                     style={{ background: g.hex, width: `${(g.n / rows.length) * 100}%` }}
                   />
@@ -1123,13 +1126,13 @@ const GroupSummary = memo(function GroupSummary({ cols, template, rows, showTota
         if (isNumber && showTotals) {
           const t = columnTotal(c, rows);
           return (
-            <div key={c.key} className="border border-[#e6e9f0] border-t-0 bg-white flex flex-col items-center justify-center leading-tight">
+            <div key={c.key} className="bg-white flex flex-col items-center justify-center leading-tight">
               <span className="font-bold text-gray-800 truncate max-w-full px-1">{t ? t.replace(/^moy\. /, "") : "0"}</span>
               <span className="text-[10px] text-gray-400">{c.unit === "%" ? "Moyenne" : "Somme"}</span>
             </div>
           );
         }
-        return <div key={c.key} className="border border-[#e6e9f0] border-t-0 bg-white" />;
+        return <div key={c.key} className="bg-white" />;
       })}
     </div>
   );
@@ -1190,7 +1193,7 @@ const GroupPager = ({
 }) => {
   const from = page * parPage + 1;
   const to = Math.min(total, (page + 1) * parPage);
-  const arrow = "w-7 h-7 inline-flex items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 hover:bg-orange-50 hover:text-[#c2410c] disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-gray-600";
+  const arrow = "w-7 h-7 inline-flex items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-gray-600";
   return (
     <span
       className={`inline-flex items-center gap-1.5 ${compact ? "" : "ml-2"}`}
@@ -1810,7 +1813,7 @@ export default function LeadsTable({
       {(dragCol || dragLead) && (
         <style>{[
           dragCol ? `[data-cell="${dragCol}"]{opacity:.3}` : "",
-          dragCol && overCol && overCol !== dragCol ? `[data-cell="${overCol}"]{box-shadow:inset 3px 0 0 #0073ea;background:#eef5ff}` : "",
+          dragCol && overCol && overCol !== dragCol ? `[data-cell="${overCol}"]{box-shadow:inset 3px 0 0 #1f4b7f;background:#eef5ff}` : "",
           dragLead ? `[data-rowid="${dragLead}"]{opacity:.3}` : "",
         ].join("")}</style>
       )}
@@ -1872,7 +1875,7 @@ export default function LeadsTable({
                 const id = e.dataTransfer.getData("text/lead-id");
                 if (id) onGroup(id, st.id);
               }}
-              className={`rounded-lg transition-colors ${dropOver === st.id ? "bg-blue-50 ring-2 ring-[#579bfc]" : ""} ${dropGroup === st.id && dragGroup !== st.id ? "ring-2 ring-[#0073ea] bg-blue-50/60" : ""} ${dragGroup === st.id ? "opacity-50" : ""}`}
+              className={`rounded-lg transition-colors ${dropOver === st.id ? "bg-blue-50 ring-2 ring-[#579bfc]" : ""} ${dropGroup === st.id && dragGroup !== st.id ? "ring-2 ring-[#1f4b7f] bg-blue-50/60" : ""} ${dragGroup === st.id ? "opacity-50" : ""}`}
             >
               <div
                 className={`group/head flex items-center gap-1 h-9 px-1 sticky left-0 top-0 z-30 bg-gray-50 ${readOnlyGroups ? "" : "cursor-grab"}`}
@@ -1885,11 +1888,20 @@ export default function LeadsTable({
                   style={{ color: st.color }}
                 >
                   {isCollapsed ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
-                  <span className="text-lg font-bold">{st.title}</span>
-                  <span className="text-xs font-bold rounded-full px-2.5 py-0.5" style={{ background: `${st.color}1f`, color: st.color }}>
-                    {rows.length} lead{rows.length > 1 ? "s" : ""}
+                  <span className="text-[15px] font-bold">{st.title}</span>
+                  <span className="text-xs font-semibold text-gray-400">
+                    {rows.length}
                   </span>
                 </button>
+                {onAddManual && !isCollapsed && (
+                  <button
+                    onClick={() => onAddManual(readOnlyGroups ? "" : st.id)}
+                    title="Ajouter un client dans ce groupe"
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-semibold text-gray-500 hover:bg-[#edf2f8] hover:text-[#1f4b7f]"
+                  >
+                    <UserPlus size={14} strokeWidth={2.25} /> Ajouter
+                  </button>
+                )}
                 {paged && !isCollapsed && <GroupPager page={page} pages={pages} total={rows.length} color={st.color} onPage={goPage} parPage={parPage} />}
                 {!readOnlyGroups && (
                 <GroupMenu
@@ -1920,7 +1932,6 @@ export default function LeadsTable({
 
               {!isCollapsed && (
                 <div>
-                {onAddManual && <AjoutManuel color={st.color} onClick={() => onAddManual(readOnlyGroups ? "" : st.id)} haut />}
                 <div data-groupcard="" className="bg-white rounded-lg border border-[#e6e9f0] overflow-clip">
                   <div
                     className="grid text-xs font-semibold text-gray-500 bg-white border-b border-[#e6e9f0] h-10 items-center sticky top-9 z-20"
@@ -1981,7 +1992,7 @@ export default function LeadsTable({
                           className={`group/col relative h-full pt-2 px-2 border-l border-[#e6e9f0] flex items-center gap-1 min-w-0 ${i === 0 ? "sticky left-0 z-10 bg-white border-r border-[#e6e9f0]" : ""} ${movable ? "cursor-grab" : ""} ${dragCol === c.key ? "opacity-40" : ""}`}
                           style={{
                             ...(i === 0 ? { borderLeft: `6px solid ${st.color}` } : {}),
-                            ...(overCol === c.key && dragCol !== c.key ? { boxShadow: "inset 3px 0 0 #0073ea", background: "#eef5ff" } : {}),
+                            ...(overCol === c.key && dragCol !== c.key ? { boxShadow: "inset 3px 0 0 #1f4b7f", background: "#eef5ff" } : {}),
                           }}
                           title={movable ? `${c.title} — glisser pour déplacer la colonne` : c.title}
                         >

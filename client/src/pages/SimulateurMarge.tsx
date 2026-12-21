@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BarrePage, LibelleBarre, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { PROFILS, SIMU_DEFAUT, ZONES, calculMarge, facteurSurface, useSimuParams, type Bareme, type SimuParams } from "@/lib/margeSimu";
 
@@ -90,43 +91,30 @@ export default function SimulateurMarge({ email }: { email: string }) {
   );
 
   return (
-    <div className="max-w-[1600px] mx-auto space-y-3 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900">
-      {/* Choix du barème : bien visible, tout en haut */}
-      <div className="flex flex-wrap items-stretch gap-2">
+    <div className="w-full space-y-3 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900">
+      {/* Choix du barème : barre commune à tout le CRM (16/12) */}
+      <BarrePage className="!mb-0">
+        <LibelleBarre>Barème</LibelleBarre>
         {(
           [
             ["2026", "Ancien barème", "MaPrimeRénov' + CEE · règles du 16/11/2026"],
             ["2027", "Barème 2027", "CEE seules · arrêté du 8/12/2026"],
           ] as [Bareme, string, string][]
-        ).map(([b, l, d]) => {
-          const on = bareme === b;
-          const couleur = b === "2027" ? "#059669" : "#1f4b7f";
-          return (
-            <button
-              key={b}
-              onClick={() => choisirBareme(b)}
-              aria-pressed={on}
-              className={`text-left rounded-2xl border-2 px-4 py-2.5 min-w-[230px] transition shadow-sm ${on ? "text-white" : "bg-white text-gray-800 border-[#dfe5ef] hover:border-gray-300"}`}
-              style={on ? { background: couleur, borderColor: couleur } : undefined}
-            >
-              <span className="flex items-center gap-2 text-[15px] font-extrabold">
-                <span className={`w-3.5 h-3.5 rounded-full border-2 ${on ? "bg-white border-white" : "border-gray-300"}`} />
-                {l}
-              </span>
-              <span className={`block mt-0.5 pl-[22px] text-xs ${on ? "text-white/85" : "text-gray-500"}`}>{d}</span>
-            </button>
-          );
-        })}
-        <p className="self-center text-xs text-gray-500 max-w-md">
+        ).map(([b, l, d]) => (
+          <button key={b} onClick={() => choisirBareme(b)} aria-pressed={bareme === b} title={d} className={ongletClasse(bareme === b)}>
+            {l}
+          </button>
+        ))}
+        <TexteBarre>
           PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce
           {b27 ? " + forfaits de l'arrêté du 8/12/2026, sans MaPrimeRénov'." : " + MaPrimeRénov'."}
-        </p>
-      </div>
+        </TexteBarre>
+      </BarrePage>
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="grid lg:grid-cols-[320px_minmax(0,1fr)] gap-3 items-start">
         {/* Gauche : tous les réglages, compacts */}
-        <aside className="bg-white border border-[#e6eaf2] rounded-2xl p-3.5 space-y-3 shadow-sm">
+        <aside className="bg-white border border-[#e6eaf2] rounded-xl p-3.5 space-y-3">
           {BLOCS.map((b) => (
             <div key={b.titre}>
               <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-[#1f4b7f] mb-1.5">{b.titre}</h3>
@@ -185,10 +173,10 @@ export default function SimulateurMarge({ email }: { email: string }) {
               </p>
               <p className="text-[11px] text-gray-500">vente à {eur(params.prix)} TTC</p>
             </div>
-            <div className="rounded-2xl px-4 py-3 shadow-sm text-white" style={{ background: "linear-gradient(120deg,#047857,#059669)" }}>
-              <p className="text-xs text-white/80">Meilleur cas</p>
-              <p className="text-2xl font-extrabold leading-tight">{eur(best.r.marge)}</p>
-              <p className="text-[11px] text-white/80">
+            <div className="rounded-xl border border-[#e6eaf2] bg-white px-4 py-3">
+              <p className="text-xs text-gray-500">Meilleur cas</p>
+              <p className="text-2xl font-extrabold leading-tight text-[#059669]">{eur(best.r.marge)}</p>
+              <p className="text-[11px] text-gray-500">
                 {best.z} · {best.pr.p} · {pct(best.r.margePct)}
               </p>
             </div>
