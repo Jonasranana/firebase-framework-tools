@@ -877,3 +877,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Tâche du lundi. `client/src/pages/articles-data.ts` (article du 14/12, rubrique Aides & subventions, slug `pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026`) et `client/public/images/articles/pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026.jpg` (photo IP5 recadrée en 16:9, en attendant une photo choisie par Jonas). Arrêté du 8/12/2026 (JO du 10/12), conditions (engagement à partir du 11/12, pas de dossier MaPrimeRénov' pour la même PAC avant le 1/1/2027 sauf refus), budget Anah du 9/12. Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67.
 - Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
 - Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-21 — Article « DPE : l'électricité mieux notée au 1er janvier 2027 »
+
+- Tâche du lundi. `client/src/pages/articles-data.ts` (article du 21/12, rubrique Actualités, slug `dpe-2027-electricite-mieux-notee-pompe-a-chaleur`) et `client/public/images/articles/dpe-2027-electricite-mieux-notee-pompe-a-chaleur.jpg` (photo IP5 du tableau électrique recadrée en 16:9, en attendant une photo choisie par Jonas). Coefficient de l'électricité du DPE 2,3 → 1,9 (1/1/2026, ecologie.gouv.fr) → 1,7 (1/1/2027, service-public.fr), seuils inchangés, calendrier de location G / F / E (loi Climat et résilience). Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67.
+- Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
+- Le 21/12, GitHub Actions est désactivé sur le dépôt (« Actions has been disabled for this repository ») : la veille du soir (`publier-actu.yml`) et les déploiements ne peuvent pas partir tant qu'il n'est pas réactivé.
+- Statut : branche seulement, en attente du go de Jonas (avec l'article du 14/12).
