@@ -16,6 +16,8 @@ test("mail : Carole, appel de 5 minutes, lien espace seulement s'il est fourni, 
   const avec = B.htmlBienvenue({ prenom: "Marie", lienEspace: "https://ip5energie.fr/mon-espace?d=abc", maintenant: Date.parse("2026-12-21T10:00:00Z") });
   assert.match(avec, /Carole, votre conseillère/);
   assert.match(avec, /appel de 5 minutes/);
+  assert.match(avec, /Comment on avance/);
+  assert.doesNotMatch(avec, /pac-chappee|pac-daikin|pac-hiver/);
   assert.match(avec, /de A à Z/);
   assert.match(avec, /mon-espace\?d=abc/);
   assert.match(avec, /MaPrimeRénov' ne financera plus/);
