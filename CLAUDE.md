@@ -500,7 +500,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
 - Pac Pac vérifié avant la mise en ligne : Tableau (vert 2), Liste (vert 21, orange 19), bloc « Espace client du site » dans la fiche ; seul avertissement « même clé » déjà connu.
-- Statut : « go » de Jonas du 21/12, PR 532.
+- Statut : « go » de Jonas du 21/12, PR 532, version `99f167b`, déploiement n° 651 réussi.
 
 ### 2026-12-14 — CRM plus rapide, haut de Pac Pac plus simple, icônes homogènes
 
@@ -895,7 +895,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 38 tests ; aperçu du mail (téléphone et ordinateur, avant et après le 1/1/2027) ; espace client avec Firebase simulé sur iPhone 13 (clair et sombre), 1440 et 1920 px : connexion, dépôt d'un avis fictif, profil Bleu, aucune erreur, pas de défilement horizontal. Aucun mail envoyé, rien écrit en production.
 - À faire par Jonas avant la mise en ligne : console Firebase → Authentication → activer Google, E-mail/Mot de passe et Téléphone ; domaines autorisés : `ip5energie.fr` ; puis `crm_settings/client_space = { enabled: true }`. Réactiver GitHub Actions (désactivé depuis le 18/12) : sans lui, aucun déploiement possible.
 - Pac Pac vérifié avant la mise en ligne : Tableau (vert 2), Liste (vert 21, orange 19), bloc « Espace client du site » dans la fiche ; seul avertissement « même clé » déjà connu.
-- Statut : « go » de Jonas du 21/12, PR 532.
+- Statut : « go » de Jonas du 21/12, PR 532, version `99f167b`, déploiement n° 651 réussi.
 
 ### 2026-12-21 — Choix de l'heure de l'appel de Carole ; suivi des poses (Kanban PAC) dans le CRM (préparés, pas en ligne)
 
@@ -967,4 +967,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - 07 49 52 52 67 → 06 95 92 04 09 (Carole) sur le site, les mails et SMS. Gardés au 07 en attendant la mise à jour de Meta par Jonas : lien WhatsApp et page /gonflage.
 - Vérifié : tsc 0 erreur, build OK, 42 tests ; aperçu de l'espace (iPhone 13 clair et sombre, 1440 et 1920 px, serveur simulé) : écran de création, carte coordonnées enregistrée, étape 1, aucune erreur, pas de débordement.
 - Pac Pac vérifié avant la mise en ligne : Tableau (vert 2), Liste (vert 21, orange 19), bloc « Espace client du site » dans la fiche ; seul avertissement « même clé » déjà connu.
-- Statut : « go » de Jonas du 21/12, PR 532.
+- Statut : « go » de Jonas du 21/12, PR 532, version `99f167b`, déploiement n° 651 réussi.
