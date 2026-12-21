@@ -27,7 +27,7 @@ function prenomDe(nom) {
 const sujetBienvenue = (prenom) =>
   prenom ? `${prenom}, votre projet de pompe à chaleur est bien enregistré` : "Votre projet de pompe à chaleur est bien enregistré";
 
-function htmlBienvenue({ prenom = "", lienEspace = "", maintenant = Date.now(), contactEmail = "contact@ip5energie.com" } = {}) {
+function htmlBienvenue({ prenom = "", lienEspace = "", lienCreneau = "", maintenant = Date.now(), contactEmail = "contact@ip5energie.com" } = {}) {
   const NAVY = "#0f2a47";
   const BLEU = "#173a5e";
   const TEINTE = "#eef4fa";
@@ -77,9 +77,12 @@ function htmlBienvenue({ prenom = "", lienEspace = "", maintenant = Date.now(), 
             Ouvrez votre espace client : déposez votre avis d'imposition en 2 minutes
             et découvrez tout de suite votre profil d'aides.
           </p>
-          <a href="${esc(lienEspace)}" style="display:inline-block; background:${ORANGE}; color:#ffffff; font-size:15px; font-weight:bold; text-decoration:none; padding:14px 26px; border-radius:999px;">
+          <a href="${esc(lienEspace)}" style="display:inline-block; background:${BLEU}; color:#ffffff; font-size:15px; font-weight:bold; text-decoration:none; padding:14px 26px; border-radius:999px;">
             Ouvrir mon espace client&nbsp;→
           </a>
+          <p style="margin:14px 0 0 0; font-size:12px; line-height:1.5; color:#64748b;">
+            Après la pré-visite, vous recevrez un lien de suivi personnel pour suivre votre dossier jusqu'à la pose.
+          </p>
         </td></tr>
       </table>
     </td>
@@ -174,7 +177,19 @@ ${urgence}
           <p style="margin:10px 0 0 0; font-size:15px; line-height:1.6; color:${NAVY};">
             <strong>Ensuite, nous nous occupons de tout, de A à Z :</strong> le dossier d'aides, l'installation et la mise en service.
             Les aides sont déduites directement de votre devis.
-          </p>
+          </p>${lienCreneau ? `
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px; background:${TEINTE}; border-radius:14px;">
+            <tr><td style="padding:16px 16px 18px 16px; text-align:center;">
+              <p style="margin:0 0 4px 0; font-size:15px; font-weight:bold; color:${NAVY};">Choisissez le moment de son appel</p>
+              <p style="margin:0 0 14px 0; font-size:13px; line-height:1.5; color:#475569;">
+                Le soir ou le week-end, nous ne pouvons pas toujours vous appeler tout de suite.
+                Indiquez le jour et l'heure qui vous arrangent : Carole vous appelle à ce moment-là.
+              </p>
+              <a href="${esc(lienCreneau)}" style="display:inline-block; background:${ORANGE}; color:#ffffff; font-size:15px; font-weight:bold; text-decoration:none; padding:13px 24px; border-radius:999px;">
+                📅 Choisir l'heure de l'appel
+              </a>
+            </td></tr>
+          </table>` : ""}
         </td></tr>
       </table>
     </td>

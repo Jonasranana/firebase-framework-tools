@@ -855,7 +855,7 @@ const jourCourt = (j: JourDispo, i: number) => {
 // Créneaux précis (5/12) : le client choisit un jour puis une heure (demi-heures libres,
 // calculées par le serveur d'après les rappels déjà programmés). Si la liste ne charge pas,
 // on garde les 4 choix d'avant (midi, soir…).
-export function CreneauAppel({ jeton }: { jeton?: string } = {}) {
+export function CreneauAppel({ jeton, onOrigine, onChoisi }: { jeton?: string; onOrigine?: (o: string) => void; onChoisi?: (libelle: string) => void } = {}) {
   const id = jeton || dernierLeadId;
   const [choisi, setChoisi] = useState("");
   const [expire, setExpire] = useState(false);
@@ -869,7 +869,11 @@ export function CreneauAppel({ jeton }: { jeton?: string } = {}) {
     if (jeton)
       fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ jeton, action: "verifier" }) })
         .then((r) => r.json())
-        .then((j) => !fini && j?.expire && setExpire(true))
+        .then((j) => {
+          if (fini) return;
+          if (j?.expire) setExpire(true);
+          else if (j?.origine) onOrigine?.(j.origine);
+        })
         .catch(() => {});
     fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "dispos" }) })
       .then((r) => r.json())
@@ -899,6 +903,7 @@ export function CreneauAppel({ jeton }: { jeton?: string } = {}) {
         return;
       }
       setLibelle(j?.libelle || label);
+      onChoisi?.(j?.libelle || label);
     } catch {
       setLibelle(label);
     } finally {

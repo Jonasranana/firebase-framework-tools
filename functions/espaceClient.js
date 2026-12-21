@@ -66,14 +66,25 @@ function etapesDe(lead, avisRecu) {
   const v = buildClientView(lead);
   const i = v.currentIndex; // 0 étude, 1 dossier, 2 visite, 3 pose, 4 terminé
   const dateVt = v.stages[2]?.date;
-  const datePose = v.stages[3]?.date;
+  const creneau = String(lead.fields?.creneauAppel ?? "").trim();
+  // L'espace sert au début du projet (jusqu'à la pré-visite) : ensuite le client
+  // reçoit le lien de suivi de notre partenaire, qui suit le dossier jusqu'à la pose.
   const e = [
     { cle: "demande", titre: "Votre demande", texte: "Nous avons bien reçu votre demande de pompe à chaleur.", fait: true },
     { cle: "avis", titre: "Votre avis d'imposition", texte: "Il fixe le montant de vos aides.", fait: avisRecu || i >= 1 },
-    { cle: "appel", titre: "L'appel de Carole", texte: "5 minutes pour préciser votre projet et fixer la pré-visite.", fait: i >= 1 },
+    {
+      cle: "appel",
+      titre: "L'appel de Carole",
+      texte: creneau && i < 1 ? `Prévu : ${creneau.charAt(0).toLowerCase() + creneau.slice(1)}. 5 minutes pour préparer la pré-visite.` : "5 minutes pour préciser votre projet et fixer la pré-visite.",
+      fait: i >= 1,
+    },
     { cle: "visite", titre: "La pré-visite gratuite", texte: "Un technicien vient voir votre logement et valide la pompe à chaleur adaptée.", fait: i >= 3, date: dateVt },
-    { cle: "pose", titre: "L'installation", texte: "Pose par un artisan RGE QualiPAC, aides déduites de votre devis.", fait: i >= 4, date: datePose },
-    { cle: "service", titre: "La mise en service", texte: "Votre maison est chauffée, et nous restons à vos côtés.", fait: i >= 4 },
+    {
+      cle: "suivi",
+      titre: "Votre lien de suivi personnel",
+      texte: "Après la pré-visite, vous recevez par e-mail un lien pour suivre votre dossier en direct jusqu'à la pose. Les aides sont déduites de votre devis.",
+      fait: i >= 3,
+    },
   ];
   const k = e.findIndex((x) => !x.fait);
   return e.map((x, j) => ({ ...x, etat: x.fait ? "fait" : j === k ? "en_cours" : "a_venir" }));
@@ -152,6 +163,8 @@ module.exports = ({ db, logger, FieldValue, onCall, HttpsError, getStorage }) =>
       codePostal: cp,
       foyer,
       avis: avis ? { recu: true, le: avis.le ?? "", profil: avis.profil ?? null } : { recu: avisRecu, profil: null },
+      creneau: String(f.creneauAppel ?? "").trim(),
+      appelFait: buildClientView(l).currentIndex >= 1,
       etapes: etapesDe(l, avisRecu),
     };
   }
@@ -220,6 +233,18 @@ module.exports = ({ db, logger, FieldValue, onCall, HttpsError, getStorage }) =>
       await fiche.ref.update(maj);
       logger.info("Avis d'imposition déposé depuis l'espace client", { leadId: fiche.id, profil: profil?.cle ?? "" });
       return { ouvert: true, profil, vue: vueDe(await fiche.ref.get()) };
+    }
+
+    // Lien « choisir l'heure de l'appel » (crm_creneau, même page que le mail et le SMS).
+    if (action === "rdv") {
+      const l = fiche.data();
+      if (String(l.fields?.creneauAppel ?? "").trim() || buildClientView(l).currentIndex >= 1) return { ouvert: true, jeton: null };
+      const deja = await db.collection("crm_creneau").where("leadId", "==", fiche.id).get();
+      const libre = deja.docs.find((d) => !d.get("creneau") && Date.now() - Date.parse(d.get("creeLe") || "") < 6 * 86400000);
+      if (libre) return { ouvert: true, jeton: libre.id };
+      const jeton = nouveauJeton().slice(0, 24);
+      await db.doc(`crm_creneau/${jeton}`).create({ leadId: fiche.id, creeLe: new Date().toISOString(), origine: "espace" });
+      return { ouvert: true, jeton };
     }
 
     throw new HttpsError("invalid-argument", "Action inconnue.");

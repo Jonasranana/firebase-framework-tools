@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Camera, Check, CheckCircle2, ChevronLeft, FileText, Loader2, Lock, Mail, Minus, Phone, Plus, ShieldCheck, Smartphone, Sparkles, Upload } from "lucide-react";
-import { PageLayout } from "./ip5-sections";
+import { CreneauAppel, PageLayout } from "./ip5-sections";
 import { getEspaceProApp } from "@/lib/espacePro";
 import IsometricHouseIllustration from "@/components/IsometricHouseIllustration";
 import { IsometricIncomeIllustration, type ProfilAides } from "@/components/IsometricStepScenes";
@@ -22,8 +22,38 @@ type Vue = {
   codePostal: string;
   foyer: number | null;
   avis: { recu: boolean; le?: string; profil: Profil | null };
+  creneau?: string;
+  appelFait?: boolean;
   etapes: Etape[];
 };
+
+// Le client choisit lui-même le moment de l'appel de Carole (utile le soir et le week-end) :
+// même grille de créneaux que le mail de bienvenue, le rappel se programme dans Pac Pac.
+function ChoixAppel({ vue, surChoix }: { vue: Vue; surChoix: (libelle: string) => void }) {
+  const [jeton, setJeton] = useState<string | null>(null);
+  useEffect(() => {
+    if (vue.creneau || vue.appelFait) return;
+    appeler("rdv")
+      .then((r) => setJeton(r?.jeton ?? null))
+      .catch(() => setJeton(null));
+  }, [vue.creneau, vue.appelFait]);
+  if (vue.appelFait) return null;
+  if (vue.creneau)
+    return (
+      <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-5 dark:bg-emerald-950/30 dark:border-emerald-900">
+        <p className="font-bold text-emerald-800 dark:text-emerald-300">📅 Carole vous appelle {vue.creneau.charAt(0).toLowerCase() + vue.creneau.slice(1)}.</p>
+        <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-400">Pensez à décrocher : l'appel peut venir d'un numéro inconnu.</p>
+      </div>
+    );
+  if (!jeton) return null;
+  return (
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+      <p className="text-lg font-extrabold text-[#0f2a47] dark:text-white">Quand Carole peut-elle vous appeler ?</p>
+      <p className="mt-1 mb-4 text-sm text-slate-600 dark:text-slate-400">Choisissez le jour et l'heure qui vous arrangent : 5 minutes suffisent pour préparer votre pré-visite gratuite.</p>
+      <CreneauAppel jeton={jeton} onChoisi={surChoix} />
+    </div>
+  );
+}
 
 const CLE_JETON = "ip5-espace-jeton";
 const lireJeton = () => {
@@ -51,7 +81,7 @@ async function appeler(action: string, data: Record<string, unknown> = {}) {
   const app = await getEspaceProApp();
   const { getFunctions, httpsCallable } = await import("firebase/functions");
   const r: any = await httpsCallable(getFunctions(app, "europe-west9"), "espaceClient", { timeout: 120000 })({ action, jeton: lireJeton(), ...data });
-  return r.data as { ouvert: boolean; vue?: Vue | null; profil?: Profil | null };
+  return r.data as { ouvert: boolean; vue?: Vue | null; profil?: Profil | null; jeton?: string | null };
 }
 
 // Photo réduite à 2 000 px en JPEG (un avis photographié pèse souvent 5 à 10 Mo).
@@ -489,8 +519,8 @@ export default function ClientSpace() {
               <button onClick={sortir} className="hidden sm:inline text-sm text-slate-500 hover:text-slate-700 underline shrink-0">Se déconnecter</button>
             </div>
 
-            <div className="grid lg:grid-cols-[1.35fr_1fr] gap-5 items-start">
-              <div className="space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5 items-start">
+              <div className="space-y-5 min-w-0">
                 <div className={`${CARTE} overflow-hidden`}>
                   <div className="h-[150px] sm:h-[190px] bg-gradient-to-b from-[#eaf2fb] to-white dark:from-slate-800 dark:to-slate-900">
                     <IsometricHouseIllustration surface={vue.surface} compact />
@@ -505,13 +535,19 @@ export default function ClientSpace() {
                     </div>
                   </div>
                 </div>
+                <div className="lg:hidden">
+                  <ChoixAppel vue={vue} surChoix={(c) => setVue({ ...vue, creneau: c })} />
+                </div>
                 {vue.avis.recu ? (
                   <ProfilRecu vue={vue} profil={vue.avis.profil} frais={frais} />
                 ) : (
                   <DepotAvis vue={vue} surRecu={(v) => { setVue(v); setFrais(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
                 )}
               </div>
-              <div className="space-y-5 lg:sticky lg:top-28">
+              <div className="space-y-5 min-w-0 lg:sticky lg:top-28">
+                <div className="hidden lg:block">
+                  <ChoixAppel vue={vue} surChoix={(c) => setVue({ ...vue, creneau: c })} />
+                </div>
                 <Parcours etapes={vue.etapes} />
                 <Carole />
                 <div className="flex items-center gap-2 text-xs text-slate-500 px-2">

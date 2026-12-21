@@ -41,9 +41,19 @@ test("profil d'aides selon le revenu fiscal, le foyer et le département", () =>
 test("étapes du client : avis d'imposition puis appel de Carole", () => {
   const lead = { name: "Marie", status: "nouveau_lead", fields: {} };
   const a = E.etapesDe(lead, false);
-  assert.deepEqual(a.map((x) => x.etat), ["fait", "en_cours", "a_venir", "a_venir", "a_venir", "a_venir"]);
+  assert.deepEqual(a.map((x) => x.etat), ["fait", "en_cours", "a_venir", "a_venir", "a_venir"]);
   const b = E.etapesDe(lead, true);
   assert.equal(b[2].etat, "en_cours");
   const c = E.etapesDe({ name: "M", fields: { pipeline: "Installé" } }, true);
   assert.ok(c.every((x) => x.etat === "fait"));
+  // Créneau choisi : affiché dans l'étape « appel ».
+  const d = E.etapesDe({ name: "M", fields: { creneauAppel: "Lundi à 10 h" } }, true);
+  assert.match(d[2].texte, /lundi à 10 h/);
+  assert.equal(d[4].cle, "suivi");
+});
+
+test("mail : bouton « choisir l'heure de l'appel » seulement avec un lien", () => {
+  const B = require("./bienvenue");
+  assert.match(B.htmlBienvenue({ prenom: "Marie", lienCreneau: "https://ip5energie.fr/creneau/abc" }), /Choisir l'heure de l'appel/);
+  assert.doesNotMatch(B.htmlBienvenue({ prenom: "Marie" }), /Choisir l'heure de l'appel/);
 });

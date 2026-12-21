@@ -111,17 +111,19 @@ module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, 
           if (b?.action === "verifier") {
             const s = await lien.get();
             const valable = s.exists && !s.get("creneau") && Date.now() - Date.parse(s.get("creeLe") || "") < 7 * 86400000;
-            return void res.status(200).json(valable ? { ok: true } : { expire: true, deja: !!s.get("creneau") });
+            return void res.status(200).json(valable ? { ok: true, origine: s.get("origine") || "nrp" } : { expire: true, deja: !!s.get("creneau") });
           }
           if (!c) return void res.status(400).json({});
-          const leadId = await db.runTransaction(async (tx) => {
+          const lu = await db.runTransaction(async (tx) => {
             const s = await tx.get(lien);
             if (!s.exists || s.get("creneau") || Date.now() - Date.parse(s.get("creeLe") || "") > 7 * 86400000) return null;
             tx.update(lien, { creneau: c.libelle, choisiLe: new Date().toISOString() });
-            return s.get("leadId");
+            return { leadId: s.get("leadId"), origine: s.get("origine") || "nrp" };
           });
-          if (!leadId) return void res.status(200).json({ expire: true });
-          const note = { id: Math.random().toString(36).slice(2, 10), text: `📅 Le client a choisi (lien du SMS après NRP) d'être rappelé ${c.texte}.`, by: "Site", at: new Date().toISOString(), kind: "note" };
+          if (!lu?.leadId) return void res.status(200).json({ expire: true });
+          const { leadId } = lu;
+          const par = { bienvenue: "lien du mail de bienvenue", espace: "espace client" }[lu.origine] ?? "lien du SMS après NRP";
+          const note = { id: Math.random().toString(36).slice(2, 10), text: `📅 Le client a choisi (${par}) d'être rappelé ${c.texte}.`, by: "Site", at: new Date().toISOString(), kind: "note" };
           await db.doc(`crm_leads/${leadId}`).update({ ...(c.ymd ? { rappelLe: c.ymd, "fields.rappelHeure": c.heure } : { rappelLe: paris().ymd }), "fields.creneauAppel": c.libelle, notes: FieldValue.arrayUnion(note) });
           return void res.status(200).json({ libelle: c.libelle });
         }

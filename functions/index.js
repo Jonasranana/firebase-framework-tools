@@ -207,6 +207,18 @@ async function envoyerBienvenue({ leadId, email, name }) {
   } catch (e) {
     logger.warn("Lien espace client non créé", { leadId, error: e.message });
   }
+  // Lien « choisir l'heure de l'appel » (même page que le SMS après NRP, sans connexion) :
+  // le client qui écrit le soir ou le week-end fixe lui-même le rappel de Carole.
+  let lienCreneau = "";
+  let jetonCreneau = "";
+  try {
+    jetonCreneau = crypto.randomBytes(18).toString("base64url").replace(/[^A-Za-z0-9]/g, "").slice(0, 24).padEnd(24, "x");
+    await db.doc(`crm_creneau/${jetonCreneau}`).create({ leadId, creeLe: new Date().toISOString(), origine: "bienvenue" });
+    lienCreneau = `${SITE_URL}/creneau/${jetonCreneau}`;
+  } catch (e) {
+    jetonCreneau = "";
+    logger.warn("Lien créneau non créé", { leadId, error: e.message });
+  }
   const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
   oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
   const gmail = google.gmail({ version: "v1", auth: oauth2Client });
@@ -215,12 +227,13 @@ async function envoyerBienvenue({ leadId, email, name }) {
     to,
     from: GMAIL_SENDER_EMAIL.value(),
     subject: B.sujetBienvenue(prenom),
-    html: B.htmlBienvenue({ prenom, lienEspace, contactEmail: GMAIL_SENDER_EMAIL.value() }),
+    html: B.htmlBienvenue({ prenom, lienEspace, lienCreneau, contactEmail: GMAIL_SENDER_EMAIL.value() }),
   });
   try {
     await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
   } catch (err) {
     await repere.delete().catch(() => {}); // permet la relance
+    if (jetonCreneau) await db.doc(`crm_creneau/${jetonCreneau}`).delete().catch(() => {});
     throw err;
   }
   await repere.update({ etat: "envoye", avecEspace: !!lienEspace });
