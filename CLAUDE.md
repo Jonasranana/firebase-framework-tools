@@ -877,3 +877,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Tâche programmée « chrono Mebarek ». Workflow ponctuel `lire-chrono` recréé puis retiré, chiffres seulement. Avant = 7/12 → 14/12 16 h (Paris), après = depuis (déploiements 611–612) ; 663 lots.
 - **Mebarek : aucune mesure depuis le 14/12 16 h** (ordinateur avant : ouverture du tableau 5,9 s, réponse de la base 5,0 s, 7,2 gels par session). Comparaison impossible pour lui.
 - Autres comptes (médiane, peu de mesures) : Jonas téléphone 3,8 → 1,6 s (copie lue en 1,4 s) ; Jonas ordinateur 2,4 → 3,0 s (copie lue en 1,7 s) ; compte contact@ ordinateur 2,0 → 1,4 s, téléphone 6,7 → 5,0 s ; Carole téléphone 2,5 → 3,2 s, ordinateur 5,1 s (première mesure) ; Alexis : pas d'ouverture du tableau mesurée après. La copie rapide est bien utilisée (`fiches-copie` présent chez Jonas, Carole, contact@). Rien modifié.
+
+### 2026-12-21 — Analyse des leads Meta (Windsor) ; GitHub Actions désactivé
+
+- Windsor (lecture seule) du 9 au 20/12, compte « IP5 Energie - France » : formulaire 309,93 € / 7 prospects (dernier le 15/12, 0 du 16 au 20/12 pour 111 €) ; vidéo du site 362 € / 11 prospects ; image « 31 décembre » 55,85 € / 0. Prospects surtout chez les 55 ans et plus. Rien modifié dans Meta.
+- `scripts/meta-windsor.json` (14 au 20/12) et lecture ponctuelle `comparer-meta` poussés, mais **aucun workflow ne s'est lancé** : « Actions has been disabled for this repository » (dernière exécution le 18/12 vers 22 h 50, Paris). Bloqués : chiffres Meta dans le CRM, mises en ligne, synchro boîte mail, synchro Praimy, sauvegardes, Dossier RGE. À réactiver par Jonas (GitHub → Settings → Actions → General). Ensuite : relancer les deux workflows, puis retirer `comparer-meta`.
