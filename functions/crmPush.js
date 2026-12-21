@@ -19,7 +19,7 @@ const { getMessaging } = require("firebase-admin/messaging");
 const KINDS = ["leads", "rappels", "messages", "tags", "planning"];
 const DEFAULT_PREFS = { leads: true, rappels: true, messages: true, tags: true, planning: true };
 // Sources des demandes qui arrivent toutes seules (pas les imports ni les fiches saisies à la main).
-const AUTO_SOURCE = /landing|simulateur|site|formulaire-facebook|facebook|contact|rappel|whatsapp/i;
+const AUTO_SOURCE = /landing|simulateur|site|formulaire-facebook|facebook|contact|rappel|whatsapp|espace-client/i;
 
 module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMember, PLANNING_VIEWERS, CRM_ALLOWED_EMAILS = [] }) {
   const tokenId = (token) => crypto.createHash("sha256").update(token).digest("hex").slice(0, 40);

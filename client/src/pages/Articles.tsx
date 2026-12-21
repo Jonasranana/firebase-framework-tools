@@ -414,8 +414,8 @@ export const ArticleDetail = () => {
               <a href="/#simulateur" className="inline-flex items-center justify-center gap-2 bg-amber-300 text-[#0b1a2c] px-6 py-3 rounded-xl font-bold hover:bg-amber-200 transition-colors">
                 Simuler mes aides <ArrowRight size={18} />
               </a>
-              <a href="tel:+33749525267" className="inline-flex items-center justify-center gap-2 border border-white/30 bg-white/10 text-white px-6 py-3 rounded-xl font-semibold hover:bg-white/20 transition-colors">
-                <Phone size={18} /> 07 49 52 52 67
+              <a href="tel:+33695920409" className="inline-flex items-center justify-center gap-2 border border-white/30 bg-white/10 text-white px-6 py-3 rounded-xl font-semibold hover:bg-white/20 transition-colors">
+                <Phone size={18} /> 06 95 92 04 09
               </a>
             </div>
           </div>

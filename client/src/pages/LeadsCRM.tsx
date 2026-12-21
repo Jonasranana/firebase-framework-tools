@@ -44,6 +44,7 @@ import DossiersBoard, { findEtapeColumn, etapeOptions } from "./DossiersBoard";
 import LeadChat, { type MailPreview } from "./LeadChat";
 import ClientSpaceDashboard from "./ClientSpaceDashboard";
 import LienSuivi from "@/components/LienSuivi";
+import EspaceClientCRM from "@/components/EspaceClientCRM";
 import { buildClientView } from "@/lib/clientSpace";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import NouveauLeadDialog, { type NouveauLead } from "@/components/NouveauLeadDialog";
@@ -799,6 +800,7 @@ const LeadSheet = ({
 
           {lead && (
             <div className="pt-3 border-t border-gray-100 space-y-2">
+              <EspaceClientCRM lead={lead} />
               <LienSuivi lead={lead} email={email} />
               <button
                 onClick={() => setPreviewSpace(true)}

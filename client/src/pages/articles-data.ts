@@ -12,7 +12,7 @@
 //   personnel, jamais de ville/client/chantier/témoignage/citation inventé. Les vrais chiffres
 //   du barème MaPrimeRénov' vivent dans IP5Energie.tsx (MPR_PLAFONDS) : renvoyer vers le
 //   simulateur plutôt que de dupliquer des seuils qui peuvent changer.
-// - Terminer chaque article par une invitation au simulateur ou au 07 49 52 52 67.
+// - Terminer chaque article par une invitation au simulateur ou au 06 95 92 04 09.
 // - `slug` unique, format kebab-case, jamais réutilisé pour un autre sujet.
 // - `date` au format ISO (YYYY-MM-DD), `readMinutes` une estimation honnête.
 // - `image` : photo de couverture en 16:9 dans client/public/images/articles/<slug>.jpg —
@@ -89,7 +89,7 @@ export const ARTICLES: Article[] = [
         { q: "Un chauffe-eau thermodynamique fait-il du bruit ?", a: "Il émet un léger bruit de ventilation, comparable à celui d'un réfrigérateur un peu plus sonore. C'est pourquoi on l'installe souvent dans un garage ou un cellier." },
         { q: "Peut-on avoir les deux ?", a: "C'est rarement utile. On choisit généralement l'une ou l'autre solution selon le logement, l'ensoleillement et le budget." },
       ] },
-      { type: "p", text: "Vous hésitez entre les deux, ou vous pensez aussi à remplacer votre chauffage ? Estimez vos aides en 2 minutes avec notre simulateur, ou appelez un conseiller IP5 Énergie au 07 49 52 52 67 : l'étude est gratuite et sans engagement." },
+      { type: "p", text: "Vous hésitez entre les deux, ou vous pensez aussi à remplacer votre chauffage ? Estimez vos aides en 2 minutes avec notre simulateur, ou appelez un conseiller IP5 Énergie au 06 95 92 04 09 : l'étude est gratuite et sans engagement." },
       { type: "p", text: "Sources : ADEME / France Rénov' (fiches « Chauffe-eau solaire » et « Chauffe-eau thermodynamique »), fiches CEE BAR-TH-101 et BAR-TH-148." },
     ],
   },
@@ -134,7 +134,7 @@ export const ARTICLES: Article[] = [
         { q: "La prime CEE va-t-elle augmenter en 2027 ?", a: "Le gouvernement a indiqué que les pompes à chaleur seraient soutenues par les CEE seules, mais le montant n'est pas officiellement fixé à la date de cet article. Méfiez-vous des chiffres présentés comme définitifs." },
         { q: "Mon dossier MaPrimeRénov' déposé en 2026 reste-t-il valable ?", a: "Les annonces portent sur 2027. Un dossier déposé et accordé selon les règles de 2026 relève des règles de 2026." },
       ] },
-      { type: "p", text: "Vous avez un projet de pompe à chaleur ? Estimez en 2 minutes les aides auxquelles vous avez droit aujourd'hui avec notre simulateur, ou appelez un conseiller IP5 Énergie au 07 49 52 52 67. L'étude est gratuite et sans engagement." },
+      { type: "p", text: "Vous avez un projet de pompe à chaleur ? Estimez en 2 minutes les aides auxquelles vous avez droit aujourd'hui avec notre simulateur, ou appelez un conseiller IP5 Énergie au 06 95 92 04 09. L'étude est gratuite et sans engagement." },
       { type: "p", text: "Sources : annonce gouvernementale du 15 octobre 2026 et projet de loi de finances pour 2027 ; arrêtés du 5 et du 6 novembre 2026 (Journal officiel du 10 novembre 2026), Légifrance." },
     ],
   },
@@ -181,7 +181,7 @@ export const ARTICLES: Article[] = [
         { q: "Et si j'ai un plancher chauffant ?", a: "C'est la situation idéale : un plancher chauffant fonctionne à basse température, ce qui permet à la pompe à chaleur d'atteindre ses meilleures performances." },
         { q: "Mes radiateurs électriques peuvent-ils être raccordés ?", a: "Non. Une pompe à chaleur air/eau a besoin d'un circuit d'eau chaude. Sans chauffage central, il faut créer un réseau de radiateurs à eau, ou envisager une autre solution." },
       ] },
-      { type: "p", text: "Vous vous demandez si votre maison est adaptée ? Estimez en 2 minutes vos aides avec notre simulateur, ou appelez un conseiller IP5 Énergie au 07 49 52 52 67 : l'étude sur place est gratuite et sans engagement." },
+      { type: "p", text: "Vous vous demandez si votre maison est adaptée ? Estimez en 2 minutes vos aides avec notre simulateur, ou appelez un conseiller IP5 Énergie au 06 95 92 04 09 : l'étude sur place est gratuite et sans engagement." },
       { type: "p", text: "Sources : ADEME / France Rénov' (guide « Se chauffer avec une pompe à chaleur »), fiche CEE BAR-TH-171." },
     ],
   },
@@ -235,7 +235,7 @@ export const ARTICLES: Article[] = [
         { q: "Peut-on cumuler l'éco-PTZ avec MaPrimeRénov' et la prime CEE ?", a: "Oui. Lorsque vous bénéficiez de MaPrimeRénov', le montant du prêt est limité au reste à charge indiqué par l'Anah." },
         { q: "Peut-on demander un deuxième éco-PTZ plus tard ?", a: "Oui, un éco-PTZ complémentaire est possible jusqu'au 31 décembre 2027, dans les 5 ans suivant l'offre du premier prêt, à condition que le total ne dépasse pas les plafonds." },
       ] },
-      { type: "p", text: "Vous voulez savoir quelles aides vous pouvez obtenir pour votre pompe à chaleur, et ce qu'il resterait à financer ? Faites le point en 2 minutes avec notre simulateur, ou appelez un conseiller IP5 Énergie au 07 49 52 52 67. L'étude est gratuite et sans engagement." },
+      { type: "p", text: "Vous voulez savoir quelles aides vous pouvez obtenir pour votre pompe à chaleur, et ce qu'il resterait à financer ? Faites le point en 2 minutes avec notre simulateur, ou appelez un conseiller IP5 Énergie au 06 95 92 04 09. L'étude est gratuite et sans engagement." },
       { type: "p", text: "Sources : service-public.fr (fiche « Éco-prêt à taux zéro », vérifiée le 1er septembre 2026) et ministère de la Transition écologique (page éco-PTZ, mise à jour le 25 août 2026)." },
     ],
   },
@@ -282,7 +282,7 @@ export const ARTICLES: Article[] = [
         { q: "L'Anah peut-elle m'appeler pour me proposer une pompe à chaleur ?", a: "Non. L'Anah gère MaPrimeRénov' et France Rénov' informe gratuitement, mais aucun de ces organismes ne vend de travaux. Un appel qui s'en réclame pour vous vendre une installation doit vous alerter." },
         { q: "J'ai signé chez moi hier, puis-je annuler ?", a: "Oui. Pour un contrat signé hors établissement, vous avez 14 jours pour vous rétracter, sans frais ni justification. Faites-le par écrit, de préférence en recommandé avec accusé de réception." },
       ] },
-      { type: "p", text: "Chez IP5 Énergie, nous ne rappelons que les personnes qui nous l'ont demandé, et nous prenons le temps d'expliquer chaque aide avant toute signature. Pour une première estimation sans engagement, utilisez notre simulateur ou appelez le 07 49 52 52 67." },
+      { type: "p", text: "Chez IP5 Énergie, nous ne rappelons que les personnes qui nous l'ont demandé, et nous prenons le temps d'expliquer chaque aide avant toute signature. Pour une première estimation sans engagement, utilisez notre simulateur ou appelez le 06 95 92 04 09." },
       { type: "p", text: "Sources : loi n° 2025-594 du 30 juin 2025 contre toutes les fraudes aux aides publiques (economie.gouv.fr, ANIL) ; Code de la consommation, articles L221-10 et L221-18 ; annuaire RGE de france-renov.gouv.fr." },
     ],
   },
@@ -330,7 +330,7 @@ export const ARTICLES: Article[] = [
         { q: "Ma facture va-t-elle augmenter de 52 % ?", a: "Non : ce chiffre concerne le prix du kWh sur un an. Votre facture dépend de votre type de contrat (indexé ou fixe), de votre consommation et de l'abonnement. Dans notre exemple, le budget total augmente d'environ 43 %." },
         { q: "Une pompe à chaleur convient-elle à ma maison chauffée au gaz ?", a: "Dans la plupart des cas, oui : elle se raccorde souvent aux radiateurs existants. Une étude gratuite sur place permet de le vérifier et de chiffrer le projet aides déduites." },
       ] },
-      { type: "p", text: "Votre maison est chauffée au gaz et la facture vous inquiète ? Calculez en 2 minutes les aides auxquelles vous avez droit pour passer à la pompe à chaleur avec notre simulateur, ou appelez un conseiller IP5 Énergie au 07 49 52 52 67. L'étude est gratuite et sans engagement." },
+      { type: "p", text: "Votre maison est chauffée au gaz et la facture vous inquiète ? Calculez en 2 minutes les aides auxquelles vous avez droit pour passer à la pompe à chaleur avec notre simulateur, ou appelez un conseiller IP5 Énergie au 06 95 92 04 09. L'étude est gratuite et sans engagement." },
       { type: "p", text: "Source des prix : prix repère de vente de gaz naturel, usage chauffage, TTC, publiés par la Commission de régulation de l'énergie (CRE). Calculs IP5 Énergie, arrondis à l'euro." },
     ],
   },
@@ -369,7 +369,7 @@ export const ARTICLES: Article[] = [
         { q: "Mon profil peut-il changer d'une année à l'autre ?", a: "Oui. Il dépend de votre revenu fiscal de référence et de la composition du foyer, qui évoluent d'une année sur l'autre." },
         { q: "Le profil Rose donne-t-il droit à une aide pour une pompe à chaleur ?", a: "Pas à MaPrimeRénov' pour une pompe à chaleur seule, mais les primes CEE restent accessibles quel que soit le niveau de revenus." },
       ] },
-      { type: "p", text: "Vous voulez connaître votre couleur ? Testez notre simulateur gratuit ou appelez-nous au 07 49 52 52 67." },
+      { type: "p", text: "Vous voulez connaître votre couleur ? Testez notre simulateur gratuit ou appelez-nous au 06 95 92 04 09." },
     ],
   },
   {
@@ -405,7 +405,7 @@ export const ARTICLES: Article[] = [
         { q: "Les primes CEE sont-elles imposables ?", a: "Pour un particulier, les primes CEE liées à des travaux sur sa résidence principale ne sont pas considérées comme un revenu imposable." },
         { q: "Faut-il avancer l'argent ?", a: "Dans la plupart des cas, non : la prime est déduite directement du montant à payer." },
       ] },
-      { type: "p", text: "Pour savoir ce que les CEE pourraient représenter dans votre projet, utilisez notre simulateur ou contactez-nous au 07 49 52 52 67." },
+      { type: "p", text: "Pour savoir ce que les CEE pourraient représenter dans votre projet, utilisez notre simulateur ou contactez-nous au 06 95 92 04 09." },
     ],
   },
   {
@@ -443,7 +443,7 @@ export const ARTICLES: Article[] = [
         { q: "Une pompe à chaleur fonctionne-t-elle quand il gèle ?", a: "Oui. Les modèles actuels continuent de chauffer par temps froid ; leur rendement baisse quand la température extérieure chute, d'où l'importance d'un bon dimensionnement." },
         { q: "Peut-on garder ses radiateurs ?", a: "Dans la plupart des cas, oui. L'étude sur place permet de vérifier qu'ils sont adaptés." },
       ] },
-      { type: "p", text: "Envie d'une première estimation ? Notre simulateur en ligne vous donne un ordre de grandeur des économies possibles en 2 minutes, ou appelez le 07 49 52 52 67." },
+      { type: "p", text: "Envie d'une première estimation ? Notre simulateur en ligne vous donne un ordre de grandeur des économies possibles en 2 minutes, ou appelez le 06 95 92 04 09." },
     ],
   },
   {
@@ -479,7 +479,7 @@ export const ARTICLES: Article[] = [
         { q: "Puis-je garder ma chaudière fioul actuelle ?", a: "Oui, une chaudière fioul existante peut continuer à fonctionner et être entretenue. C'est son remplacement par une chaudière fioul neuve qui n'est plus possible." },
         { q: "La pompe à chaleur convient-elle à une vieille maison ?", a: "Souvent, oui, à condition d'être bien dimensionnée. L'étude sur place vérifie l'isolation et les émetteurs de chaleur." },
       ] },
-      { type: "p", text: "Pour une estimation personnalisée, utilisez notre simulateur ou appelez le 07 49 52 52 67." },
+      { type: "p", text: "Pour une estimation personnalisée, utilisez notre simulateur ou appelez le 06 95 92 04 09." },
     ],
   },
   {
@@ -511,7 +511,7 @@ export const ARTICLES: Article[] = [
         "Ne rien signer le jour même d'un démarchage.",
       ] },
       { type: "tip", title: "Notre engagement", text: "IP5 Énergie est certifiée RGE QualiPAC : nos installations ouvrent droit aux aides de l'État et nous nous chargeons de tout le dossier administratif." },
-      { type: "p", text: "Pour vérifier votre éligibilité, appelez le 07 49 52 52 67 ou utilisez notre simulateur." },
+      { type: "p", text: "Pour vérifier votre éligibilité, appelez le 06 95 92 04 09 ou utilisez notre simulateur." },
     ],
   },
   {
@@ -547,7 +547,7 @@ export const ARTICLES: Article[] = [
         { q: "Les aides peuvent-elles couvrir 100 % des travaux ?", a: "Cela dépend des revenus, du projet et des règles en vigueur : seul un calcul sur votre situation permet de le dire." },
         { q: "Qui monte le dossier ?", a: "Un installateur RGE peut s'en charger. Chez IP5 Énergie, le dossier d'aides est préparé de A à Z." },
       ] },
-      { type: "p", text: "IP5 Énergie calcule vos droits réels et monte l'ensemble du dossier. Testez notre simulateur ou appelez le 07 49 52 52 67." },
+      { type: "p", text: "IP5 Énergie calcule vos droits réels et monte l'ensemble du dossier. Testez notre simulateur ou appelez le 06 95 92 04 09." },
     ],
   },
   {
@@ -579,7 +579,7 @@ export const ARTICLES: Article[] = [
       { type: "h2", text: "Quelle part de l'eau chaude est couverte ?" },
       { type: "p", text: "Un chauffe-eau solaire bien dimensionné couvre une grande partie des besoins annuels en eau chaude. La proportion dépend de la région, de l'ensoleillement et de la taille du foyer. En hiver, l'appoint prend automatiquement le relais pour garantir de l'eau chaude toute l'année." },
       { type: "tip", title: "Bon à savoir", text: "L'orientation et l'inclinaison du toit jouent beaucoup. Une étude sur place vérifie l'exposition et l'absence d'ombre avant tout projet." },
-      { type: "p", text: "Envie de savoir si votre maison s'y prête ? Utilisez notre simulateur ou appelez le 07 49 52 52 67 pour une étude gratuite." },
+      { type: "p", text: "Envie de savoir si votre maison s'y prête ? Utilisez notre simulateur ou appelez le 06 95 92 04 09 pour une étude gratuite." },
     ],
   },
   {
@@ -610,7 +610,7 @@ export const ARTICLES: Article[] = [
         "Les deux technologies peuvent coexister selon la place disponible sur le toit.",
       ] },
       { type: "tip", title: "Bon à savoir", text: "Les aides ne sont pas les mêmes : le solaire thermique peut être financé par MaPrimeRénov' et les primes CEE, ce qui n'est pas le cas du photovoltaïque." },
-      { type: "p", text: "IP5 Énergie installe des solutions solaires thermiques pour l'eau chaude et le chauffage. Pour savoir ce qui convient à votre logement, testez notre simulateur ou appelez le 07 49 52 52 67." },
+      { type: "p", text: "IP5 Énergie installe des solutions solaires thermiques pour l'eau chaude et le chauffage. Pour savoir ce qui convient à votre logement, testez notre simulateur ou appelez le 06 95 92 04 09." },
     ],
   },
   {
@@ -641,7 +641,7 @@ export const ARTICLES: Article[] = [
         "Une surface de toit suffisante pour accueillir les capteurs.",
       ] },
       { type: "tip", title: "Bon à savoir", text: "Un SSC mal dimensionné peut surchauffer en été et manquer de puissance en hiver. L'étude préalable est indispensable." },
-      { type: "p", text: "Seule une étude sur place permet de dire si un SSC est pertinent chez vous. Pour une première estimation, utilisez notre simulateur ou appelez le 07 49 52 52 67." },
+      { type: "p", text: "Seule une étude sur place permet de dire si un SSC est pertinent chez vous. Pour une première estimation, utilisez notre simulateur ou appelez le 06 95 92 04 09." },
     ],
   },
   {
@@ -673,7 +673,7 @@ export const ARTICLES: Article[] = [
         "Recevoir les aides, souvent déduites directement de la facture.",
       ] },
       { type: "tip", title: "Bon à savoir", text: "Méfiez-vous des montants « garantis » vus en ligne : chaque aide se calcule sur votre revenu fiscal de référence et votre projet précis." },
-      { type: "p", text: "IP5 Énergie évalue vos droits et prépare votre dossier d'aides de A à Z. Estimez votre situation avec notre simulateur ou appelez le 07 49 52 52 67." },
+      { type: "p", text: "IP5 Énergie évalue vos droits et prépare votre dossier d'aides de A à Z. Estimez votre situation avec notre simulateur ou appelez le 06 95 92 04 09." },
     ],
   },
   {
@@ -721,7 +721,7 @@ export const ARTICLES: Article[] = [
         { q: "Puis-je faire l'entretien moi-même ?", a: "Non pour l'entretien obligatoire, qui doit être réalisé par un professionnel qualifié. Vous pouvez en revanche faire les gestes simples du quotidien, comme dégager l'unité extérieure." },
         { q: "Un chauffe-eau thermodynamique est-il concerné ?", a: "Les petits appareils de moins de 4 kW, comme la plupart des chauffe-eau thermodynamiques, ne sont pas soumis à cette obligation. Un entretien régulier reste conseillé." },
       ] },
-      { type: "p", text: "Vous envisagez de remplacer votre chaudière par une pompe à chaleur ? Estimez en 2 minutes les aides auxquelles vous avez droit avec notre simulateur, ou appelez un conseiller IP5 Énergie au 07 49 52 52 67. L'étude est gratuite et sans engagement." },
+      { type: "p", text: "Vous envisagez de remplacer votre chaudière par une pompe à chaleur ? Estimez en 2 minutes les aides auxquelles vous avez droit avec notre simulateur, ou appelez un conseiller IP5 Énergie au 06 95 92 04 09. L'étude est gratuite et sans engagement." },
       { type: "p", text: "Source : décret n° 2020-912 du 28 juillet 2020 (Code de l'environnement), et fiche de l'ADEME." },
     ],
   },

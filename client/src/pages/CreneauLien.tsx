@@ -33,7 +33,7 @@ export default function CreneauLien({ params }: { params?: { jeton?: string } })
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4 text-center">
               <p className="font-bold text-[#0f2a47]">Ce lien n'est pas valable.</p>
-              <a href="tel:+33749525267" className="mt-3 inline-block rounded-xl bg-[#173a5e] px-5 py-3 font-bold text-white">Nous appeler : 07 49 52 52 67</a>
+              <a href="tel:+33695920409" className="mt-3 inline-block rounded-xl bg-[#173a5e] px-5 py-3 font-bold text-white">Nous appeler : 06 95 92 04 09</a>
             </div>
           )}
         </div>

@@ -138,7 +138,7 @@ export async function construirePdf(
     doc.setFontSize(8.5);
     doc.setTextColor(200, 220, 240);
     doc.text("IP5 Énergie · IP5 CONSEILS · SIREN 890 293 277", 195, 19, { align: "right" });
-    doc.text("45 rue de Maubeuge, 75009 Paris · 07 49 52 52 67", 195, 24, { align: "right" });
+    doc.text("45 rue de Maubeuge, 75009 Paris · 06 95 92 04 09", 195, 24, { align: "right" });
     doc.setTextColor(20, 20, 20);
   };
   let y = 0;
