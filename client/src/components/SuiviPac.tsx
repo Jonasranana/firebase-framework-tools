@@ -5,7 +5,9 @@ import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
 import { makeMatcher } from "@/lib/suiviPraimy";
 import { lireClasseur } from "@/lib/tourneesLoan";
-import { ETAPES_SUIVI, depuisClasseur, etapeInfo, euros, fusionner, type DossierSuivi, type EtapeSuivi } from "@/lib/suiviPac";
+import { ETAPES_SUIVI, depuisClasseur, etapeInfo, euros, fusionner, joursDepuis, type DossierSuivi, type EtapeSuivi } from "@/lib/suiviPac";
+
+const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
 // ─────────────────────────────────────────────────────────────────────────
 // « Suivi des poses » (page Dossiers PRAIMY) : le Kanban PAC d'Alexis dans le CRM.
@@ -87,7 +89,8 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
     return t ? dossiers.filter((d) => `${d.nom} ${d.ville} ${d.cp} ${d.ref}`.toLowerCase().includes(t)) : dossiers;
   }, [dossiers, q]);
 
-  const colonnes = ETAPES_SUIVI.filter((e) => (e.cle !== "autre" || visibles.some((d) => d.etape === "autre")) && (e.cle !== "installe" || voirInstalles)).map((e) => {
+  // Une étape sans dossier n'a pas de colonne (on y envoie un client avec le choix d'étape de la carte).
+  const colonnes = ETAPES_SUIVI.filter((e) => visibles.some((d) => d.etape === e.cle) && (e.cle !== "installe" || voirInstalles)).map((e) => {
     const cartes = visibles.filter((d) => d.etape === e.cle).sort((a, b) => a.nom.localeCompare(b.nom));
     return { ...e, cartes, cee: cartes.reduce((s, d) => s + (d.cee ?? 0), 0), marge: cartes.reduce((s, d) => s + (d.marge ?? 0), 0) };
   });
@@ -132,6 +135,39 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
             </>
           ))}
         </p>
+        {d.etape !== "installe" && (() => {
+          const j = joursDepuis(d.derniereAction ?? "");
+          const vieux = j !== null && j > 14;
+          return (
+            <div className="relative mt-1">
+              <button
+                type="button"
+                onClick={(ev) => {
+                  const i = ev.currentTarget.nextElementSibling as HTMLInputElement | null;
+                  try {
+                    i?.showPicker();
+                  } catch {
+                    i?.focus();
+                  }
+                }}
+                title="Changer la date de la dernière action"
+                className={`rounded px-0.5 text-left text-[12px] hover:bg-gray-100 ${!d.derniereAction ? "text-gray-400" : vieux ? "text-[#c2410c]" : "text-gray-600"}`}
+              >
+                Dernière action :{" "}
+                <span className="font-semibold">{d.derniereAction ? new Date(`${d.derniereAction}T12:00:00`).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) : "à renseigner"}</span>
+                {vieux && ` (${j} j)`}
+              </button>
+              <input
+                type="date"
+                tabIndex={-1}
+                aria-label="Date de la dernière action"
+                value={d.derniereAction ?? ""}
+                onChange={(ev) => changer(d.ref, { derniereAction: ev.target.value })}
+                className="pointer-events-none absolute bottom-0 left-0 h-0 w-0 opacity-0"
+              />
+            </div>
+          );
+        })()}
         {(d.note || (d.etape === "autre" && d.commentaire)) && <p className="mt-1.5 rounded-md bg-[#f6f8fb] px-2 py-1 text-[12px] text-gray-700">{d.note || d.commentaire}</p>}
         {noteOuverte === d.ref && (
           <textarea
@@ -156,7 +192,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
           </button>
           <select
             value={d.etape}
-            onChange={(ev) => changer(d.ref, { etape: ev.target.value as EtapeSuivi })}
+            onChange={(ev) => changer(d.ref, { etape: ev.target.value as EtapeSuivi, derniereAction: aujourdhui() })}
             aria-label="Étape"
             className="ml-auto max-w-[130px] rounded border border-[#e6eaf2] bg-white px-1 py-0.5 text-[11px] text-gray-700"
             style={{ borderLeft: `3px solid ${e.couleur}` }}
@@ -214,7 +250,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
           </p>
         </div>
       ) : (
-        <div className="lg:grid lg:gap-3 lg:overflow-x-auto lg:pb-2 space-y-4 lg:space-y-0" style={{ gridTemplateColumns: `repeat(${colonnes.length}, minmax(176px, 1fr))` }}>
+        <div className="lg:grid lg:gap-2 xl:gap-3 lg:overflow-x-auto lg:pb-2 space-y-4 lg:space-y-0" style={{ gridTemplateColumns: `repeat(${colonnes.length}, minmax(150px, 1fr))` }}>
           {colonnes.map((c) => (
             <section
               key={c.cle}
@@ -229,7 +265,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
                 const ref = glisse.current;
                 glisse.current = "";
                 const d = dossiers.find((x) => x.ref === ref);
-                if (d && d.etape !== c.cle) changer(ref, { etape: c.cle });
+                if (d && d.etape !== c.cle) changer(ref, { etape: c.cle, derniereAction: aujourdhui() });
               }}
               className={`min-w-0 rounded-xl p-2 transition-colors ${survol === c.cle ? "bg-[#e3ecf8]" : "bg-[#f3f5f9]"}`}
             >

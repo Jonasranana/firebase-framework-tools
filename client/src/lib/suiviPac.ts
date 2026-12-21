@@ -4,7 +4,7 @@
 // Les données restent dans Firestore (crm_boards/suivi_pac), jamais dans le code.
 // ─────────────────────────────────────────────────────────────────────────
 
-export type EtapeSuivi = "signature" | "resigner" | "refaire" | "mpr" | "previsite" | "pose" | "installe" | "autre";
+export type EtapeSuivi = "signature" | "resigner" | "refaire" | "mpr" | "signe" | "previsite" | "pose" | "installe" | "autre";
 
 export type DossierSuivi = {
   ref: string;
@@ -20,7 +20,9 @@ export type DossierSuivi = {
   marge: number | null;
   paye: boolean;
   commentaire: string;
+  derniereAction: string; // AAAA-MM-JJ (colonne « Dernière action » du fichier, ou changée dans le CRM)
   etape: EtapeSuivi;
+  etapeFichier?: EtapeSuivi; // étape lue dans le fichier au dernier import
   modifie?: boolean; // étape ou note changée dans le CRM : gardée au prochain import
   note?: string;
   majLe?: string;
@@ -32,6 +34,7 @@ export const ETAPES_SUIVI: { cle: EtapeSuivi; titre: string; court: string; coul
   { cle: "resigner", titre: "Faire signer à nouveau", court: "Re-signer", couleur: "#f97316" },
   { cle: "refaire", titre: "Refaire le devis (MPR annulée)", court: "Devis à refaire", couleur: "#dc2626" },
   { cle: "mpr", titre: "En attente de MaPrimeRénov'", court: "Attente MPR", couleur: "#7c3aed" },
+  { cle: "signe", titre: "Signé", court: "Signé", couleur: "#0d9488" },
   { cle: "previsite", titre: "Pré-visite à fixer", court: "Pré-visite", couleur: "#2563eb" },
   { cle: "pose", titre: "Pose à fixer", court: "Pose", couleur: "#0891b2" },
   { cle: "installe", titre: "Installé", court: "Installé", couleur: "#16a34a" },
@@ -48,6 +51,7 @@ export function etapeDe(commentaire: string): EtapeSuivi {
     .replace(/[\u0300-\u036f]/g, "");
   if (/devis\s*a\s*refaire|annul/.test(c)) return "refaire";
   if (/refaire.*sign|re-?sign/.test(c)) return "resigner";
+  if (/\bsigne\b/.test(c)) return "signe";
   if (/signature|signer/.test(c)) return "signature";
   if (/mpr|maprimerenov/.test(c)) return "mpr";
   if (/pre-?visite|previsite|\bvt\b/.test(c)) return "previsite";
@@ -76,48 +80,100 @@ export function zoneProfil(v: string): { zone: string; profil: string } {
   return { zone, profil: reste ? reste.charAt(0).toUpperCase() + reste.slice(1) : "" };
 }
 
-// Une ligne de la feuille : Référence, Nom, Ville (CP), Ville, CP, Surface, Puissance, Prime CEE, Profil, Matériel, Marge, Commentaire.
-function ligneVersDossier(r: string[], installe: boolean): DossierSuivi | null {
-  const ref = String(r[0] ?? "").trim();
+// Date d'une cellule : nombre de jours Excel (46377 = 21/12/2026), JJ/MM/AAAA ou AAAA-MM-JJ → AAAA-MM-JJ.
+export function dateCellule(v: string): string {
+  const t = String(v ?? "").trim();
+  if (!t) return "";
+  if (/^\d{5}(\.\d+)?$/.test(t)) {
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 86400000);
+    return d.toISOString().slice(0, 10);
+  }
+  const fr = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(t);
+  if (fr) return `${fr[3].length === 2 ? `20${fr[3]}` : fr[3]}-${fr[2].padStart(2, "0")}-${fr[1].padStart(2, "0")}`;
+  const iso = /^(\d{4}-\d{2}-\d{2})/.exec(t);
+  return iso ? iso[1] : "";
+}
+
+// Colonnes reconnues par leur titre (le fichier peut gagner ou perdre des colonnes).
+type Champ = "ref" | "nom" | "villeCp" | "ville" | "cp" | "surface" | "puissance" | "cee" | "profil" | "materiel" | "action" | "marge" | "commentaire";
+const TITRES: [Champ, RegExp][] = [
+  ["ref", /^r[ée]f[ée]rence/],
+  ["nom", /^nom/],
+  ["villeCp", /^ville et code/],
+  ["ville", /^ville$/],
+  ["cp", /^code postal/],
+  ["surface", /^surface/],
+  ["puissance", /^puissance/],
+  ["cee", /prime cee|^cee/],
+  ["profil", /^profil/],
+  ["materiel", /^mat[ée]riel/],
+  ["action", /derni[eè]re action/],
+  ["marge", /^marge/],
+  ["commentaire", /^commentaire|^statut/],
+];
+// Ordre des colonnes quand la feuille n'a pas de ligne de titres (feuille « Installé »).
+const SANS_TITRES: Champ[] = ["ref", "nom", "villeCp", "ville", "cp", "surface", "puissance", "cee", "profil", "materiel", "marge", "commentaire"];
+
+function colonnesDe(lignes: string[][]): { index: Partial<Record<Champ, number>>; debut: number } {
+  const i = lignes.findIndex((r) => r.some((c) => /^r[ée]f[ée]rence$/i.test(String(c ?? "").trim())));
+  if (i < 0) return { index: Object.fromEntries(SANS_TITRES.map((c, k) => [c, k])), debut: 0 };
+  const index: Partial<Record<Champ, number>> = {};
+  lignes[i].forEach((c, k) => {
+    const t = String(c ?? "").trim().toLowerCase();
+    const m = TITRES.find(([champ, re]) => index[champ] === undefined && re.test(t));
+    if (m) index[m[0]] = k;
+  });
+  return { index, debut: i + 1 };
+}
+
+function ligneVersDossier(r: string[], col: Partial<Record<Champ, number>>, installe: boolean): DossierSuivi | null {
+  const v = (c: Champ) => (col[c] === undefined ? "" : String(r[col[c]!] ?? "").trim());
+  const ref = v("ref");
   if (!/^IC-\d{4}-\d{2}-\d+$/i.test(ref)) return null;
-  const margeTxt = String(r[10] ?? "").trim();
-  const { zone, profil } = zoneProfil(r[8] ?? "");
-  const commentaire = String(r[11] ?? "").trim();
+  const margeTxt = v("marge");
+  const { zone, profil } = zoneProfil(v("profil"));
+  const commentaire = v("commentaire");
+  const etape: EtapeSuivi = installe ? "installe" : etapeDe(commentaire);
   return {
     ref: ref.toUpperCase(),
-    nom: String(r[1] ?? "").trim(),
-    ville: String(r[3] ?? "").trim() || String(r[2] ?? "").replace(/\s*\(.*\)\s*$/, "").trim(),
-    cp: String(r[4] ?? "").trim().padStart(5, "0"),
-    surface: nombre(r[5]),
-    puissance: nombre(r[6]),
-    cee: nombre(r[7]),
+    nom: v("nom"),
+    ville: v("ville") || v("villeCp").replace(/\s*\(.*\)\s*$/, "").trim(),
+    cp: (v("cp") || /\((\d{4,5})\)/.exec(v("villeCp"))?.[1] || "").padStart(5, "0"),
+    surface: nombre(v("surface")),
+    puissance: nombre(v("puissance")),
+    cee: nombre(v("cee")),
     zone,
     profil,
-    materiel: String(r[9] ?? "").trim(),
+    materiel: v("materiel"),
     marge: nombre(margeTxt),
     paye: /pay/i.test(margeTxt),
     commentaire,
-    etape: installe ? "installe" : etapeDe(commentaire),
+    derniereAction: dateCellule(v("action")),
+    etape,
+    etapeFichier: etape,
   };
 }
 
-// Classeur → dossiers. Feuille « Installé » (avec ou sans ligne de titres) : étape « Installé ».
+// Classeur → dossiers. Feuille « Installé » : étape « Installé ». Les feuilles « Kanban »
+// (vue imprimable) et « Calcul » (aide aux formules) sont ignorées.
 // Une même référence en double : la première ligne est gardée.
 export function depuisClasseur(feuilles: { nom: string; lignes: string[][] }[]): { dossiers: DossierSuivi[]; doublons: number } {
   const vus = new Map<string, DossierSuivi>();
   let doublons = 0;
-  const ordre = [...feuilles.filter((f) => !/install/i.test(f.nom)), ...feuilles.filter((f) => /install/i.test(f.nom))];
+  const utiles = feuilles.filter((f) => !/kanban|calcul/i.test(f.nom));
+  const ordre = [...utiles.filter((f) => !/install/i.test(f.nom)), ...utiles.filter((f) => /install/i.test(f.nom))];
   for (const f of ordre) {
-    if (/kanban/i.test(f.nom)) continue; // vue imprimable du fichier : mêmes dossiers que « Dossiers »
     const installe = /install/i.test(f.nom);
-    for (const r of f.lignes) {
-      const d = ligneVersDossier(r, installe);
+    const { index, debut } = colonnesDe(f.lignes);
+    if (index.ref === undefined) continue;
+    for (const r of f.lignes.slice(debut)) {
+      const d = ligneVersDossier(r, index, installe);
       if (!d) continue;
       const deja = vus.get(d.ref);
       if (deja) {
         doublons++;
         // Un dossier en cours qui apparaît aussi dans « Installé » : il est installé.
-        if (installe && deja.etape !== "installe") vus.set(d.ref, { ...deja, etape: "installe", paye: deja.paye || d.paye });
+        if (installe && deja.etape !== "installe") vus.set(d.ref, { ...deja, etape: "installe", etapeFichier: "installe", paye: deja.paye || d.paye });
         continue;
       }
       vus.set(d.ref, d);
@@ -126,14 +182,34 @@ export function depuisClasseur(feuilles: { nom: string; lignes: string[][] }[]):
   return { dossiers: Array.from(vus.values()), doublons };
 }
 
-// Nouvel import : on garde l'étape et la note changées à la main dans le CRM.
+// Nouvel import : la note du CRM est gardée ; l'étape changée dans le CRM est gardée
+// tant que le fichier n'a pas lui-même changé l'étape de ce client ; la dernière action
+// la plus récente (fichier ou CRM) l'emporte.
 export function fusionner(avant: DossierSuivi[], nouveaux: DossierSuivi[]): DossierSuivi[] {
   const anciens = new Map(avant.map((d) => [d.ref, d]));
   return nouveaux.map((d) => {
     const a = anciens.get(d.ref);
-    if (!a?.modifie) return d;
-    return { ...d, etape: d.etape === "installe" ? "installe" : a.etape, note: a.note, modifie: true, majLe: a.majLe, majPar: a.majPar };
+    if (!a) return d;
+    const action = [d.derniereAction, a.derniereAction ?? ""].sort().pop() ?? "";
+    if (!a.modifie) return { ...d, derniereAction: action };
+    const fichierInchange = a.etapeFichier === undefined || a.etapeFichier === d.etape;
+    return {
+      ...d,
+      etape: d.etape !== "installe" && fichierInchange ? a.etape : d.etape,
+      derniereAction: action,
+      note: a.note,
+      modifie: true,
+      majLe: a.majLe,
+      majPar: a.majPar,
+    };
   });
+}
+
+// Jours depuis la dernière action (null si pas de date).
+export function joursDepuis(date: string, maintenant = Date.now()): number | null {
+  if (!date) return null;
+  const t = Date.parse(`${date}T12:00:00`);
+  return Number.isFinite(t) ? Math.floor((maintenant - t) / 86400000) : null;
 }
 
 export const euros = (n: number | null | undefined) => (n == null ? "—" : `${Math.round(n).toLocaleString("fr-FR")} €`);
