@@ -907,3 +907,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - 21/12 : GitHub Actions réactivé par Jonas (bouton de l'onglet Actions : le dépôt est un fork public de firebase/firebase-framework-tools, impossible à passer en privé ; rappel du 23/12 pour le déplacer dans un dépôt privé). Fournisseurs Firebase Auth (Google, e-mail, téléphone) et domaines activés par Jonas.
 - Statut : « oui » de Jonas du 21/12, PR 530, version `9350422`, déploiement n° 649 réussi (`bienvenueFacebook` et `espaceClient` créées, 39 tests). Espace client encore fermé (`crm_settings/client_space`), à ouvrir avec un go séparé.
 
+
+### 2026-12-21 — Dossier RGE : formation QualiPAC de Jonas réussie
+
+- Passage programmé (GitHub Actions de nouveau actif) : aucune demande de vérification dans Pac Pac. Dans contact@, Qualit'EnR a envoyé le résultat de l'évaluation du 18/12 (QCM 30/30, pratique favorable, au nom d'IP5 CONSEILS) et Forma Play l'attestation de fin de formation (35 h). Les deux déposés sur la ligne `jonas-formation` via `scripts/rge-depot.mjs` (avis « ok », ligne cochée) : « DEPOSES 2 ». Fichiers chiffrés et copies locales effacés. La note « enCours » de cette ligne (inscription, acompte) est périmée : à retirer à la prochaine mise en ligne (go de Jonas).
