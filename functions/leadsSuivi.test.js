@@ -29,3 +29,10 @@ test("fichier de rendez-vous iPhone (.ics) : heure de Paris, rappel 10 min avant
   assert.match(ics, /TRIGGER:-PT10M/);
   assert.equal(S.icsRdv({ ymd: "", heure: "" }), "");
 });
+
+test("bouton agenda : iPhone → fichier Calendrier, Android → Google Agenda", () => {
+  const rdv = { ymd: "2026-12-22", heure: "14:30", nom: "Marie", tel: "06", uid: "abc" };
+  assert.match(S.agendaPour("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", rdv).ics, /BEGIN:VCALENDAR/);
+  assert.match(S.agendaPour("Mozilla/5.0 (Linux; Android 15; Pixel 9)", rdv).url, /calendar\.google\.com.*20261222T143000%2F20261222T144500/);
+  assert.equal(S.agendaPour("Android", { ymd: "", heure: "" }), null);
+});

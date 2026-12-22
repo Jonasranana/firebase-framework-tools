@@ -1,15 +1,16 @@
 // ── Mails reçus par l'équipe : une seule présentation, une couleur par type (demande de Jonas du 22/12) ──
-// bleu = commentaire dans une bulle · vert = nouveau lead · orange = lead qui a choisi son rendez-vous.
+// bleu = commentaire dans une bulle · corail = nouveau lead · violet = lead qui a choisi son rendez-vous.
 // Fonctions pures, testées dans mailEquipe.test.js. Tout texte reçu ici est brut : il est échappé ici, une seule fois.
-const { lienAgenda } = require("./leadsSuivi");
 
 const NAVY = "#122f4d";
 const BLEU = "#1f4b7f";
 const GRIS = "#64748b";
 const LIGNE = "#e6eaf2";
 const POLICE = "font-family:Helvetica,Arial,sans-serif;";
-const COULEURS = { commentaire: "#122f4d", lead: "#0f7a45", rdv: "#c2410c" };
-const CLAIR = { commentaire: "#2f6db0", lead: "#1fa765", rdv: "#f5792a" }; // fin du dégradé de la bande
+// Mêmes couleurs que les étiquettes de Pac Pac : « Nouveau lead » corail (#ff6d3b), « Rappel demandé » violet (#9d50dd).
+const CORAIL = "#ff6d3b";
+const COULEURS = { commentaire: "#122f4d", lead: "#f45f2c", rdv: "#8a3fcb" };
+const CLAIR = { commentaire: "#2f6db0", lead: "#ff8455", rdv: "#ab66e6" }; // fin du dégradé de la bande
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const maj = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 const telLien = (t) => String(t ?? "").replace(/[^\d+]/g, "");
@@ -41,36 +42,37 @@ function coque({ type, etiquette, titre, lien = "", apercu = "", corps }) {
 </html>`;
 }
 
-// Rendez-vous choisi par le client : quand, consigne, liens d'agenda.
-function blocRdv({ creneau, nom, tel, ficheUrl, icsUrl }) {
-  const precis = !!(creneau.ymd && creneau.heure);
+// Rendez-vous choisi par le client : quand, et la consigne.
+function blocRdv({ creneau }) {
   const plage = /entre/.test(creneau.texte || ""); // « demain entre 9 h et 12 h »
-  const agenda = precis ? lienAgenda({ ymd: creneau.ymd, heure: creneau.heure, nom, tel, ficheUrl }) : "";
   const quand = esc(maj(creneau.texte || creneau.libelle)).replace(/(\d) h( \d)?/g, (t) => t.replace(/ /g, "&nbsp;")); // l'heure n'est jamais coupée
-  const lien = (href, t) => `<a href="${esc(href)}" style="color:${COULEURS.rdv}; font-weight:bold;">${t}</a>`;
   return `
     <p style="margin:8px 0 0 0; font-size:19px; font-weight:bold; line-height:1.35; color:${COULEURS.rdv};">${quand}</p>
-    ${precis ? `<p style="margin:2px 0 0 0; font-size:15px; line-height:1.5; color:#334155;">${plage ? "Appeler pendant cette plage" : "Appeler à cette heure"}, pas avant.</p>` : ""}
-    ${agenda ? `<p style="margin:6px 0 0 0; font-size:14px; line-height:1.6; color:${GRIS};">Mettre dans mon agenda : ${[icsUrl && lien(icsUrl, "iPhone"), lien(agenda, "Google")].filter(Boolean).join(" ou ")}</p>` : ""}`;
+    ${estPrecis(creneau) ? `<p style="margin:2px 0 0 0; font-size:15px; line-height:1.5; color:#334155;">${plage ? "Appeler pendant cette plage" : "Appeler à cette heure"}, pas avant.</p>` : ""}`;
 }
+const estPrecis = (c) => !!(c?.ymd && c?.heure);
 
-// Avis en une ligne, avec la note de la fiche (colonne « ⭐ Note » de Pac Pac). Pour un bon profil, la raison est déjà dans les détails.
-const AVIS = { bon: ["#0f7a45", "#e6f6ed"], verifier: ["#a35a00", "#fff3dc"], non: ["#b42318", "#fdeceb"] };
+// Avis en étiquette, comme dans Pac Pac, avec la note de la fiche (colonne « ⭐ Note »). Pour un bon profil, la raison est déjà dans les détails.
+const AVIS = { bon: CORAIL, verifier: "#b98900", non: "#bb3354" };
 const blocAvis = (a, note) => `
-    <p style="margin:8px 0 0 0; font-size:15px; line-height:1.6; color:#334155;"><b style="color:${AVIS[a.niveau][0]};">${esc(a.titre)}</b>${note ? ` &nbsp;<span style="background-color:${AVIS[a.niveau][1]}; color:${AVIS[a.niveau][0]}; border-radius:10px; padding:2px 9px; font-size:14px; font-weight:bold; white-space:nowrap;">${Number(note)} %</span>` : ""}${a.niveau === "bon" ? "" : `<br/>${esc(maj(a.detail))}`}</p>`;
-// Petit bouton « Appeler », le numéro à côté. La fiche s'ouvre en touchant le nom du client.
-const APPELER = (tel) =>
-  telLien(tel)
-    ? `
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>
-      <td bgcolor="#f97316" style="background-color:#f97316; border-radius:16px;"><a href="tel:${esc(telLien(tel))}" style="${POLICE} display:inline-block; padding:7px 16px; font-size:14px; font-weight:bold; line-height:18px; color:#ffffff; text-decoration:none; border-radius:16px;">Appeler</a></td>
-      <td style="${POLICE} padding-left:12px; font-size:16px; color:${NAVY}; white-space:nowrap;"><a href="tel:${esc(telLien(tel))}" style="color:${NAVY}; text-decoration:none;">${esc(telLisible(tel))}</a></td>
-    </tr></table>`
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:10px;"><tr><td bgcolor="${AVIS[a.niveau]}" style="${POLICE} background-color:${AVIS[a.niveau]}; border-radius:6px; padding:4px 11px; font-size:14px; font-weight:bold; line-height:18px; color:#ffffff; white-space:nowrap;">${esc(a.titre)}${note ? ` &nbsp;${Number(note)} %` : ""}</td></tr></table>${a.niveau === "bon" ? "" : `
+    <p style="margin:6px 0 0 0; font-size:15px; line-height:1.5; color:#334155;">${esc(maj(a.detail))}</p>`}`;
+// « Appeler », et « Ajouter à l'agenda » s'il y a un rendez-vous (un seul lien : agendaRdv reconnaît iPhone ou Android).
+// Sans rendez-vous, le numéro est à côté. La fiche s'ouvre en touchant le nom du client.
+const actions = ({ tel, agenda = "" }) => {
+  const appeler = telLien(tel) && bouton(`tel:${telLien(tel)}`, "Appeler", { fond: CORAIL });
+  if (agenda) return boutons([appeler, bouton(agenda, "Ajouter à l'agenda", { fond: COULEURS.rdv })], 14);
+  return appeler
+    ? boutons([appeler, `
+        <td style="${POLICE} font-size:16px; color:${NAVY}; white-space:nowrap;"><a href="tel:${esc(telLien(tel))}" style="color:${NAVY}; text-decoration:none;">${esc(telLisible(tel))}</a></td>`], 14)
     : "";
+};
 
 // Nouveau lead (site, demande de rappel ou formulaire Facebook). d : champs bruts de la demande.
 function htmlLead(d) {
+  const agenda = estPrecis(d.creneau) ? d.icsUrl : "";
   const lignes = [
+    ["Téléphone", agenda ? telLisible(d.phone) : ""],
     ["Projet", d.projectType],
     ["Logement", d.housingType],
     ["Occupant", d.ownerStatus],
@@ -86,7 +88,7 @@ function htmlLead(d) {
   ].filter(([, v]) => (typeof v === "string" || typeof v === "number") && String(v).trim());
   const origine = d.via === "facebook" ? "formulaire Facebook" : "site";
   const etiquette = d.creneau ? "Nouveau lead avec rendez-vous" : /rappel/i.test(d.requestType || "") ? "Nouveau lead, demande de rappel" : "Nouveau lead";
-  const corps = `${d.creneau ? blocRdv({ creneau: d.creneau, nom: d.name || "", tel: d.phone || "", ficheUrl: d.ficheUrl || "", icsUrl: d.icsUrl || "" }) : ""}${d.avis ? blocAvis(d.avis, d.note) : ""}${APPELER(d.phone)}
+  const corps = `${d.creneau ? blocRdv(d) : ""}${d.avis ? blocAvis(d.avis, d.note) : ""}${actions({ tel: d.phone, agenda })}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${POLICE} margin-top:20px; font-size:15px; line-height:1.45; color:${NAVY};">${[...lignes, ["Vient du", origine]]
       .map(
         ([l, v]) => `
@@ -109,13 +111,13 @@ function htmlLead(d) {
 const htmlCreneauApres = ({ creneau, nom, tel, ficheUrl, icsUrl }) =>
   coque({
     type: "rdv", etiquette: "Rendez-vous choisi par le client", titre: nom || "Sans nom", lien: ficheUrl, apercu: creneau.texte || creneau.libelle,
-    corps: `${blocRdv({ creneau, nom, tel, ficheUrl, icsUrl })}${APPELER(tel)}`,
+    corps: `${blocRdv({ creneau })}${actions({ tel, agenda: estPrecis(creneau) ? icsUrl : "" })}`,
   });
 const htmlDoublon = ({ nom, tel, avis, note = 0, ficheUrl }) =>
   coque({
     type: "lead", etiquette: "Même client, nouvelle simulation", titre: nom || "Sans nom", lien: ficheUrl, apercu: "Pas de nouvelle fiche : tout est sur la fiche existante.",
     corps: `
-    <p style="margin:8px 0 0 0; font-size:15px; line-height:1.5; color:#334155;">Pas de nouvelle fiche : tout est sur la fiche existante.</p>${blocAvis(avis, note)}${APPELER(tel)}`,
+    <p style="margin:8px 0 0 0; font-size:15px; line-height:1.5; color:#334155;">Pas de nouvelle fiche : tout est sur la fiche existante.</p>${blocAvis(avis, note)}${actions({ tel })}`,
   });
 
 module.exports = { coque, bouton, boutons, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };

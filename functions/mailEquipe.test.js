@@ -6,10 +6,10 @@ const avis = { niveau: "bon", titre: "Bon profil", detail: "propriétaire d'une 
 const creneau = { libelle: "Demain à 14 h 30", texte: "demain à 14 h 30", ymd: "2026-12-22", heure: "14:30" };
 const fond = (h) => h.match(/<td bgcolor="(#\w+)"/)[1];
 
-test("une couleur par type : commentaire bleu, lead vert, lead avec rendez-vous orange", () => {
+test("une couleur par type : commentaire bleu, lead corail, lead avec rendez-vous violet", () => {
   assert.equal(fond(htmlBulle({ auteur: "Carole", client: "X", texte: "ok", at: "2026-12-22T13:30:00Z", lien: "https://s.fr" })), "#122f4d");
-  assert.equal(fond(M.htmlLead({ name: "X", avis })), "#0f7a45");
-  assert.equal(fond(M.htmlLead({ name: "X", avis, creneau })), "#c2410c");
+  assert.equal(fond(M.htmlLead({ name: "X", avis })), "#f45f2c");
+  assert.equal(fond(M.htmlLead({ name: "X", avis, creneau })), "#8a3fcb");
 });
 
 test("lead : infos, origine, référence, valeurs échappées, champs vides absents", () => {
@@ -18,7 +18,7 @@ test("lead : infos, origine, référence, valeurs échappées, champs vides abse
   assert.match(h, /&lt;b&gt;Marie/);
   assert.match(h, /href="tel:\+33600000000"/);
   assert.match(h, /06 00 00 00 00/);
-  assert.match(h, />85 %</);
+  assert.match(h, /Bon profil &nbsp;85 %/);
   assert.match(h, /<a href="https:\/\/s\.fr\/admin\?lead=a"/);
   assert.match(h, /120 m²/);
   assert.match(h, /91 · Essonne/);
@@ -27,13 +27,12 @@ test("lead : infos, origine, référence, valeurs échappées, champs vides abse
   assert.match(M.htmlLead({ requestType: "Demande de rappel" }), /demande de rappel/);
 });
 
-test("rendez-vous : heure, pas avant, agendas iPhone et Google", () => {
+test("rendez-vous : heure, pas avant, un seul bouton agenda", () => {
   const h = M.htmlLead({ name: "Marie", phone: "0600000000", avis, creneau, ficheUrl: "https://s.fr", icsUrl: "https://x/agendaRdv?lead=abc" });
   assert.match(h, /Demain à 14&nbsp;h&nbsp;30/);
   assert.match(h, /Appeler à cette heure, pas avant/);
-  assert.match(h, /20261222T143000%2F20261222T144500/);
-  assert.match(h, />iPhone</);
+  assert.match(h, /href="https:\/\/x\/agendaRdv\?lead=abc"[^>]*>Ajouter à l&#39;agenda/);
   assert.match(M.htmlCreneauApres({ creneau: { ...creneau, texte: "demain entre 9 h et 12 h" }, nom: "Marie", ficheUrl: "https://s.fr" }), /pendant cette plage/);
-  assert.doesNotMatch(M.htmlLead({ name: "M", avis, creneau: { libelle: "Dès que possible", texte: "dès que possible", ymd: "", heure: "" } }), /pas avant|calendar\.google/);
+  assert.doesNotMatch(M.htmlLead({ name: "M", avis, creneau: { libelle: "Dès que possible", texte: "dès que possible", ymd: "", heure: "" } }), /pas avant|agenda/);
   assert.match(M.htmlDoublon({ nom: "Marie", avis, ficheUrl: "https://s.fr" }), /Pas de nouvelle fiche/);
 });

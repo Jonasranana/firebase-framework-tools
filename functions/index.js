@@ -518,9 +518,8 @@ exports.notifyNewLead = onDocumentCreated(
   },
 );
 
-// Fichier de rendez-vous (.ics) du créneau choisi par un lead : bouton « iPhone » du mail
-// « Nouveau lead » (21/12). Lien seulement dans les mails de l'équipe ; l'identifiant de la
-// demande (20 caractères au hasard) sert de clé.
+// Bouton « Ajouter à l'agenda » du mail « Nouveau lead » : fichier .ics sur iPhone, Google Agenda sur Android (22/12).
+// Lien seulement dans les mails de l'équipe ; l'identifiant de la demande (20 caractères au hasard) sert de clé.
 const AGENDA_URL = "https://europe-west9-kachoto-7554c.cloudfunctions.net/agendaRdv";
 exports.agendaRdv = onRequest({ region: "europe-west9", maxInstances: 3 }, async (req, res) => {
   const lead = String(req.query.lead ?? "");
@@ -528,8 +527,8 @@ exports.agendaRdv = onRequest({ region: "europe-west9", maxInstances: 3 }, async
   try {
     const s = await db.doc(`ip5_leads/${lead}`).get();
     const S = require("./leadsSuivi");
-    const ics = s.exists
-      ? S.icsRdv({
+    const agenda = s.exists
+      ? S.agendaPour(req.get("user-agent"), {
           ymd: s.get("creneauYmd") || "",
           heure: s.get("creneauHeure") || "",
           nom: s.get("name") || "",
@@ -537,12 +536,13 @@ exports.agendaRdv = onRequest({ region: "europe-west9", maxInstances: 3 }, async
           ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(s.get("doublonDe") || lead)}`,
           uid: lead,
         })
-      : "";
-    if (!ics) return void res.status(404).send("Pas de rendez-vous pour cette demande.");
+      : null;
+    if (!agenda) return void res.status(404).send("Pas de rendez-vous pour cette demande.");
+    res.set("Cache-Control", "no-store");
+    if (agenda.url) return void res.redirect(302, agenda.url);
     res.set("Content-Type", "text/calendar; charset=utf-8");
     res.set("Content-Disposition", 'inline; filename="rendez-vous-ip5.ics"');
-    res.set("Cache-Control", "no-store");
-    res.status(200).send(ics);
+    res.status(200).send(agenda.ics);
   } catch (e) {
     logger.warn("agendaRdv", { error: e.message });
     res.status(500).send("Erreur");

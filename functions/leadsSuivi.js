@@ -65,6 +65,16 @@ function lienAgenda({ ymd, heure, nom = "", tel = "", ficheUrl = "" }) {
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
 
+// Un seul bouton « Ajouter à l'agenda » : appareil Apple → fichier de rendez-vous (Calendrier), sinon → Google Agenda.
+function agendaPour(userAgent, rdv) {
+  if (!/iPhone|iPad|iPod|Macintosh/i.test(String(userAgent ?? ""))) {
+    const url = lienAgenda(rdv);
+    if (url) return { url };
+  }
+  const ics = icsRdv(rdv);
+  return ics ? { ics } : null;
+}
+
 // Heure de Paris → instant UTC (gère l'heure d'été).
 function parisVersUtc(ymd, heure) {
   const [y, mo, d] = ymd.split("-").map(Number);
@@ -113,4 +123,4 @@ function icsRdv({ ymd, heure, nom = "", tel = "", ficheUrl = "", uid = "" }) {
   ].join("\r\n");
 }
 
-module.exports = { parisVersUtc, icsRdv, telNorm, trouverDoublon, chercherDoublon, attendreCreneau, lienAgenda, TROIS_JOURS };
+module.exports = { agendaPour, parisVersUtc, icsRdv, telNorm, trouverDoublon, chercherDoublon, attendreCreneau, lienAgenda, TROIS_JOURS };
