@@ -20,6 +20,7 @@ test("lead : infos, origine, référence, valeurs échappées, champs vides abse
   assert.match(h, /&lt;b&gt;Marie/);
   assert.match(h, /href="tel:\+33600000000"/);
   assert.match(h, /06 00 00 00 00/);
+  assert.match(h, /bgcolor="#15883e"[^>]*><a href="tel:/);
   assert.match(h, /Bon profil &nbsp;85 %/);
   assert.match(h, /<a href="https:\/\/s\.fr\/admin\?lead=a"/);
   assert.match(h, /120 m²/);

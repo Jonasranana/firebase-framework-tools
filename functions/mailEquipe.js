@@ -11,6 +11,7 @@ const POLICE = "font-family:Helvetica,Arial,sans-serif;";
 // Le rouge ne sert qu'au rendez-vous.
 const COULEURS = { lead: "#122f4d", commentaire: "#3576b5" };
 const ROUGE = "#d92d20";
+const VERT = "#15883e"; // bouton « Appeler » seulement (Jonas : « appeler c'est toujours en vert »)
 const CLAIR = { lead: "#25527f", commentaire: "#5a9ad6" }; // fin du dégradé de la bande
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const maj = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -60,7 +61,7 @@ const blocLead = ({ nom, tel, ficheUrl }) => {
   return blocClient({
     nom, lien: ficheUrl,
     dessous: t && `<a href="tel:${esc(t)}" style="color:${NAVY}; text-decoration:none; white-space:nowrap;">${esc(telLisible(tel))}</a>`,
-    droite: t && bouton(`tel:${t}`, "Appeler", COULEURS.lead),
+    droite: t && bouton(`tel:${t}`, "Appeler", VERT),
   });
 };
 

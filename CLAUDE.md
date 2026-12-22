@@ -1026,6 +1026,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Même jour, retour de Jonas (« orange j'aime pas », « plus classe ») : **couleurs retenues** : bleu nuit `#122f4d` pour les nouveaux leads (bande, « Appeler », « Bon profil »), bleu clair `#3576b5` pour les commentaires, rouge seulement pour le rendez-vous, ocre pour « À vérifier », couleur du profil pour les revenus. 53 tests, mail de test (v8) envoyé.
 - Même jour, demande de Jonas : encadré bleu clair dans le mail de commentaire (« Pour répondre, répondez simplement à ce mail. Votre réponse s'ajoute toute seule dans la bulle du client. »), affiché seulement si l'automatisme `releverReponsesBulles` est activé. 53 tests, mail de test (v9) envoyé.
 - Même jour, retours de Jonas : mail de commentaire dans l'ordre client, commentaire, une seule phrase (« Répondez à ce mail : ça s'ajoute dans la bulle. »), puis « Ouvrir la bulle » en bas ; les messages précédents ne sont plus dans le mail. Mail de lead : le rendez-vous tient sur deux lignes (jour, puis « Appeler à 14 h 30, pas avant »), même rectangle que celui du client. 53 tests, mails de test (v10) envoyés.
+- Même jour, demande de Jonas : bouton « Appeler » en vert (`#15883e`), le reste inchangé. 53 tests, aperçu envoyé dans la conversation.
 - Statut : en attente du go de Jonas (fusion + déploiement).
 
 ### 2026-12-22 — Dossier RGE : compte Qualit'EnR créé
