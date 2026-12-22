@@ -4,7 +4,7 @@ const M = require("./mailEquipe");
 const { htmlBulle } = require("./bulleMail");
 const avis = { niveau: "bon", titre: "Bon profil", detail: "propriétaire d'une maison" };
 const creneau = { libelle: "Demain à 14 h 30", texte: "demain à 14 h 30", ymd: "2026-12-22", heure: "14:30" };
-const fond = (h) => h.match(/<td bgcolor="(#\w+)" style="background-color:\1; padding:22px/)[1];
+const fond = (h) => h.match(/<td bgcolor="(#\w+)"/)[1];
 
 test("une couleur par type : commentaire bleu, lead vert, lead avec rendez-vous orange", () => {
   assert.equal(fond(htmlBulle({ auteur: "Carole", client: "X", texte: "ok", at: "2026-12-22T13:30:00Z", lien: "https://s.fr" })), "#122f4d");
@@ -14,7 +14,7 @@ test("une couleur par type : commentaire bleu, lead vert, lead avec rendez-vous 
 
 test("lead : infos, origine, référence, valeurs échappées, champs vides absents", () => {
   const h = M.htmlLead({ name: "<b>Marie</b>", phone: "+33 6 00 00 00 00", surface: 120, email: "", currentHeating: "Fioul", extraRows: [["Département", "91 · Essonne"]], avis, via: "facebook", ref: "IP5ALERTEx", ficheUrl: "https://s.fr/admin?lead=a" });
-  assert.match(h, /Nouveau lead \(formulaire Facebook\)/);
+  assert.match(h, />formulaire Facebook</);
   assert.match(h, /&lt;b&gt;Marie/);
   assert.match(h, /href="tel:\+33600000000"/);
   assert.match(h, /06 00 00 00 00/);
@@ -22,13 +22,13 @@ test("lead : infos, origine, référence, valeurs échappées, champs vides abse
   assert.match(h, /91 · Essonne/);
   assert.match(h, /Réf\. IP5ALERTEx/);
   assert.doesNotMatch(h, /<b>Marie|E-mail|undefined/);
-  assert.match(M.htmlLead({ requestType: "Demande de rappel" }), /demande de rappel \(site\)/);
+  assert.match(M.htmlLead({ requestType: "Demande de rappel" }), /demande de rappel/);
 });
 
 test("rendez-vous : heure, pas avant, agendas iPhone et Google", () => {
   const h = M.htmlLead({ name: "Marie", phone: "0600000000", avis, creneau, ficheUrl: "https://s.fr", icsUrl: "https://x/agendaRdv?lead=abc" });
-  assert.match(h, /Demain<br\/>à&nbsp;14&nbsp;h&nbsp;30/);
-  assert.match(h, /Appeler à cette heure, <b>pas avant/);
+  assert.match(h, /Demain à 14&nbsp;h&nbsp;30/);
+  assert.match(h, /Appeler à cette heure, pas avant/);
   assert.match(h, /20261222T143000%2F20261222T144500/);
   assert.match(h, />iPhone</);
   assert.match(M.htmlCreneauApres({ creneau: { ...creneau, texte: "demain entre 9 h et 12 h" }, nom: "Marie", ficheUrl: "https://s.fr" }), /pendant cette plage/);

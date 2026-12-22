@@ -300,11 +300,7 @@ module.exports = function buildCrmTeam({
               html: B.htmlBulle({
                 auteur: authorName,
                 client: name,
-                ville: [snap.get("postalCode"), snap.get("city")].filter(Boolean).join(" "),
-                tel: snap.get("phone") || "",
                 texte: text,
-                at,
-                tagues: tagged.map((p) => p.name),
                 avant,
                 lien: kind === "lead" ? B.lienBulle(SITE_URL, id) : `${SITE_URL}/admin#artisans`,
                 estFiche: kind === "lead",

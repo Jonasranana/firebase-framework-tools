@@ -477,7 +477,7 @@ exports.notifyNewLead = onDocumentCreated(
         await new Promise((r) => setTimeout(r, 10000));
       }
       const thread = base?.get("notifThreadId") || "";
-      const html = M.htmlDoublon({ nom: data.name, tel: data.phone, avis, resultat: data.simulationResult || "", ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(racine)}` });
+      const html = M.htmlDoublon({ nom: data.name, tel: data.phone, avis, ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(racine)}` });
       const raw = buildRawMessage({ to: contactEmail, from: contactEmail, subject: base?.get("notifSujet") ? `Re: ${base.get("notifSujet")}` : `🔁 Même client — ${data.name || "sans nom"}`, html });
       await gmail.users.messages.send({ userId: "me", requestBody: { raw, ...(thread ? { threadId: thread } : {}) } });
       logger.info("Lead en double : réponse dans la conversation du 1er", { leadId, racine });

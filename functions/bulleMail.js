@@ -6,7 +6,7 @@
 // Ce fichier : fonctions pures (mise en page, message brut, lecture d'une réponse), testées dans bulleMail.test.js.
 const crypto = require("node:crypto");
 
-const { coque, bouton, boutons, esc, POLICE, NAVY, BLEU, GRIS } = require("./mailEquipe");
+const { coque, bouton, boutons, esc, LIGNE, GRIS } = require("./mailEquipe");
 
 const prenom = (nom) => (/@/.test(String(nom)) ? "IP5" : String(nom ?? "").trim().split(/\s+/)[0] || "IP5");
 const quand = (at) =>
@@ -17,23 +17,20 @@ const adresseReponse = (boite, jeton) => String(boite).replace("@", `+bulle-${je
 const lienBulle = (site, id) => `${site}/admin?lead=${encodeURIComponent(id)}&bulle=1`;
 
 // avant : derniers messages de la bulle [{ auteur, texte, at }], du plus ancien au plus récent.
-function htmlBulle({ auteur, client, ville = "", tel = "", texte, at, tagues = [], avant = [], lien, repondable = true, estFiche = true }) {
-  const qui = prenom(auteur);
-  const petit = (m) => `
-          <tr><td style="${POLICE} padding:0 0 12px 0; font-size:14px; line-height:1.5; color:${GRIS};">
-            <b style="color:#475569;">${esc(prenom(m.auteur))}</b> &nbsp;${esc(quand(m.at))}<br/>${esc(String(m.texte).slice(0, 220))}${String(m.texte).length > 220 ? "…" : ""}
-          </td></tr>`;
+// Le nouveau message d'abord, seul ; les précédents en petit, tout en bas.
+function htmlBulle({ auteur, client, texte, avant = [], lien, repondable = true, estFiche = true }) {
   return coque({
-    type: "commentaire", etiquette: `Commentaire de ${qui}`, titre: client, ville, tel, apercu: texte,
+    type: "commentaire", etiquette: `Commentaire de ${prenom(auteur)}`, titre: client, apercu: texte,
     corps: `
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${avant.map(petit).join("")}
-          <tr><td bgcolor="#f3f7fb" style="${POLICE} background-color:#f3f7fb; border-left:3px solid ${BLEU}; border-radius:0 10px 10px 0; padding:14px 18px;">
-            <p style="margin:0; font-size:13px; line-height:1.4; color:${GRIS};"><b style="font-size:15px; color:${NAVY};">${esc(qui)}</b> &nbsp;${esc(quand(at))}</p>
-            <p style="margin:6px 0 0 0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>
-            ${tagues.length ? `<p style="margin:10px 0 0 0; font-size:13px; line-height:1.4; color:${BLEU};">Pour ${esc(tagues.join(", "))}</p>` : ""}
-          </td></tr>
-      </table>${boutons([bouton(lien, estFiche ? "Ouvrir la bulle" : "Ouvrir dans le CRM")])}
-      ${repondable ? `<p style="${POLICE} margin:16px 0 0 0; font-size:14px; line-height:1.5; color:${GRIS};">Vous pouvez aussi <b style="color:#475569;">répondre à ce mail</b> : votre réponse s'affichera dans la bulle.</p>` : ""}`,
+    <p style="margin:8px 0 0 0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>${boutons([bouton(lien, estFiche ? "Ouvrir la bulle" : "Ouvrir dans le CRM")], 16)}
+    ${repondable ? `<p style="margin:10px 0 0 0; font-size:14px; line-height:1.5; color:${GRIS};">Ou répondez à ce mail : votre réponse ira dans la bulle.</p>` : ""}${avant.length ? `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;">${avant
+      .slice()
+      .reverse()
+      .map((m) => `
+      <tr><td style="border-top:1px solid ${LIGNE}; padding:9px 0; font-family:Helvetica,Arial,sans-serif; font-size:14px; line-height:1.5; color:${GRIS};"><b>${esc(prenom(m.auteur))}</b>, ${esc(quand(m.at))}<br/>${esc(String(m.texte).slice(0, 220))}${String(m.texte).length > 220 ? "…" : ""}</td></tr>`)
+      .join("")}
+    </table>` : ""}`,
   });
 }
 
