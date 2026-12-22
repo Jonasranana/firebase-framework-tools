@@ -14,8 +14,24 @@ const sans = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g
 
 export type NoteLead = { n: number; raisons: string[] };
 
+// Formulaire Facebook : les réponses sont rangées sous le texte des questions (« quel est votre logement ? »).
+// On les ramène aux mêmes cases que le site. Copie dans functions/prioritesJour.js (mails, brief).
+function reponsesFacebook(d: Record<string, unknown>): Record<string, unknown> {
+  if (!d["Formulaire Meta"]) return d;
+  const cles = Object.keys(d).map((k) => [sans(k).replace(/_/g, " "), sans(d[k]).replace(/_/g, " ")]);
+  const lire = (re: RegExp, sauf?: RegExp) => cles.find(([k]) => re.test(k) && !sauf?.test(k))?.[1] ?? "";
+  const logement = lire(/logement|proprietaire|locataire/, /chauff|surface|principale/);
+  return {
+    "Propriétaire": d["Propriétaire"] || (/locat|loue/.test(logement) ? "locataire" : /propri/.test(logement) ? "proprietaire" : ""),
+    "Logement": d["Logement"] || logement,
+    "Chauffage": d["Chauffage"] || lire(/chauff/),
+    "Revenus": d["Revenus"] || lire(/revenu/),
+    "Échéance": d["Échéance"] || lire(/projet|realiser|quand souhait/),
+  };
+}
+
 export function noteLead(l: Lead): NoteLead | null {
-  const d = l.details ?? {};
+  const d = reponsesFacebook(l.details ?? {});
   const f = l.fields ?? {};
   const proprio = sans(d["Propriétaire"]);
   const logement = sans(d["Logement"]);
