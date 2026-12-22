@@ -274,11 +274,6 @@ module.exports = function buildCrmTeam({
     try {
       const boite = GMAIL_SENDER_EMAIL.value();
       const gmail = gmailClient();
-      const avant = (snap.get("notes") ?? [])
-        .filter((n) => (n.kind === undefined || n.kind === "note") && n.by && n.by !== "automation" && n.text && n.at)
-        .sort((x, y) => String(x.at).localeCompare(String(y.at)))
-        .slice(-2)
-        .map((n) => ({ auteur: nomDe(n.by), texte: n.text, at: n.at }));
       // contact@ garde toujours sa copie, sauf si le message vient d'une réponse écrite depuis contact@.
       const a = [...new Set([boite, ...tagged.map((p) => p.email), ...enPlus].map((e) => e.toLowerCase()))].filter((e) => e !== author || (e === boite.toLowerCase() && !gmailId));
       // L'encadré « répondez à ce mail » seulement si la relève des réponses est activée (⚡ Automatismes).
@@ -303,7 +298,6 @@ module.exports = function buildCrmTeam({
                 auteur: authorName,
                 client: name,
                 texte: text,
-                avant,
                 lien: kind === "lead" ? B.lienBulle(SITE_URL, id) : `${SITE_URL}/admin#artisans`,
                 estFiche: kind === "lead",
                 repondable,

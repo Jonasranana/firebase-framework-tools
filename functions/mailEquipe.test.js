@@ -37,10 +37,10 @@ test("revenus : étiquette à la couleur du profil, texte simple sinon", () => {
 
 test("rendez-vous : heure, pas avant, un seul bouton agenda", () => {
   const h = M.htmlLead({ name: "Marie", phone: "0600000000", avis, creneau, ficheUrl: "https://s.fr", icsUrl: "https://x/agendaRdv?lead=abc" });
-  assert.match(h, /Demain<br\/>à 14&nbsp;h&nbsp;30/);
-  assert.match(h, /Appeler à cette heure, pas avant/);
+  assert.match(h, />Demain</);
+  assert.match(h, /Appeler à 14&nbsp;h&nbsp;30, pas avant/);
   assert.match(h, /href="https:\/\/x\/agendaRdv\?lead=abc"[^>]*>\+ Agenda</);
-  assert.match(M.htmlCreneauApres({ creneau: { ...creneau, texte: "demain entre 9 h et 12 h" }, nom: "Marie", ficheUrl: "https://s.fr" }), /pendant cette plage/);
+  assert.match(M.htmlCreneauApres({ creneau: { ...creneau, texte: "demain entre 9 h et 12 h" }, nom: "Marie", ficheUrl: "https://s.fr" }), /Appeler entre 9&nbsp;h et 12&nbsp;h, pas avant/);
   assert.doesNotMatch(M.htmlLead({ name: "M", avis, creneau: { libelle: "Dès que possible", texte: "dès que possible", ymd: "", heure: "" } }), /pas avant|Agenda/);
   assert.match(M.htmlDoublon({ nom: "Marie", avis, ficheUrl: "https://s.fr" }), /Pas de nouvelle fiche/);
 });

@@ -6,11 +6,9 @@
 // Ce fichier : fonctions pures (mise en page, message brut, lecture d'une réponse), testées dans bulleMail.test.js.
 const crypto = require("node:crypto");
 
-const { COULEURS, coque, blocClient, bouton, esc, LIGNE, GRIS } = require("./mailEquipe");
+const { COULEURS, coque, bouton, esc, LIGNE, GRIS } = require("./mailEquipe");
 
 const prenom = (nom) => (/@/.test(String(nom)) ? "IP5" : String(nom ?? "").trim().split(/\s+/)[0] || "IP5");
-const quand = (at) =>
-  new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(at));
 
 const nouveauJeton = () => crypto.randomBytes(12).toString("hex");
 const adresseReponse = (boite, jeton) => String(boite).replace("@", `+bulle-${jeton}@`);
@@ -18,20 +16,15 @@ const lienBulle = (site, id) => `${site}/admin?lead=${encodeURIComponent(id)}&bu
 
 // avant : derniers messages de la bulle [{ auteur, texte, at }], du plus ancien au plus récent.
 // Le nouveau message d'abord, seul ; les précédents en petit, tout en bas.
-function htmlBulle({ auteur, client, texte, avant = [], lien, repondable = true, estFiche = true }) {
+function htmlBulle({ auteur, client, texte, lien, repondable = true, estFiche = true }) {
   return coque({
     type: "commentaire", etiquette: `Commentaire de ${prenom(auteur)}`, apercu: texte,
-    corps: `${blocClient({ nom: client, lien, droite: bouton(lien, estFiche ? "Ouvrir" : "Voir le CRM", COULEURS.commentaire) })}
-  <tr><td style="font-family:Helvetica,Arial,sans-serif; padding:14px 14px 16px 14px;">
-    <p style="margin:0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>
-    ${repondable ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;"><tr><td bgcolor="#eaf3fb" style="background-color:#eaf3fb; border-radius:10px; padding:11px 13px; font-family:Helvetica,Arial,sans-serif; font-size:14px; line-height:1.5; color:#122f4d;"><b>Pour répondre, répondez simplement à ce mail.</b><br/>Votre réponse s'ajoute toute seule dans la bulle du client.</td></tr></table>` : ""}${avant.length ? `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${avant
-      .slice()
-      .reverse()
-      .map((m) => `
-      <tr><td style="border-top:1px solid ${LIGNE}; padding:9px 0; font-family:Helvetica,Arial,sans-serif; font-size:14px; line-height:1.5; color:${GRIS};"><b>${esc(prenom(m.auteur))}</b>, ${esc(quand(m.at))}<br/>${esc(String(m.texte).slice(0, 220))}${String(m.texte).length > 220 ? "…" : ""}</td></tr>`)
-      .join("")}
-    </table>` : ""}
+    corps: `
+  <tr><td style="font-family:Helvetica,Arial,sans-serif; padding:16px 14px;">
+    <p style="margin:0; font-size:18px; font-weight:bold; line-height:26px; color:#122f4d;">${esc(client)}</p>
+    <p style="margin:6px 0 0 0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>
+    ${repondable ? `<p style="margin:18px 0 0 0; padding-top:14px; border-top:1px solid ${LIGNE}; font-size:14px; line-height:1.5; color:${GRIS};">Répondez à ce mail : ça s'ajoute dans la bulle.</p>` : ""}
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>${bouton(lien, estFiche ? "Ouvrir la bulle" : "Voir le CRM", COULEURS.commentaire, { large: 140 })}</tr></table>
   </td></tr>`,
   });
 }

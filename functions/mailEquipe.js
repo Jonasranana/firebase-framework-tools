@@ -25,12 +25,15 @@ const telLisible = (t) => {
 // Toutes les étiquettes (avis, revenus) dans la colonne de droite du tableau. Mêmes coins, même taille partout.
 const etiquetteHtml = (texte, fond, couleur = "#ffffff") =>
   `<span style="display:inline-block; background-color:${fond}; color:${couleur}; border-radius:6px; padding:2px 10px; font-size:14px; font-weight:bold; line-height:20px;">${texte}</span>`;
-const bouton = (href, texte, fond) => `
-      <td width="112" align="right" valign="middle" style="padding-left:10px;"><table role="presentation" width="102" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${fond}" style="background-color:${fond}; border-radius:8px;"><a href="${esc(href)}" style="${POLICE} display:block; padding:9px 0; font-size:14px; font-weight:bold; line-height:18px; color:#ffffff; text-decoration:none; white-space:nowrap; border-radius:8px;">${esc(texte)}</a></td></tr></table></td>`;
+// Un bloc = deux lignes, toujours aux mêmes tailles : le client et le rendez-vous ont donc le même rectangle.
+const deuxLignes = (haut, bas = "") => `<p style="margin:0; font-size:18px; font-weight:bold; line-height:26px;">${haut}</p>${bas && `
+        <p style="margin:0; font-size:15px; line-height:24px;">${bas}</p>`}`;
+const bouton = (href, texte, fond, { large = 0 } = {}) => `
+      <td width="${large || 112}" align="right" valign="middle" style="padding-left:${large ? 0 : 10}px;"><table role="presentation" width="${large || 102}" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${fond}" style="background-color:${fond}; border-radius:8px;"><a href="${esc(href)}" style="${POLICE} display:block; padding:9px 0; font-size:14px; font-weight:bold; line-height:18px; color:#ffffff; text-decoration:none; white-space:nowrap; border-radius:8px;">${esc(texte)}</a></td></tr></table></td>`;
 const bloc = (gauche, droite = "", { fond = "#f6f8fb", bord = LIGNE } = {}) => `
   <tr><td height="8" style="height:8px; font-size:0; line-height:0;">&nbsp;</td></tr>
   <tr><td bgcolor="${fond}" style="background-color:${fond}; border:1px solid ${bord}; border-radius:10px; padding:12px 13px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td valign="middle" style="${POLICE} color:${NAVY};">${gauche}</td>${droite}
+      <td valign="middle" height="50" style="${POLICE} height:50px; color:${NAVY};">${gauche}</td>${droite}
     </tr></table></td></tr>`;
 
 // Fine bande de couleur (type du mail seulement), puis les blocs, déjà en HTML.
@@ -50,8 +53,7 @@ function coque({ type, etiquette, apercu = "", corps }) {
 // Bloc client : le nom (il ouvre la fiche ou la bulle), une ligne dessous, le bouton à droite.
 const blocClient = ({ nom, lien, dessous = "", droite = "" }) => {
   const n = esc(nom || "Sans nom");
-  return bloc(`<p style="margin:0; font-size:20px; font-weight:bold; line-height:1.3;">${lien ? `<a href="${esc(lien)}" style="color:${NAVY}; text-decoration:none;">${n}</a>` : n}</p>${dessous && `
-        <p style="margin:2px 0 0 0; font-size:16px; line-height:1.4;">${dessous}</p>`}`, droite);
+  return bloc(deuxLignes(lien ? `<a href="${esc(lien)}" style="color:${NAVY}; text-decoration:none;">${n}</a>` : n, dessous), droite);
 };
 const blocLead = ({ nom, tel, ficheUrl }) => {
   const t = telLien(tel);
@@ -62,13 +64,14 @@ const blocLead = ({ nom, tel, ficheUrl }) => {
   });
 };
 
-// Rendez-vous choisi par le client, en rouge : le jour, l'heure, la consigne ; « + Agenda » à droite (agendaRdv reconnaît iPhone ou Android).
+// Rendez-vous choisi par le client, en rouge : le jour, puis « Appeler à 14 h 30, pas avant » ; « + Agenda » à droite (agendaRdv reconnaît iPhone ou Android).
 function blocRdv({ creneau, icsUrl }) {
   const precis = !!(creneau.ymd && creneau.heure);
-  const plage = /entre/.test(creneau.texte || ""); // « demain entre 9 h et 12 h »
-  const quand = esc(maj(creneau.texte || creneau.libelle)).replace(/ (?=(à|entre) \d)/, "<br/>").replace(/(\d) h( \d)?/g, (t) => t.replace(/ /g, "&nbsp;")); // l'heure sur sa ligne, jamais coupée
-  return bloc(`<p style="margin:0; font-size:18px; font-weight:bold; line-height:1.3; color:${ROUGE};">${quand}</p>${precis ? `
-        <p style="margin:4px 0 0 0; font-size:14px; font-weight:bold; line-height:1.4; color:${ROUGE};">${plage ? "Appeler pendant cette plage" : "Appeler à cette heure"}, pas avant.</p>` : ""}`,
+  const texte = String(creneau.texte || creneau.libelle || "");
+  const [, jour, heure] = texte.match(/^(.+?) ((?:à|entre) \d.*)$/) ?? [null, texte, ""]; // « demain à 14 h 30 », « demain entre 9 h et 12 h »
+  const serre = (t) => esc(t).replace(/(\d) h( \d)?/g, (x) => x.replace(/ /g, "&nbsp;")); // l'heure n'est jamais coupée
+  const consigne = heure ? `Appeler ${serre(heure)}${precis ? ", pas avant" : ""}` : precis ? "Appeler à cette heure, pas avant" : "";
+  return bloc(deuxLignes(`<span style="color:${ROUGE};">${serre(maj(jour))}</span>`, consigne && `<b style="color:${ROUGE};">${consigne}</b>`),
     precis && icsUrl ? bouton(icsUrl, "+ Agenda", ROUGE) : "", { fond: "#fef1f0", bord: ROUGE });
 }
 
@@ -134,4 +137,4 @@ const htmlDoublon = ({ nom, tel, avis, note = 0, ficheUrl }) =>
     corps: `${blocLead({ nom, tel, ficheUrl })}${tableau([ligneAvis(avis, note), ["Fiche", "Pas de nouvelle fiche : tout est sur la fiche existante."]])}`,
   });
 
-module.exports = { COULEURS, coque, blocClient, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };
+module.exports = { COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };
