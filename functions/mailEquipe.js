@@ -1,5 +1,5 @@
 // ── Mails reçus par l'équipe : une seule présentation, une couleur par type (demande de Jonas du 22/12) ──
-// bleu = commentaire dans une bulle · corail = nouveau lead · violet = lead qui a choisi son rendez-vous.
+// bleu = commentaire dans une bulle · corail = nouveau lead ; rendez-vous choisi par le client dans un encadré rouge.
 // Fonctions pures, testées dans mailEquipe.test.js. Tout texte reçu ici est brut : il est échappé ici, une seule fois.
 
 const NAVY = "#122f4d";
@@ -7,10 +7,11 @@ const BLEU = "#1f4b7f";
 const GRIS = "#64748b";
 const LIGNE = "#e6eaf2";
 const POLICE = "font-family:Helvetica,Arial,sans-serif;";
-// Mêmes couleurs que les étiquettes de Pac Pac : « Nouveau lead » corail (#ff6d3b), « Rappel demandé » violet (#9d50dd).
+// Mêmes couleurs que les étiquettes de Pac Pac : « Nouveau lead » corail (#ff6d3b), avec ou sans rendez-vous. Le rendez-vous est en rouge.
 const CORAIL = "#ff6d3b";
-const COULEURS = { commentaire: "#122f4d", lead: "#f45f2c", rdv: "#8a3fcb" };
-const CLAIR = { commentaire: "#2f6db0", lead: "#ff8455", rdv: "#ab66e6" }; // fin du dégradé de la bande
+const COULEURS = { commentaire: "#122f4d", lead: "#f45f2c" };
+const ROUGE = "#d92d20";
+const CLAIR = { commentaire: "#2f6db0", lead: "#ff8455" }; // fin du dégradé de la bande
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const maj = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 const telLien = (t) => String(t ?? "").replace(/[^\d+]/g, "");
@@ -47,8 +48,10 @@ function blocRdv({ creneau }) {
   const plage = /entre/.test(creneau.texte || ""); // « demain entre 9 h et 12 h »
   const quand = esc(maj(creneau.texte || creneau.libelle)).replace(/(\d) h( \d)?/g, (t) => t.replace(/ /g, "&nbsp;")); // l'heure n'est jamais coupée
   return `
-    <p style="margin:8px 0 0 0; font-size:19px; font-weight:bold; line-height:1.35; color:${COULEURS.rdv};">${quand}</p>
-    ${estPrecis(creneau) ? `<p style="margin:2px 0 0 0; font-size:15px; line-height:1.5; color:#334155;">${plage ? "Appeler pendant cette plage" : "Appeler à cette heure"}, pas avant.</p>` : ""}`;
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr><td bgcolor="#fef1f0" style="${POLICE} background-color:#fef1f0; border:2px solid ${ROUGE}; border-radius:10px; padding:11px 14px; color:${ROUGE};">
+      <p style="margin:0; font-size:20px; font-weight:bold; line-height:1.3;">${quand}</p>${estPrecis(creneau) ? `
+      <p style="margin:3px 0 0 0; font-size:15px; font-weight:bold; line-height:1.4;">${plage ? "Appeler pendant cette plage" : "Appeler à cette heure"}, pas avant.</p>` : ""}
+    </td></tr></table>`;
 }
 const estPrecis = (c) => !!(c?.ymd && c?.heure);
 
@@ -61,7 +64,7 @@ const blocAvis = (a, note) => `
 // Sans rendez-vous, le numéro est à côté. La fiche s'ouvre en touchant le nom du client.
 const actions = ({ tel, agenda = "" }) => {
   const appeler = telLien(tel) && bouton(`tel:${telLien(tel)}`, "Appeler", { fond: CORAIL });
-  if (agenda) return boutons([appeler, bouton(agenda, "Ajouter à l'agenda", { fond: COULEURS.rdv })], 14);
+  if (agenda) return boutons([appeler, bouton(agenda, "Ajouter à l'agenda", { fond: ROUGE })], 14);
   return appeler
     ? boutons([appeler, `
         <td style="${POLICE} font-size:16px; color:${NAVY}; white-space:nowrap;"><a href="tel:${esc(telLien(tel))}" style="color:${NAVY}; text-decoration:none;">${esc(telLisible(tel))}</a></td>`], 14)
@@ -105,7 +108,7 @@ function htmlLead(d) {
     </table>${d.ref ? `
     <p style="margin:12px 0 0 0; font-size:11px; color:#94a3b8;">Réf. ${esc(d.ref)}</p>` : ""}`;
   return coque({
-    type: d.creneau ? "rdv" : "lead",
+    type: "lead",
     etiquette,
     titre: d.name || "Sans nom",
     lien: d.ficheUrl,
@@ -117,7 +120,7 @@ function htmlLead(d) {
 // Suites d'un lead déjà reçu, envoyées dans la même conversation.
 const htmlCreneauApres = ({ creneau, nom, tel, ficheUrl, icsUrl }) =>
   coque({
-    type: "rdv", etiquette: "Rendez-vous choisi par le client", titre: nom || "Sans nom", lien: ficheUrl, apercu: creneau.texte || creneau.libelle,
+    type: "lead", etiquette: "Rendez-vous choisi par le client", titre: nom || "Sans nom", lien: ficheUrl, apercu: creneau.texte || creneau.libelle,
     corps: `${blocRdv({ creneau })}${actions({ tel, agenda: estPrecis(creneau) ? icsUrl : "" })}`,
   });
 const htmlDoublon = ({ nom, tel, avis, note = 0, ficheUrl }) =>

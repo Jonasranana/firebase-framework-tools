@@ -6,10 +6,12 @@ const avis = { niveau: "bon", titre: "Bon profil", detail: "propriétaire d'une 
 const creneau = { libelle: "Demain à 14 h 30", texte: "demain à 14 h 30", ymd: "2026-12-22", heure: "14:30" };
 const fond = (h) => h.match(/<td bgcolor="(#\w+)"/)[1];
 
-test("une couleur par type : commentaire bleu, lead corail, lead avec rendez-vous violet", () => {
+test("une couleur par type : commentaire bleu, lead corail, avec ou sans rendez-vous", () => {
   assert.equal(fond(htmlBulle({ auteur: "Carole", client: "X", texte: "ok", at: "2026-12-22T13:30:00Z", lien: "https://s.fr" })), "#122f4d");
   assert.equal(fond(M.htmlLead({ name: "X", avis })), "#f45f2c");
-  assert.equal(fond(M.htmlLead({ name: "X", avis, creneau })), "#8a3fcb");
+  assert.equal(fond(M.htmlLead({ name: "X", avis, creneau })), "#f45f2c");
+  assert.match(M.htmlLead({ name: "X", avis, creneau }), /border:2px solid #d92d20/);
+  assert.doesNotMatch(M.htmlLead({ name: "X", avis }), /#d92d20/);
 });
 
 test("lead : infos, origine, référence, valeurs échappées, champs vides absents", () => {
