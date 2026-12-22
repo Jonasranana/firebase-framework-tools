@@ -46,3 +46,23 @@ test("rendez-vous : heure, pas avant, un seul bouton agenda", () => {
   assert.doesNotMatch(M.htmlLead({ name: "M", avis, creneau: { libelle: "Dès que possible", texte: "dès que possible", ymd: "", heure: "" } }), /pas avant|Agenda/);
   assert.match(M.htmlDoublon({ nom: "Marie", avis, ficheUrl: "https://s.fr" }), /Pas de nouvelle fiche/);
 });
+
+test("rendez-vous tout en haut, avant le client", () => {
+  const h = M.htmlLead({ name: "Marie", phone: "06", avis, creneau, icsUrl: "https://x" });
+  assert.ok(h.indexOf("pas avant") < h.indexOf(">Marie<"));
+});
+
+test("à rappeler dans 20 min : heure en haut, rouge seulement si le client a choisi l'heure", () => {
+  const base = { nom: "<i>Marie</i>", tel: "0600000000", ficheUrl: "https://s.fr", heure: "09:00", minutes: 18, origine: "site", qui: "Carole", dernier: "<script>" };
+  const r = M.htmlRappel({ ...base, rdv: true });
+  assert.match(r, /Dans 18 min[\s\S]*Appeler à 9&nbsp;h, pas avant[\s\S]*&lt;i&gt;Marie[\s\S]*Carole/);
+  assert.doesNotMatch(r, /<script>|<i>Marie/);
+  assert.doesNotMatch(M.htmlRappel({ ...base, heure: "14:30" }), /pas avant|border:1px solid #d92d20/);
+  assert.match(M.htmlRappel({ ...base, heure: "14:30", qui: "" }), /14&nbsp;h&nbsp;30[\s\S]*personne n'est désigné/);
+});
+
+test("NRP du matin : un bloc par client", () => {
+  const h = M.htmlNrp([{ nom: "A", tel: "0600000000", ficheUrl: "https://s.fr/1", qui: "Carole" }, { nom: "B", tel: "", ficheUrl: "https://s.fr/2" }]);
+  assert.match(h, /2 NRP à rappeler/);
+  assert.equal(h.match(/bouton-appeler/g).length, 1);
+});

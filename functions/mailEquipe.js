@@ -10,6 +10,7 @@ const POLICE = "font-family:Helvetica,Arial,sans-serif;";
 // Le rouge ne sert qu'au rendez-vous.
 const COULEURS = { lead: "#122f4d", commentaire: "#3576b5" };
 const ROUGE = "#d92d20";
+const ARDOISE = "#5d6f8b";
 const VERT = "#1fa653"; // « Appeler » seulement (Jonas : « appeler c'est toujours en vert »)
 const BLEU_AGENDA = "#2f7ae5"; // « Agenda » seulement
 const CLAIR = { lead: "#25527f", commentaire: "#5a9ad6" }; // fin du dégradé de la bande
@@ -32,8 +33,11 @@ const deuxLignes = (haut, bas = "") => `<p style="margin:0; font-size:18px; font
 const bouton = (href, texte, fond, large) => `
       <td><table role="presentation" width="${large}" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${fond}" style="background-color:${fond}; border-radius:8px;"><a href="${esc(href)}" style="${POLICE} display:block; padding:9px 0; font-size:14px; font-weight:bold; line-height:18px; color:#ffffff; text-decoration:none; white-space:nowrap; border-radius:8px;">${esc(texte)}</a></td></tr></table></td>`;
 // Bouton rond avec une icône, comme sur un téléphone. Si les images sont bloquées, le mot s'affiche sur la couleur.
-const rond = (href, image, texte, fond) => `
-      <td width="58" align="right" valign="middle" style="padding-left:10px;"><table role="presentation" width="48" cellpadding="0" cellspacing="0"><tr><td align="center" valign="middle" height="48" bgcolor="${fond}" style="height:48px; background-color:${fond}; border-radius:24px;"><a href="${esc(href)}" style="${POLICE} display:block; font-size:11px; font-weight:bold; color:#ffffff; text-decoration:none;"><img src="https://ip5energie.fr/images/email/${image}.png" width="48" height="48" alt="${esc(texte)}" style="display:block; width:48px; height:48px; border:0; border-radius:24px;"/></a></td></tr></table></td>`;
+const rond = (href, image, texte, fond) => {
+  const img = `<img src="https://ip5energie.fr/images/email/${image}.png" width="48" height="48" alt="${esc(texte)}" style="display:block; width:48px; height:48px; border:0; border-radius:24px;"/>`;
+  return `
+      <td width="58" align="right" valign="middle" style="padding-left:10px;"><table role="presentation" width="48" cellpadding="0" cellspacing="0"><tr><td align="center" valign="middle" height="48" bgcolor="${fond}" style="${POLICE} height:48px; background-color:${fond}; border-radius:24px; font-size:11px; font-weight:bold; color:#ffffff;">${href ? `<a href="${esc(href)}" style="display:block; color:#ffffff; text-decoration:none;">${img}</a>` : img}</td></tr></table></td>`;
+};
 const bloc = (gauche, droite = "", { fond = "#f6f8fb", bord = LIGNE } = {}) => `
   <tr><td height="8" style="height:8px; font-size:0; line-height:0;">&nbsp;</td></tr>
   <tr><td bgcolor="${fond}" style="background-color:${fond}; border:1px solid ${bord}; border-radius:10px; padding:12px 13px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -59,11 +63,13 @@ const blocClient = ({ nom, lien, dessous = "", droite = "" }) => {
   const n = esc(nom || "Sans nom");
   return bloc(deuxLignes(lien ? `<a href="${esc(lien)}" style="color:${NAVY}; text-decoration:none;">${n}</a>` : n, dessous), droite);
 };
-const blocLead = ({ nom, tel, ficheUrl }) => {
+// Commentaire : le client et la bulle à droite.
+const blocBulle = ({ nom, lien }) => blocClient({ nom, lien, droite: rond(lien, "bouton-bulle", "Bulle", COULEURS.commentaire) });
+const blocLead = ({ nom, tel, ficheUrl, qui = "" }) => {
   const t = telLien(tel);
   return blocClient({
     nom, lien: ficheUrl,
-    dessous: t && `<a href="tel:${esc(t)}" style="color:${NAVY}; text-decoration:none; white-space:nowrap;">${esc(telLisible(tel))}</a>`,
+    dessous: [t && `<a href="tel:${esc(t)}" style="color:${NAVY}; text-decoration:none; white-space:nowrap;">${esc(telLisible(tel))}</a>`, qui && `<span style="color:${GRIS};">${esc(qui)}</span>`].filter(Boolean).join(" · "),
     droite: t && rond(`tel:${t}`, "bouton-appeler", "Appeler", VERT),
   });
 };
@@ -90,7 +96,7 @@ const tableau = (lignes) => `
     .join("")}
     </table></td></tr>`;
 
-// Avis, avec la note de la fiche (colonne « ⭐ Note » de Pac Pac) dans un cercle qui se remplit : une image par note (scripts/icones-note-mail.cjs).
+// Avis, avec la note de la fiche (colonne « ⭐ Note » de Pac Pac) dans un cercle qui se remplit : une image par note (scripts/icones-mail.cjs).
 const AVIS = { bon: "#128a43", verifier: "#a36a00", non: ROUGE };
 const cercleNote = (note) => {
   const n = Math.min(99, Math.max(0, Math.round(Number(note) || 0)));
@@ -130,7 +136,7 @@ function htmlLead(d) {
     type: "lead",
     etiquette,
     apercu: [d.creneau && `Rendez-vous ${d.creneau.texte || d.creneau.libelle}`, d.avis && `${d.avis.titre} : ${d.avis.detail}`].filter(Boolean).join(". "),
-    corps: `${blocLead({ nom: d.name, tel: d.phone, ficheUrl: d.ficheUrl })}${d.creneau ? blocRdv(d) : ""}${d.avis ? blocAvis(d.avis, d.note) : ""}${tableau(infos)}${d.ref ? `
+    corps: `${d.creneau ? blocRdv(d) : ""}${blocLead({ nom: d.name, tel: d.phone, ficheUrl: d.ficheUrl })}${d.avis ? blocAvis(d.avis, d.note) : ""}${tableau(infos)}${d.ref ? `
   <tr><td style="${POLICE} padding:0 14px 16px 14px; font-size:11px; color:#94a3b8;">Réf. ${esc(d.ref)}</td></tr>` : ""}`,
   });
 }
@@ -139,12 +145,37 @@ function htmlLead(d) {
 const htmlCreneauApres = ({ creneau, nom, tel, ficheUrl, icsUrl }) =>
   coque({
     type: "lead", etiquette: "Rendez-vous choisi par le client", apercu: creneau.texte || creneau.libelle,
-    corps: `${blocLead({ nom, tel, ficheUrl })}${blocRdv({ creneau, icsUrl })}`,
+    corps: `${blocRdv({ creneau, icsUrl })}${blocLead({ nom, tel, ficheUrl })}`,
   });
 const htmlDoublon = ({ nom, tel, avis, note = 0, ficheUrl }) =>
   coque({
     type: "lead", etiquette: "Même client, nouvelle simulation", apercu: "Pas de nouvelle fiche : tout est sur la fiche existante.",
-    corps: `${blocLead({ nom, tel, ficheUrl })}${blocAvis(avis, note)}${tableau([["Fiche", "Pas de nouvelle fiche : tout est sur la fiche existante."]])}`,
+    corps: `${blocLead({ nom, tel, ficheUrl })}${blocAvis(avis, note)}${bloc(deuxLignes("Pas de nouvelle fiche", "Tout est sur la fiche existante"), rond(ficheUrl, "bouton-refait", "Fiche", ARDOISE))}`,
   });
 
-module.exports = { COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };
+// « À rappeler dans 20 min » : l'heure d'abord, puis le client. En rouge seulement si le client a choisi l'heure lui-même.
+function htmlRappel({ nom, tel, ficheUrl, heure, minutes, rdv, lead, origine, qui, codePostal, dernier }) {
+  const h = heure.replace(/^0?(\d+):(\d+)$/, (_, a, b) => `${a}&nbsp;h${b === "00" ? "" : `&nbsp;${b}`}`);
+  const c = rdv ? ROUGE : NAVY;
+  return coque({
+    type: "lead",
+    etiquette: rdv ? "Rendez-vous téléphonique dans un instant" : lead ? "Lead à rappeler" : "Client à rappeler",
+    apercu: `À rappeler dans ${minutes} min${qui ? `, par ${qui}` : ""}`,
+    corps: `${bloc(deuxLignes(`<span style="color:${c};">Dans ${Number(minutes)} min</span>`, `<b style="color:${c};">Appeler à ${h}${rdv ? ", pas avant" : ""}</b>`), rond("", "bouton-heure", "Heure", ROUGE), rdv ? { fond: "#fef1f0", bord: ROUGE } : {})}${blocLead({ nom, tel, ficheUrl })}${tableau([
+      ["À rappeler par", qui ? `<b>${esc(qui)}</b>` : "personne n'est désigné, à voir avec l'équipe"],
+      rdv && ["Heure choisie par", "le client lui-même"],
+      (rdv || lead) && ["Vient du", esc(origine)],
+      codePostal && ["Code postal", esc(codePostal)],
+      dernier && ["Dernier message", esc(dernier)],
+    ].filter(Boolean))}`,
+  });
+}
+// Mail de 9 h : les NRP à retenter, un bloc par client.
+const htmlNrp = (liste) =>
+  coque({
+    type: "lead", etiquette: `${liste.length} NRP à rappeler aujourd'hui`, apercu: "Ils ne répondaient pas il y a 2 jours : on retente un appel.",
+    corps: `
+  <tr><td style="${POLICE} padding:12px 14px 4px 14px; font-size:15px; line-height:1.45; color:${NAVY};">Ils ne répondaient pas il y a 2 jours : on retente un appel.</td></tr>${liste.map(({ nom, tel, ficheUrl, qui }) => blocLead({ nom, tel, ficheUrl, qui })).join("")}`,
+  });
+
+module.exports = { htmlRappel, htmlNrp, blocBulle, COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };
