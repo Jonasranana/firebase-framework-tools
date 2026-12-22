@@ -29,13 +29,17 @@ for (const d of tous.docs) {
 }
 // 2) Pac Pac et autres tableaux du CRM : téléphones existants (doublons) et téléphone par nom.
 const crm = await db.collection("crm_leads").get();
-const telsCRM = new Set(); const telsCRMParNom = new Map();
+const telsCRM = new Set(); const telsCRMParNom = new Map(); const ficheParTel = new Map(); const existants = {};
+const auj = new Date().toISOString().slice(0, 10);
+const lab = {}; for (const o of (await db.doc("crm_boards/leads_columns").get()).data()?.config?.options?.status ?? []) lab[o.key] = o.label;
 for (const d of crm.docs) {
   const x = d.data(); if (x.deletedAt) continue;
-  const t = tel9(x.phone); if (!t) continue; telsCRM.add(t);
+  const t = tel9(x.phone); if (!t) continue; telsCRM.add(t); if (!ficheParTel.has(t) || (x.board ?? "leads") === "leads") ficheParTel.set(t, { board: x.board ?? "leads", group: x.group, status: x.status, rappelLe: x.rappelLe });
   const n = nomN(x.name); if (n.length >= 3) { if (!telsCRMParNom.has(n)) telsCRMParNom.set(n, new Set()); telsCRMParNom.get(n).add(t); }
 }
-const unSeul = (m, n) => (m.get(n)?.size === 1 ? [...m.get(n)][0] : "");
+const GENERIQUE = /^(pharmacie|boulangerie|garage|restaurant|tabac|coiffure|coiffeur|hotel|mairie|eglise|ecole|creche|boucherie|epicerie|fleuriste|opticien|pressing|bar|cafe|brasserie|pizzeria|auto ecole|superette|primeur|traiteur|patisserie|carrosserie|kebab|snack|laverie|salon|institut|cave|bijouterie|librairie|depot|entrepot|magasin|atelier|bureau|client)( \w{1,3})?$/;
+const nomSur = (n) => n.length >= 6 && !GENERIQUE.test(n);
+const unSeul = (m, n) => (nomSur(n) && m.get(n)?.size === 1 ? [...m.get(n)][0] : "");
 
 // 3) Les clients LED posés.
 const boards = (await db.collection("monday_boards").get()).docs.filter((b) => DEPOT.has(b.data().name) || LEDS_INT.has(b.data().name) || COMMERCIAUX.has(b.data().name) || b.data().name === "LEDS MEBAREK");
@@ -78,12 +82,13 @@ for (const cl of clients.values()) {
   if (!cl.tel) { const t = unSeul(telsCRMParNom, cl.n); if (t) { cl.tel = t; cl.d = "nomCRM"; } }
   if (!cl.tel) { stat.sansTel++; continue; }
   stat[{ colonne: "telColonne", texte: "telTexte", nomMonday: "telParNomMonday", nomCRM: "telParNomCRM" }[cl.d]]++;
-  if (telsCRM.has(cl.tel)) { stat.dejaDansCRM++; continue; }
+  if (telsCRM.has(cl.tel)) { stat.dejaDansCRM++; const f = ficheParTel.get(cl.tel); const k = `${f?.board ?? "?"}/${f?.group ?? "?"}/${lab[f?.status] ?? f?.status ?? "?"}${String(f?.rappelLe ?? "") >= auj ? "/rappel" : ""}`; existants[k] = (existants[k] ?? 0) + 1; continue; }
   if (vus.has(cl.tel)) continue; vus.add(cl.tel);
   aCreer.push(cl);
 }
 stat.aCreer = aCreer.length;
 console.log("PLAN " + JSON.stringify({ ecrire: ECRIRE, ...stat }));
+console.log("EXISTANTS " + JSON.stringify(Object.fromEntries(Object.entries(existants).sort((a, b) => b[1] - a[1]))));
 if (!ECRIRE) process.exit(0);
 
 const gref = db.doc("crm_boards/leads");
