@@ -8,6 +8,8 @@
 // - postUpdate : ajoute une mise à jour (la « bulle » du tableau) à une fiche
 //   et prévient toute l'équipe par e-mail.
 
+const B = require("./bulleMail");
+
 const ROOT_NAMES = {
   "jonassitbon8@gmail.com": "Jonas Sitbon",
   "alexis.sitbon@gmail.com": "Alexis Sitbon",
@@ -39,11 +41,10 @@ module.exports = function buildCrmTeam({
   FieldValue,
   getAuth,
   onCall,
+  onSchedule,
   HttpsError,
   CRM_ALLOWED_EMAILS,
   isCrmMember,
-  buildRawMessage,
-  escapeHtmlText,
   SITE_URL,
   GMAIL_CLIENT_ID,
   GMAIL_CLIENT_SECRET,
@@ -168,106 +169,159 @@ module.exports = function buildCrmTeam({
       if (!["lead", "artisan"].includes(kind) || typeof id !== "string" || !id || !text) {
         throw new HttpsError("invalid-argument", "Requête invalide.");
       }
-      const ref = db.doc(`${kind === "lead" ? "crm_leads" : "crm_artisans"}/${id}`);
-      const snap = await ref.get();
-      if (!snap.exists) throw new HttpsError("not-found", "Fiche introuvable.");
-
-      const members = await teamMembers();
-      const authorName = members.find((m) => m.email === author)?.name ?? author;
-      const tagged = findMentions(text);
-      await ref.update({
-        notes: FieldValue.arrayUnion({
-          id: Math.random().toString(36).slice(2, 10),
-          text,
-          by: author,
-          at: new Date().toISOString(),
-          kind: "note",
-          ...(tagged.length ? { mentions: tagged.map((p) => p.name) } : {}),
-        }),
-        updatedAt: FieldValue.serverTimestamp(),
-        updatedBy: author,
-      });
-
-      // E-mail dans la boîte partagée contact@, présenté comme une bulle de discussion. Les personnes taguées
-      // avec « @ » (ex. @Carole) le reçoivent AUSSI dans leur boîte personnelle, avec la mention « tagué(e) ».
-      // Un échec d'envoi ne doit jamais empêcher l'enregistrement de la mise à jour.
-      let notified = 0;
-      try {
-        const name = snap.get("name") || "(sans nom)";
-        const tagLine = tagged.length ? `🏷️ ${tagged.map((p) => p.name).join(", ")} ${tagged.length > 1 ? "ont été tagués" : "a été tagué(e)"} par ${authorName}` : "";
-        const to = ["contact@ip5energie.com", ...tagged.map((p) => p.email).filter((e) => e !== author)];
-        if (to.length) {
-          const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
-          oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
-          const gmail = google.gmail({ version: "v1", auth: oauth2Client });
-          const link = `${SITE_URL}/admin#${kind === "lead" ? "leads" : "artisans"}`;
-          const hhmm = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(new Date());
-          const initial = escapeHtmlText((authorName.trim()[0] ?? "?").toUpperCase());
-          const html = `<!DOCTYPE html>
-<html lang="fr"><body style="margin:0; padding:0; background:#ffffff; font-family:Arial,Helvetica,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;"><tr><td align="center" style="padding:0;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px; background:#efeae2;">
-    <tr><td style="background:linear-gradient(120deg,#ff8a00,#ff4d4d 50%,#e0218a); background-color:#ff5a4d; padding:14px 18px; color:#ffffff;">
-      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="width:40px; height:40px; background:#ffffff33; border-radius:20px; text-align:center; color:#ffffff; font-weight:bold; font-size:18px;" width="40">${initial}</td>
-        <td style="padding-left:12px; color:#ffffff;">
-          <div style="font-size:16px; font-weight:bold; line-height:1.2;">${escapeHtmlText(authorName)}</div>
-          <div style="font-size:13px; opacity:.92; line-height:1.4;">sur la fiche ${escapeHtmlText(name)}</div>
-        </td>
-      </tr></table>
-    </td></tr>
-    ${tagLine ? `<tr><td style="padding:14px 16px 0 16px;"><div style="background:#fff4e5; border:1px solid #ffd19a; border-radius:10px; padding:8px 12px; color:#9a4a00; font-size:14px; font-weight:bold;">${escapeHtmlText(tagLine)}</div></td></tr>` : ""}
-    <tr><td style="padding:22px 16px 10px 16px;">
-      <table role="presentation" cellpadding="0" cellspacing="0" style="max-width:88%;"><tr>
-        <td style="background:#ffffff; border-radius:0 14px 14px 14px; padding:10px 14px 6px 14px; color:#1f2a37; font-size:16px; line-height:1.45; box-shadow:0 1px 1px rgba(0,0,0,.13);">
-          <div style="font-size:13px; font-weight:bold; color:#d6246e; margin-bottom:3px;">${escapeHtmlText(authorName)}</div>
-          <div style="white-space:pre-wrap;">${escapeHtmlText(text)}</div>
-          <div style="text-align:right; font-size:11px; color:#8a94a3; padding-top:4px;">${hhmm}</div>
-        </td>
-      </tr></table>
-    </td></tr>
-    <tr><td style="padding:0 16px 16px 16px; font-size:0; line-height:0;">&nbsp;</td></tr>
-  </table>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
-    <tr><td align="left" style="padding:18px 16px 26px 16px;">
-      <a href="${link}" style="display:inline-block; background:#ff5a4d; color:#ffffff; text-decoration:none; padding:10px 20px; border-radius:999px; font-weight:bold; font-size:14px;">Ouvrir dans le CRM</a>
-    </td></tr>
-  </table>
-</td></tr></table>
-</body></html>`;
-          const from = GMAIL_SENDER_EMAIL.value();
-          for (const addr of to) {
-            await gmail.users.messages.send({
-              userId: "me",
-              requestBody: {
-                raw: buildRawMessage({
-                  to: addr,
-                  from,
-                  subject: tagged.length ? `🏷️ ${authorName} a tagué ${tagged.map((p) => p.name).join(", ")} — ${name}` : `💬 ${authorName} — ${name}`,
-                  html,
-                }),
-              },
-            });
-            notified++;
-          }
-        }
-      } catch (err) {
-        logger.error("Mise à jour CRM : e-mails d'équipe non envoyés", { error: err.message });
-      }
-      // Notifications sur téléphone : les personnes taguées (« tags »), puis tout le reste de l'équipe
-      // (« messages », sauf l'auteur), avec le message en entier comme dans le mail.
-      if (sendPush) {
-        const ficheName = snap.get("name") || "fiche";
-        const url = kind === "lead" ? `/admin?lead=${encodeURIComponent(id)}` : "/admin#artisans";
-        const taggedEmails = tagged.map((p) => p.email).filter((e) => e && e !== author);
-        if (taggedEmails.length) {
-          await sendPush({ kind: "tags", emails: taggedEmails, title: `🏷️ ${authorName} vous a tagué(e) — ${ficheName}`, body: text, url, tag: `msg-${id}`, by: author, leadId: kind === "lead" ? id : "" });
-        }
-        await sendPush({ kind: "messages", exclude: [author, ...taggedEmails], title: `💬 ${authorName} — ${ficheName}`, body: text, url, tag: `msg-${id}`, by: author, leadId: kind === "lead" ? id : "" });
-      }
-      return { ok: true, notified, tagged: tagged.map((p) => p.name) };
+      const r = await ajouterMessage({ kind, id, text, author });
+      if (!r) throw new HttpsError("not-found", "Fiche introuvable.");
+      return r;
     },
   );
 
-  return { manageTeam, claimTeamAccess, postUpdate };
+  // Réponses aux mails des bulles : relevées chaque minute dans la boîte contact@ (adresse contact+bulle-<jeton>@…).
+  // Une réponse n'est écrite que si le jeton existe et si l'expéditeur, vérifié par Google, fait partie de l'équipe.
+  const etatRef = db.doc("crm_bulles_etat/main");
+  const releverReponsesBulles = onSchedule(
+    {
+      schedule: "* * * * *",
+      timeZone: "Europe/Paris",
+      region: "europe-west9",
+      timeoutSeconds: 55,
+      maxInstances: 1,
+      secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL],
+    },
+    async () => {
+      if (!(await require("./automatismes").estActif(db, "releverReponsesBulles"))) return;
+      const debut = Date.now();
+      const etat = (await etatRef.get()).data() ?? {};
+      const depuis = Math.max(etat.depuis ?? debut, debut - 7 * 86400000) - 10 * 60000;
+      const vus = new Set(etat.vus ?? []);
+      const gmail = gmailClient();
+      const boite = GMAIL_SENDER_EMAIL.value();
+      const ids = [];
+      let pageToken;
+      do {
+        const r = await gmail.users.messages.list({ userId: "me", q: `after:${Math.floor(depuis / 1000)} -in:draft`, maxResults: 100, pageToken });
+        ids.push(...(r.data.messages ?? []).map((m) => m.id));
+        pageToken = r.data.nextPageToken;
+      } while (pageToken);
+      const nouveaux = ids.filter((id) => !vus.has(id)).reverse();
+      for (const id of nouveaux) {
+        try {
+          const tete = (await gmail.users.messages.get({ userId: "me", id, format: "metadata", metadataHeaders: ["To", "Cc", "Delivered-To", "X-Original-To", "Auto-Submitted", "Precedence", "X-IP5-Bulle"] })).data;
+          const jeton = B.jetonDe(tete);
+          if (jeton) await recevoirReponse(gmail, id, jeton, boite);
+          vus.add(id);
+        } catch (err) {
+          logger.error("Réponse à une bulle non traitée (nouvel essai dans une minute)", { id, error: err.message });
+        }
+      }
+      if (nouveaux.length || !etat.depuis || debut - etat.depuis > 5 * 60000) await etatRef.set({ depuis: debut, vus: [...vus].slice(-400) });
+    },
+  );
+
+  async function recevoirReponse(gmail, gmailId, jeton, boite) {
+    const j = (await db.doc(`crm_bulles_jetons/${jeton}`).get()).data();
+    if (!j) return logger.warn("Réponse à une bulle ignorée : jeton inconnu", { gmailId });
+    const msg = (await gmail.users.messages.get({ userId: "me", id: gmailId, format: "full" })).data;
+    const author = B.expediteurVerifie(msg, boite);
+    const equipe = [boite.toLowerCase(), ...(await teamMembers()).map((m) => m.email.toLowerCase())];
+    if (!author || !equipe.includes(author)) return logger.warn("Réponse à une bulle ignorée : expéditeur hors équipe ou non vérifié", { gmailId });
+    const text = B.texteReponse(msg);
+    if (!text) return logger.warn("Réponse à une bulle ignorée : message vide", { gmailId });
+    const r = await ajouterMessage({ kind: j.kind, id: j.id, text, author, gmailId, enPlus: j.auteur ? [j.auteur] : [], at: new Date(Number(msg.internalDate) || Date.now()).toISOString() });
+    logger.info("Réponse Gmail écrite dans la bulle", { gmailId, fiche: j.id, resultat: r ? "ok" : "fiche introuvable" });
+  }
+
+  function gmailClient() {
+    const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
+    oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
+    return google.gmail({ version: "v1", auth: oauth2Client });
+  }
+
+  // Écrit un message dans la bulle, puis prévient par mail (contact@ + personnes taguées + enPlus) et sur les téléphones.
+  // gmailId : message venu d'une réponse Gmail, écrit une seule fois. Renvoie null si la fiche n'existe pas.
+  async function ajouterMessage({ kind, id, text, author, gmailId = "", enPlus = [], at = new Date().toISOString() }) {
+    const ref = db.doc(`${kind === "lead" ? "crm_leads" : "crm_artisans"}/${id}`);
+    const snap = await ref.get();
+    if (!snap.exists) return null;
+
+    const members = await teamMembers();
+    const nomDe = (e) => members.find((m) => m.email === e)?.name ?? (e === GMAIL_SENDER_EMAIL.value().toLowerCase() ? "IP5" : e);
+    const authorName = nomDe(author);
+    const tagged = findMentions(text);
+    const batch = db.batch();
+    if (gmailId) batch.create(db.doc(`crm_bulles_recues/${gmailId}`), { fiche: id, at });
+    batch.update(ref, {
+      notes: FieldValue.arrayUnion({
+        id: Math.random().toString(36).slice(2, 10),
+        text,
+        by: author,
+        at,
+        kind: "note",
+        ...(tagged.length ? { mentions: tagged.map((p) => p.name) } : {}),
+      }),
+      updatedAt: FieldValue.serverTimestamp(),
+      updatedBy: author,
+    });
+    try {
+      await batch.commit();
+    } catch (err) {
+      if (gmailId && err.code === 6) return { ok: true, notified: 0, tagged: [], deja: true };
+      throw err;
+    }
+
+    // Un échec d'envoi ne doit jamais empêcher l'enregistrement du message.
+    const name = snap.get("name") || "(sans nom)";
+    let notified = 0;
+    try {
+      const boite = GMAIL_SENDER_EMAIL.value();
+      const gmail = gmailClient();
+      // contact@ garde toujours sa copie, sauf si le message vient d'une réponse écrite depuis contact@.
+      const a = [...new Set([boite, ...tagged.map((p) => p.email), ...enPlus].map((e) => e.toLowerCase()))].filter((e) => e !== author || (e === boite.toLowerCase() && !gmailId));
+      // L'encadré « répondez à ce mail » seulement si la relève des réponses est activée (⚡ Automatismes).
+      const repondable = await require("./automatismes").estActif(db, "releverReponsesBulles");
+      for (const addr of a) {
+        const jeton = B.nouveauJeton();
+        await db.doc(`crm_bulles_jetons/${jeton}`).set({ kind, id, auteur: author, pour: addr, at });
+        const reponse = B.adresseReponse(boite, jeton);
+        const aTague = tagged.some((p) => p.email === addr);
+        await gmail.users.messages.send({
+          userId: "me",
+          requestBody: {
+            raw: B.mailBrut({
+              de: boite,
+              deNom: `${B.prenom(authorName)}${aTague ? " vous a tagué(e)" : ""} · CRM IP5`,
+              // Répondre à un mail qu'on s'est envoyé repart vers « À » : la copie de contact@ part donc à l'adresse de la bulle.
+              a: addr === boite.toLowerCase() ? reponse : addr,
+              repondreA: reponse,
+              objet: `💬 ${name}`,
+              fil: `bulle-${kind}-${String(id).replace(/[^\w-]/g, "")}@ip5energie.fr`,
+              html: B.htmlBulle({
+                auteur: authorName,
+                client: name,
+                texte: text,
+                lien: kind === "lead" ? B.lienBulle(SITE_URL, id) : `${SITE_URL}/admin#artisans`,
+                estFiche: kind === "lead",
+                repondable,
+              }),
+            }),
+          },
+        });
+        notified++;
+      }
+    } catch (err) {
+      logger.error("Mise à jour CRM : e-mails d'équipe non envoyés", { error: err.message });
+    }
+    // Notifications sur téléphone : les personnes taguées (« tags »), puis tout le reste de l'équipe
+    // (« messages », sauf l'auteur), avec le message en entier comme dans le mail.
+    if (sendPush) {
+      const url = kind === "lead" ? `/admin?lead=${encodeURIComponent(id)}&bulle=1` : "/admin#artisans";
+      const taggedEmails = tagged.map((p) => p.email).filter((e) => e && e !== author);
+      if (taggedEmails.length) {
+        await sendPush({ kind: "tags", emails: taggedEmails, title: `🏷️ ${authorName} vous a tagué(e) — ${name}`, body: text, url, tag: `msg-${id}`, by: author, leadId: kind === "lead" ? id : "" });
+      }
+      await sendPush({ kind: "messages", exclude: [author, ...taggedEmails], title: `💬 ${authorName} — ${name}`, body: text, url, tag: `msg-${id}`, by: author, leadId: kind === "lead" ? id : "" });
+    }
+    return { ok: true, notified, tagged: tagged.map((p) => p.name) };
+  }
+
+  return { manageTeam, claimTeamAccess, postUpdate, releverReponsesBulles };
 };

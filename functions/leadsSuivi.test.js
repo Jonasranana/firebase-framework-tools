@@ -19,18 +19,6 @@ test("même client qui refait la simulation : rattaché à la 1re demande des 3 
   assert.equal(S.telNorm("+33 6 48 25 39 01"), "648253901");
 });
 
-test("encadré du créneau pour l'équipe : heure en gros, ne pas appeler avant, lien agenda", () => {
-  const esc = (v) => String(v).replace(/</g, "&lt;");
-  const h = S.blocCreneauEquipe({ creneau: { libelle: "Demain à 14 h 30", texte: "demain à 14 h 30", ymd: "2026-12-22", heure: "14:30" }, nom: "Marie", tel: "0600000000" }, esc);
-  assert.match(h, /Demain à 14 h 30/);
-  assert.match(h, /Ne pas appeler avant 14 h 30/);
-  assert.match(h, /calendar\.google\.com/);
-  assert.match(h, /20261222T143000%2F20261222T144500/);
-  const asap = S.blocCreneauEquipe({ creneau: { libelle: "Dès que possible", texte: "dès que possible", ymd: "", heure: "" } }, esc);
-  assert.doesNotMatch(asap, /Ne pas appeler avant|calendar/);
-  assert.equal(S.blocCreneauEquipe({ creneau: null }, esc), "");
-});
-
 test("fichier de rendez-vous iPhone (.ics) : heure de Paris, rappel 10 min avant", () => {
   assert.equal(S.parisVersUtc("2026-12-22", "14:30").toISOString(), "2026-12-22T13:30:00.000Z");
   assert.equal(S.parisVersUtc("2027-07-01", "14:30").toISOString(), "2027-07-01T12:30:00.000Z");
@@ -40,7 +28,11 @@ test("fichier de rendez-vous iPhone (.ics) : heure de Paris, rappel 10 min avant
   assert.match(ics, /SUMMARY:Appeler Marie\\, X/);
   assert.match(ics, /TRIGGER:-PT10M/);
   assert.equal(S.icsRdv({ ymd: "", heure: "" }), "");
-  const bloc = S.blocCreneauEquipe({ creneau: { libelle: "Demain à 14 h 30", texte: "demain à 14 h 30", ymd: "2026-12-22", heure: "14:30" }, icsUrl: "https://x/agendaRdv?lead=abc" }, (v) => String(v));
-  assert.match(bloc, />iPhone</);
-  assert.match(bloc, />Google Agenda</);
+});
+
+test("bouton agenda : iPhone → fichier Calendrier, Android → Google Agenda", () => {
+  const rdv = { ymd: "2026-12-22", heure: "14:30", nom: "Marie", tel: "06", uid: "abc" };
+  assert.match(S.agendaPour("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", rdv).ics, /BEGIN:VCALENDAR/);
+  assert.match(S.agendaPour("Mozilla/5.0 (Linux; Android 15; Pixel 9)", rdv).url, /calendar\.google\.com.*20261222T143000%2F20261222T144500/);
+  assert.equal(S.agendaPour("Android", { ymd: "", heure: "" }), null);
 });

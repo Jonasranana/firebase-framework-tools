@@ -175,13 +175,15 @@ module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, 
             const gmail = google.gmail({ version: "v1", auth: o });
             const moi = GMAIL_SENDER_EMAIL.value();
             const nom = ok.name || "sans nom";
-            const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[x]);
-            const bloc = S.blocCreneauEquipe({ creneau: { libelle: c.libelle, texte: c.texte, ymd: c.ymd, heure: c.heure }, nom, tel: ok.phone || "", ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(ficheId)}`, icsUrl: `https://europe-west9-kachoto-7554c.cloudfunctions.net/agendaRdv?lead=${encodeURIComponent(leadId)}` }, esc);
             const raw = buildRawMessage({
               to: moi,
               from: moi,
               subject: base.get("notifSujet") ? `Re: ${base.get("notifSujet")}` : `📅 Créneau choisi — ${nom}`,
-              html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#173a5e;font-size:15px;">${bloc}<p style="margin:0;color:#6b7280;font-size:13px;">${esc(nom)} a choisi ce créneau sur le site. Le rappel est déjà programmé dans Pac Pac.</p></div>`,
+              html: require("./mailEquipe").htmlCreneauApres({
+                creneau: { libelle: c.libelle, texte: c.texte, ymd: c.ymd, heure: c.heure }, nom, tel: ok.phone || "",
+                ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(ficheId)}`,
+                icsUrl: `https://europe-west9-kachoto-7554c.cloudfunctions.net/agendaRdv?lead=${encodeURIComponent(leadId)}`,
+              }),
             });
             await gmail.users.messages.send({ userId: "me", requestBody: { raw, threadId: thread } });
             if (!racine) await base.ref.update({ notifCreneau: c.libelle }).catch(() => {});

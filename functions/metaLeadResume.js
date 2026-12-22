@@ -90,10 +90,4 @@ function resumeSite(d) {
   return { rows, avis };
 }
 
-// Bandeau de couleur en haut du mail (texte déjà sûr : seulement nos libellés).
-function bandeauAvis(avis, esc) {
-  const c = { bon: ["#e7f8ef", "#0f7a45"], verifier: ["#fff4e0", "#a35a00"], non: ["#fde8e8", "#b42318"] }[avis.niveau];
-  return `<div style="background:${c[0]}; color:${c[1]}; border-radius:10px; padding:10px 14px; margin:0 0 14px 0; font-size:14px;"><b style="font-size:16px;">${avis.emoji} ${esc(avis.titre)}</b><br>${esc(avis.detail)}</div>`;
-}
-
-module.exports = { resumeFacebook, resumeSite, bandeauAvis, departement };
+module.exports = { resumeFacebook, resumeSite, departement };
