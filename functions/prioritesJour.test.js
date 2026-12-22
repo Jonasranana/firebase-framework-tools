@@ -63,7 +63,7 @@ test("note d'un lead Facebook : propriétaire, maison et délai comptent comme s
   const fb = (logement, chauffage, projet) => noteLead({ source: "facebook", details: {
     "quel est votre logement ?": logement, "comment chauffez-vous votre maison aujourd'hui ?": chauffage,
     "est-ce votre résidence principale depuis plus de 2 ans ?": "oui",
-    "quand souhaitez-vous réaliser votre projet ?": projet, "Formulaire Meta": "1" } });
+    "quand souhaitez-vous réaliser votre projet ?": projet } });
   const site = (p, l, c, e) => noteLead({ details: { "Propriétaire": p, "Logement": l, "Chauffage": c, "Échéance": e } });
   assert.equal(fb("maison_dont_je_suis_propriétaire", "fioul", "dès_que_possible"), 90);
   assert.equal(fb("maison_dont_je_suis_propriétaire", "fioul", "dès_que_possible"), site("Propriétaire", "Maison", "Fioul", "Dès que possible"));

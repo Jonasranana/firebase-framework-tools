@@ -32,8 +32,9 @@ const jj = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
 
 // Formulaire Facebook : les réponses sont rangées sous le texte des questions (« quel est votre logement ? »).
 // On les ramène aux mêmes cases que le site. Copie de client/src/lib/noteLead.ts.
-function reponsesFacebook(d) {
-  if (!d["Formulaire Meta"]) return d;
+function reponsesFacebook(l) {
+  const d = l.details ?? {};
+  if (!d["Formulaire Meta"] && !/facebook/i.test(l.source ?? "")) return d;
   const cles = Object.keys(d).map((k) => [sans(k).replace(/_/g, " "), sans(d[k]).replace(/_/g, " ")]);
   const lire = (re, sauf) => cles.find(([k]) => re.test(k) && !(sauf && sauf.test(k)))?.[1] ?? "";
   const logement = lire(/logement|proprietaire|locataire/, /chauff|surface|principale/);
@@ -48,7 +49,7 @@ function reponsesFacebook(d) {
 
 // Barème de client/src/lib/noteLead.ts.
 function noteLead(l) {
-  const d = reponsesFacebook(l.details ?? {});
+  const d = reponsesFacebook(l);
   const f = l.fields ?? {};
   const proprio = sans(d["Propriétaire"]);
   const logement = sans(d["Logement"]);
