@@ -11,6 +11,8 @@
 const crypto = require("node:crypto");
 const { onRequest } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { Timestamp } = require("firebase-admin/firestore");
 const { logger } = require("firebase-functions");
 const { google } = require("googleapis");
 
@@ -44,6 +46,33 @@ const STANDARD = {
   ville: "city",
 };
 
+// ── Rattrapage (go de Jonas du 22/12) ──
+// Le 14/12, Meta n'a pas prévenu le CRM pour un envoi : le lead a été perdu. On relit donc nous-mêmes
+// les envois récents de tous les formulaires de la Page et on ajoute ceux qui manquent.
+const RATTRAPAGE_MS = 3 * 86400000; // on regarde 3 jours en arrière
+const ATTENTE_MS = 10 * 60000; // un envoi tout récent est laissé au webhook
+
+// envois : [{ id, created_time, field_data… }] ; existe(id) : fiche déjà créée ; creer(envoi) : true si ajoutée.
+async function rattraper({ envois, existe, creer, now = Date.now(), log = logger }) {
+  const r = { lus: 0, ajoutes: 0, dejaClient: 0, erreurs: 0 };
+  for (const e of envois) {
+    const t = Date.parse(e.created_time);
+    if (!t || now - t > RATTRAPAGE_MS || now - t < ATTENTE_MS) continue;
+    r.lus++;
+    try {
+      if (await existe(e.id)) continue;
+      if (await creer(e)) {
+        r.ajoutes++;
+        log.warn("Lead Facebook rattrapé (Meta n'avait pas prévenu le CRM)", { leadgenId: e.id, envoye: e.created_time });
+      } else r.dejaClient++; // même téléphone déjà venu du formulaire Facebook
+    } catch (err) {
+      r.erreurs++; // les autres envois sont quand même traités ; nouvel essai au passage suivant
+      log.error("Lead Facebook : rattrapage échoué", { leadgenId: e.id, error: err.message });
+    }
+  }
+  return r;
+}
+
 module.exports = function buildMetaLeads({
   db,
   onDocumentCreated,
@@ -62,6 +91,11 @@ module.exports = function buildMetaLeads({
     if (!r.ok || !Array.isArray(body.field_data)) {
       throw new Error(`Graph API ${r.status}: ${JSON.stringify(body).slice(0, 300)}`);
     }
+    return creerFiche(leadgenId, body);
+  }
+
+  // rattrape : date d'envoi (Date) quand la fiche est ajoutée après coup.
+  async function creerFiche(leadgenId, body, rattrape = null) {
     const f = {};
     const details = {};
     for (const { name, values } of body.field_data) {
@@ -80,7 +114,7 @@ module.exports = function buildMetaLeads({
     }
     const name = f.name || `${f.firstName ?? ""} ${f.lastName ?? ""}`.trim() || "Lead Facebook";
     if (body.form_id) details["Formulaire Meta"] = String(body.form_id);
-    await createCrmFacebookLead({
+    return createCrmFacebookLead({
       docId: `fb_${leadgenId}`,
       name,
       phone: f.phone,
@@ -89,8 +123,63 @@ module.exports = function buildMetaLeads({
       city: f.city,
       details,
       notifyMeta: true,
+      ...(rattrape
+        ? {
+            createdAt: Timestamp.fromDate(rattrape),
+            notes: [{
+              id: `rattrapage-${leadgenId}`,
+              text: `📘 Formulaire Facebook envoyé le ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "long", timeStyle: "short" }).format(rattrape)}, ajouté après coup : Meta n'avait pas prévenu le CRM.`,
+              by: "automation",
+              at: new Date().toISOString(),
+              kind: "note",
+            }],
+          }
+        : {}),
     });
   }
+
+  // Envois récents de tous les formulaires de la Page (lecture seule chez Meta).
+  async function envoisRecents(depuisMs) {
+    const lire = async (chemin, params) => {
+      const r = await fetch(`${GRAPH}/${chemin}?${new URLSearchParams(params)}`);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error(`Graph API ${r.status} (${chemin}) : ${String(j.error?.message ?? "").slice(0, 200)}`);
+      return j;
+    };
+    const pages = (await lire("me/accounts", { fields: "id,name,access_token", access_token: META_PAGE_TOKEN.value() })).data ?? [];
+    const page = pages.find((p) => /ip5/i.test(p.name));
+    if (!page) throw new Error("Page IP5 Énergie introuvable avec ce jeton");
+    const forms = (await lire(`${page.id}/leadgen_forms`, { fields: "id", limit: "100", access_token: page.access_token })).data ?? [];
+    const out = [];
+    for (const form of forms) {
+      let after = "";
+      do {
+        const j = await lire(`${form.id}/leads`, {
+          fields: "id,created_time,form_id,field_data",
+          filtering: JSON.stringify([{ field: "time_created", operator: "GREATER_THAN", value: Math.floor(depuisMs / 1000) }]),
+          limit: "100",
+          access_token: page.access_token,
+          ...(after ? { after } : {}),
+        });
+        out.push(...(j.data ?? []));
+        after = j.paging?.next ? j.paging.cursors?.after ?? "" : "";
+      } while (after);
+    }
+    return out;
+  }
+
+  const rattraperLeadsFacebook = onSchedule(
+    { schedule: "17 * * * *", timeZone: "Europe/Paris", region: "europe-west9", timeoutSeconds: 120, secrets: [META_PAGE_TOKEN] },
+    async () => {
+      if (!(await require("./automatismes").estActif(db, "rattraperLeadsFacebook"))) return;
+      const r = await rattraper({
+        envois: await envoisRecents(Date.now() - RATTRAPAGE_MS),
+        existe: async (id) => (await db.doc(`crm_leads/fb_${id}`).get()).exists,
+        creer: (e) => creerFiche(e.id, e, new Date(e.created_time)),
+      });
+      logger.info("Rattrapage des leads Facebook", r);
+    },
+  );
 
   // Référence unique écrite dans le mail : permet de retrouver le mail dans Gmail après une coupure.
   const refAlerte = (id) => `IP5ALERTE${String(id).replace(/[^A-Za-z0-9]/g, "")}`;
@@ -212,5 +301,6 @@ module.exports = function buildMetaLeads({
       Date.parse(event.time) || 0,
     );
   });
-  return { metaLeadWebhook, notifyMetaFacebookLead };
+  return { metaLeadWebhook, notifyMetaFacebookLead, rattraperLeadsFacebook };
 };
+module.exports.rattraper = rattraper;

@@ -500,7 +500,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pages/TourneesLoan.tsx` : « Ajouter des clients » en orange ; en haut le planning avec la carte à droite (bouton orange « Ouvrir la carte » et rond orange sur la petite carte) ; les 4 chiffres et le conseil passent en bas (« Les chiffres »). Chaque semaine : bouton orange « + Ajouter un client » (clients du plan triés par distance, ou lien vers Pac Pac / PRAIMY), ✕ sur chaque pose pour l'enlever du planning, ligne ✅ « Ça tient : N jours de pose sur 5 » ou ⚠️ (client choisi qui ne rentre pas et posé plus tard, journée de 5 h de route ou plus, semaine qui coûte plus qu'elle ne rapporte). `client/src/lib/tourneesLoan.ts` : repère `horsSemaine`. `AjoutClientsLoan.tsx` : « Ajouter au plan » en orange.
 - Vérifié : `npx tsc --noEmit` 0 erreur, build OK, aperçu ordinateur 1500 px et iPhone avec données fictives (ajout dans la semaine 1, retrait, ✅ / ⚠️, grande carte), aucune erreur. Pac Pac non touché.
 - Pac Pac vérifié avant la mise en ligne : Tableau (vert 2), Liste (vert 21, orange 19), bloc « Espace client du site » dans la fiche ; seul avertissement « même clé » déjà connu.
-- Statut : « go » de Jonas du 21/12, PR 532.
+- Statut : « go » de Jonas du 21/12, PR 532, version `99f167b`, déploiement n° 651 réussi.
 
 ### 2026-12-14 — CRM plus rapide, haut de Pac Pac plus simple, icônes homogènes
 
@@ -895,7 +895,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 38 tests ; aperçu du mail (téléphone et ordinateur, avant et après le 1/1/2027) ; espace client avec Firebase simulé sur iPhone 13 (clair et sombre), 1440 et 1920 px : connexion, dépôt d'un avis fictif, profil Bleu, aucune erreur, pas de défilement horizontal. Aucun mail envoyé, rien écrit en production.
 - À faire par Jonas avant la mise en ligne : console Firebase → Authentication → activer Google, E-mail/Mot de passe et Téléphone ; domaines autorisés : `ip5energie.fr` ; puis `crm_settings/client_space = { enabled: true }`. Réactiver GitHub Actions (désactivé depuis le 18/12) : sans lui, aucun déploiement possible.
 - Pac Pac vérifié avant la mise en ligne : Tableau (vert 2), Liste (vert 21, orange 19), bloc « Espace client du site » dans la fiche ; seul avertissement « même clé » déjà connu.
-- Statut : « go » de Jonas du 21/12, PR 532.
+- Statut : « go » de Jonas du 21/12, PR 532, version `99f167b`, déploiement n° 651 réussi.
 
 ### 2026-12-21 — Choix de l'heure de l'appel de Carole ; suivi des poses (Kanban PAC) dans le CRM (préparés, pas en ligne)
 
@@ -967,4 +967,44 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - 07 49 52 52 67 → 06 95 92 04 09 (Carole) sur le site, les mails et SMS. Gardés au 07 en attendant la mise à jour de Meta par Jonas : lien WhatsApp et page /gonflage.
 - Vérifié : tsc 0 erreur, build OK, 42 tests ; aperçu de l'espace (iPhone 13 clair et sombre, 1440 et 1920 px, serveur simulé) : écran de création, carte coordonnées enregistrée, étape 1, aucune erreur, pas de débordement.
 - Pac Pac vérifié avant la mise en ligne : Tableau (vert 2), Liste (vert 21, orange 19), bloc « Espace client du site » dans la fiche ; seul avertissement « même clé » déjà connu.
-- Statut : « go » de Jonas du 21/12, PR 532.
+- Statut : « go » de Jonas du 21/12, PR 532, version `99f167b`, déploiement n° 651 réussi.
+
+### 2026-12-22 — Anciens clients LED rangés dans Pac Pac (« compte les clients LED et fais-moi ça en groupe dans Pac Pac », Jonas)
+
+- Lecture seule d'abord (scripts ponctuels par workflow, retirés, chiffres seulement) : l'activité LED est dans l'archive Monday (tableaux Leds intérieur, Tableau pour Dépôt et ses copies, payé pour Dépôt, OPERATION LED ADMIN, Depot LSF, et les lignes signées / AH reçue des tableaux des commerciaux). Ce sont surtout des entreprises (SIRET, commerces, entrepôts).
+- **283 clients LED posés** (doublons retirés par nom). Téléphone trouvé pour 253 : 33 dans leur ligne, 213 par le même nom ailleurs dans l'archive Monday (un seul numéro pour ce nom, noms trop courts ou communs refusés), 7 par le même nom dans le CRM ; **30 sans téléphone**, laissés de côté.
+- Nouveau groupe **« 💡 Anciens clients LED »** (`led_anciens`, après « Nouveaux leads » dans `crm_boards/leads`) : **126 fiches créées** (`crm_leads/led_<téléphone>`, source `ancien-client-led`, « À appeler », attribuées à Carole, note avec le tableau Monday d'origine et le contact) + **89 fiches existantes qui dormaient** (Anciens contacts, NRP de plus de 30 jours, 0/ Contacts) déplacées, étiquette inchangée, attribuées à Carole, ligne « 🧹 Rangement ». Relu : 215/215.
+- Pas touchées : les clients LED déjà rappelés ou refusés (« Pas éligibles ») et ceux qui ont un dossier en cours (signés, documents, Mebarek). Écritures signées « automation » : aucun mail, SMS, notification ni envoi à Meta. Sauvegarde `crm_rangement/2026-12-22-led` (fiches créées, groupe et attribution d'avant des fiches déplacées).
+
+### 2026-12-22 — Rendez-vous de Mebarek retrouvés dans Pac Pac (lecture seule)
+
+- Fichier Excel de Mebarek « RDV pac pac » (3 pages, 99 rendez-vous, nom et parfois ville et statut, aucun téléphone). Liste chiffrée dans la session et comparée côté serveur aux fiches (clé temporaire `rdv_import_cle/k` créée par le serveur puis effacée ; scripts et workflows ponctuels retirés ; aucun nom sur GitHub ni dans les journaux ; copies locales effacées).
+- Résultat : **60 rendez-vous ont leur fiche dans le CRM** (34 sûrs : au moins 2 mots du nom ; 19 probables : nom de famille rare porté par une seule fiche ; 7 par le numéro retrouvé dans l'archive Monday), **10 n'ont un numéro que dans l'archive Monday** (pas de fiche), 6 douteux (plusieurs fiches possibles), 23 introuvables (11 lignes d'un seul mot, 12 de deux mots).
+- Où sont les 34 sûrs : 10 qui dorment (NRP de plus de 30 jours, 0/ Contacts, Anciens contacts, NRP), 12 en cours (Mebarek, documents, pré-visite, signés), 7 dans « Pas éligibles », le reste ailleurs.
+- Correspondances rangées côté serveur : `crm_rangement/2026-12-22-rdv-mebarek` (fermé aux navigateurs). Rien écrit sur les fiches ; groupe d'appel en attente de la décision de Jonas.
+
+### 2026-12-22 — Groupe « 📅 RDV pris par Mebarek » (demande de Jonas)
+
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré, chiffres seulement, à partir des correspondances `crm_rangement/2026-12-22-rdv-mebarek`. Nouveau groupe `rdv_mebarek` (après « Anciens clients LED »).
+- **46 fiches retrouvées déplacées** dans le groupe et attribuées à Mebarek (note « 🧹 Rangement », règle de rapprochement indiquée : « nom de famille, à vérifier » ou « numéro de l'archive Monday »). **13 dossiers en cours** (pré-visite, documents, installation) laissés dans leur groupe, avec une note seulement. **39 fiches créées** (`rdvmeb_<n>`, source `rdv-mebarek`) : 10 avec le numéro de l'archive Monday (« À appeler »), 29 sans numéro (« Manque les infos », note « 📞 Numéro pas trouvé », dont 6 douteuses « à vérifier »). Relu : 85/85. Sauvegarde (groupe et attribution d'avant) dans le même document.
+- Rappel : la règle des leads frais n'est pas concernée (rendez-vous pris par Mebarek lui-même).
+
+### 2026-12-22 — Devis LED signés retrouvés dans contact@ (demande du père de Jonas)
+
+- Lecture seule de contact@ : avis Yousign « entièrement signé » (juillet 2025 → juillet 2026), Docusign « Complétée », devis « à 0 euro pour éclairage » renvoyés par les clients. 229 traces. Liste chiffrée (clé temporaire `led_import_cle/k`, effacée), comparée côté serveur ; scripts et workflow ponctuels retirés, aucun nom sur GitHub ni dans les journaux.
+- Nouvelle colonne Pac Pac **« ✅ Devis signé reçu »** (`fields.devisSigneLed`, ex. « ✅ Reçu le 12/08/2025 (Yousign) »), remplie sur **114 fiches** : 77 du groupe LED, 14 fiches qui dormaient ailleurs déplacées dans le groupe LED (attribuées à Carole), le reste dans d'autres groupes (colonne + note seulement). **56 clients signés absents ajoutés** au groupe LED (13 avec le numéro de l'archive Monday, 43 sans numéro : note « 📞 Numéro pas trouvé »). 15 traces douteuses (plusieurs fiches possibles) et 8 sans nom laissées de côté. Relu : 170/170. Sauvegarde : `crm_rangement/2026-12-22-led-devis`.
+
+### 2026-12-22 — Leads de la pub vérifiés, formulaire Facebook mis en pause (« met le formulaire en pause », Jonas)
+
+- Lecture seule (Windsor + workflow ponctuel retiré, chiffres seulement + journaux du webhook Meta) : leads du site reçus chaque jour (12 dans Pac Pac depuis le 16/12, Meta en compte 11 ; dernier le 22/12 à 18 h 20). Formulaire Facebook : dernier lead le 15/12 à 21 h 07, Meta compte 0 prospect depuis (182 € et 35 ouvertures du formulaire du 16 au 22/12, ~94 € les 1 000 affichages contre ~16 € pour le site) ; dernier appel du webhook le 15/12 (200) : rien de perdu côté CRM.
+- Chiffres Meta du 15 au 22/12 écrits dans `crm_meta_jours` (`scripts/meta-windsor.json`, ECRIT 16).
+- Campagne « PAC - Formulaire FB » (120252737121310679, compte 2859953564419084) **mise en pause** via Windsor sur demande de Jonas, relu : PAUSED. Campagne du site non touchée (ACTIVE). Pour la relancer : `enable_campaign` (avec son accord).
+- Même jour, « tu peux vérifier le formulaire ? » (lecture seule, API Meta, outil ponctuel retiré) : la pub utilise depuis le 11–13/12 la **V3 « filtré »** (2233475627519498, créée le 1/12) au lieu de la V2 (1098684746321721). V3 : 5 envois du 13 au 15/12, puis 0 pour 35 clics ; V2 : 20 envois. Les deux : « intention élevée », 10 champs ; la V3 ajoute « résidence principale de plus de 2 ans ? » et n'a pas d'écran de fin lisible par l'API. Vérification par SMS et règles de filtre non lisibles par l'API : cause exacte non prouvée.
+- **Un lead perdu** : envoi V3 du 14/12 à 6 h 47 (Paris), absent du CRM, aucune fiche au même numéro, aucun appel du webhook par Meta. Les 12 autres envois depuis le 27/11 sont bien dans le CRM. À importer avec le go de Jonas ; prévoir un rattrapage automatique (lecture régulière des envois).
+
+### 2026-12-22 — Lead Facebook du 14/12 récupéré, rattrapage automatique (préparé, pas en ligne)
+
+- « oui » de Jonas. **Lead du 14/12 à 6 h 47 ajouté** dans « Nouveaux leads » avec le vrai code du rattrapage (outil ponctuel retiré, garde-fou « exactement 1 ») : date d'envoi d'origine, note « ajouté après coup », alerte équipe `sent`, mail de bienvenue parti (`crm_bienvenue`).
+- `functions/metaLeads.js` : `rattraperLeadsFacebook` (chaque heure à la minute 17) relit chez Meta les envois des 3 derniers jours de tous les formulaires de la Page et crée les fiches absentes (`fb_<id>`, même circuit que le webhook). Un envoi de moins de 10 min est laissé au webhook ; un numéro déjà venu du formulaire n'est pas recréé ; une erreur n'arrête pas les autres. `functions/index.js` : `createCrmFacebookLead` accepte `notes`. Interrupteur « 🛟 Rattrapage des leads Facebook oubliés » dans ⚡ Automatismes (`functions/automatismes.js`).
+- `functions/metaLeads.test.js` (ajouté aux tests avant déploiement). Vérifié : 45 tests, chargement de `functions/index.js`, essai réel chez Meta (lecture) sur 9 jours : un seul envoi manquant, celui du 14/12. Client non modifié.
+- Statut : en attente du go de Jonas (fusion + déploiement).
