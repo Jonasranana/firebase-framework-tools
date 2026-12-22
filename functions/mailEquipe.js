@@ -3,7 +3,6 @@
 // Fonctions pures, testées dans mailEquipe.test.js. Tout texte reçu ici est brut : il est échappé ici, une seule fois.
 
 const NAVY = "#122f4d";
-const BLEU = "#1f4b7f";
 const GRIS = "#64748b";
 const LIGNE = "#e6eaf2";
 const POLICE = "font-family:Helvetica,Arial,sans-serif;";
@@ -11,7 +10,8 @@ const POLICE = "font-family:Helvetica,Arial,sans-serif;";
 // Le rouge ne sert qu'au rendez-vous.
 const COULEURS = { lead: "#122f4d", commentaire: "#3576b5" };
 const ROUGE = "#d92d20";
-const VERT = "#15883e"; // bouton « Appeler » seulement (Jonas : « appeler c'est toujours en vert »)
+const VERT = "#1fa653"; // « Appeler » seulement (Jonas : « appeler c'est toujours en vert »)
+const BLEU_AGENDA = "#2f7ae5"; // « Agenda » seulement
 const CLAIR = { lead: "#25527f", commentaire: "#5a9ad6" }; // fin du dégradé de la bande
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const maj = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -29,8 +29,11 @@ const etiquetteHtml = (texte, fond, couleur = "#ffffff") =>
 // Un bloc = deux lignes, toujours aux mêmes tailles : le client et le rendez-vous ont donc le même rectangle.
 const deuxLignes = (haut, bas = "") => `<p style="margin:0; font-size:18px; font-weight:bold; line-height:26px;">${haut}</p>${bas && `
         <p style="margin:0; font-size:15px; line-height:24px;">${bas}</p>`}`;
-const bouton = (href, texte, fond, { large = 0 } = {}) => `
-      <td width="${large || 112}" align="right" valign="middle" style="padding-left:${large ? 0 : 10}px;"><table role="presentation" width="${large || 102}" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${fond}" style="background-color:${fond}; border-radius:8px;"><a href="${esc(href)}" style="${POLICE} display:block; padding:9px 0; font-size:14px; font-weight:bold; line-height:18px; color:#ffffff; text-decoration:none; white-space:nowrap; border-radius:8px;">${esc(texte)}</a></td></tr></table></td>`;
+const bouton = (href, texte, fond, large) => `
+      <td><table role="presentation" width="${large}" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${fond}" style="background-color:${fond}; border-radius:8px;"><a href="${esc(href)}" style="${POLICE} display:block; padding:9px 0; font-size:14px; font-weight:bold; line-height:18px; color:#ffffff; text-decoration:none; white-space:nowrap; border-radius:8px;">${esc(texte)}</a></td></tr></table></td>`;
+// Bouton rond avec une icône, comme sur un téléphone. Si les images sont bloquées, le mot s'affiche sur la couleur.
+const rond = (href, image, texte, fond) => `
+      <td width="58" align="right" valign="middle" style="padding-left:10px;"><table role="presentation" width="48" cellpadding="0" cellspacing="0"><tr><td align="center" valign="middle" height="48" bgcolor="${fond}" style="height:48px; background-color:${fond}; border-radius:24px;"><a href="${esc(href)}" style="${POLICE} display:block; font-size:11px; font-weight:bold; color:#ffffff; text-decoration:none;"><img src="https://ip5energie.fr/images/email/${image}.png" width="48" height="48" alt="${esc(texte)}" style="display:block; width:48px; height:48px; border:0; border-radius:24px;"/></a></td></tr></table></td>`;
 const bloc = (gauche, droite = "", { fond = "#f6f8fb", bord = LIGNE } = {}) => `
   <tr><td height="8" style="height:8px; font-size:0; line-height:0;">&nbsp;</td></tr>
   <tr><td bgcolor="${fond}" style="background-color:${fond}; border:1px solid ${bord}; border-radius:10px; padding:12px 13px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -61,11 +64,11 @@ const blocLead = ({ nom, tel, ficheUrl }) => {
   return blocClient({
     nom, lien: ficheUrl,
     dessous: t && `<a href="tel:${esc(t)}" style="color:${NAVY}; text-decoration:none; white-space:nowrap;">${esc(telLisible(tel))}</a>`,
-    droite: t && bouton(`tel:${t}`, "Appeler", VERT),
+    droite: t && rond(`tel:${t}`, "bouton-appeler", "Appeler", VERT),
   });
 };
 
-// Rendez-vous choisi par le client, en rouge : le jour, puis « Appeler à 14 h 30, pas avant » ; « + Agenda » à droite (agendaRdv reconnaît iPhone ou Android).
+// Rendez-vous choisi par le client, en rouge : le jour, puis « Appeler à 14 h 30, pas avant » ; bouton agenda bleu à droite (agendaRdv reconnaît iPhone ou Android).
 function blocRdv({ creneau, icsUrl }) {
   const precis = !!(creneau.ymd && creneau.heure);
   const texte = String(creneau.texte || creneau.libelle || "");
@@ -73,7 +76,7 @@ function blocRdv({ creneau, icsUrl }) {
   const serre = (t) => esc(t).replace(/(\d) h( \d)?/g, (x) => x.replace(/ /g, "&nbsp;")); // l'heure n'est jamais coupée
   const consigne = heure ? `Appeler ${serre(heure)}${precis ? ", pas avant" : ""}` : precis ? "Appeler à cette heure, pas avant" : "";
   return bloc(deuxLignes(`<span style="color:${ROUGE};">${serre(maj(jour))}</span>`, consigne && `<b style="color:${ROUGE};">${consigne}</b>`),
-    precis && icsUrl ? bouton(icsUrl, "+ Agenda", ROUGE) : "", { fond: "#fef1f0", bord: ROUGE });
+    precis && icsUrl ? rond(icsUrl, "bouton-agenda", "Agenda", BLEU_AGENDA) : "", { fond: "#fef1f0", bord: ROUGE });
 }
 
 // Tableau des infos : [libellé, valeur en HTML].

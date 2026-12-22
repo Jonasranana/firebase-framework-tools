@@ -24,7 +24,7 @@ function htmlBulle({ auteur, client, texte, lien, repondable = true, estFiche = 
     <p style="margin:0; font-size:18px; font-weight:bold; line-height:26px; color:#122f4d;">${esc(client)}</p>
     <p style="margin:6px 0 0 0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>
     ${repondable ? `<p style="margin:18px 0 0 0; padding-top:14px; border-top:1px solid ${LIGNE}; font-size:14px; line-height:1.5; color:${GRIS};">Répondez à ce mail : ça s'ajoute dans la bulle.</p>` : ""}
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>${bouton(lien, estFiche ? "Ouvrir la bulle" : "Voir le CRM", COULEURS.commentaire, { large: 140 })}</tr></table>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>${bouton(lien, estFiche ? "Ouvrir la bulle" : "Voir le CRM", COULEURS.commentaire, 140)}</tr></table>
   </td></tr>`,
   });
 }
