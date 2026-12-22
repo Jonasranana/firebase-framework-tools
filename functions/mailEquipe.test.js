@@ -10,7 +10,7 @@ test("une couleur par type : commentaire bleu, lead corail, avec ou sans rendez-
   assert.equal(fond(htmlBulle({ auteur: "Carole", client: "X", texte: "ok", at: "2026-12-22T13:30:00Z", lien: "https://s.fr" })), "#122f4d");
   assert.equal(fond(M.htmlLead({ name: "X", avis })), "#f45f2c");
   assert.equal(fond(M.htmlLead({ name: "X", avis, creneau })), "#f45f2c");
-  assert.match(M.htmlLead({ name: "X", avis, creneau }), /border:2px solid #d92d20/);
+  assert.match(M.htmlLead({ name: "X", avis, creneau }), /border:1px solid #d92d20/);
   assert.doesNotMatch(M.htmlLead({ name: "X", avis }), /#d92d20/);
 });
 
@@ -37,10 +37,10 @@ test("revenus : étiquette à la couleur du profil, texte simple sinon", () => {
 
 test("rendez-vous : heure, pas avant, un seul bouton agenda", () => {
   const h = M.htmlLead({ name: "Marie", phone: "0600000000", avis, creneau, ficheUrl: "https://s.fr", icsUrl: "https://x/agendaRdv?lead=abc" });
-  assert.match(h, /Demain à 14&nbsp;h&nbsp;30/);
+  assert.match(h, /Demain<br\/>à 14&nbsp;h&nbsp;30/);
   assert.match(h, /Appeler à cette heure, pas avant/);
-  assert.match(h, /href="https:\/\/x\/agendaRdv\?lead=abc"[^>]*>Ajouter à l&#39;agenda/);
+  assert.match(h, /href="https:\/\/x\/agendaRdv\?lead=abc"[^>]*>\+ Agenda</);
   assert.match(M.htmlCreneauApres({ creneau: { ...creneau, texte: "demain entre 9 h et 12 h" }, nom: "Marie", ficheUrl: "https://s.fr" }), /pendant cette plage/);
-  assert.doesNotMatch(M.htmlLead({ name: "M", avis, creneau: { libelle: "Dès que possible", texte: "dès que possible", ymd: "", heure: "" } }), /pas avant|agenda/);
+  assert.doesNotMatch(M.htmlLead({ name: "M", avis, creneau: { libelle: "Dès que possible", texte: "dès que possible", ymd: "", heure: "" } }), /pas avant|Agenda/);
   assert.match(M.htmlDoublon({ nom: "Marie", avis, ficheUrl: "https://s.fr" }), /Pas de nouvelle fiche/);
 });

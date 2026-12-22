@@ -6,7 +6,7 @@
 // Ce fichier : fonctions pures (mise en page, message brut, lecture d'une réponse), testées dans bulleMail.test.js.
 const crypto = require("node:crypto");
 
-const { coque, bouton, boutons, esc, LIGNE, GRIS } = require("./mailEquipe");
+const { coque, blocClient, bouton, esc, LIGNE, GRIS } = require("./mailEquipe");
 
 const prenom = (nom) => (/@/.test(String(nom)) ? "IP5" : String(nom ?? "").trim().split(/\s+/)[0] || "IP5");
 const quand = (at) =>
@@ -20,17 +20,19 @@ const lienBulle = (site, id) => `${site}/admin?lead=${encodeURIComponent(id)}&bu
 // Le nouveau message d'abord, seul ; les précédents en petit, tout en bas.
 function htmlBulle({ auteur, client, texte, avant = [], lien, repondable = true, estFiche = true }) {
   return coque({
-    type: "commentaire", etiquette: `Commentaire de ${prenom(auteur)}`, titre: client, lien, apercu: texte,
-    corps: `
-    <p style="margin:8px 0 0 0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>${boutons([bouton(lien, estFiche ? "Ouvrir la bulle" : "Ouvrir dans le CRM")], 16)}
-    ${repondable ? `<p style="margin:10px 0 0 0; font-size:14px; line-height:1.5; color:${GRIS};">Ou répondez à ce mail : votre réponse ira dans la bulle.</p>` : ""}${avant.length ? `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;">${avant
+    type: "commentaire", etiquette: `Commentaire de ${prenom(auteur)}`, apercu: texte,
+    corps: `${blocClient({ nom: client, lien, droite: bouton(lien, estFiche ? "Ouvrir" : "Voir le CRM", "#f97316") })}
+  <tr><td style="font-family:Helvetica,Arial,sans-serif; padding:14px 14px 16px 14px;">
+    <p style="margin:0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>
+    ${repondable ? `<p style="margin:12px 0 0 0; font-size:14px; line-height:1.5; color:${GRIS};">Répondez à ce mail : votre réponse ira dans la bulle.</p>` : ""}${avant.length ? `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${avant
       .slice()
       .reverse()
       .map((m) => `
       <tr><td style="border-top:1px solid ${LIGNE}; padding:9px 0; font-family:Helvetica,Arial,sans-serif; font-size:14px; line-height:1.5; color:${GRIS};"><b>${esc(prenom(m.auteur))}</b>, ${esc(quand(m.at))}<br/>${esc(String(m.texte).slice(0, 220))}${String(m.texte).length > 220 ? "…" : ""}</td></tr>`)
       .join("")}
-    </table>` : ""}`,
+    </table>` : ""}
+  </td></tr>`,
   });
 }
 
