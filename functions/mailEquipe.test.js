@@ -27,6 +27,12 @@ test("lead : infos, origine, référence, valeurs échappées, champs vides abse
   assert.match(M.htmlLead({ requestType: "Demande de rappel" }), /demande de rappel/);
 });
 
+test("revenus : étiquette à la couleur du profil, texte simple sinon", () => {
+  for (const [v, c] of [["Très modeste (bleu)", "#2563eb"], ["Modeste (jaune)", "#fbbf24"], ["Intermédiaire (violet)", "#7c3aed"], ["Supérieur (rose)", "#ec4899"]])
+    assert.ok(M.htmlLead({ incomeBracket: v }).includes(`background-color:${c}`), v);
+  assert.match(M.htmlLead({ incomeBracket: "Je ne sais pas" }), /">Je ne sais pas<\/td>/);
+});
+
 test("rendez-vous : heure, pas avant, un seul bouton agenda", () => {
   const h = M.htmlLead({ name: "Marie", phone: "0600000000", avis, creneau, ficheUrl: "https://s.fr", icsUrl: "https://x/agendaRdv?lead=abc" });
   assert.match(h, /Demain à 14&nbsp;h&nbsp;30/);

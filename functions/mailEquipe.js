@@ -68,6 +68,13 @@ const actions = ({ tel, agenda = "" }) => {
     : "";
 };
 
+// Revenus en étiquette, à la couleur du profil d'aides (mêmes couleurs que le simulateur). Texte foncé sur le jaune, pour rester lisible.
+const PROFILS = [[/bleu/i, "#2563eb", "#ffffff"], [/jaune/i, "#fbbf24", NAVY], [/violet/i, "#7c3aed", "#ffffff"], [/rose/i, "#ec4899", "#ffffff"]];
+const valeurHtml = (libelle, v) => {
+  const p = libelle === "Revenus" && PROFILS.find(([re]) => re.test(v));
+  return p ? `<span style="display:inline-block; background-color:${p[1]}; color:${p[2]}; border-radius:6px; padding:2px 10px; font-size:14px; font-weight:bold;">${esc(v)}</span>` : esc(v);
+};
+
 // Nouveau lead (site, demande de rappel ou formulaire Facebook). d : champs bruts de la demande.
 function htmlLead(d) {
   const agenda = estPrecis(d.creneau) ? d.icsUrl : "";
@@ -92,7 +99,7 @@ function htmlLead(d) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${POLICE} margin-top:20px; font-size:15px; line-height:1.45; color:${NAVY};">${[...lignes, ["Vient du", origine]]
       .map(
         ([l, v]) => `
-      <tr><td valign="top" width="38%" style="padding:7px 12px 7px 0; border-top:1px solid ${LIGNE}; color:${GRIS};">${esc(l)}</td><td valign="top" style="padding:7px 0; border-top:1px solid ${LIGNE};">${esc(v)}</td></tr>`,
+      <tr><td valign="top" width="38%" style="padding:7px 12px 7px 0; border-top:1px solid ${LIGNE}; color:${GRIS};">${esc(l)}</td><td valign="top" style="padding:7px 0; border-top:1px solid ${LIGNE};">${valeurHtml(l, v)}</td></tr>`,
       )
       .join("")}
     </table>${d.ref ? `
