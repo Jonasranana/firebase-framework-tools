@@ -1,5 +1,5 @@
 // ── Mails reçus par l'équipe : une seule présentation, une couleur par type (demande de Jonas du 22/12) ──
-// bleu = commentaire dans une bulle · corail = nouveau lead ; rendez-vous choisi par le client dans un encadré rouge.
+// bleu clair = commentaire dans une bulle · bleu nuit = nouveau lead ; rendez-vous choisi par le client dans un encadré rouge.
 // Fonctions pures, testées dans mailEquipe.test.js. Tout texte reçu ici est brut : il est échappé ici, une seule fois.
 
 const NAVY = "#122f4d";
@@ -7,11 +7,11 @@ const BLEU = "#1f4b7f";
 const GRIS = "#64748b";
 const LIGNE = "#e6eaf2";
 const POLICE = "font-family:Helvetica,Arial,sans-serif;";
-// Mêmes couleurs que les étiquettes de Pac Pac : « Nouveau lead » corail (#ff6d3b), avec ou sans rendez-vous. Le rendez-vous est en rouge.
-const CORAIL = "#ff6d3b";
-const COULEURS = { commentaire: "#122f4d", lead: "#f45f2c" };
+// Bleu nuit d'IP5 pour les nouveaux leads (Jonas : pas d'orange ni de vert, « plus classe »), bleu clair pour les commentaires.
+// Le rouge ne sert qu'au rendez-vous.
+const COULEURS = { lead: "#122f4d", commentaire: "#3576b5" };
 const ROUGE = "#d92d20";
-const CLAIR = { commentaire: "#2f6db0", lead: "#ff8455" }; // fin du dégradé de la bande
+const CLAIR = { lead: "#25527f", commentaire: "#5a9ad6" }; // fin du dégradé de la bande
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const maj = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 const telLien = (t) => String(t ?? "").replace(/[^\d+]/g, "");
@@ -58,7 +58,7 @@ const blocLead = ({ nom, tel, ficheUrl }) => {
   return blocClient({
     nom, lien: ficheUrl,
     dessous: t && `<a href="tel:${esc(t)}" style="color:${NAVY}; text-decoration:none; white-space:nowrap;">${esc(telLisible(tel))}</a>`,
-    droite: t && bouton(`tel:${t}`, "Appeler", CORAIL),
+    droite: t && bouton(`tel:${t}`, "Appeler", COULEURS.lead),
   });
 };
 
@@ -84,7 +84,7 @@ const tableau = (lignes) => `
     </table></td></tr>`;
 
 // Avis et note de la fiche (colonne « ⭐ Note » de Pac Pac). Pour un bon profil, la raison est déjà dans les infos.
-const AVIS = { bon: CORAIL, verifier: "#b98900", non: "#bb3354" };
+const AVIS = { bon: COULEURS.lead, verifier: "#b98900", non: "#bb3354" };
 const ligneAvis = (a, note) => ["Profil", `${etiquetteHtml(`${esc(a.titre)}${note ? ` &nbsp;${Number(note)} %` : ""}`, AVIS[a.niveau])}${a.niveau === "bon" ? "" : `<br/><span style="font-size:14px;">${esc(maj(a.detail))}</span>`}`];
 
 // Revenus en étiquette, à la couleur du profil d'aides (mêmes couleurs que le simulateur). Texte foncé sur le jaune, pour rester lisible.
@@ -134,4 +134,4 @@ const htmlDoublon = ({ nom, tel, avis, note = 0, ficheUrl }) =>
     corps: `${blocLead({ nom, tel, ficheUrl })}${tableau([ligneAvis(avis, note), ["Fiche", "Pas de nouvelle fiche : tout est sur la fiche existante."]])}`,
   });
 
-module.exports = { coque, blocClient, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };
+module.exports = { COULEURS, coque, blocClient, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };

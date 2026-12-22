@@ -1023,6 +1023,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Même jour, demande de Jonas : dans les mails de lead, « Revenus » en étiquette à la couleur du profil (bleu, jaune, violet, rose ; `PROFILS` dans `mailEquipe.js`). 53 tests, aperçu des 4 couleurs, mail de test (v5) envoyé. Jonas confirme après l'avoir vu.
 - Même jour, retours de Jonas : plus de violet pour le rendez-vous. Bande corail pour tous les nouveaux leads ; date et « Appeler à cette heure, pas avant » dans un **encadré rouge** (`#d92d20`), bouton « Ajouter à l'agenda » du même rouge. 53 tests, mail de test (v6) envoyé.
 - Même jour, retour de Jonas (« mieux organisé, homogène ») : mise en page refaite avec une seule règle pour tous les mails de l'équipe. Bande, puis blocs de même largeur (client ; rendez-vous en rouge) avec l'info à gauche et son bouton à droite (« Appeler », « + Agenda », « Ouvrir »), puis un seul tableau où toutes les étiquettes (Profil, Revenus) sont dans la même colonne. 53 tests ; aperçu à 390 et 320 px sans débordement. Mails de test (v7) envoyés.
+- Même jour, retour de Jonas (« orange j'aime pas », « plus classe ») : **couleurs retenues** : bleu nuit `#122f4d` pour les nouveaux leads (bande, « Appeler », « Bon profil »), bleu clair `#3576b5` pour les commentaires, rouge seulement pour le rendez-vous, ocre pour « À vérifier », couleur du profil pour les revenus. 53 tests, mail de test (v8) envoyé.
 - Statut : en attente du go de Jonas (fusion + déploiement).
 
 ### 2026-12-22 — Dossier RGE : compte Qualit'EnR créé

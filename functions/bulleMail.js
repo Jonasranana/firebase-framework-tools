@@ -6,7 +6,7 @@
 // Ce fichier : fonctions pures (mise en page, message brut, lecture d'une réponse), testées dans bulleMail.test.js.
 const crypto = require("node:crypto");
 
-const { coque, blocClient, bouton, esc, LIGNE, GRIS } = require("./mailEquipe");
+const { COULEURS, coque, blocClient, bouton, esc, LIGNE, GRIS } = require("./mailEquipe");
 
 const prenom = (nom) => (/@/.test(String(nom)) ? "IP5" : String(nom ?? "").trim().split(/\s+/)[0] || "IP5");
 const quand = (at) =>
@@ -21,7 +21,7 @@ const lienBulle = (site, id) => `${site}/admin?lead=${encodeURIComponent(id)}&bu
 function htmlBulle({ auteur, client, texte, avant = [], lien, repondable = true, estFiche = true }) {
   return coque({
     type: "commentaire", etiquette: `Commentaire de ${prenom(auteur)}`, apercu: texte,
-    corps: `${blocClient({ nom: client, lien, droite: bouton(lien, estFiche ? "Ouvrir" : "Voir le CRM", "#f97316") })}
+    corps: `${blocClient({ nom: client, lien, droite: bouton(lien, estFiche ? "Ouvrir" : "Voir le CRM", COULEURS.commentaire) })}
   <tr><td style="font-family:Helvetica,Arial,sans-serif; padding:14px 14px 16px 14px;">
     <p style="margin:0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>
     ${repondable ? `<p style="margin:12px 0 0 0; font-size:14px; line-height:1.5; color:${GRIS};">Répondez à ce mail : votre réponse ira dans la bulle.</p>` : ""}${avant.length ? `
