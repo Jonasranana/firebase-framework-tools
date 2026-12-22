@@ -1,12 +1,12 @@
-name: Compter les clients LED (lecture seule)
+name: Clients LED vers Pac Pac
 on:
   push:
     branches: [claude/optimistic-lamport-tc88wi]
-    paths: [.github/workflows/compter-led.yml]
+    paths: [scripts/clients-led.json]
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,5 +22,4 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
-        run: node scripts/compter-led.mjs
-# relance
+        run: node scripts/clients-led.mjs
