@@ -34,7 +34,7 @@ const auj = new Date().toISOString().slice(0, 10);
 const lab = {}; for (const o of (await db.doc("crm_boards/leads_columns").get()).data()?.config?.options?.status ?? []) lab[o.key] = o.label;
 for (const d of crm.docs) {
   const x = d.data(); if (x.deletedAt) continue;
-  const t = tel9(x.phone); if (!t) continue; telsCRM.add(t); if (!ficheParTel.has(t) || (x.board ?? "leads") === "leads") ficheParTel.set(t, { board: x.board ?? "leads", group: x.group, status: x.status, rappelLe: x.rappelLe });
+  const t = tel9(x.phone); if (!t) continue; telsCRM.add(t); if (!ficheParTel.has(t) || (x.board ?? "leads") === "leads") ficheParTel.set(t, { id: d.id, board: x.board ?? "leads", group: x.group, status: x.status, rappelLe: x.rappelLe, attribue: x.fields?.attribue ?? "" });
   const n = nomN(x.name); if (n.length >= 3) { if (!telsCRMParNom.has(n)) telsCRMParNom.set(n, new Set()); telsCRMParNom.get(n).add(t); }
 }
 const GENERIQUE = /^(pharmacie|boulangerie|garage|restaurant|tabac|coiffure|coiffeur|hotel|mairie|eglise|ecole|creche|boucherie|epicerie|fleuriste|opticien|pressing|bar|cafe|brasserie|pizzeria|auto ecole|superette|primeur|traiteur|patisserie|carrosserie|kebab|snack|laverie|salon|institut|cave|bijouterie|librairie|depot|entrepot|magasin|atelier|bureau|client)( \w{1,3})?$/;
@@ -75,18 +75,18 @@ for (const b of boards) {
   }
 }
 const stat = { clientsPoses: clients.size, telColonne: 0, telTexte: 0, telParNomMonday: 0, telParNomCRM: 0, sansTel: 0, dejaDansCRM: 0, aCreer: 0, parTableau: c.parTableau };
-const aCreer = [];
+const aCreer = []; const deplacer = []; const vusD = new Set(); const DORMANTS = ["contacts_anciens", "nrp_anciens", "contacts"];
 const vus = new Set();
 for (const cl of clients.values()) {
   if (!cl.tel) { const t = unSeul(telsParNom, cl.n); if (t) { cl.tel = t; cl.d = "nomMonday"; } }
   if (!cl.tel) { const t = unSeul(telsCRMParNom, cl.n); if (t) { cl.tel = t; cl.d = "nomCRM"; } }
   if (!cl.tel) { stat.sansTel++; continue; }
   stat[{ colonne: "telColonne", texte: "telTexte", nomMonday: "telParNomMonday", nomCRM: "telParNomCRM" }[cl.d]]++;
-  if (telsCRM.has(cl.tel)) { stat.dejaDansCRM++; const f = ficheParTel.get(cl.tel); const k = `${f?.board ?? "?"}/${f?.group ?? "?"}/${lab[f?.status] ?? f?.status ?? "?"}${String(f?.rappelLe ?? "") >= auj ? "/rappel" : ""}`; existants[k] = (existants[k] ?? 0) + 1; continue; }
+  if (telsCRM.has(cl.tel)) { stat.dejaDansCRM++; const f = ficheParTel.get(cl.tel); const k = `${f?.board ?? "?"}/${f?.group ?? "?"}/${lab[f?.status] ?? f?.status ?? "?"}${String(f?.rappelLe ?? "") >= auj ? "/rappel" : ""}`; existants[k] = (existants[k] ?? 0) + 1; if (f?.board === "leads" && DORMANTS.includes(f.group) && !(String(f.rappelLe ?? "") >= auj) && !vusD.has(f.id)) { vusD.add(f.id); deplacer.push(f); } continue; }
   if (vus.has(cl.tel)) continue; vus.add(cl.tel);
   aCreer.push(cl);
 }
-stat.aCreer = aCreer.length;
+stat.aCreer = aCreer.length; stat.aDeplacer = deplacer.length;
 console.log("PLAN " + JSON.stringify({ ecrire: ECRIRE, ...stat }));
 console.log("EXISTANTS " + JSON.stringify(Object.fromEntries(Object.entries(existants).sort((a, b) => b[1] - a[1]))));
 if (!ECRIRE) process.exit(0);
@@ -110,7 +110,15 @@ for (const cl of aCreer) {
     createdAt: Timestamp.now(), updatedAt: FieldValue.serverTimestamp(), updatedBy: "automation",
   });
 }
+const NOMS = { contacts_anciens: "🗄️ Anciens contacts", nrp_anciens: "🗄️ NRP de plus de 30 jours", contacts: "0/ Contacts" };
+for (const f of deplacer)
+  w.update(db.doc(`crm_leads/${f.id}`), {
+    group: GROUPE.id, "fields.attribue": "Carole", updatedBy: "automation",
+    notes: FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 12), text: `🧹 Rangement : Groupe : ${NOMS[f.group] ?? f.group} → ${GROUPE.title} (ancien client LED, à appeler par Carole)`, by: "automation", at, kind: "statut" }),
+  });
 await w.close();
-await db.collection("crm_rangement").doc("2026-12-22-led").set({ fait: at, regles: "clients LED posés (archive Monday) → led_anciens, À appeler, Carole", ids });
-let ok = 0; for (const id of ids) if ((await db.doc(`crm_leads/${id}`).get()).data()?.group === GROUPE.id) ok++;
-console.log("RELU " + JSON.stringify({ creees: ok, sur: ids.length, groupe: (await gref.get()).data().groups.some((g) => g.id === GROUPE.id) }));
+const sauve = db.collection("crm_rangement").doc("2026-12-22-led");
+await sauve.set({ fait: at, regles: "clients LED posés (archive Monday) → led_anciens, Carole ; fiches dormantes existantes déplacées", ids, nDeplaces: deplacer.length });
+for (let i = 0; i < deplacer.length; i += 400) await sauve.collection("fiches").doc(String(i / 400)).set({ items: deplacer.slice(i, i + 400).map((f) => ({ id: f.id, avant: { group: f.group, attribue: f.attribue } })) });
+let ok = 0; for (const id of [...ids, ...deplacer.map((f) => f.id)]) if ((await db.doc(`crm_leads/${id}`).get()).data()?.group === GROUPE.id) ok++;
+console.log("RELU " + JSON.stringify({ dansLeGroupe: ok, sur: ids.length + deplacer.length, creees: ids.length, deplacees: deplacer.length, groupe: (await gref.get()).data().groups.some((g) => g.id === GROUPE.id) }));
