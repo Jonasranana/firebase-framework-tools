@@ -2296,7 +2296,7 @@ const crmFacebookFields = (details, createdAt) => {
   }
   return out;
 };
-async function createCrmFacebookLead({ docId, name, phone, email, postalCode, city, details, createdAt, notifyMeta = false }) {
+async function createCrmFacebookLead({ docId, name, phone, email, postalCode, city, details, createdAt, notifyMeta = false, notes = [] }) {
   try {
     const phoneKey = phoneKeyOf(phone);
     if (phoneKey) {
@@ -2324,7 +2324,7 @@ async function createCrmFacebookLead({ docId, name, phone, email, postalCode, ci
       rappelLe: "",
       details: details ?? {},
       fields: crmFacebookFields(details, createdAt),
-      notes: [],
+      notes,
       createdAt: createdAt ?? FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: "",
