@@ -21,8 +21,9 @@ test("lead : infos, origine, référence, valeurs échappées, champs vides abse
   assert.match(h, /href="tel:\+33600000000"/);
   assert.match(h, /06 00 00 00 00/);
   assert.match(h, /bgcolor="#1fa653"[^>]*><a href="tel:[^>]*><img [^>]*alt="Appeler"/);
-  assert.match(h, /Bon profil &nbsp;85 %/);
+  assert.match(h, />Bon profil<[\s\S]*email\/note\/85\.png"[^>]*alt="85 %"/);
   assert.match(h, /<a href="https:\/\/s\.fr\/admin\?lead=a"/);
+  assert.doesNotMatch(M.htmlLead({ name: "X", avis }), /email\/note/); // pas de note : pas de cercle
   assert.match(h, /120 m²/);
   assert.match(h, /91 · Essonne/);
   assert.match(h, /Réf\. IP5ALERTEx/);

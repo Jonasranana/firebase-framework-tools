@@ -23,7 +23,7 @@ const telLisible = (t) => {
 
 // ── Mise en page (demande de Jonas : « mieux organisé », « homogène ») ──
 // Des blocs de la même largeur, l'un sous l'autre. Dans un bloc : l'info à gauche, son bouton à droite.
-// Toutes les étiquettes (avis, revenus) dans la colonne de droite du tableau. Mêmes coins, même taille partout.
+// La note est un cercle, aligné sous les boutons ronds. Les revenus sont en étiquette dans le tableau. Mêmes coins, même taille partout.
 const etiquetteHtml = (texte, fond, couleur = "#ffffff") =>
   `<span style="display:inline-block; background-color:${fond}; color:${couleur}; border-radius:6px; padding:2px 10px; font-size:14px; font-weight:bold; line-height:20px;">${texte}</span>`;
 // Un bloc = deux lignes, toujours aux mêmes tailles : le client et le rendez-vous ont donc le même rectangle.
@@ -90,9 +90,15 @@ const tableau = (lignes) => `
     .join("")}
     </table></td></tr>`;
 
-// Avis et note de la fiche (colonne « ⭐ Note » de Pac Pac). Pour un bon profil, la raison est déjà dans les infos.
-const AVIS = { bon: COULEURS.lead, verifier: "#b98900", non: "#bb3354" };
-const ligneAvis = (a, note) => ["Profil", `${etiquetteHtml(`${esc(a.titre)}${note ? ` &nbsp;${Number(note)} %` : ""}`, AVIS[a.niveau])}${a.niveau === "bon" ? "" : `<br/><span style="font-size:14px;">${esc(maj(a.detail))}</span>`}`];
+// Avis, avec la note de la fiche (colonne « ⭐ Note » de Pac Pac) dans un cercle qui se remplit : une image par note (scripts/icones-note-mail.cjs).
+const AVIS = { bon: "#128a43", verifier: "#a36a00", non: ROUGE };
+const cercleNote = (note) => {
+  const n = Math.min(99, Math.max(0, Math.round(Number(note) || 0)));
+  return n ? `
+      <td width="58" align="right" valign="middle" style="${POLICE} padding-left:10px; font-size:15px; font-weight:bold;"><img src="https://ip5energie.fr/images/email/note/${n}.png" width="48" height="48" alt="${n} %" style="display:block; width:48px; height:48px; border:0;"/></td>` : "";
+};
+const blocAvis = (a, note) =>
+  bloc(deuxLignes(`<span style="color:${AVIS[a.niveau]};">${esc(a.titre)}</span>`, esc(maj(a.detail).replace(/^Propriétaire d'une maison, chauffée (au .+)$/, "Propriétaire, maison $1"))), cercleNote(note));
 
 // Revenus en étiquette, à la couleur du profil d'aides (mêmes couleurs que le simulateur). Texte foncé sur le jaune, pour rester lisible.
 const PROFILS = [[/bleu/i, "#2563eb", "#ffffff"], [/jaune/i, "#fbbf24", NAVY], [/violet/i, "#7c3aed", "#ffffff"], [/rose/i, "#ec4899", "#ffffff"]];
@@ -124,7 +130,7 @@ function htmlLead(d) {
     type: "lead",
     etiquette,
     apercu: [d.creneau && `Rendez-vous ${d.creneau.texte || d.creneau.libelle}`, d.avis && `${d.avis.titre} : ${d.avis.detail}`].filter(Boolean).join(". "),
-    corps: `${blocLead({ nom: d.name, tel: d.phone, ficheUrl: d.ficheUrl })}${d.creneau ? blocRdv(d) : ""}${tableau([...(d.avis ? [ligneAvis(d.avis, d.note)] : []), ...infos])}${d.ref ? `
+    corps: `${blocLead({ nom: d.name, tel: d.phone, ficheUrl: d.ficheUrl })}${d.creneau ? blocRdv(d) : ""}${d.avis ? blocAvis(d.avis, d.note) : ""}${tableau(infos)}${d.ref ? `
   <tr><td style="${POLICE} padding:0 14px 16px 14px; font-size:11px; color:#94a3b8;">Réf. ${esc(d.ref)}</td></tr>` : ""}`,
   });
 }
@@ -138,7 +144,7 @@ const htmlCreneauApres = ({ creneau, nom, tel, ficheUrl, icsUrl }) =>
 const htmlDoublon = ({ nom, tel, avis, note = 0, ficheUrl }) =>
   coque({
     type: "lead", etiquette: "Même client, nouvelle simulation", apercu: "Pas de nouvelle fiche : tout est sur la fiche existante.",
-    corps: `${blocLead({ nom, tel, ficheUrl })}${tableau([ligneAvis(avis, note), ["Fiche", "Pas de nouvelle fiche : tout est sur la fiche existante."]])}`,
+    corps: `${blocLead({ nom, tel, ficheUrl })}${blocAvis(avis, note)}${tableau([["Fiche", "Pas de nouvelle fiche : tout est sur la fiche existante."]])}`,
   });
 
 module.exports = { COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };
