@@ -6,11 +6,8 @@
 // Ce fichier : fonctions pures (mise en page, message brut, lecture d'une réponse), testées dans bulleMail.test.js.
 const crypto = require("node:crypto");
 
-const NAVY = "#122f4d";
-const BLEU = "#1f4b7f";
-const GRIS = "#64748b";
-const POLICE = "font-family:Helvetica,Arial,sans-serif;";
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const { coque, bouton, boutons, esc, POLICE, NAVY, BLEU, GRIS } = require("./mailEquipe");
+
 const prenom = (nom) => (/@/.test(String(nom)) ? "IP5" : String(nom ?? "").trim().split(/\s+/)[0] || "IP5");
 const quand = (at) =>
   new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(at));
@@ -20,51 +17,24 @@ const adresseReponse = (boite, jeton) => String(boite).replace("@", `+bulle-${je
 const lienBulle = (site, id) => `${site}/admin?lead=${encodeURIComponent(id)}&bulle=1`;
 
 // avant : derniers messages de la bulle [{ auteur, texte, at }], du plus ancien au plus récent.
-function htmlBulle({ auteur, client, ville = "", tel = "", texte, at, tagues = [], avant = [], lien, site, repondable = true, estFiche = true }) {
-  const qui = esc(prenom(auteur));
-  const telPropre = String(tel).replace(/[^\d+]/g, "");
-  const infos = [ville ? esc(ville) : "", telPropre ? `<a href="tel:${esc(telPropre)}" style="color:#cbd5e1; text-decoration:none;">${esc(tel)}</a>` : ""].filter(Boolean).join(" &nbsp;·&nbsp; ");
+function htmlBulle({ auteur, client, ville = "", tel = "", texte, at, tagues = [], avant = [], lien, repondable = true, estFiche = true }) {
+  const qui = prenom(auteur);
   const petit = (m) => `
           <tr><td style="${POLICE} padding:0 0 12px 0; font-size:14px; line-height:1.5; color:${GRIS};">
             <b style="color:#475569;">${esc(prenom(m.auteur))}</b> &nbsp;${esc(quand(m.at))}<br/>${esc(String(m.texte).slice(0, 220))}${String(m.texte).length > 220 ? "…" : ""}
           </td></tr>`;
-  return `<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/></head>
-<body style="margin:0; padding:0; background-color:#eef2f6; ${POLICE}">
-<div style="display:none; max-height:0; overflow:hidden;">${esc(String(texte).slice(0, 140))}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef2f6" style="background-color:#eef2f6; padding:20px 0;">
-<tr><td align="center">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:560px; width:100%; background-color:#ffffff; border-radius:14px; overflow:hidden;">
-  <tr>
-    <td bgcolor="${NAVY}" style="background-color:${NAVY}; padding:22px 28px 24px 28px; ${POLICE}">
-      <img src="${site}/images/email/logo-ip5-blanc.png" width="84" alt="IP5 Énergie" style="display:block; width:84px; height:auto;" />
-      <p style="margin:18px 0 0 0; font-size:22px; font-weight:bold; line-height:1.25; color:#ffffff;">${esc(client)}</p>
-      ${infos ? `<p style="margin:6px 0 0 0; font-size:14px; line-height:1.5; color:#cbd5e1;">${infos}</p>` : ""}
-    </td>
-  </tr>
-  <tr>
-    <td style="padding:24px 28px 26px 28px;">
+  return coque({
+    type: "commentaire", etiquette: `Commentaire de ${qui}`, titre: client, ville, tel, apercu: texte,
+    corps: `
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${avant.map(petit).join("")}
           <tr><td bgcolor="#f3f7fb" style="${POLICE} background-color:#f3f7fb; border-left:3px solid ${BLEU}; border-radius:0 10px 10px 0; padding:14px 18px;">
-            <p style="margin:0; font-size:13px; line-height:1.4; color:${GRIS};"><b style="font-size:15px; color:${NAVY};">${qui}</b> &nbsp;${esc(quand(at))}</p>
+            <p style="margin:0; font-size:13px; line-height:1.4; color:${GRIS};"><b style="font-size:15px; color:${NAVY};">${esc(qui)}</b> &nbsp;${esc(quand(at))}</p>
             <p style="margin:6px 0 0 0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>
             ${tagues.length ? `<p style="margin:10px 0 0 0; font-size:13px; line-height:1.4; color:${BLEU};">Pour ${esc(tagues.join(", "))}</p>` : ""}
           </td></tr>
-      </table>
-      <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:20px;"><tr>
-        <td bgcolor="#f97316" style="background-color:#f97316; border-radius:8px;">
-          <a href="${esc(lien)}" style="${POLICE} display:inline-block; padding:13px 24px; font-size:15px; font-weight:bold; color:#ffffff; text-decoration:none; border-radius:8px;">${estFiche ? "Ouvrir la bulle" : "Ouvrir dans le CRM"}</a>
-        </td>
-      </tr></table>
-      ${repondable ? `<p style="${POLICE} margin:16px 0 0 0; font-size:14px; line-height:1.5; color:${GRIS};">Vous pouvez aussi <b style="color:#475569;">répondre à ce mail</b> : votre réponse s'affichera dans la bulle.</p>` : ""}
-    </td>
-  </tr>
-</table>
-</td></tr>
-</table>
-</body>
-</html>`;
+      </table>${boutons([bouton(lien, estFiche ? "Ouvrir la bulle" : "Ouvrir dans le CRM")])}
+      ${repondable ? `<p style="${POLICE} margin:16px 0 0 0; font-size:14px; line-height:1.5; color:${GRIS};">Vous pouvez aussi <b style="color:#475569;">répondre à ce mail</b> : votre réponse s'affichera dans la bulle.</p>` : ""}`,
+  });
 }
 
 // En-tête avec accents (RFC 2047), découpé pour rester sous 75 caractères par morceau ; retire les sauts de ligne.

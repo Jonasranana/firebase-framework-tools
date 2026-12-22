@@ -113,30 +113,4 @@ function icsRdv({ ymd, heure, nom = "", tel = "", ficheUrl = "", uid = "" }) {
   ].join("\r\n");
 }
 
-// Encadré du créneau pour l'équipe (mail « Nouveau lead » ou réponse dans la conversation).
-function blocCreneauEquipe({ creneau, nom = "", tel = "", ficheUrl = "", icsUrl = "" }, esc) {
-  if (!creneau) return "";
-  const precis = !!(creneau.ymd && creneau.heure);
-  const agenda = precis ? lienAgenda({ ymd: creneau.ymd, heure: creneau.heure, nom, tel, ficheUrl }) : "";
-  const quand = esc(creneau.texte || creneau.libelle);
-  return `
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px 0;"><tr>
-        <td bgcolor="#fff7ed" style="background-color:#fff7ed; border:2px solid #f97316; border-radius:14px; padding:16px 18px; font-family:Arial,Helvetica,sans-serif;">
-          <p style="margin:0; font-size:12px; font-weight:bold; letter-spacing:.06em; text-transform:uppercase; color:#c2410c;">📅 Rendez-vous téléphonique choisi par le client</p>
-          <p style="margin:6px 0 0 0; font-size:22px; font-weight:bold; line-height:1.25; color:#7c2d12;">${quand.charAt(0).toUpperCase() + quand.slice(1)}</p>
-          ${precis ? `<p style="margin:6px 0 0 0; font-size:15px; font-weight:bold; color:#b91c1c;">⛔ Ne pas appeler avant ${esc(creneau.heure.replace(":", " h "))} : appeler à l'heure demandée.</p>` : ""}
-          ${
-            agenda
-              ? `<p style="margin:12px 0 6px 0; font-size:13px; color:#7c2d12;">Ajouter à mon agenda :</p>
-          <table role="presentation" cellpadding="0" cellspacing="0"><tr>${
-            icsUrl
-              ? `<td bgcolor="#c2410c" style="background-color:#c2410c; border-radius:8px;"><a href="${esc(icsUrl)}" style="display:inline-block; padding:10px 16px; font-size:14px; font-weight:bold; color:#ffffff; text-decoration:none;">iPhone</a></td><td width="8"></td>`
-              : ""
-          }<td bgcolor="#c2410c" style="background-color:#c2410c; border-radius:8px;"><a href="${esc(agenda)}" style="display:inline-block; padding:10px 16px; font-size:14px; font-weight:bold; color:#ffffff; text-decoration:none;">Google Agenda</a></td></tr></table>`
-              : ""
-          }
-        </td>
-      </tr></table>`;
-}
-
-module.exports = { parisVersUtc, icsRdv, telNorm, trouverDoublon, chercherDoublon, attendreCreneau, lienAgenda, blocCreneauEquipe, TROIS_JOURS };
+module.exports = { parisVersUtc, icsRdv, telNorm, trouverDoublon, chercherDoublon, attendreCreneau, lienAgenda, TROIS_JOURS };

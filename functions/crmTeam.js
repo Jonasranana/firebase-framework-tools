@@ -307,7 +307,6 @@ module.exports = function buildCrmTeam({
                 tagues: tagged.map((p) => p.name),
                 avant,
                 lien: kind === "lead" ? B.lienBulle(SITE_URL, id) : `${SITE_URL}/admin#artisans`,
-                site: SITE_URL,
                 estFiche: kind === "lead",
               }),
             }),
