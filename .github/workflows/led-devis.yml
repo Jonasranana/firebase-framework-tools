@@ -1,8 +1,8 @@
-name: RDV Mebarek – groupe (Claude)
+name: Devis LED (Claude)
 on:
   push:
     branches: [claude/optimistic-lamport-tc88wi]
-    paths: [scripts/rdv-mebarek-groupe.json]
+    paths: [.github/led/mode.txt]
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -22,4 +22,4 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
-        run: node scripts/rdv-mebarek-groupe.mjs
+        run: node scripts/led-devis.mjs
