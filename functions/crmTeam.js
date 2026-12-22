@@ -281,6 +281,8 @@ module.exports = function buildCrmTeam({
         .map((n) => ({ auteur: nomDe(n.by), texte: n.text, at: n.at }));
       // contact@ garde toujours sa copie, sauf si le message vient d'une réponse écrite depuis contact@.
       const a = [...new Set([boite, ...tagged.map((p) => p.email), ...enPlus].map((e) => e.toLowerCase()))].filter((e) => e !== author || (e === boite.toLowerCase() && !gmailId));
+      // L'encadré « répondez à ce mail » seulement si la relève des réponses est activée (⚡ Automatismes).
+      const repondable = await require("./automatismes").estActif(db, "releverReponsesBulles");
       for (const addr of a) {
         const jeton = B.nouveauJeton();
         await db.doc(`crm_bulles_jetons/${jeton}`).set({ kind, id, auteur: author, pour: addr, at });
@@ -304,6 +306,7 @@ module.exports = function buildCrmTeam({
                 avant,
                 lien: kind === "lead" ? B.lienBulle(SITE_URL, id) : `${SITE_URL}/admin#artisans`,
                 estFiche: kind === "lead",
+                repondable,
               }),
             }),
           },

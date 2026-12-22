@@ -24,7 +24,7 @@ function htmlBulle({ auteur, client, texte, avant = [], lien, repondable = true,
     corps: `${blocClient({ nom: client, lien, droite: bouton(lien, estFiche ? "Ouvrir" : "Voir le CRM", COULEURS.commentaire) })}
   <tr><td style="font-family:Helvetica,Arial,sans-serif; padding:14px 14px 16px 14px;">
     <p style="margin:0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>
-    ${repondable ? `<p style="margin:12px 0 0 0; font-size:14px; line-height:1.5; color:${GRIS};">Répondez à ce mail : votre réponse ira dans la bulle.</p>` : ""}${avant.length ? `
+    ${repondable ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;"><tr><td bgcolor="#eaf3fb" style="background-color:#eaf3fb; border-radius:10px; padding:11px 13px; font-family:Helvetica,Arial,sans-serif; font-size:14px; line-height:1.5; color:#122f4d;"><b>Pour répondre, répondez simplement à ce mail.</b><br/>Votre réponse s'ajoute toute seule dans la bulle du client.</td></tr></table>` : ""}${avant.length ? `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${avant
       .slice()
       .reverse()

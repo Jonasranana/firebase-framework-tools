@@ -40,6 +40,8 @@ test("mail : lien direct vers la bulle, texte échappé, en-têtes sans saut de 
   const html = B.htmlBulle({ auteur: "Jonas Sitbon", client: "Mme <b>Test</b>", texte: "<script>x</script>", at: "2026-12-22T13:30:00Z", lien: B.lienBulle("https://s.fr", "abc"), site: "https://s.fr" });
   assert.ok(html.includes("https://s.fr/admin?lead=abc&amp;bulle=1"));
   assert.ok(!html.includes("<script>x") && !html.includes("<b>Test"));
+  assert.match(html, /répondez simplement à ce mail/);
+  assert.doesNotMatch(B.htmlBulle({ auteur: "Jonas", client: "X", texte: "ok", lien: "https://s.fr", repondable: false }), /répondez/);
   const brut = Buffer.from(B.mailBrut({ de: BOITE, deNom: "Jonas", a: "a@b.fr", repondreA: "r@b.fr", objet: "💬 Test\r\nBcc: pirate@x.fr", fil: "f@x", html }), "base64url").toString();
   assert.ok(!/^Bcc:/m.test(brut));
   assert.ok(/^Reply-To: r@b\.fr\r$/m.test(brut));
