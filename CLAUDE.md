@@ -982,3 +982,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Résultat : **60 rendez-vous ont leur fiche dans le CRM** (34 sûrs : au moins 2 mots du nom ; 19 probables : nom de famille rare porté par une seule fiche ; 7 par le numéro retrouvé dans l'archive Monday), **10 n'ont un numéro que dans l'archive Monday** (pas de fiche), 6 douteux (plusieurs fiches possibles), 23 introuvables (11 lignes d'un seul mot, 12 de deux mots).
 - Où sont les 34 sûrs : 10 qui dorment (NRP de plus de 30 jours, 0/ Contacts, Anciens contacts, NRP), 12 en cours (Mebarek, documents, pré-visite, signés), 7 dans « Pas éligibles », le reste ailleurs.
 - Correspondances rangées côté serveur : `crm_rangement/2026-12-22-rdv-mebarek` (fermé aux navigateurs). Rien écrit sur les fiches ; groupe d'appel en attente de la décision de Jonas.
+
+### 2026-12-22 — Groupe « 📅 RDV pris par Mebarek » (demande de Jonas)
+
+- Script ponctuel par workflow (essai à blanc puis écriture), retiré, chiffres seulement, à partir des correspondances `crm_rangement/2026-12-22-rdv-mebarek`. Nouveau groupe `rdv_mebarek` (après « Anciens clients LED »).
+- **46 fiches retrouvées déplacées** dans le groupe et attribuées à Mebarek (note « 🧹 Rangement », règle de rapprochement indiquée : « nom de famille, à vérifier » ou « numéro de l'archive Monday »). **13 dossiers en cours** (pré-visite, documents, installation) laissés dans leur groupe, avec une note seulement. **39 fiches créées** (`rdvmeb_<n>`, source `rdv-mebarek`) : 10 avec le numéro de l'archive Monday (« À appeler »), 29 sans numéro (« Manque les infos », note « 📞 Numéro pas trouvé », dont 6 douteuses « à vérifier »). Relu : 85/85. Sauvegarde (groupe et attribution d'avant) dans le même document.
+- Rappel : la règle des leads frais n'est pas concernée (rendez-vous pris par Mebarek lui-même).
+
+### 2026-12-22 — Devis LED signés retrouvés dans contact@ (demande du père de Jonas)
+
+- Lecture seule de contact@ : avis Yousign « entièrement signé » (juillet 2025 → juillet 2026), Docusign « Complétée », devis « à 0 euro pour éclairage » renvoyés par les clients. 229 traces. Liste chiffrée (clé temporaire `led_import_cle/k`, effacée), comparée côté serveur ; scripts et workflow ponctuels retirés, aucun nom sur GitHub ni dans les journaux.
+- Nouvelle colonne Pac Pac **« ✅ Devis signé reçu »** (`fields.devisSigneLed`, ex. « ✅ Reçu le 12/08/2025 (Yousign) »), remplie sur **114 fiches** : 77 du groupe LED, 14 fiches qui dormaient ailleurs déplacées dans le groupe LED (attribuées à Carole), le reste dans d'autres groupes (colonne + note seulement). **56 clients signés absents ajoutés** au groupe LED (13 avec le numéro de l'archive Monday, 43 sans numéro : note « 📞 Numéro pas trouvé »). 15 traces douteuses (plusieurs fiches possibles) et 8 sans nom laissées de côté. Relu : 170/170. Sauvegarde : `crm_rangement/2026-12-22-led-devis`.
