@@ -825,7 +825,10 @@ function useLeadFromUrl() {
     const id = u.searchParams.get("lead");
     if (!id) return;
     sessionStorage.setItem("crm-open-lead", id);
+    // &bulle=1 (mail ou notification d'un message) : ouvre la bulle de la fiche.
+    if (u.searchParams.has("bulle")) sessionStorage.setItem("crm-open-bulle", "1");
     u.searchParams.delete("lead");
+    u.searchParams.delete("bulle");
     window.history.replaceState(null, "", `${u.pathname}${u.search}#leads`);
   } catch {
     /* non essentiel */

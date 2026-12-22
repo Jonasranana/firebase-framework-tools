@@ -1446,8 +1446,10 @@ export default function LeadsCRM({
     try {
       const id = sessionStorage.getItem("crm-open-lead");
       if (id) {
+        const bulle = sessionStorage.getItem("crm-open-bulle") === "1";
         sessionStorage.removeItem("crm-open-lead");
-        setTimeout(() => setOpenId(id), 0);
+        sessionStorage.removeItem("crm-open-bulle");
+        setTimeout(() => (bulle ? setChatId(id) : setOpenId(id)), 0);
       }
     } catch {}
   }, []);

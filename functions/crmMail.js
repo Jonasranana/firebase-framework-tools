@@ -160,6 +160,8 @@ module.exports = function buildCrmMail({
 
   async function processMessage({ gmail, id, ownEmail }) {
     const msg = (await gmail.users.messages.get({ userId: "me", id, format: "full" })).data;
+    // Mails des bulles (envois et réponses) : traités par crmTeam.js, jamais rangés comme mail d'un client.
+    if (header(msg, "X-IP5-Bulle") || /\+bulle-[0-9a-f]{24}@/i.test(`${header(msg, "To")} ${header(msg, "Cc")} ${header(msg, "Delivered-To")}`)) return { matched: 0 };
     const labels = msg.labelIds ?? [];
     const outbound = labels.includes("SENT");
     const from = addresses(header(msg, "From"));
