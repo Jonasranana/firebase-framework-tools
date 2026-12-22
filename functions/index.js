@@ -459,6 +459,12 @@ exports.notifyNewLead = onDocumentCreated(
     const contactEmail = GMAIL_SENDER_EMAIL.value();
     const R = require("./metaLeadResume");
     const { rows: lignesAvis, avis } = R.resumeSite(data);
+    // Même note que la colonne « ⭐ Note » de Pac Pac.
+    const note = require("./prioritesJour").noteLead({
+      source: data.source,
+      fields: crmSiteFields(data),
+      details: { "Propriétaire": data.ownerStatus, "Logement": data.housingType, "Chauffage": data.currentHeating, "Revenus": data.incomeBracket, "Échéance": data.projectTiming },
+    });
 
     // Même client qui refait la simulation (même téléphone, moins de 3 jours) : pas de 2e lead,
     // une courte réponse dans la conversation du 1er mail (demande de Jonas du 21/12).
@@ -477,7 +483,7 @@ exports.notifyNewLead = onDocumentCreated(
         await new Promise((r) => setTimeout(r, 10000));
       }
       const thread = base?.get("notifThreadId") || "";
-      const html = M.htmlDoublon({ nom: data.name, tel: data.phone, avis, ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(racine)}` });
+      const html = M.htmlDoublon({ nom: data.name, tel: data.phone, avis, note, ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(racine)}` });
       const raw = buildRawMessage({ to: contactEmail, from: contactEmail, subject: base?.get("notifSujet") ? `Re: ${base.get("notifSujet")}` : `🔁 Même client — ${data.name || "sans nom"}`, html });
       await gmail.users.messages.send({ userId: "me", requestBody: { raw, ...(thread ? { threadId: thread } : {}) } });
       logger.info("Lead en double : réponse dans la conversation du 1er", { leadId, racine });
@@ -497,7 +503,7 @@ exports.notifyNewLead = onDocumentCreated(
       to: contactEmail,
       from: contactEmail,
       subject: sujet,
-      html: M.htmlLead({ ...data, extraRows: lignesAvis, avis, creneau, ficheUrl, icsUrl: `${AGENDA_URL}?lead=${encodeURIComponent(leadId)}` }),
+      html: M.htmlLead({ ...data, extraRows: lignesAvis, avis, note, creneau, ficheUrl, icsUrl: `${AGENDA_URL}?lead=${encodeURIComponent(leadId)}` }),
     });
 
     try {

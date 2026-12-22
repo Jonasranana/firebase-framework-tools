@@ -13,11 +13,13 @@ test("une couleur par type : commentaire bleu, lead vert, lead avec rendez-vous 
 });
 
 test("lead : infos, origine, référence, valeurs échappées, champs vides absents", () => {
-  const h = M.htmlLead({ name: "<b>Marie</b>", phone: "+33 6 00 00 00 00", surface: 120, email: "", currentHeating: "Fioul", extraRows: [["Département", "91 · Essonne"]], avis, via: "facebook", ref: "IP5ALERTEx", ficheUrl: "https://s.fr/admin?lead=a" });
+  const h = M.htmlLead({ name: "<b>Marie</b>", phone: "+33 6 00 00 00 00", surface: 120, email: "", currentHeating: "Fioul", note: 85, extraRows: [["Département", "91 · Essonne"]], avis, via: "facebook", ref: "IP5ALERTEx", ficheUrl: "https://s.fr/admin?lead=a" });
   assert.match(h, />formulaire Facebook</);
   assert.match(h, /&lt;b&gt;Marie/);
   assert.match(h, /href="tel:\+33600000000"/);
   assert.match(h, /06 00 00 00 00/);
+  assert.match(h, />85 %</);
+  assert.match(h, /<a href="https:\/\/s\.fr\/admin\?lead=a"/);
   assert.match(h, /120 m²/);
   assert.match(h, /91 · Essonne/);
   assert.match(h, /Réf\. IP5ALERTEx/);

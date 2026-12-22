@@ -20,7 +20,7 @@ const lienBulle = (site, id) => `${site}/admin?lead=${encodeURIComponent(id)}&bu
 // Le nouveau message d'abord, seul ; les précédents en petit, tout en bas.
 function htmlBulle({ auteur, client, texte, avant = [], lien, repondable = true, estFiche = true }) {
   return coque({
-    type: "commentaire", etiquette: `Commentaire de ${prenom(auteur)}`, titre: client, apercu: texte,
+    type: "commentaire", etiquette: `Commentaire de ${prenom(auteur)}`, titre: client, lien, apercu: texte,
     corps: `
     <p style="margin:8px 0 0 0; font-size:17px; line-height:1.5; color:#1e293b; white-space:pre-wrap;">${esc(texte)}</p>${boutons([bouton(lien, estFiche ? "Ouvrir la bulle" : "Ouvrir dans le CRM")], 16)}
     ${repondable ? `<p style="margin:10px 0 0 0; font-size:14px; line-height:1.5; color:${GRIS};">Ou répondez à ce mail : votre réponse ira dans la bulle.</p>` : ""}${avant.length ? `

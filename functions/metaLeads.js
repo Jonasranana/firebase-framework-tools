@@ -212,6 +212,7 @@ module.exports = function buildMetaLeads({
             postalCode: f.postalCode,
             extraRows: rows,
             avis,
+            note: require("./prioritesJour").noteLead(f), // même note que Pac Pac
             ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(id)}`,
             via: "facebook",
             ref: refAlerte(id),
