@@ -24,6 +24,40 @@ if (process.env.MODE === "cle") {
     s = await cleRef.get();
   }
   console.log("PUBLIQUE:" + Buffer.from(s.data().publicKey).toString("base64"));
+} else if (process.env.MODE === "affiner") {
+  const ref = db.collection("crm_rangement").doc("2026-12-22-rdv-mebarek");
+  const { liste, res } = (await ref.get()).data();
+  const fiches = [];
+  for (const doc of (await db.collection("crm_leads").get()).docs) {
+    const x = doc.data(); if (x.deletedAt) continue;
+    fiches.push({ id: doc.id, nm: mots(x.name), ville: mots(`${x.city ?? ""} ${x.fields?.ville ?? ""} ${x.postalCode ?? ""}`), tel: String(x.phone ?? "").replace(/\D/g, "").slice(-9), board: x.board ?? "leads" });
+  }
+  const mon = (await db.collection("monday_items").select("name", "keys").get()).docs.map((d) => ({ nm: mots(d.data().name), tels: (d.data().keys ?? []).filter((k) => /^tel\d{9}$/.test(k)).map((k) => k.slice(3)) })).filter((m) => m.tels.length && m.nm.length);
+  const c = { avant: res.filter((r) => r.id).length, villeUnMot: 0, nomSeulUnique: 0, monday: 0, mondayDejaCRM: 0, resteDouteux: 0, resteIntrouvable: 0, motsParLigneIntrouvable: {} };
+  for (const r of res) {
+    if (r.id) continue;
+    const E = new Set(mots(liste[r.i].nom));
+    // 1) un mot du nom (3 lettres ou plus) + la ville de la fiche dans la ligne
+    let cand = fiches.filter((f) => f.nm.some((w) => w.length >= 3 && E.has(w)) && f.ville.some((w) => w.length >= 3 && E.has(w)));
+    if (cand.length === 1) { r.id = cand[0].id; r.regle = "nom+ville"; c.villeUnMot++; delete r.douteux; delete r.introuvable; continue; }
+    // 2) nom de famille rare : un seul mot de 4 lettres ou plus partagé par une seule fiche du CRM
+    const rares = [...E].filter((w) => w.length >= 4);
+    const parMot = rares.map((w) => fiches.filter((f) => f.nm.includes(w)));
+    const uniques = parMot.filter((l) => l.length === 1).map((l) => l[0].id);
+    if (new Set(uniques).size === 1 && !r.douteux) { r.id = uniques[0]; r.regle = "nom-rare"; c.nomSeulUnique++; delete r.introuvable; continue; }
+    // 3) archive Monday : au moins 2 mots du nom en commun, un seul numéro
+    const m = mon.filter((x) => x.nm.filter((w) => E.has(w)).length >= 2);
+    const tels = new Set(m.flatMap((x) => x.tels));
+    if (tels.size === 1) {
+      const t = [...tels][0]; const f = fiches.find((y) => y.tel === t);
+      if (f) { r.id = f.id; r.regle = "monday->crm"; c.mondayDejaCRM++; } else { r.telMonday = t; r.regle = "monday"; c.monday++; }
+      delete r.douteux; delete r.introuvable; continue;
+    }
+    if (r.douteux) c.resteDouteux++; else { c.resteIntrouvable++; const n = E.size; c.motsParLigneIntrouvable[n] = (c.motsParLigneIntrouvable[n] ?? 0) + 1; }
+  }
+  await ref.update({ res, affine: new Date().toISOString() });
+  const trouves = res.filter((r) => r.id).length;
+  console.log("AFFINE " + JSON.stringify({ ...c, totalAvecFiche: trouves, totalAvecTelHorsCRM: res.filter((r) => r.telMonday).length }));
 } else if (process.env.MODE === "comparer") {
   const k = (await cleRef.get()).data();
   if (!k) throw new Error("Pas de clé temporaire : relancer MODE=cle");
