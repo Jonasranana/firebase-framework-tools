@@ -12,6 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --prefix functions
       - name: Prepare service account credentials
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -25,4 +26,5 @@ jobs:
             if [ -n "$v" ]; then echo "::add-mask::$v"; fi
             export "$s=$v"
           done
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" GCLOUD_PROJECT=kachoto-7554c
           node scripts/lire-formulaire.mjs
