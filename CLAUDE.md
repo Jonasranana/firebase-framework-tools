@@ -1050,8 +1050,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : 58 tests, aperçu à 390 et 320 px sans débordement, jour sans nouvelle compris. Client non modifié.
 - Statut : « oui » de Jonas du 23/12, PR 537, version `7af8e05`, déploiement n° 656 réussi (58 tests).
 
-### 2026-12-23 — Brief de 10 h, rapport du lundi et alarme pub au style des mails de l'équipe (préparé, pas en ligne)
+### 2026-12-23 — Brief de 10 h, rapport du lundi et alarme pub au style des mails de l'équipe
 
 - Demande de Jonas (« Refais les trois mails »). Modèles `htmlBrief`, `htmlSemaine`, `htmlAlarme`, `htmlReprise` dans `functions/mailEquipe.js` (+ tests), utilisés par `prioritesJour.js` (`render(res, ref)`), `rapportLundi.js` et `alarmeLeads.js`. Brief : une carte par personne, bouton « Appeler » par client. Lundi : leads pas appelés en rouge en haut, chiffres en tuiles. Alarme : seule bande rouge, « Quoi faire » en 3 étapes. Calculs, choix des clients, horaires, destinataires et objets inchangés.
 - Vérifié : 59 tests, aperçu à 390 et 320 px sans débordement. 3 mails de test envoyés à Jonas sur son adresse personnelle. Client non modifié.
-- Statut : en attente du go de Jonas (fusion + déploiement).
+- Statut : « Mets les trois en ligne » de Jonas du 23/12, PR 538, version `6bd1e72`, déploiement n° 657 réussi (59 tests).
+
+### 2026-12-23 — Budget de la campagne du site : 35 → 42 € ? (lecture seule)
+
+- Windsor, campagne du site : du 9 au 15/12 229 € / 4 prospects (57 €), du 16 au 22/12 261 € / 12 prospects (22 €) ; 11 734 personnes touchées en 14 jours, 2,45 vues par personne. Conseil : rester à 35 € pendant les fêtes, puis 42 € début janvier si le coût par prospect tient. Rien modifié dans Meta.
