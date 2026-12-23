@@ -57,3 +57,17 @@ test("Mebarek n'appelle pas les leads frais : dans le brief, un lead frais va à
   assert.equal(qui.nrpFrais, "Carole");
   assert.equal(qui.nrpVieux, "Mebarek");
 });
+
+test("note d'un lead Facebook : propriétaire, maison et délai comptent comme sur le site", () => {
+  const { noteLead } = require("./prioritesJour");
+  const fb = (logement, chauffage, projet) => noteLead({ source: "facebook", details: {
+    "quel est votre logement ?": logement, "comment chauffez-vous votre maison aujourd'hui ?": chauffage,
+    "est-ce votre résidence principale depuis plus de 2 ans ?": "oui",
+    "quand souhaitez-vous réaliser votre projet ?": projet } });
+  const site = (p, l, c, e) => noteLead({ details: { "Propriétaire": p, "Logement": l, "Chauffage": c, "Échéance": e } });
+  assert.equal(fb("maison_dont_je_suis_propriétaire", "fioul", "dès_que_possible"), 90);
+  assert.equal(fb("maison_dont_je_suis_propriétaire", "fioul", "dès_que_possible"), site("Propriétaire", "Maison", "Fioul", "Dès que possible"));
+  assert.equal(fb("maison_en_location", "gaz", "je_me_renseigne"), 30);
+  assert.equal(fb("appartement", "électrique", "dans_les_6_mois"), 23);
+  assert.equal(noteLead({ details: { "Formulaire Meta": "1" } }), null);
+});

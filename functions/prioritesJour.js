@@ -30,9 +30,26 @@ function estFrais(l, now) {
 }
 const jj = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
 
+// Formulaire Facebook : les réponses sont rangées sous le texte des questions (« quel est votre logement ? »).
+// On les ramène aux mêmes cases que le site. Copie de client/src/lib/noteLead.ts.
+function reponsesFacebook(l) {
+  const d = l.details ?? {};
+  if (!d["Formulaire Meta"] && !/facebook/i.test(l.source ?? "")) return d;
+  const cles = Object.keys(d).map((k) => [sans(k).replace(/_/g, " "), sans(d[k]).replace(/_/g, " ")]);
+  const lire = (re, sauf) => cles.find(([k]) => re.test(k) && !(sauf && sauf.test(k)))?.[1] ?? "";
+  const logement = lire(/logement|proprietaire|locataire/, /chauff|surface|principale/);
+  return {
+    "Propriétaire": d["Propriétaire"] || (/locat|loue/.test(logement) ? "locataire" : /propri/.test(logement) ? "proprietaire" : ""),
+    "Logement": d["Logement"] || logement,
+    "Chauffage": d["Chauffage"] || lire(/chauff/),
+    "Revenus": d["Revenus"] || lire(/revenu/),
+    "Échéance": d["Échéance"] || lire(/projet|realiser|quand souhait/),
+  };
+}
+
 // Barème de client/src/lib/noteLead.ts.
 function noteLead(l) {
-  const d = l.details ?? {};
+  const d = reponsesFacebook(l);
   const f = l.fields ?? {};
   const proprio = sans(d["Propriétaire"]);
   const logement = sans(d["Logement"]);

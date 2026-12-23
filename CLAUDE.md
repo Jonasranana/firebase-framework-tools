@@ -1030,8 +1030,15 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Même jour, demande de Jonas : boutons ronds avec icône dans les mails de lead, vert avec un combiné (« Appeler »), bleu avec un calendrier (« Agenda ») ; images `client/public/images/email/bouton-appeler.png` et `bouton-agenda.png` (dessinées par nous, pas le logo de Google). Si Gmail bloque les images, le mot s'affiche sur le rond de couleur. 53 tests, mail de test (v11) envoyé.
 - Même jour, demande de Jonas : la note devient un **cercle qui se remplit**, dans un bloc « Bon profil / À vérifier / Pas éligible » (raison en dessous), aligné sous les boutons ronds. Vert à partir de 70, orange à partir de 45, rouge en dessous (seuils de la colonne « ⭐ Note »). Une image par note : `client/public/images/email/note/1.png` à `99.png` (400 Ko en tout), faites par `scripts/icones-mail.cjs`. 53 tests, mail de test (v12) envoyé.
 - Même jour, demande de Jonas : le rendez-vous passe **tout en haut**, avant le client. Mails « à rappeler dans 20 min » et « NRP du matin » (`rappelMails.js`) refaits dans le même style (`htmlRappel`, `htmlNrp` dans `mailEquipe.js`) ; objets et envois inchangés. Ronds ajoutés : bulle (commentaire), horloge (rappel), flèches (même client). Pas refaits : alarme pub, brief de 10 h, rapport du lundi, rappel Excel Meta. 56 tests ; les 10 modèles envoyés en images (v13).
-- Statut : en attente du go de Jonas (fusion + déploiement).
+- Statut : « go, mets en ligne les 10 mails » de Jonas du 22/12, PR 535, version `a510bb5`, déploiement n° 654 réussi (56 tests, `releverReponsesBulles` créée), images des mails servies par le site. Reste à vérifier en vrai : un commentaire puis une réponse depuis Gmail, et le bouton agenda au prochain rendez-vous.
 
 ### 2026-12-22 — Dossier RGE : compte Qualit'EnR créé
 
 - Passage de 19 h 31 (UTC) : aucune demande de vérification dans Pac Pac. Dans contact@, Qualit'EnR a confirmé le 22/12 la création du compte d'IP5 CONSEILS. Aucune pièce à déposer. Étape « compte Qualit'EnR » à cocher par l'équipe.
+
+### 2026-12-22 — Note des leads Facebook corrigée (préparé, pas en ligne)
+
+- « Oui » de Jonas. La note (« ⭐ Note », mails, brief) ne lisait que le chauffage d'un lead Facebook : ses autres réponses sont rangées sous le texte des questions. `reponsesFacebook` dans `client/src/lib/noteLead.ts` et `functions/prioritesJour.js` (deux copies identiques) les ramène aux cases du site : propriétaire / locataire, maison / appartement, délai. Barème inchangé. Fiche reconnue par sa source (`formulaire-facebook`) ou « Formulaire Meta » (absent sur 18 fiches sur 26).
+- Contrôle en lecture seule sur les vraies fiches (workflow ponctuel retiré, nombres seulement) : 26 leads Facebook, avant 0 vert / 19 orange / 2 rouges, après 13 verts / 2 orange / 6 rouges, 5 sans réponse donc sans note ; aucune des 2 772 autres fiches ne change.
+- Vérifié : 57 tests, tsc 0 erreur, CRM et serveur identiques sur 192 combinaisons, build OK ; Pac Pac Tableau (vert 2) et Liste (vert 21, orange 19), aucune erreur.
+- Statut : en attente du go de Jonas (fusion + déploiement).
