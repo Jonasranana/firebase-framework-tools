@@ -7,13 +7,13 @@ const GRIS = "#64748b";
 const LIGNE = "#e6eaf2";
 const POLICE = "font-family:Helvetica,Arial,sans-serif;";
 // Bleu nuit d'IP5 pour les nouveaux leads (Jonas : pas d'orange ni de vert, « plus classe »), bleu clair pour les commentaires.
-// Le rouge ne sert qu'au rendez-vous.
-const COULEURS = { lead: "#122f4d", commentaire: "#3576b5" };
+// Le rouge ne sert qu'au rendez-vous et à l'alarme pub.
+const COULEURS = { lead: "#122f4d", commentaire: "#3576b5", alarme: "#d92d20" };
 const ROUGE = "#d92d20";
 const ARDOISE = "#5d6f8b";
 const VERT = "#1fa653"; // « Appeler » seulement (Jonas : « appeler c'est toujours en vert »)
 const BLEU_AGENDA = "#2f7ae5"; // « Agenda » seulement
-const CLAIR = { lead: "#25527f", commentaire: "#5a9ad6" }; // fin du dégradé de la bande
+const CLAIR = { lead: "#25527f", commentaire: "#5a9ad6", alarme: "#ee5a4d" }; // fin du dégradé de la bande
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const maj = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 const telLien = (t) => String(t ?? "").replace(/[^\d+]/g, "");
@@ -210,4 +210,75 @@ function htmlJournal(n, dateFr) {
   });
 }
 
-module.exports = { htmlJournal, htmlRappel, htmlNrp, blocBulle, COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };
+const titrePartie = (texte) => `
+  <tr><td style="${POLICE} padding:20px 14px 0 14px; font-size:18px; font-weight:bold; line-height:26px; color:${NAVY};">${esc(texte)}</td></tr>`;
+const paragraphe = (html, gris = false) => `
+  <tr><td style="${POLICE} padding:12px 14px 4px 14px; font-size:${gris ? 13 : 15}px; line-height:1.45; color:${gris ? GRIS : NAVY};">${html}</td></tr>`;
+const boutonBas = (href, texte) => `
+  <tr><td style="padding:16px 14px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>${bouton(href, texte, COULEURS.lead, 150)}</tr></table></td></tr>`;
+// Une seule carte, plusieurs lignes séparées par un trait.
+const carteLignes = (lignes) => `
+  <tr><td height="8" style="height:8px; font-size:0; line-height:0;">&nbsp;</td></tr>
+  <tr><td bgcolor="#f6f8fb" style="background-color:#f6f8fb; border:1px solid ${LIGNE}; border-radius:10px; padding:2px 13px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${lignes.map((l, i) => `
+    <tr><td style="padding:11px 0;${i ? ` border-top:1px solid ${LIGNE};` : ""}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${l}</tr></table></td></tr>`).join("")}
+  </table></td></tr>`;
+
+// ── Brief de 10 h : une carte par personne, une ligne par client (ce qui se passe, puis ce qu'il faut faire). ──
+// personnes : [{ qui, clients: [{ nom, tel, ficheUrl, constat, action }], ensuite }]
+const htmlBrief = ({ jour, personnes, ref }) =>
+  coque({
+    type: "lead", etiquette: `Les appels du jour · ${jour}`,
+    apercu: personnes.map((p) => `${p.qui} : ${p.clients.length}`).join(" · ") || "Rien d'urgent aujourd'hui.",
+    corps: `${paragraphe(personnes.length ? "Bonjour à tous. Commencez par le premier de votre liste." : "Bonjour à tous. Rien d'urgent aujourd'hui.")}${personnes.map((p) => `${titrePartie(p.qui)}${carteLignes(p.clients.map((c) => {
+      const t = telLien(c.tel);
+      return `<td valign="middle" style="${POLICE} color:${NAVY};">
+        <p style="margin:0; font-size:16px; font-weight:bold; line-height:23px;"><a href="${esc(c.ficheUrl)}" style="color:${NAVY}; text-decoration:none;">${esc(c.nom)}</a></p>${t ? `
+        <p style="margin:0; font-size:14px; line-height:21px;"><a href="tel:${esc(t)}" style="color:${GRIS}; text-decoration:none; white-space:nowrap;">${esc(telLisible(c.tel))}</a></p>` : ""}
+        <p style="margin:3px 0 0 0; font-size:14px; line-height:20px; color:#334155;">${esc(maj(c.constat))}</p>
+        <p style="margin:2px 0 0 0; font-size:15px; font-weight:bold; line-height:21px;">${esc(maj(c.action))}</p></td>${t ? rond(`tel:${t}`, "bouton-appeler", "Appeler", VERT) : ""}`;
+    }))}${p.ensuite ? paragraphe(esc(p.ensuite), true) : ""}`).join("")}${ref ? `
+  <tr><td style="${POLICE} padding:16px 14px; font-size:11px; color:#94a3b8;">Réf. ${esc(ref)}</td></tr>` : ""}`,
+  });
+
+// ── Rapport du lundi ── tuiles : [[titre, valeur, détail]], par deux ; personnes : [{ nom, actions, interesses, propals, nrp }]
+function htmlSemaine({ periode, tuiles, pasAppeles, creneaux, raisons, personnes }) {
+  const tuile = ([titre, valeur, detail]) => `<td width="49%" valign="top" bgcolor="#f6f8fb" style="${POLICE} background-color:#f6f8fb; border:1px solid ${LIGNE}; border-radius:10px; padding:11px 13px; color:${NAVY};">
+        <p style="margin:0; font-size:13px; line-height:19px; color:${GRIS};">${esc(titre)}</p>
+        <p style="margin:0; font-size:24px; font-weight:bold; line-height:32px;">${esc(valeur)}</p>${detail ? `
+        <p style="margin:0; font-size:12px; line-height:17px; color:${GRIS};">${esc(detail)}</p>` : ""}</td>`;
+  const paires = [];
+  for (let i = 0; i < tuiles.length; i += 2) paires.push(tuiles.slice(i, i + 2));
+  const pl = (n) => (n > 1 ? "s" : "");
+  const cel = (v, gauche, tete) => `<td align="${gauche ? "left" : "center"}" style="padding:8px 2px; ${tete ? `color:${GRIS}; font-size:12px;` : `border-top:1px solid ${LIGNE};${gauche ? " font-weight:bold;" : ""}`}">${esc(v)}</td>`;
+  return coque({
+    type: "lead", etiquette: `Ta semaine IP5 · ${periode}`, apercu: tuiles.map(([t, v]) => `${t} : ${v}`).join(" · "),
+    corps: `${pasAppeles ? bloc(deuxLignes(`<span style="color:${ROUGE};">${pasAppeles} lead${pl(pasAppeles)} pas encore appelé${pl(pasAppeles)}</span>`, "En ce moment, dans Pac Pac"), rond("https://ip5energie.fr/admin", "bouton-heure", "Voir", ROUGE), { fond: "#fef1f0", bord: ROUGE }) : ""}${paires.map((p) => `
+  <tr><td height="8" style="height:8px; font-size:0; line-height:0;">&nbsp;</td></tr>
+  <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;"><tr>${p.map(tuile).join(`<td width="2%" style="font-size:0;">&nbsp;</td>`)}</tr></table></td></tr>`).join("")}${creneaux ? paragraphe(`${creneaux} client${creneaux > 1 ? "s ont choisi leur" : " a choisi son"} heure d'appel sur le site.`) : ""}${raisons.length ? `${titrePartie("Pourquoi on a perdu des leads")}${tableau(raisons.map(([r, n]) => [r, `<b>${esc(n)}</b>`]))}` : ""}${personnes.length ? `${titrePartie("Qui a fait quoi")}
+  <tr><td style="padding:4px 14px 0 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${POLICE} font-size:15px; line-height:1.4; color:${NAVY};">
+    <tr>${["", "Actions", "Intéressés", "Propals", "NRP"].map((t, i) => cel(t, !i, true)).join("")}</tr>${personnes.map((p) => `
+    <tr>${[p.nom, p.actions, p.interesses, p.propals, p.nrp].map((v, i) => cel(v, !i)).join("")}</tr>`).join("")}
+  </table></td></tr>` : ""}${boutonBas("https://ip5energie.fr/admin#renta", "Ouvrir Pub Meta")}`,
+  });
+}
+
+// ── Alarme pub ── seul mail à bande rouge. dernier : date du dernier lead déjà écrite en français.
+function htmlAlarme({ raison, sujet, heures, dernier }) {
+  const paiement = raison === "paiement";
+  const etapes = [
+    ["Regarde tes pubs dans Meta", "Sont-elles « Actives » ? Y a-t-il un message rouge (paiement, compte) ?"],
+    ["Vérifie le paiement", "La carte dans « Facturation », et l'argent sur le compte Finom."],
+    ["Pub coupée exprès ?", "Dans Pac Pac, touche « Pub coupée exprès » : plus d'alerte pendant 7 jours."],
+  ];
+  const titre = paiement ? "Un paiement a été refusé" : `Aucun lead depuis ${heures == null ? "plus de 3 jours" : `${heures} heures`}`;
+  return coque({
+    type: "alarme", etiquette: "Alarme pub", apercu: titre,
+    corps: `${bloc(deuxLignes(`<span style="color:${ROUGE};">${esc(titre)}</span>`, paiement ? esc(sujet) : dernier && `Dernier lead : ${esc(dernier)}`), "", { fond: "#fef1f0", bord: ROUGE })}${paiement ? paragraphe("Le mail est dans la boîte contact@. Si c'est la pub Meta, elle s'arrête tant que le paiement n'est pas passé.") : ""}${titrePartie("Quoi faire")}${carteLignes(etapes.map(([t, d], i) => `<td width="34" valign="top" style="${POLICE} font-size:20px; font-weight:bold; line-height:23px; color:${COULEURS.commentaire};">${i + 1}</td><td valign="top" style="${POLICE} color:${NAVY};">
+        <p style="margin:0; font-size:16px; font-weight:bold; line-height:23px;">${esc(t)}</p>
+        <p style="margin:0; font-size:14px; line-height:20px; color:#334155;">${esc(d)}</p></td>`))}${boutonBas("https://adsmanager.facebook.com/", "Ouvrir Meta")}`,
+  });
+}
+const htmlReprise = ({ dernier }) =>
+  coque({ type: "lead", etiquette: "Pub : c'est reparti", apercu: "Un lead de la pub est arrivé.", corps: `${bloc(deuxLignes("Les leads reviennent", `Dernier lead : ${esc(dernier)}`))}${paragraphe("L'alarme est retirée de Pac Pac.")}` });
+
+module.exports = { htmlBrief, htmlSemaine, htmlAlarme, htmlReprise, htmlJournal, htmlRappel, htmlNrp, blocBulle, COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };

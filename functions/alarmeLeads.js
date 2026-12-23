@@ -37,7 +37,7 @@ function decider({ leads, etat = {}, paiements = [], now }) {
   return { active, raison, mailDu, reprise, enPause, dernier, heures, nouveauxPaiements, leads24h: pub.filter((l) => now - tms(l.createdAt) <= SEUIL).length };
 }
 
-module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrandedEmailShell, escapeHtmlText, Timestamp, secrets }) => {
+module.exports = ({ db, logger, onSchedule, google, buildRawMessage, Timestamp, secrets }) => {
   const { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL } = secrets;
   const ref = db.doc("crm_boards/alarme_leads");
 
@@ -59,31 +59,13 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
   }
 
   function mail(d) {
-    const fr = (t) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }).format(t);
-    if (d.reprise)
-      return {
-        subject: "✅ IP5 · Les leads de la pub reviennent",
-        html: buildBrandedEmailShell({
-          bodyHtml: `<h2 style="margin:0 0 10px 0;color:#173a5e;">✅ C'est reparti</h2><p>Un lead de la pub est arrivé ${escapeHtmlText(fr(d.dernier))}. L'alarme est retirée de Pac Pac.</p>`,
-        }),
-      };
-    const p = d.nouveauxPaiements[0];
-    const corps =
-      d.raison === "paiement"
-        ? `<p><b>Un paiement a été refusé</b> : « ${escapeHtmlText(p?.sujet ?? "")} » (boîte contact@).</p><p>Si c'est la pub Meta, elle s'arrête tant que le paiement n'est pas passé.</p>`
-        : `<p><b>Aucun lead de la pub depuis ${d.heures === null ? "plus de 3 jours" : `${d.heures} heures`}</b>${d.dernier ? ` (dernier : ${escapeHtmlText(fr(d.dernier))})` : ""}.</p>`;
+    const fr = (t) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(t);
+    const { htmlAlarme, htmlReprise } = require("./mailEquipe");
+    const dernier = d.dernier ? fr(d.dernier) : "";
+    if (d.reprise) return { subject: "✅ IP5 · Les leads de la pub reviennent", html: htmlReprise({ dernier }) };
     return {
       subject: d.raison === "paiement" ? "🚨 IP5 · Paiement refusé : la pub risque de s'arrêter" : "🚨 IP5 · Plus aucun lead de la pub depuis 24 h",
-      html: buildBrandedEmailShell({
-        bodyHtml: `<h2 style="margin:0 0 10px 0;color:#b91c1c;">🚨 Alarme pub</h2>${corps}
-          <p><b>Quoi faire :</b></p>
-          <ol>
-            <li>Ouvrir le Gestionnaire de publicités Meta : regarder si les pubs sont « Actives » et s'il y a un message rouge (paiement, compte).</li>
-            <li>Vérifier le moyen de paiement (Facturation) et qu'il y a de l'argent sur le compte Finom.</li>
-            <li>Si tu as coupé la pub exprès : dans Pac Pac, clique sur « Pub coupée exprès » sur le bandeau rouge, je ne te préviens plus pendant 7 jours.</li>
-          </ol>
-          <p style="margin:18px 0 0 0;"><a href="https://adsmanager.facebook.com/" style="display:inline-block;background:#173a5e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:bold;font-size:13px;">Ouvrir Meta</a></p>`,
-      }),
+      html: htmlAlarme({ raison: d.raison, sujet: d.nouveauxPaiements[0]?.sujet, heures: d.heures, dernier }),
     };
   }
 
