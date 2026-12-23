@@ -74,7 +74,7 @@ export default function MailSyncStatus({ email }: { email: string }) {
 
   return (
     <div
-      className={`ml-auto flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full border ${
+      className={`ml-auto ${bad ? "flex" : "hidden sm:flex"} items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full border ${
         bad ? "bg-red-50 text-red-700 border-red-200" : "bg-gray-50 text-gray-600 border-gray-200"
       }`}
       title={state?.message || (last ? `Boîte contact@ lue ${ago(last)}` : "")}

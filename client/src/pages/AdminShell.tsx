@@ -53,6 +53,7 @@ import { useTeam } from "@/lib/crmTeam";
 import Avatar from "@/components/Avatar";
 import ProfileDialog from "./ProfileDialog";
 import AdminSidebar from "./AdminSidebar";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import AideRubrique from "@/components/AideRubrique";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAdminTheme } from "@/lib/crmTheme";
@@ -73,7 +74,6 @@ export type AdminPage =
   | "corbeille"
   | "bareme"
   | "equipe"
-  | "devis"
   | "marges"
   | "gonflage"
   | "clients"
@@ -98,7 +98,6 @@ export const PAGE_TITLES: Record<AdminPage, string> = {
   corbeille: "Corbeille et doublons",
   bareme: "Barème",
   equipe: "Équipe",
-  devis: "Devis PAC",
   marges: "Marges PRAIMY",
   gonflage: "Station de gonflage",
   clients: "Clients (copie Monday)",
@@ -125,7 +124,6 @@ export const PAGE_KINDS: Record<AdminPage, string> = {
   corbeille: "Nettoyage",
   bareme: "Plafonds de ressources",
   equipe: "Équipe et accès",
-  devis: "Outil de devis",
   marges: "Simulateur de marge",
   gonflage: "Outil",
   clients: "Archives",
@@ -571,7 +569,7 @@ export default function AdminShell({
           <DialogHeader>
             <DialogTitle>{overlay?.title}</DialogTitle>
           </DialogHeader>
-          {overlay && renderPage(overlay.page, overlay, tools)}
+          {overlay && <ErrorBoundary key={overlay.id} page>{renderPage(overlay.page, overlay, tools)}</ErrorBoundary>}
         </DialogContent>
       </Dialog>
 
@@ -580,12 +578,13 @@ export default function AdminShell({
           {/* Téléphone : place de la bulle « menu » (fixe, en haut à gauche). */}
           <span aria-hidden className="md:hidden w-10 shrink-0" />
           <div className="min-w-0 leading-tight">
-            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight truncate text-[#1f2430]">{title}</h1>
+            <h1 className="text-[15px] sm:text-xl font-extrabold tracking-tight truncate text-[#1f2430]">{title}</h1>
             {kind && <p className="text-[11px] font-medium text-[#1f2430]/40 truncate">{kind}</p>}
           </div>
           <div className="ml-auto flex items-center gap-2">
             {headerExtra}
-            <AideRubrique page={activeItem?.kind === "view" ? "view" : page} />
+            {/* Téléphone : seulement l'essentiel dans la barre, pour lire le titre en entier. */}
+            <span className="hidden sm:contents"><AideRubrique page={activeItem?.kind === "view" ? "view" : page} /></span>
             <AutomatismesBouton email={email} />
             <MailSyncStatus email={email} />
             <button
@@ -605,7 +604,7 @@ export default function AdminShell({
             <BrandLoader />
           ) : (
             <>
-              {renderPage(page, activeItem, tools)}
+              <ErrorBoundary key={activeId || page} page>{renderPage(page, activeItem, tools)}</ErrorBoundary>
             </>
           )}</main>
       </div>

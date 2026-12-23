@@ -46,20 +46,8 @@ const BLOCS: { titre: string; champs: Champ[] }[] = [
 export default function SimulateurMarge({ email }: { email: string }) {
   const { params, save, loaded, error } = useSimuParams(email);
   const [avant, setAvant] = useState(false);
-  // Ancien barème (MaPrimeRénov' + CEE) gardé ; bouton « 2027 » pour le nouveau (arrêté du 8/12/2026).
-  const [bareme, setBareme] = useState<Bareme>(() => {
-    try {
-      return localStorage.getItem("simu-marge-bareme") === "2027" ? "2027" : "2026";
-    } catch {
-      return "2026";
-    }
-  });
-  const choisirBareme = (b: Bareme) => {
-    setBareme(b);
-    try {
-      localStorage.setItem("simu-marge-bareme", b);
-    } catch {}
-  };
+  // La page s'ouvre toujours sur le barème en vigueur (2027) ; l'ancien reste à un clic, pour les devis signés avant le 11/12/2026.
+  const [bareme, setBareme] = useState<Bareme>("2027");
   const b27 = bareme === "2027";
   const set = (k: keyof SimuParams, v: number) => save({ ...params, [k]: v });
 
@@ -97,11 +85,11 @@ export default function SimulateurMarge({ email }: { email: string }) {
         <LibelleBarre>Barème</LibelleBarre>
         {(
           [
-            ["2026", "Ancien barème", "MaPrimeRénov' + CEE · règles du 16/11/2026"],
-            ["2027", "Barème 2027", "CEE seules · arrêté du 8/12/2026"],
+            ["2027", "Barème 2027", "Devis signés depuis le 11/12/2026 · CEE seules · arrêté du 8/12/2026"],
+            ["2026", "Ancien barème (avant le 11/12)", "Devis signés avant le 11/12/2026 · MaPrimeRénov' + CEE"],
           ] as [Bareme, string, string][]
         ).map(([b, l, d]) => (
-          <button key={b} onClick={() => choisirBareme(b)} aria-pressed={bareme === b} title={d} className={ongletClasse(bareme === b)}>
+          <button key={b} onClick={() => setBareme(b)} aria-pressed={bareme === b} title={d} className={ongletClasse(bareme === b)}>
             {l}
           </button>
         ))}

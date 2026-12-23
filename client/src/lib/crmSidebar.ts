@@ -16,7 +16,6 @@ export type AdminPageKey =
   | "corbeille"
   | "bareme"
   | "equipe"
-  | "devis"
   | "marges"
   | "gonflage"
   | "clients"

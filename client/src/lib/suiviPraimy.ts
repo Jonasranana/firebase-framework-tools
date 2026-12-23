@@ -1,5 +1,5 @@
 import type { Lead } from "@/lib/crm";
-import { ceeSeule, mprRecue } from "@/lib/chantiers";
+import { baremeOf, mprRecue, peutPoser } from "@/lib/chantiers";
 
 // ─────────────────────────────────────────────────────────────────────────
 // « Notre suivi » des dossiers Praimy : nos propres étapes, à côté de l'étape
@@ -37,14 +37,13 @@ export function prochainesEtapes(l?: Lead | null): string[] {
   if (installe) return ["✅ Terminé"];
   if (!t.has("propal_signee")) return [t.has("propal_envoyee") ? "Relancer pour la signature" : "Envoyer la proposition"];
   const out: string[] = [];
-  if (!t.has("mpr_completee") && !mprRecue(l)) out.push("Faire la demande MaPrimeRénov'");
+  if (baremeOf(l) === "2026" && !t.has("mpr_completee") && !mprRecue(l)) out.push("Faire la demande MaPrimeRénov'");
   const vt = dateVtOf(l);
   const pose = datePoseOf(l);
   if (!vt && !t.has("previsite_programmee")) out.push("Programmer la pré-visite");
   else if (!pose && !t.has("installation_programmee")) {
-    const cee = ceeSeule(l);
     // La CEE ne couvre pas le fourni-posé : on attend l'octroi MaPrimeRénov' avant d'installer.
-    if (cee !== null && cee < 0 && !mprRecue(l)) out.push("Attendre l'octroi MaPrimeRénov' avant la pose");
+    if (!peutPoser(l)) out.push("Attendre l'octroi MaPrimeRénov' avant la pose");
     else out.push("Programmer l'installation");
   }
   return out.length ? out : ["Suivre la pose"];

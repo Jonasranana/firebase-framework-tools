@@ -22,7 +22,6 @@ import {
   Trash2,
   Truck,
   UserPlus,
-  Calculator,
   ExternalLink,
   BadgeCheck,
 } from "lucide-react";
@@ -45,7 +44,6 @@ const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
   bareme: Percent,
   stats: BarChart3,
   equipe: UserPlus,
-  devis: Calculator,
   marges: Percent,
   gonflage: Gauge,
   clients: Archive,

@@ -1083,3 +1083,29 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Réseau de la session : data.geopf.fr et tiles.openfreemap.org ajoutés (accord de Jonas).
 - Vérifié : 67 tests, tsc 0 erreur, build OK ; aperçu ordinateur et iPhone avec clients fictifs et vraies cartes (Aix, Briançon), plein écran, aucun débordement ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19). Non vérifié d'ici : le vrai serveur (lien réel) et la fluidité sur un vrai téléphone.
 - Statut : en attente du go de Jonas (fusion + déploiement).
+
+### 2026-12-14 — Article « Pompe à chaleur : ce que change la nouvelle prime CEE depuis le 11 décembre »
+
+- Tâche du lundi. `client/src/pages/articles-data.ts` (article du 14/12, rubrique Aides & subventions, slug `pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026`) et `client/public/images/articles/pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026.jpg` (photo IP5 recadrée en 16:9, en attendant une photo choisie par Jonas). Arrêté du 8/12/2026 (JO du 10/12), conditions (engagement à partir du 11/12, pas de dossier MaPrimeRénov' pour la même PAC avant le 1/1/2027 sauf refus), budget Anah du 9/12. Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67.
+- Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
+- Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-21 — Article « DPE : l'électricité mieux notée au 1er janvier 2027 »
+
+- Tâche du lundi. `client/src/pages/articles-data.ts` (article du 21/12, rubrique Actualités, slug `dpe-2027-electricite-mieux-notee-pompe-a-chaleur`) et `client/public/images/articles/dpe-2027-electricite-mieux-notee-pompe-a-chaleur.jpg` (photo IP5 du tableau électrique recadrée en 16:9, en attendant une photo choisie par Jonas). Coefficient de l'électricité du DPE 2,3 → 1,9 (1/1/2026, ecologie.gouv.fr) → 1,7 (1/1/2027, service-public.fr), seuils inchangés, calendrier de location G / F / E (loi Climat et résilience). Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67.
+- Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
+- Le 21/12, GitHub Actions est désactivé sur le dépôt (« Actions has been disabled for this repository ») : la veille du soir (`publier-actu.yml`) et les déploiements ne peuvent pas partir tant qu'il n'est pas réactivé.
+- Statut : branche seulement, en attente du go de Jonas (avec l'article du 14/12).
+
+### 2026-12-23 — Audit de l'espace pro : 7 corrections (préparées, pas en ligne)
+
+- Demande de Jonas (« prépare toutes les corrections, sans mettre en ligne »).
+- **Barème par date de devis** : `baremeOf` dans `client/src/lib/chantiers.ts`, seule règle pour le calendrier, Pub Meta, Dossiers PRAIMY et « Nos poseurs ». Devis signé depuis le 11/12/2026 : barème 2027 (CEE seules, on n'attend plus MaPrimeRénov'). Avant, ou dossier MaPrimeRénov' déjà déposé / reçu : ancien barème. Date lue dans le nouveau champ « Devis signé le » (`fields.dateSignature`, fiche du calendrier), sinon date de l'étiquette « Signé », sinon arrivée de la fiche ; pas encore signé : 2027. CEE 2027 = `primeCee` de la fiche, sinon **estimation** du simulateur (réglages d'origine), moins frais Praimy et fourni-posé. Le minimum de 2 500 € reste. À confirmer avec le délégataire.
+- **Nos poseurs** (`tourneesLoan.ts`, `NosPoseurs.tsx`, `Chantiers.tsx`) : marge au bon barème ; date de signature modifiable au crayon pour un client sans fiche.
+- **Marges PRAIMY** : s'ouvre toujours sur « Barème 2027 », l'ancien à un clic.
+- **Ancien « Devis PAC »** (`#devis`) et `MargesPremi` retirés de `OutilDevis.tsx` (environ 670 lignes).
+- **Page en panne** : `ErrorBoundary` avec `page` dans `AdminShell.tsx` : message dans la page seulement, menu et autres pages utilisables.
+- **Téléphone** : titres de page en entier (bouton « i » et état des mails cachés sur téléphone, sauf erreur de la boîte mail) ; dates de Pub Meta dans l'écran.
+- **Dossier RGE** : note du Kbis mise à jour (appeler le greffe) ; notes périmées de la décennale, de la RC pro et de l'URSSAF retirées.
+- Vérifié : tsc 0 erreur, build OK, 67 tests ; 13 cas de barème ; 19 adresses du CRM à 1440, 1920 px et iPhone (aucun titre coupé, rien ne déborde ; seule erreur : Documents, due aux fausses données) ; panne simulée ; marge des poseurs avant / après ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : les vraies fiches.
+- Statut : branche seulement, en attente du go de Jonas. La branche contient aussi les articles du 14/12 et du 21/12.
