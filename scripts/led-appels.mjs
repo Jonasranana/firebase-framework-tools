@@ -30,24 +30,51 @@ const idDe = (m) => parDoc.get(`${m.boardName}|${m.name}|${m.createdAt}`);
 for (const x of led) {
   const t = tel9(x.phone), n = nomN(x.name);
   const M = [...new Set([...((t && parTel.get(t)) || []), ...(nomSur(n) ? parNom.get(n) ?? [] : [])])].filter((m) => PAC.test(m.boardName));
-  const k = M.filter((m) => m.updatesCount > 0).map(idDe).filter(Boolean); k.forEach((v) => cles.add(v));
-  liees.push({ x, M, k });
+  liees.push({ x, M });
 }
 const up = new Map(); const arr = [...cles];
 await Promise.all(Array.from({ length: Math.ceil(arr.length / 30) }, (_, i) => db.collection("monday_updates").where("itemKey", "in", arr.slice(i * 30, i * 30 + 30)).get().then((s) => s.docs.forEach((d) => add(up, d.data().itemKey, d.data())))));
 const sa = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const REGLES = [["mauvais_numero", /mauvais num|faux num|num\w* (non attribu|faux|incorrect|errone)|plus attribue|numero invalide/], ["pas_interesse", /pas (du tout )?interes|plus interes|ne veut pas|refus|stop\b|ne (plus|pas) (r?appeler|contacter)/], ["pas_eligible_pac", /pas eligible|non eligible|ineligible|appartement|locataire|deja (une |equipe\w* d.une )?(pac|pompe)/], ["me_rappelle", /rappel|me rappel/], ["nrp", /\bnrp\b|repond pas|repondeur|messagerie|injoignable|raccroche/], ["interesse", /interesse/]];
-const cla = (t) => REGLES.find(([, r]) => r.test(sa(t)))?.[0] ?? "";
-const vals = {}, cols = {}, txt = {}, dates = {}, crmTxt = {}, sit = {}; let comm = 0;
-for (const { x, M, k } of liees) {
-  const vu = new Set();
-  for (const m of M) for (const [c, v] of Object.entries(m.cols ?? {})) if (v.type === "status" && v.t) vu.add(`${m.boardName} > ${bmeta[m.boardName]?.[c] ?? c} = ${String(v.t).slice(0, 40)}`);
-  for (const v of vu) inc(vals, v);
-  const U = k.flatMap((q) => up.get(q) ?? []); if (U.length) comm++;
-  const cl = new Set(U.map((u) => cla(u.text)).map((q) => q || "autre")); for (const q of cl) inc(txt, q);
-  const der = U.map((u) => u.at).sort().pop(); if (der) inc(dates, der.slice(0, 7));
-  if (x.status === "a_appeler") { const h = (x.notes ?? []).filter((n) => n.by && n.by !== "automation"); if (h.length) { const l = h.sort((a, b) => String(a.at).localeCompare(String(b.at))).pop(); inc(crmTxt, `${/^led_/.test(x.id) ? "créée" : "déplacée"} | ${l.kind} | ${/@/.test(l.by) ? "personne" : "import/" + String(l.by).length} | ${cla(l.text) || "autre"}`); } }
-  if (M.length) inc(sit, x.status);
+
+import { readFileSync } from "node:fs";
+const ECRIRE = JSON.parse(readFileSync(new URL("./led-appels.json", import.meta.url))).ecrire === true;
+const { FieldValue } = require("firebase-admin/firestore");
+// Résultat d'appel d'un ancien tableau → étiquette de Pac Pac. Le plus « fort » l'emporte (un refus compte plus qu'un NRP).
+const RES = [
+  [/mauvais num/, "mauvais_numero", 9], [/pas (tres )?inter+es/, "pas_interesse", 8], [/pas el[ie]gible revenu/, "pas_eligible_pac", 7], [/pas el[ie]gible/, "pas_eligible_pac", 7],
+  [/docs? recu/, "docs_recu", 6], [/attente docs/, "attente_docs", 6], [/propal/, "propal_praimy", 6], [/rdv pris/, "rdv_pris", 5], [/^interesse/, "interesse", 5], [/rappel demande/, "rappel_demande", 5],
+  [/me rappel/, "me_rappelle", 4], [/nrp|injoignable/, "nrp", 3],
+];
+const res = (t) => RES.find(([r]) => r.test(sa(t).trim()));
+const plan = [], par = {}, src = {}, how = {}, conf = {}, cre = {}; 
+console.log("OUT ETIQUETTES " + JSON.stringify(lab)); console.log("OUT COLS " + JSON.stringify(Object.values(bmeta["Prospects🙂"] ?? {}).slice(0, 40)));
+for (const { x, M } of liees) {
+  if (x.status !== "a_appeler") continue;
+  const t = tel9(x.phone); const tr = [];
+  for (const m of M) for (const [c, v] of Object.entries(m.cols ?? {})) {
+    const titre = bmeta[m.boardName]?.[c] ?? c;
+    if (v.type !== "status" || !v.t || !/^(📞 Statut Appel|Statut|Statut Commercial)$/.test(titre)) continue;
+    const r = res(v.t); if (r) tr.push({ cle: r[1], n: r[2], t: v.t, b: m.boardName, tel: !!t && (m.keys ?? []).includes("tel" + t), le: String(m.updatedAt || m.createdAt).slice(0, 10), cree: String(m.createdAt).slice(0, 7) });
+  }
+  if (!tr.length) continue;
+  tr.sort((a, b) => b.n - a.n || b.le.localeCompare(a.le)); const g = tr[0];
+  if (new Set(tr.map((q) => q.cle)).size > 1) inc(conf, [...new Set(tr.map((q) => q.cle))].join("+"));
+  inc(par, lab[g.cle] ?? "?? " + g.cle); inc(src, `${g.b} = ${g.t}`); inc(how, g.tel ? "téléphone" : "nom"); inc(cre, `${g.cle} ${g.cree}`);
+  plan.push({ x, g });
 }
-console.log("OUT TOTAL " + JSON.stringify({ led: led.length, avecTableauPAC: liees.filter((l) => l.M.length).length, avecCommentairePAC: comm }));
-console.log("OUT SIT " + top(sit)); console.log("OUT VALEURS " + top(vals, 200)); console.log("OUT TEXTES " + top(txt)); console.log("OUT DATES " + top(dates)); console.log("OUT CRMTXT " + top(crmTxt));
+console.log("OUT PLAN " + JSON.stringify({ ecrire: ECRIRE, aAppeler: led.filter((q) => q.status === "a_appeler").length, aCorriger: plan.length }));
+console.log("OUT PAR " + top(par)); console.log("OUT SRC " + top(src)); console.log("OUT HOW " + top(how)); console.log("OUT CONFLITS " + top(conf)); console.log("OUT CREE " + top(cre));
+if (ECRIRE) {
+  if (plan.some((q) => !lab[q.g.cle])) { console.log("OUT ARRET étiquette inconnue"); process.exit(1); }
+  const at = new Date().toISOString(); const fr = (d) => d.split("-").reverse().join("/"); let n = 0;
+  await db.collection("crm_rangement").doc("2026-12-23-led-etiquettes").set({ fait: at, items: plan.map((q) => ({ id: q.x.id, avant: q.x.status, statusChangedAt: q.x.statusChangedAt ?? null, apres: q.g.cle })) });
+  for (const { x, g } of plan) {
+    const ref = db.doc(`crm_leads/${x.id}`);
+    await db.runTransaction(async (tx) => {
+      const c = (await tx.get(ref)).data(); if (!c || c.status !== "a_appeler" || c.group !== "led_anciens") return;
+      tx.update(ref, { status: g.cle, updatedBy: "automation", notes: FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 12), text: `🧹 Rangement : étiquette « À appeler » → « ${lab[g.cle]} » : déjà appelé pour une pompe à chaleur, résultat « ${String(g.t).trim()} » dans l'ancien Monday (tableau ${g.b}).`, by: "automation", at, kind: "statut" }) }); n++;
+    });
+  }
+  let ok = 0; for (const { x, g } of plan) if ((await db.doc(`crm_leads/${x.id}`).get()).data()?.status === g.cle) ok++;
+  console.log("OUT ECRIT " + JSON.stringify({ ecrites: n, relues: ok, sur: plan.length }));
+}
