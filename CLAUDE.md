@@ -1108,4 +1108,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Téléphone** : titres de page en entier (bouton « i » et état des mails cachés sur téléphone, sauf erreur de la boîte mail) ; dates de Pub Meta dans l'écran.
 - **Dossier RGE** : note du Kbis mise à jour (appeler le greffe) ; notes périmées de la décennale, de la RC pro et de l'URSSAF retirées.
 - Vérifié : tsc 0 erreur, build OK, 67 tests ; 13 cas de barème ; 19 adresses du CRM à 1440, 1920 px et iPhone (aucun titre coupé, rien ne déborde ; seule erreur : Documents, due aux fausses données) ; panne simulée ; marge des poseurs avant / après ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : les vraies fiches.
-- Statut : branche seulement, en attente du go de Jonas. La branche contient aussi les articles du 14/12 et du 21/12.
+- Statut : « go mets tout en ligne » de Jonas du 23/12, PR 541, version `36959c7`, déploiement n° 660 réussi, avec les articles du 14/12 et du 21/12. Vérifié en ligne : les 2 articles, /pac et la connexion du CRM s'ouvrent sans erreur ; nouveaux textes présents dans les fichiers publiés.
