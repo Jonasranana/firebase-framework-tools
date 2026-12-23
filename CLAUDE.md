@@ -1043,9 +1043,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : 57 tests, tsc 0 erreur, CRM et serveur identiques sur 192 combinaisons, build OK ; Pac Pac Tableau (vert 2) et Liste (vert 21, orange 19), aucune erreur.
 - Statut : « Mets la note en ligne » de Jonas, PR 536, version `18282b6`, déploiement n° 655 réussi (57 tests).
 
-### 2026-12-23 — Journal des aides au style des mails de l'équipe (préparé, pas en ligne)
+### 2026-12-23 — Journal des aides au style des mails de l'équipe
 
 - Demande de Jonas (« Refais le Journal »). `htmlJournal` dans `functions/mailEquipe.js` (+ test), utilisé par `functions/journalAidesMail.js` : bande bleu nuit avec la date, titre, résumé, puis une carte par actualité, les importantes d'abord dans un encadré rouge clair ; « Pour IP5 : … » sous un trait, source en lien, bouton « Voir dans le CRM ». Envoi, destinataire et objet inchangés.
 - Même jour, 6 mails de test (les 10 modèles) puis le Journal du 20/12 dans le nouveau style envoyés à Jonas sur son adresse personnelle.
 - Vérifié : 58 tests, aperçu à 390 et 320 px sans débordement, jour sans nouvelle compris. Client non modifié.
-- Statut : en attente du go de Jonas (fusion + déploiement).
+- Statut : « oui » de Jonas du 23/12, PR 537, version `7af8e05`, déploiement n° 656 réussi (58 tests).
