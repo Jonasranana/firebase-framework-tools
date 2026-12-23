@@ -1,13 +1,13 @@
-// « Ajouter des clients » dans Tournées Loan (demande de Jonas du 11/12) : choisir des
+// « Ajouter des clients » dans Nos poseurs (demandes de Jonas du 11/12 et du 23/12) : choisir des
 // clients de Pac Pac ou des Dossiers PRAIMY et les mettre dans le plan. Rien n'est modifié
 // dans Pac Pac ni chez PRAIMY : on copie seulement nom, ville, code postal, profil et surface.
 import { useEffect, useMemo, useState } from "react";
-import { Search, X } from "lucide-react";
+import { FileUp, Search, X } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { STATUS_RANK, statusInfo, type Lead } from "@/lib/crm";
 import { estSigne } from "@/lib/listesCarole";
 import { getEspaceProApp } from "@/lib/espacePro";
-import { cpDeVille, type DossierLoan, type Geo } from "@/lib/tourneesLoan";
+import { cpDeVille, lireExcel, localiser, versDossiers, type DossierLoan, type Geo } from "@/lib/tourneesLoan";
 
 type Praimy = { id: string; reference: string; statut: string; client_nom?: string; client_ville?: string; ville?: string };
 const sans = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -35,21 +35,20 @@ export function dossierDeLead(l: Lead): DossierLoan {
 }
 
 export default function AjoutClientsLoan({
-  email,
   geo,
   dossiers,
   onAdd,
   onClose,
 }: {
-  email: string;
   geo: Geo | null;
   dossiers: DossierLoan[];
   onAdd: (nouveaux: DossierLoan[]) => void;
   onClose: () => void;
 }) {
-  void email;
   const { data: leads } = useLeads();
-  const [onglet, setOnglet] = useState<"pacpac" | "praimy">("pacpac");
+  const [onglet, setOnglet] = useState<"pacpac" | "praimy" | "main">("pacpac");
+  const [main, setMain] = useState({ nom: "", ville: "" });
+  const [errMain, setErrMain] = useState("");
   const [tous, setTous] = useState(false);
   const [q, setQ] = useState("");
   const [choix, setChoix] = useState<Set<string>>(new Set());
@@ -134,6 +133,25 @@ export default function AjoutClientsLoan({
     onAdd(out);
   };
 
+  const ajouterMain = () => {
+    const nom = main.nom.trim();
+    if (!nom) return setErrMain("Écrivez le nom du client.");
+    const cpLu = main.ville.match(/\b\d{5}\b/)?.[0] ?? "";
+    const ville = main.ville.replace(/\b\d{5}\b/, "").trim();
+    const cp = cpLu || (geo ? cpDeVille(geo, ville) : "");
+    if (!geo || !cp || !localiser(geo, cp, ville)) return setErrMain("Ville introuvable. Essayez avec le code postal.");
+    onAdd([{ ref: `main_${Date.now().toString(36)}`, client: nom, ville, cp, statut: "", categorie: "", marge: null, surface: null, kw: null, inclus: true, source: "main" }]);
+  };
+  const importer = async (f: File) => {
+    try {
+      const lus = versDossiers(await lireExcel(f)).filter((d) => d.inclus && !d.fait);
+      if (!lus.length) throw new Error("Aucun client signé dans ce fichier.");
+      onAdd(lus.map((d) => ({ ...d, source: "excel" as const })));
+    } catch (e: any) {
+      setErrMain(e?.message || "Fichier illisible.");
+    }
+  };
+
   const ligne = (id: string, deja: boolean, titre: string, sous: string) => (
     <label key={id} className={`flex items-center gap-3 px-3 py-2 rounded-xl ${deja ? "opacity-50" : "hover:bg-gray-50 cursor-pointer"}`}>
       <input type="checkbox" className="w-4 h-4" disabled={deja} checked={deja || choix.has(id)} onChange={() => basculer(id)} />
@@ -141,7 +159,7 @@ export default function AjoutClientsLoan({
         <span className="block font-semibold text-gray-900 truncate">{titre}</span>
         <span className="block text-xs text-gray-500 truncate">{sous}</span>
       </span>
-      {deja && <span className="ml-auto text-[11px] font-semibold text-emerald-700 shrink-0">déjà dans le plan</span>}
+      {deja && <span className="ml-auto text-[11px] font-semibold text-emerald-700 shrink-0">déjà ajouté</span>}
     </label>
   );
 
@@ -149,7 +167,7 @@ export default function AjoutClientsLoan({
     <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-0 sm:p-4" dir="ltr" onClick={onClose}>
       <div className="bg-white w-full max-w-2xl h-full sm:h-[85vh] sm:rounded-2xl shadow-2xl flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
-          <h2 className="text-base font-extrabold text-gray-900 mr-auto">Ajouter des clients au plan</h2>
+          <h2 className="text-base font-extrabold text-gray-900 mr-auto">Ajouter des clients</h2>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500" aria-label="Fermer">
             <X size={18} />
           </button>
@@ -160,6 +178,7 @@ export default function AjoutClientsLoan({
               [
                 ["pacpac", "Pac Pac"],
                 ["praimy", "Dossiers PRAIMY"],
+                ["main", "À la main"],
               ] as const
             ).map(([k, l]) => (
               <button key={k} onClick={() => setOnglet(k)} className={`px-4 py-1.5 rounded-lg ${onglet === k ? "bg-white shadow text-[#1f4b7f]" : "text-gray-600"}`}>
@@ -167,7 +186,7 @@ export default function AjoutClientsLoan({
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={`flex flex-wrap items-center gap-2 ${onglet === "main" ? "hidden" : ""}`}>
             <div className="relative flex-1 min-w-[200px]">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, ville, code postal…" className="w-full border border-gray-200 rounded-xl pl-9 pr-3 py-2 text-sm" autoFocus />
@@ -179,7 +198,15 @@ export default function AjoutClientsLoan({
           </div>
         </div>
         <div className="flex-1 overflow-y-auto px-2 py-2 text-sm">
-          {onglet === "pacpac" ? (
+          {onglet === "main" ? (
+            <div className="space-y-3 px-2 py-2">
+              <label className="block text-[13px] font-semibold text-gray-600">Nom du client<input value={main.nom} onChange={(e) => setMain({ ...main, nom: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900" data-main-nom="" /></label>
+              <label className="block text-[13px] font-semibold text-gray-600">Ville ou code postal<input value={main.ville} onChange={(e) => setMain({ ...main, ville: e.target.value })} onKeyDown={(e) => e.key === "Enter" && ajouterMain()} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900" data-main-ville="" /></label>
+              <button onClick={ajouterMain} className="rounded-xl bg-[#f97316] px-4 py-2 text-sm font-bold text-white hover:bg-[#ea580c]" data-main-ok="">Ajouter ce client</button>
+              <label className="flex w-fit cursor-pointer items-center gap-1.5 pt-3 text-[13px] font-semibold text-[#1f4b7f] hover:underline"><FileUp size={14} /> ou prendre les signés d'un fichier Excel PRAIMY<input type="file" accept=".xlsx" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importer(f); e.target.value = ""; }} /></label>
+              {errMain && <p className="text-sm font-semibold text-red-600">{errMain}</p>}
+            </div>
+          ) : onglet === "pacpac" ? (
             leads === null ? (
               <p className="text-center text-gray-500 py-10">Chargement de Pac Pac…</p>
             ) : listePP.length ? (
@@ -202,8 +229,8 @@ export default function AjoutClientsLoan({
           <button onClick={onClose} className="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">
             Annuler
           </button>
-          <button disabled={!choix.size} onClick={ajouter} className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#f97316] hover:bg-[#ea580c] shadow-sm disabled:opacity-40">
-            Ajouter au plan
+          <button disabled={!choix.size} onClick={ajouter} data-valider-ajout="" className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#f97316] hover:bg-[#ea580c] shadow-sm disabled:opacity-40">
+            Ajouter{choix.size ? ` (${choix.size})` : ""}
           </button>
         </div>
       </div>

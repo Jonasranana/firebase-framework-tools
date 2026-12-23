@@ -3,7 +3,8 @@
 // pose…), à part dans le menu. On choisit le formulaire, puis le client :
 // suggestions de Pac Pac dès 2 lettres (nom, ville ou téléphone), ou un nom
 // tapé librement pour un client qui n'est pas dans le CRM. En bas, les
-// derniers formulaires envoyés (PDF rangés dans les Documents).
+// derniers formulaires envoyés (PDF rangés dans les Documents). Autour : le mode
+// d'emploi du CRM et les 8 étapes du chantier (components/GuideTerrain.tsx).
 // ─────────────────────────────────────────────────────────────────────────
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
@@ -15,6 +16,7 @@ import { CRM_LEADS_COLLECTION, formatPhone, type Lead } from "@/lib/crm";
 import { FORMULAIRES, formulaireDe } from "@/lib/formulaires";
 import { dateFr } from "@/lib/formTerrain";
 import { memberName } from "@/lib/crmTeam";
+import { EtapesChantier, GestesCRM } from "@/components/GuideTerrain";
 
 const FormulaireTerrain = lazy(() => import("@/components/FormulaireTerrain"));
 
@@ -78,6 +80,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   const [q, setQ] = useState("");
   const [ouvert, setOuvert] = useState<{ lead: Lead; libre: boolean; formId: string } | null>(null);
   const zoneForm = useRef<HTMLDivElement>(null);
+  const champClient = useRef<HTMLInputElement>(null);
   const [envois, setEnvois] = useState<Envoi[] | null>(null);
   const [aRattacher, setARattacher] = useState<string | null>(null);
 
@@ -137,6 +140,12 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
     setQ("");
     setTimeout(() => zoneForm.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
+  // Depuis une étape du guide : le formulaire est choisi, il reste à taper le client.
+  const demarrer = (id: string) => {
+    setFormId(id);
+    champClient.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    champClient.current?.focus({ preventScroll: true });
+  };
   // Entrée : la fiche dont le nom correspond exactement, sinon le nom tapé (client hors CRM).
   const valider = () => {
     const nom = q.trim();
@@ -186,7 +195,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   };
 
   return (
-    <div className="space-y-4 w-full">
+    <div className="flex w-full flex-col gap-4">
       <BarrePage className="!mb-0">
         <LibelleBarre>Formulaire</LibelleBarre>
         {FORMULAIRES.map((f) => (
@@ -196,12 +205,15 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
         ))}
       </BarrePage>
 
+      {!ouvert && <div className="max-sm:order-1"><GestesCRM /></div>}
+
       <div className="grid gap-4 lg:grid-cols-2 items-start">
       <section className="rounded-xl border border-[#e6eaf2] bg-white p-4 space-y-3">
-        <h2 className="text-[15px] font-bold text-gray-900">Le client</h2>
+        <h2 className="text-[15px] font-bold text-gray-900">Le client · {def.nom}</h2>
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
+            ref={champClient}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
@@ -295,7 +307,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
       </section>
       </div>
 
-      <div ref={zoneForm} className="scroll-mt-20">
+      <div ref={zoneForm} className={ouvert ? "scroll-mt-20" : "hidden"}>
         {ouvert && (
           <Suspense fallback={<p className="text-sm text-gray-400 p-4">Ouverture du formulaire…</p>}>
             <FormulaireTerrain
@@ -315,6 +327,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
         )}
       </div>
 
+      {!ouvert && <div className="max-sm:order-2"><EtapesChantier onFormulaire={demarrer} /></div>}
     </div>
   );
 }

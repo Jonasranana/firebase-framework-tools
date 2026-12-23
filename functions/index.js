@@ -3264,6 +3264,23 @@ Object.assign(
   }),
 );
 
+// ── Parrainage : SMS envoyé par Twilio et crédit restant (23/12) : voir functions/parrainageSms.js ──
+Object.assign(
+  exports,
+  require("./parrainageSms")({
+    db,
+    logger,
+    FieldValue: require("firebase-admin/firestore").FieldValue,
+    onCall,
+    HttpsError,
+    isCrmMember,
+    toE164French,
+    TWILIO_ACCOUNT_SID,
+    TWILIO_AUTH_TOKEN,
+    TWILIO_FROM_NUMBER,
+  }),
+);
+
 // ── Relance SMS des demandes incomplètes du site (texte validé par Jonas le 28/11/2026) ──
 // Voir functions/relanceIncomplets.js.
 // ── SMS « choisissez un créneau » après 2 NRP (6/12) : voir functions/smsNrp.js ──

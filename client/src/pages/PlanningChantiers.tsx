@@ -115,7 +115,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
     return m;
   }, [clients, types, admin]);
 
-  // Poses prévues par la tournée de Loan (calcul de la page Tournées) : en pointillé, tant que la fiche n'a pas cette date.
+  // Poses placées dans « Nos poseurs » : en pointillé, tant que la fiche n'a pas cette date.
   const loanParJour = useMemo(() => {
     const m = new Map<string, PrevuLoan[]>();
     if (!voirLoan) return m;
@@ -215,7 +215,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
         setJourOuvert(p.date);
         setAjout({ type: "vt", id: "", heure: "" });
       }}
-      title={`Tournée de Loan (semaine ${p.semaine}), pose prévue : ${p.client} (${p.ville}). Pas encore inscrite dans la fiche.`}
+      title={`Prévu avec ${p.poseur ?? "un poseur"} : ${p.client} (${p.ville}). Pas encore inscrite dans la fiche.`}
       className={`flex w-full items-center gap-1.5 rounded px-1 text-left italic text-gray-500 hover:bg-gray-100 ${grand ? "py-1 text-[13px]" : "py-[3px] text-[12px]"}`}
     >
       <i className="h-2 w-2 shrink-0 rounded-full border border-dashed border-gray-400" />
@@ -287,9 +287,9 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
               <button
                 onClick={() => setVoirLoan(!voirLoan)}
                 className={`flex items-center gap-1.5 rounded-md px-2 py-1 hover:bg-gray-50 ${voirLoan ? "text-gray-700" : "text-gray-300"}`}
-                title="Poses calculées par la tournée de Loan, pas encore inscrites dans la fiche"
+                title="Poses placées dans « Nos poseurs », pas encore inscrites dans la fiche"
               >
-                <i className="h-2 w-2 rounded-full border border-dashed border-gray-400" /> Tournée de Loan (prévu)
+                <i className="h-2 w-2 rounded-full border border-dashed border-gray-400" /> Prévu (nos poseurs)
               </button>
             )}
             <span className="flex items-center gap-1.5 px-2 text-gray-400" title="Pose programmée alors que MaPrimeRénov' n'est pas reçue">
@@ -537,11 +537,11 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
                   return (
                     <div key={`loan-${p.ref}`} className="rounded-2xl border border-dashed border-cyan-400 bg-cyan-50/60 p-3">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-cyan-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Tournée de Loan · semaine {p.semaine}</span>
+                        <span className="rounded-full bg-cyan-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Prévu avec {p.poseur ?? "un poseur"}</span>
                         <span className="font-extrabold text-gray-900 truncate">{p.client}</span>
                         <span className="ml-auto text-xs text-gray-500 truncate">{p.ville}</span>
                       </div>
-                      <p className="mt-1 text-xs text-gray-600">Pose prévue par le calcul de la tournée, pas encore inscrite dans la fiche.</p>
+                      <p className="mt-1 text-xs text-gray-600">Pose placée dans « Nos poseurs », pas encore inscrite dans la fiche.</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {l ? (
                           <>
@@ -556,7 +556,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
                             </button>
                           </>
                         ) : (
-                          <span className="text-xs text-gray-500">Client du fichier Excel, sans fiche Pac Pac liée.</span>
+                          <span className="text-xs text-gray-500">Client ajouté à la main, sans fiche Pac Pac.</span>
                         )}
                       </div>
                     </div>

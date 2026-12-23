@@ -31,7 +31,7 @@ export function accesDe(email: string): GroupeAcces[] {
         { label: "Corbeille et doublons", ok: true },
         { label: "Archives Monday et clients (copie Monday)", ok: true },
         { label: "Marges PRAIMY", ok: argent },
-        { label: "Tournées Loan", ok: argent },
+        { label: "Nos poseurs", ok: argent },
         { label: "Planning chantiers", ok: direction },
         { label: "Actualités aides", ok: direction },
         { label: "Pub Meta (rentabilité)", ok: renta },

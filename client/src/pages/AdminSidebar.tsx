@@ -70,7 +70,7 @@ const GROUPES: { id: string; titre: string; couleur: string; pages: AdminPageKey
   { id: "g_terrain", titre: "Terrain", couleur: "#ea580c", pages: ["terrain"] },
   { id: "g_bets", titre: "BETS", couleur: "#4f46e5", pages: ["bets"] },
   { id: "g_praimy", titre: "PRAIMY", couleur: "#7c3aed", pages: ["praimy", "marges", "bareme"] },
-  { id: "g_loan", titre: "Loan · Chantiers", couleur: "#0891b2", pages: ["planning", "loan"] },
+  { id: "g_loan", titre: "Chantiers", couleur: "#0891b2", pages: ["planning", "loan"] },
   { id: "g_renta", titre: "Rentabilité", couleur: "#db2777", pages: ["renta", "stats"] },
   { id: "g_entreprise", titre: "Entreprise", couleur: "#0e7490", pages: ["rge"] },
   // Tableaux de l'activité LED (ex. « Tableau pour Dépôt ») : les tableaux ajoutés avant le nouveau menu.

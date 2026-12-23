@@ -44,8 +44,8 @@ const TEXTES: Record<string, { titre: string; lignes: string[] }> = {
     lignes: ["Les clients signés : pré-visites et poses à caler.", "Touchez un client pour fixer les dates, l'heure et le poseur."],
   },
   loan: {
-    titre: "Tournées Loan",
-    lignes: ["Importez le fichier Excel des dossiers : le CRM organise les poses semaine par semaine, avec la route, les nuits et ce qu'il nous reste."],
+    titre: "Nos poseurs",
+    lignes: ["Ajoutez les clients à poser, puis choisissez le poseur et la semaine : le CRM met les jours dans l'ordre et montre le trajet sur la carte."],
   },
   renta: {
     titre: "Pub Meta",
