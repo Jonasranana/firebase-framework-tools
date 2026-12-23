@@ -72,7 +72,7 @@ if (ECRIRE) {
     const ref = db.doc(`crm_leads/${x.id}`);
     await db.runTransaction(async (tx) => {
       const c = (await tx.get(ref)).data(); if (!c || c.status !== "a_appeler" || c.group !== "led_anciens") return;
-      tx.update(ref, { status: g.cle, updatedBy: "automation", notes: FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 12), text: `🧹 Rangement : étiquette « À appeler » → « ${lab[g.cle]} » : déjà appelé pour une pompe à chaleur, résultat « ${String(g.t).trim()} » dans l'ancien Monday (tableau ${g.b}).`, by: "automation", at, kind: "statut" }) }); n++;
+      tx.update(ref, { status: g.cle, updatedBy: "automation", notes: FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 12), text: `🧹 Rangement : étiquette « À appeler » → « ${lab[g.cle]} » : déjà appelé pour une pompe à chaleur, résultat « ${String(g.t).trim()} » dans l'ancien Monday (tableau ${g.b})${g.tel ? "" : ", retrouvé par le nom : à vérifier"}.`, by: "automation", at, kind: "statut" }) }); n++;
     });
   }
   let ok = 0; for (const { x, g } of plan) if ((await db.doc(`crm_leads/${x.id}`).get()).data()?.status === g.cle) ok++;
