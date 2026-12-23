@@ -18,7 +18,7 @@ const NOMS_PAGES: Record<string, string> = {
   marges: "Marges",
   bareme: "Barème",
   planning: "Planning",
-  loan: "Tournées Loan",
+  loan: "Nos poseurs",
   renta: "Pub Meta",
   stats: "Équipe & leads",
   bets: "BETS",

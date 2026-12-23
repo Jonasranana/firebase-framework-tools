@@ -1,20 +1,19 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { ongletClasse } from "@/components/BarrePage";
-import { CalendarDays, Truck } from "lucide-react";
+import { CalendarDays, HardHat } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { TOTALS_VIEWERS } from "@/lib/crm";
 import type { PrevuLoan } from "@/lib/tourneesLoan";
 
 // ─────────────────────────────────────────────────────────────────────────
-// « Chantiers et tournées » (demande de Jonas du 14/12) : le calendrier des
-// chantiers (pré-visites, poses, dépôts MPR) et les tournées de Loan réunis.
-// Les poses calculées par la tournée apparaissent dans le calendrier (en
-// pointillé) ; un clic les inscrit dans la fiche Pac Pac. Les tournées (avec
-// les marges) restent réservées aux administrateurs.
+// « Chantiers et tournées » : le calendrier des chantiers (pré-visites, poses, dépôts MPR) et
+// « Nos poseurs » (23/12, avant : tournées de Loan) réunis. Les poses placées chez un poseur
+// apparaissent dans le calendrier (en pointillé) ; un clic les inscrit dans la fiche Pac Pac.
+// « Nos poseurs » (avec les marges) reste réservé aux administrateurs.
 // ─────────────────────────────────────────────────────────────────────────
 const PlanningChantiers = lazy(() => import("./PlanningChantiers"));
-const TourneesLoan = lazy(() => import("./TourneesLoan"));
+const NosPoseurs = lazy(() => import("./NosPoseurs"));
 
 type Onglet = "calendrier" | "tournees";
 const CLE = "crm-chantiers-onglet";
@@ -47,17 +46,19 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
     }
     return m;
   }, [leads]);
+  const installes = useMemo(() => new Set((leads ?? []).filter((l) => l.fields.pipeline === "Installé").map((l) => l.id)), [leads]);
   const [erreur, setErreur] = useState("");
 
   // Inscrire la date de pose de la tournée dans la fiche Pac Pac (même enregistrement que le calendrier).
   const fixer = useCallback(
-    async (leadId: string, date: string) => {
+    async (leadId: string, date: string, poseur = "") => {
       const l = (leads ?? []).find((x) => x.id === leadId);
       if (!l) return setErreur("Fiche Pac Pac introuvable (supprimée ?).");
       try {
         const { m, db } = await crmFirestore();
         const data: Record<string, any> = { updatedAt: m.serverTimestamp(), updatedBy: email, "fields.datePose": date };
         if (l.fields.pipeline !== "Installé") data["fields.pipeline"] = "Pose programmée";
+        if (poseur && !l.fields.poseur) data["fields.poseur"] = poseur;
         await m.updateDoc(m.doc(db, "crm_leads", leadId), data);
         setErreur("");
       } catch {
@@ -68,9 +69,9 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
   );
 
   const nbPrevus = prevus.filter((p) => !p.leadId || datesPose[p.leadId] !== p.date).length;
-  const ONGLETS: { k: Onglet; label: string; I: typeof Truck; info?: string }[] = [
+  const ONGLETS: { k: Onglet; label: string; I: typeof HardHat; info?: string }[] = [
     { k: "calendrier", label: "Calendrier", I: CalendarDays },
-    ...(admin ? [{ k: "tournees" as Onglet, label: "Tournées de Loan", I: Truck, info: nbPrevus ? `${nbPrevus} prévue${nbPrevus > 1 ? "s" : ""}` : "" }] : []),
+    ...(admin ? [{ k: "tournees" as Onglet, label: "Nos poseurs", I: HardHat, info: nbPrevus ? `${nbPrevus} prévue${nbPrevus > 1 ? "s" : ""}` : "" }] : []),
   ];
 
   return (
@@ -92,10 +93,10 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
       )}
       <Suspense fallback={<p className="py-10 text-center text-sm text-gray-500">Chargement…</p>}>
         {onglet === "calendrier" && <PlanningChantiers email={email} onOpenLead={onOpenLead} prevusLoan={admin ? prevus : undefined} />}
-        {/* Les tournées restent chargées (calcul des poses prévues pour le calendrier), cachées sur l'onglet Calendrier. */}
+        {/* « Nos poseurs » reste chargé (calcul des poses prévues pour le calendrier), cachées sur l'onglet Calendrier. */}
         {admin && (
           <div className={onglet === "tournees" ? "" : "hidden"}>
-            <TourneesLoan email={email} onPlan={onPlan} datesPose={datesPose} onFixer={fixer} />
+            <NosPoseurs email={email} onPlan={onPlan} datesPose={datesPose} installes={installes} onFixer={fixer} onOpenLead={onOpenLead} />
           </div>
         )}
       </Suspense>

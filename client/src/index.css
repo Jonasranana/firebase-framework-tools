@@ -365,14 +365,26 @@ html.crm-sombre img,
 html.crm-sombre video,
 html.crm-sombre canvas,
 html.crm-sombre iframe,
-html.crm-sombre .leaflet-container,
 html.crm-sombre [data-garder-couleurs],
 html.crm-sombre .bg-black\/20,
 html.crm-sombre .bg-black\/30,
 html.crm-sombre .bg-black\/40,
 html.crm-sombre .bg-black\/80 { filter: invert(1) hue-rotate(180deg); }
 html.crm-sombre [data-garder-couleurs] img { filter: none; }
-html.crm-sombre .leaflet-container img { filter: none; }
+html.crm-sombre [data-garder-couleurs] canvas { filter: none; }
+
+/* ── Carte de « Nos poseurs » (components/CartePoseurs.tsx) ── */
+.crm-carte-ville { font: 600 11px/1 system-ui, sans-serif; color: #5b7391; text-shadow: 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; transition: opacity .2s; }
+.crm-carte-pres .crm-carte-ville { opacity: 0 !important; }
+.crm-carte-depart { display: flex; align-items: center; gap: 5px; padding: 5px 10px 5px 8px; border-radius: 999px; border: 2px solid #fff; color: #fff; font: 700 12px/1 system-ui, sans-serif; box-shadow: 0 6px 14px rgba(18,47,77,.35); white-space: nowrap; }
+.crm-carte-repere { position: relative; display: block; width: 34px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.crm-carte-repere svg { display: block; filter: drop-shadow(0 5px 5px rgba(18,47,77,.3)); transform-origin: 50% 92%; transition: transform .18s ease; }
+.crm-carte-repere b { position: absolute; left: 0; right: 0; top: 8px; text-align: center; font: 800 13px/15px system-ui, sans-serif; color: #fff; transition: transform .18s ease; }
+.crm-carte-repere i { position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -8px); padding: 4px 8px; border-radius: 8px; background: #122f4d; color: #fff; font: 600 12px/1.2 system-ui, sans-serif; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.crm-carte-repere:hover i, .crm-carte-repere.choisi i { opacity: 1; }
+.crm-carte-repere:hover svg, .crm-carte-repere.choisi svg { transform: scale(1.22); }
+.crm-carte-repere:hover b, .crm-carte-repere.choisi b { transform: translateY(-5px) scale(1.15); }
+.crm-carte-repere.choisi { z-index: 3; }
 
 /* Mode sombre : les fonds vert / orange / rouge des lignes de Pac Pac (Tableau et Liste) gardent
    de vraies couleurs (pas des couleurs inversées). Le fond est posé sur un calque à part

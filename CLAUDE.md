@@ -1059,3 +1059,16 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 ### 2026-12-23 — Budget de la campagne du site : 35 → 42 € ? (lecture seule)
 
 - Windsor, campagne du site : du 9 au 15/12 229 € / 4 prospects (57 €), du 16 au 22/12 261 € / 12 prospects (22 €) ; 11 734 personnes touchées en 14 jours, 2,45 vues par personne. Conseil : rester à 35 € pendant les fêtes, puis 42 € début janvier si le coût par prospect tient. Rien modifié dans Meta.
+
+### 2026-12-23 — Anciens clients LED : étiquettes d'après les anciens appels
+
+- Remarque de Jonas : l'étiquette doit dire ce qui a déjà été fait. Le 22/12, les fiches créées avaient toutes été mises « À appeler » sans regarder l'historique (erreur de Claude). Lecture seule puis écriture (script ponctuel par workflow, retiré, nombres seulement) : anciens tableaux Monday de prospection pompe à chaleur, colonne du résultat d'appel.
+- 279 fiches dans le groupe, 234 « À appeler » : **48 corrigées** (18 Pas éligible à la PAC, 11 Client Perdu, 8 Me rappelle, 3 NRP, 2 Rappel demandé, 2 Attente docs, 1 Intéressé, 1 Proposition PRAIMY, 1 Docs reçus, 1 Mauvais numéro), groupe et attribution inchangés, relu 48/48. 11 retrouvées par le nom seulement (note « à vérifier »). 186 restent « À appeler » : aucun résultat d'appel retrouvé. Sauvegarde `crm_rangement/2026-12-23-led-etiquettes`.
+
+### 2026-12-23 — Parrainage par Twilio, page Terrain guidée, « Nos poseurs » (préparés, pas en ligne)
+
+- Demandes de Jonas. **Parrainage** : `functions/parrainageSms.js` (+ test, lancé avant chaque déploiement), fonction appelable `parrainageSms` (`solde`, `envoyer`) ; bouton « Envoyer le SMS » (plus de « Copier le SMS »), crédit Twilio restant en haut, rouge s'il est bas. Équipe seulement, portable seulement, lundi–samedi 8 h–20 h, pas de fiche « ne plus appeler », confirmation pour un 2e envoi, verrou contre les doubles clics (`crm_sms_parrainage`). Texte raccourci à 2 SMS, avec STOP.
+- **Terrain** : `client/src/components/GuideTerrain.tsx`, « Sur le CRM, en 4 gestes » en haut, « Le chantier, du début à la fin » en 8 étapes chiffrées ; cachés pendant qu'un formulaire est rempli.
+- **Nos poseurs** (remplace « Tournées de Loan ») : `client/src/pages/NosPoseurs.tsx`, `client/src/lib/poseurs.ts`, `client/src/components/CartePoseurs.tsx` (MapLibre, sans clé ; `leaflet` retiré ; contours dans `client/public/data/departements.json`). Page vide au départ, poseurs à ajouter (Loan déjà là), clients ajoutés depuis Pac Pac, PRAIMY, à la main ou Excel, puis poseur + semaine ; « Organiser pour moi » ; « Fixer la date » écrit `datePose`, « Pose programmée » et le poseur si la case est vide. Données : `crm_boards/poseurs_planning` ; l'ancien plan reste dans `crm_boards/tournees_loan`, plus lu.
+- Vérifié : tsc 0 erreur, build OK, 64 tests ; aperçu avec fiches fictives (1440, 1920 px, iPhone, sombre) : parcours complet, aucune erreur, rien ne déborde ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19). Non vérifié d'ici : Twilio réel (aucun SMS envoyé), plan des rues en zoomant (OpenStreetMap bloqué ici), chargement complet des fonctions serveur.
+- Statut : en attente du go de Jonas (fusion + déploiement).

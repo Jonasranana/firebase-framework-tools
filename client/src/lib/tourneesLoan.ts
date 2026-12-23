@@ -27,9 +27,11 @@ export type DossierLoan = {
   margeModifiee?: boolean; // marge corrigée à la main : gardée lors d'un nouvel import
   note?: string;
   semaine?: number | null; // semaine choisie à la main (1 = première semaine du plan) ; vide = automatique
-  source?: "excel" | "pacpac" | "praimy"; // d'où vient le client (vide = fichier Excel)
+  source?: "excel" | "pacpac" | "praimy" | "main"; // d'où vient le client (vide = fichier Excel)
   leadId?: string; // fiche Pac Pac liée (ajout depuis le CRM)
   adresse?: string; // adresse complète si connue (pour Google Maps)
+  poseurId?: string | null; // « Nos poseurs » : qui pose (vide = à placer)
+  lundi?: string | null; // « Nos poseurs » : lundi de la semaine choisie, AAAA-MM-JJ
 };
 
 export type ParamsLoan = {
@@ -702,7 +704,7 @@ export function versDossiers(rows: string[][]): DossierLoan[] {
 }
 
 // Pose prévue par la tournée de Loan (calcul), affichée dans le calendrier des chantiers.
-export type PrevuLoan = { date: string; client: string; ville: string; leadId?: string; semaine: number; ref: string };
+export type PrevuLoan = { date: string; client: string; ville: string; leadId?: string; semaine: number; ref: string; poseur?: string };
 export const prevusDe = (res: Resultat | null): PrevuLoan[] =>
   (res?.lignes ?? [])
     .filter((l) => l.tournee && l.date && !l.d.fait && l.d.inclus)
