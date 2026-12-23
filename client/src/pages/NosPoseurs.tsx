@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CalendarCheck, CalendarDays, CheckCircle2, ExternalLink, HardHat, Hotel, MapPin, Pencil, Plus, Settings, Smartphone, Sparkles, Truck, UserPlus, X } from "lucide-react";
 import { BarrePage, CARTE, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { crmFirestore } from "@/lib/crmDb";
-import { useSimuParams } from "@/lib/margeSimu";
+import { useSimuParams, type Bareme } from "@/lib/margeSimu";
 import { lienTrajet, lieuDe } from "@/lib/liensMaps";
 import { placerAdresse } from "@/lib/adresses";
 import { cpDeVille, loadGeo, localiser, type DossierLoan, type Geo, type ParamsLoan, type PrevuLoan } from "@/lib/tourneesLoan";
@@ -38,6 +38,7 @@ const REGLAGES: { k: keyof ParamsLoan; label: string; unite: string; step?: numb
 export default function NosPoseurs({
   email,
   onPlan,
+  baremes,
   datesPose,
   installes,
   onFixer,
@@ -45,6 +46,7 @@ export default function NosPoseurs({
 }: {
   email: string;
   onPlan?: (prevus: PrevuLoan[]) => void;
+  baremes?: Record<string, Bareme>;
   datesPose: Record<string, string>;
   installes: Set<string>;
   onFixer: (leadId: string, date: string, poseur: string) => void;
@@ -142,7 +144,11 @@ export default function NosPoseurs({
   };
 
   // Un client passé en « Installé » dans sa fiche sort tout seul du planning.
-  const dossiers = useMemo(() => tousDossiers.filter((d) => !d.leadId || !installes.has(d.leadId)), [tousDossiers, installes]);
+  // Le barème (avant / depuis le 11/12/2026) vient toujours de la fiche quand le client en a une.
+  const dossiers = useMemo(
+    () => tousDossiers.filter((d) => !d.leadId || !installes.has(d.leadId)).map((d) => (d.leadId && baremes?.[d.leadId] ? { ...d, bareme: baremes[d.leadId] } : d)),
+    [tousDossiers, installes, baremes],
+  );
   const plan = useMemo(() => (geo ? calculerPlan(dossiers, poseurs, geo, params, simu) : []), [geo, dossiers, poseurs, params, simu]);
   useEffect(() => onPlan?.(prevusPoseurs(plan)), [plan, onPlan]);
   // Programme de chaque poseur, pour son application : enregistré dès qu'il change.
@@ -206,9 +212,9 @@ export default function NosPoseurs({
   };
   const toutOrganiser = () => {
     if (!geo) return;
-    const r = organiser(tousDossiers.filter((d) => !d.leadId || !installes.has(d.leadId)), poseurs, geo, params, simu);
-    const par = new Map(r.dossiers.map((d) => [d.ref, d]));
-    if (r.places) enregistrer({ dossiers: tousDossiers.map((d) => par.get(d.ref) ?? d) });
+    const r = organiser(dossiers, poseurs, geo, params, simu);
+    const par = new Map(r.dossiers.map((d) => [d.ref, { poseurId: d.poseurId, lundi: d.lundi }]));
+    if (r.places) enregistrer({ dossiers: tousDossiers.map((d) => ({ ...d, ...par.get(d.ref) })) });
     setInfo(`${r.places} client${r.places > 1 ? "s" : ""} placé${r.places > 1 ? "s" : ""}.${r.restent ? ` ${r.restent} reste${r.restent > 1 ? "nt" : ""} à placer : ville introuvable, ou trop loin pour y aller pour un seul client.` : ""}`);
   };
 
@@ -441,6 +447,7 @@ function Semaine({
                   {semaineSelect(d)}
                   <ChampDiffere valeur={d.adresse ?? ""} placeholder="Adresse exacte (n° et rue)" onOk={(v) => onModifier(d, { adresse: v, pos: null })} marque="adresse" />
                   <ChampDiffere valeur={d.notePoseur ?? ""} placeholder="Message pour le poseur (portail, matériel…)" onOk={(v) => onModifier(d, { notePoseur: v })} marque="note" />
+                  {!d.leadId && <label className="flex items-center gap-2 text-[12.5px] text-gray-600">Devis signé le <input type="date" data-champ="signature" value={d.signature ?? ""} onChange={(e) => onModifier(d, { signature: e.target.value || null })} className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-[13px] text-gray-900" /></label>}
                   {d.leadId && <button onClick={() => onOpenLead(d.leadId!)} className="text-[12px] font-bold text-[#1f4b7f] hover:underline">Ouvrir la fiche</button>}
                 </div>
               )}

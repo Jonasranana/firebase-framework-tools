@@ -4,6 +4,8 @@ import { CalendarDays, HardHat } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { TOTALS_VIEWERS } from "@/lib/crm";
+import { baremeOf } from "@/lib/chantiers";
+import type { Bareme } from "@/lib/margeSimu";
 import type { PrevuLoan } from "@/lib/tourneesLoan";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -46,6 +48,8 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
     }
     return m;
   }, [leads]);
+  // Barème de chaque client (devis signé avant ou depuis le 11/12/2026), pour la marge de « Nos poseurs ».
+  const baremes = useMemo(() => Object.fromEntries((leads ?? []).map((l) => [l.id, baremeOf(l)])) as Record<string, Bareme>, [leads]);
   const installes = useMemo(() => new Set((leads ?? []).filter((l) => l.fields.pipeline === "Installé").map((l) => l.id)), [leads]);
   const [erreur, setErreur] = useState("");
 
@@ -96,7 +100,7 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
         {/* « Nos poseurs » reste chargé (calcul des poses prévues pour le calendrier), cachées sur l'onglet Calendrier. */}
         {admin && (
           <div className={onglet === "tournees" ? "" : "hidden"}>
-            <NosPoseurs email={email} onPlan={onPlan} datesPose={datesPose} installes={installes} onFixer={fixer} onOpenLead={onOpenLead} />
+            <NosPoseurs email={email} onPlan={onPlan} datesPose={datesPose} baremes={baremes} installes={installes} onFixer={fixer} onOpenLead={onOpenLead} />
           </div>
         )}
       </Suspense>

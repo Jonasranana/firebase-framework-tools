@@ -1096,3 +1096,16 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
 - Le 21/12, GitHub Actions est désactivé sur le dépôt (« Actions has been disabled for this repository ») : la veille du soir (`publier-actu.yml`) et les déploiements ne peuvent pas partir tant qu'il n'est pas réactivé.
 - Statut : branche seulement, en attente du go de Jonas (avec l'article du 14/12).
+
+### 2026-12-23 — Audit de l'espace pro : 7 corrections (préparées, pas en ligne)
+
+- Demande de Jonas (« prépare toutes les corrections, sans mettre en ligne »).
+- **Barème par date de devis** : `baremeOf` dans `client/src/lib/chantiers.ts`, seule règle pour le calendrier, Pub Meta, Dossiers PRAIMY et « Nos poseurs ». Devis signé depuis le 11/12/2026 : barème 2027 (CEE seules, on n'attend plus MaPrimeRénov'). Avant, ou dossier MaPrimeRénov' déjà déposé / reçu : ancien barème. Date lue dans le nouveau champ « Devis signé le » (`fields.dateSignature`, fiche du calendrier), sinon date de l'étiquette « Signé », sinon arrivée de la fiche ; pas encore signé : 2027. CEE 2027 = `primeCee` de la fiche, sinon **estimation** du simulateur (réglages d'origine), moins frais Praimy et fourni-posé. Le minimum de 2 500 € reste. À confirmer avec le délégataire.
+- **Nos poseurs** (`tourneesLoan.ts`, `NosPoseurs.tsx`, `Chantiers.tsx`) : marge au bon barème ; date de signature modifiable au crayon pour un client sans fiche.
+- **Marges PRAIMY** : s'ouvre toujours sur « Barème 2027 », l'ancien à un clic.
+- **Ancien « Devis PAC »** (`#devis`) et `MargesPremi` retirés de `OutilDevis.tsx` (environ 670 lignes).
+- **Page en panne** : `ErrorBoundary` avec `page` dans `AdminShell.tsx` : message dans la page seulement, menu et autres pages utilisables.
+- **Téléphone** : titres de page en entier (bouton « i » et état des mails cachés sur téléphone, sauf erreur de la boîte mail) ; dates de Pub Meta dans l'écran.
+- **Dossier RGE** : note du Kbis mise à jour (appeler le greffe) ; notes périmées de la décennale, de la RC pro et de l'URSSAF retirées.
+- Vérifié : tsc 0 erreur, build OK, 67 tests ; 13 cas de barème ; 19 adresses du CRM à 1440, 1920 px et iPhone (aucun titre coupé, rien ne déborde ; seule erreur : Documents, due aux fausses données) ; panne simulée ; marge des poseurs avant / après ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : les vraies fiches.
+- Statut : branche seulement, en attente du go de Jonas. La branche contient aussi les articles du 14/12 et du 21/12.

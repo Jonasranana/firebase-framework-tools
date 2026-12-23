@@ -3,6 +3,8 @@ import React, { Component, type ErrorInfo, type ReactNode } from "react";
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
+  // Panne limitée à une page du CRM : le menu et le reste continuent de marcher.
+  page?: boolean;
 }
 
 interface State {
@@ -36,6 +38,17 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback;
+      if (this.props.page)
+        return (
+          <div data-page-en-panne="" className="mx-auto mt-10 max-w-md rounded-xl border border-[#e6eaf2] bg-white p-6 text-center">
+            <h2 className="text-base font-bold text-gray-900">Cette page a un problème</h2>
+            <p className="mt-1 text-sm text-gray-500">Le reste du CRM marche toujours : vous pouvez ouvrir une autre page dans le menu.</p>
+            <button onClick={() => this.setState({ hasError: false, error: null })} className="mt-4 rounded-lg bg-[#1f4b7f] px-4 py-2 text-sm font-bold text-white hover:bg-[#173a5e]">
+              Réessayer
+            </button>
+            {this.state.error?.message && <p className="mt-3 truncate font-mono text-[11px] text-gray-400">{this.state.error.message}</p>}
+          </div>
+        );
 
       return (
         <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
