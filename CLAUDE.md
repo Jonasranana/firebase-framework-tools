@@ -1073,7 +1073,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 64 tests ; aperçu avec fiches fictives (1440, 1920 px, iPhone, sombre) : parcours complet, aucune erreur, rien ne déborde ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19). Non vérifié d'ici : Twilio réel (aucun SMS envoyé), plan des rues en zoomant (OpenStreetMap bloqué ici), chargement complet des fonctions serveur.
 - Statut : « Mets les trois en ligne » de Jonas du 23/12, PR 539, version `7c6f2dd`, déploiement n° 658 réussi (64 tests, `parrainageSms` créée).
 
-### 2026-12-23 — Carte des poseurs jusqu'à la maison, application du poseur (préparées, pas en ligne)
+### 2026-12-23 — Carte des poseurs jusqu'à la maison, application du poseur
 
 - Demande de Jonas (tourner la carte, zoomer très précisément, une application pour le poseur avec son lien et un bouton pour voir ce qu'il voit).
 - **Carte** (`client/src/components/CartePoseurs.tsx`) : boutons zoom, tourner, « Faire tourner », 3D / à plat, relief, plan / vue du ciel, tout voir, plein écran ; recherche d'une ville ou d'une adresse ; « Voir la maison ». Sources gratuites sans clé : IGN Géoplateforme (plan, photos aériennes, adresses), OpenFreeMap (bâtiments), Terrain Tiles (relief). `client/src/lib/adresses.ts` : position exacte d'une adresse (seule l'adresse est envoyée, jamais le nom).
@@ -1082,4 +1082,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Serveur** : `functions/poseurApp.js` (+ test, lancé avant chaque déploiement) : `poseurLien` (équipe) et `poseurPlan` (application). Jetons dans `crm_poseurs_acces` et `crm_poseurs` (serveur seulement). Le programme est écrit dans `crm_boards/poseurs_planning` (`programme`, `suivi`) quand la page « Nos poseurs » est ouverte.
 - Réseau de la session : data.geopf.fr et tiles.openfreemap.org ajoutés (accord de Jonas).
 - Vérifié : 67 tests, tsc 0 erreur, build OK ; aperçu ordinateur et iPhone avec clients fictifs et vraies cartes (Aix, Briançon), plein écran, aucun débordement ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19). Non vérifié d'ici : le vrai serveur (lien réel) et la fluidité sur un vrai téléphone.
-- Statut : en attente du go de Jonas (fusion + déploiement).
+- Statut : « Oui, dans cet ordre » de Jonas du 23/12, PR 540, version `a9c1141`, déploiement n° 659 réussi (67 tests, `poseurLien` et `poseurPlan` créées). Ensuite : déplacement du projet dans un dépôt privé (dépôt à créer par Jonas).
