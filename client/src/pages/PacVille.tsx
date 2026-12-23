@@ -98,10 +98,10 @@ function PageVille({ v }: { v: Ville }) {
                   Estimer mes aides gratuitement <ArrowRight size={18} />
                 </a>
                 <a
-                  href="tel:+33749525267"
+                  href="tel:+33695920409"
                   className="inline-flex items-center justify-center gap-2.5 bg-white dark:bg-slate-900 text-[#173a5e] dark:text-blue-200 px-7 py-3.5 rounded-lg font-semibold border border-slate-300 dark:border-slate-600"
                 >
-                  <Phone size={18} /> 07 49 52 52 67
+                  <Phone size={18} /> 06 95 92 04 09
                 </a>
               </div>
               <p className="mt-5 flex items-center gap-x-5 gap-y-1 flex-wrap justify-center lg:justify-start text-sm text-slate-500 dark:text-slate-400">

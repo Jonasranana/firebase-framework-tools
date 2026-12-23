@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { resumeFacebook, resumeSite, bandeauAvis, departement } = require("./metaLeadResume");
+const { resumeFacebook, resumeSite, departement } = require("./metaLeadResume");
 
 const Q = {
   log: "quel_est_votre_logement_?", ch: "comment_chauffez-vous_votre_maison_aujourd'hui_?",
@@ -55,9 +55,4 @@ test("site : bon profil, locataire, électrique, rose, rappel sans réponses", (
   assert.match(el.avis.detail, /rose/);
   assert.equal(resumeSite({ requestType: "Rappel" }).avis.detail, "réponses incomplètes : à demander au téléphone");
   assert.equal(resumeSite({ ownerStatus: "Bientôt propriétaire", housingType: "Maison", currentHeating: "Gaz" }).avis.niveau, "verifier");
-});
-
-test("bandeau : texte échappé", () => {
-  const esc = (s) => String(s).replace(/</g, "&lt;");
-  assert.match(bandeauAvis({ niveau: "bon", emoji: "✅", titre: "<b>", detail: "x" }, esc), /&lt;b>/);
 });

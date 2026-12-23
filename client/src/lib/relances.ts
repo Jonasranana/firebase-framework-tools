@@ -51,7 +51,7 @@ export function prenomEquipe(nom: string) {
   return p ? p[0].toUpperCase() + p.slice(1).toLowerCase() : "";
 }
 
-export const TEL_IP5 = "07 49 52 52 67";
+export const TEL_IP5 = "06 95 92 04 09";
 
 export function smsRelance(r: Relance, moi: string) {
   const prenom = String(r.lead.name ?? "").trim().split(/\s+/)[0] ?? "";

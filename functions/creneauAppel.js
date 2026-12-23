@@ -111,17 +111,19 @@ module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, 
           if (b?.action === "verifier") {
             const s = await lien.get();
             const valable = s.exists && !s.get("creneau") && Date.now() - Date.parse(s.get("creeLe") || "") < 7 * 86400000;
-            return void res.status(200).json(valable ? { ok: true } : { expire: true, deja: !!s.get("creneau") });
+            return void res.status(200).json(valable ? { ok: true, origine: s.get("origine") || "nrp" } : { expire: true, deja: !!s.get("creneau") });
           }
           if (!c) return void res.status(400).json({});
-          const leadId = await db.runTransaction(async (tx) => {
+          const lu = await db.runTransaction(async (tx) => {
             const s = await tx.get(lien);
             if (!s.exists || s.get("creneau") || Date.now() - Date.parse(s.get("creeLe") || "") > 7 * 86400000) return null;
             tx.update(lien, { creneau: c.libelle, choisiLe: new Date().toISOString() });
-            return s.get("leadId");
+            return { leadId: s.get("leadId"), origine: s.get("origine") || "nrp" };
           });
-          if (!leadId) return void res.status(200).json({ expire: true });
-          const note = { id: Math.random().toString(36).slice(2, 10), text: `📅 Le client a choisi (lien du SMS après NRP) d'être rappelé ${c.texte}.`, by: "Site", at: new Date().toISOString(), kind: "note" };
+          if (!lu?.leadId) return void res.status(200).json({ expire: true });
+          const { leadId } = lu;
+          const par = { bienvenue: "lien du mail de bienvenue", espace: "espace client" }[lu.origine] ?? "lien du SMS après NRP";
+          const note = { id: Math.random().toString(36).slice(2, 10), text: `📅 Le client a choisi (${par}) d'être rappelé ${c.texte}.`, by: "Site", at: new Date().toISOString(), kind: "note" };
           await db.doc(`crm_leads/${leadId}`).update({ ...(c.ymd ? { rappelLe: c.ymd, "fields.rappelHeure": c.heure } : { rappelLe: paris().ymd }), "fields.creneauAppel": c.libelle, notes: FieldValue.arrayUnion(note) });
           return void res.status(200).json({ libelle: c.libelle });
         }
@@ -135,44 +137,57 @@ module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, 
           if (!s.exists || s.get("creneau")) return null;
           const cree = s.get("createdAt")?.toMillis?.() ?? 0;
           if (!cree || Date.now() - cree > 2 * 3600000) return null;
-          tx.update(ref, { creneau: c.libelle, creneauLe: FieldValue.serverTimestamp() });
+          tx.update(ref, { creneau: c.libelle, creneauTexte: c.texte, creneauYmd: c.ymd || "", creneauHeure: c.heure || "", creneauLe: FieldValue.serverTimestamp() });
           return s.data();
         });
         if (!ok) return void res.status(200).json({ libelle: c.libelle });
 
+        // Client qui a refait la simulation (même téléphone, moins de 3 jours) : tout va sur la 1re demande.
+        const S = require("./leadsSuivi");
+        let racine = "";
+        try {
+          racine = await S.chercherDoublon(db, leadId, ok);
+        } catch (e) {
+          logger.warn("Créneau : recherche de doublon impossible", { leadId, error: e.message });
+        }
+        const ficheId = racine || leadId;
+
         // Fiche Pac Pac (même identifiant ; elle peut être créée quelques secondes après la demande).
-        const note = { id: Math.random().toString(36).slice(2, 10), text: `📅 Le client a choisi d'être rappelé ${c.texte}.`, by: "Site", at: new Date().toISOString(), kind: "note" };
+        const note = { id: Math.random().toString(36).slice(2, 10), text: `📅 Le client a choisi d'être rappelé ${c.texte}${c.heure ? " : ne pas appeler avant" : ""}.`, by: "Site", at: new Date().toISOString(), kind: "note" };
         for (let i = 0; i < 6; i++) {
           try {
-            await db.doc(`crm_leads/${leadId}`).update({ ...(c.ymd ? { rappelLe: c.ymd, "fields.rappelHeure": c.heure } : {}), "fields.creneauAppel": c.libelle, notes: FieldValue.arrayUnion(note) });
+            await db.doc(`crm_leads/${ficheId}`).update({ ...(c.ymd ? { rappelLe: c.ymd, "fields.rappelHeure": c.heure } : {}), "fields.creneauAppel": c.libelle, notes: FieldValue.arrayUnion(note) });
             break;
           } catch {
             await attendre(2500);
           }
         }
 
-        // Mail à l'équipe, dans la même conversation que « Nouveau lead » si possible.
+        // Équipe : le mail « Nouveau lead » attend le créneau (functions/index.js, notifyNewLead) et
+        // l'affiche en gros. Il n'y a un mail ici que si ce mail est déjà parti sans ce créneau
+        // (créneau choisi tard, ou client qui a refait la simulation) : réponse dans la même conversation.
         try {
-          let thread = "";
-          let sujet = "";
-          for (let i = 0; i < 6 && !thread; i++) {
-            const s = await ref.get();
-            thread = s.get("notifThreadId") || "";
-            sujet = s.get("notifSujet") || "";
-            if (!thread) await attendre(2000);
+          const base = await db.doc(`ip5_leads/${ficheId}`).get();
+          const thread = base.get("notifThreadId") || "";
+          if (thread && (racine || base.get("notifCreneau") !== c.libelle)) {
+            const o = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
+            o.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
+            const gmail = google.gmail({ version: "v1", auth: o });
+            const moi = GMAIL_SENDER_EMAIL.value();
+            const nom = ok.name || "sans nom";
+            const raw = buildRawMessage({
+              to: moi,
+              from: moi,
+              subject: base.get("notifSujet") ? `Re: ${base.get("notifSujet")}` : `📅 Créneau choisi — ${nom}`,
+              html: require("./mailEquipe").htmlCreneauApres({
+                creneau: { libelle: c.libelle, texte: c.texte, ymd: c.ymd, heure: c.heure }, nom, tel: ok.phone || "",
+                ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(ficheId)}`,
+                icsUrl: `https://europe-west9-kachoto-7554c.cloudfunctions.net/agendaRdv?lead=${encodeURIComponent(leadId)}`,
+              }),
+            });
+            await gmail.users.messages.send({ userId: "me", requestBody: { raw, threadId: thread } });
+            if (!racine) await base.ref.update({ notifCreneau: c.libelle }).catch(() => {});
           }
-          const o = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
-          o.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
-          const gmail = google.gmail({ version: "v1", auth: o });
-          const moi = GMAIL_SENDER_EMAIL.value();
-          const nom = ok.name || "sans nom";
-          const raw = buildRawMessage({
-            to: moi,
-            from: moi,
-            subject: sujet ? `Re: ${sujet}` : `📅 Créneau choisi — ${nom}`,
-            html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#173a5e;font-size:15px;"><p style="margin:0 0 8px 0;font-size:17px;font-weight:bold;">📅 ${nom} préfère être appelé ${c.texte}.</p><p style="margin:0;color:#6b7280;font-size:13px;">Choisi sur l'écran « Merci » du site. Le rappel est déjà programmé dans Pac Pac.</p></div>`,
-          });
-          await gmail.users.messages.send({ userId: "me", requestBody: { raw, ...(thread ? { threadId: thread } : {}) } });
         } catch (e) {
           logger.warn("Créneau d'appel : mail équipe non envoyé", { leadId, error: e.message });
         }

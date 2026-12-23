@@ -27,9 +27,13 @@ export type DossierLoan = {
   margeModifiee?: boolean; // marge corrigée à la main : gardée lors d'un nouvel import
   note?: string;
   semaine?: number | null; // semaine choisie à la main (1 = première semaine du plan) ; vide = automatique
-  source?: "excel" | "pacpac" | "praimy"; // d'où vient le client (vide = fichier Excel)
+  source?: "excel" | "pacpac" | "praimy" | "main"; // d'où vient le client (vide = fichier Excel)
   leadId?: string; // fiche Pac Pac liée (ajout depuis le CRM)
   adresse?: string; // adresse complète si connue (pour Google Maps)
+  poseurId?: string | null; // « Nos poseurs » : qui pose (vide = à placer)
+  pos?: { lat: number; lng: number } | null; // position exacte de l'adresse (Base Adresse Nationale)
+  notePoseur?: string; // message pour le poseur, affiché dans son application
+  lundi?: string | null; // « Nos poseurs » : lundi de la semaine choisie, AAAA-MM-JJ
 };
 
 export type ParamsLoan = {
@@ -258,7 +262,7 @@ export function simuler(dossiers: DossierLoan[], geo: Geo, p: ParamsLoan, logeme
   const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => volOiseau(a, b) * p.coefRoute;
   const h = (k: number) => (k < 1 ? 0 : k / p.vitesse + 0.25);
   const lignes: LigneDossier[] = dossiers.map((d) => {
-    const pt = localiser(geo, d.cp, d.ville);
+    const pt = d.pos ? { ...d.pos, approx: false } : localiser(geo, d.cp, d.ville);
     const mg = margeDossier(d, p, sp);
     return { d, pt, jours: joursPose(d, p), kmDepart: pt ? Math.round(km(base, pt)) : 0, cout: 0, marge: mg.marge, margeCalc: mg.calc, net: 0 };
   });
@@ -586,7 +590,22 @@ const colIndex = (ref: string) => {
   for (const c of letters) n = n * 26 + (c.charCodeAt(0) - 64);
   return n - 1;
 };
+// Toutes les feuilles d'un classeur .xlsx, dans l'ordre du fichier (sans librairie).
+export async function lireClasseur(file: File): Promise<{ nom: string; lignes: string[][] }[]> {
+  return (await ouvrirClasseur(file)).map((f) => ({ nom: f.nom, lignes: f.lire() }));
+}
+
 export async function lireExcel(file: File): Promise<string[][]> {
+  const feuilles = await ouvrirClasseur(file);
+  const ordre = [...feuilles.filter((s) => /tous/i.test(s.nom)), ...feuilles.filter((s) => !/tous/i.test(s.nom))];
+  for (const s of ordre) {
+    const rows = s.lire();
+    if (rows.some((r) => r.some((c) => /^r[ée]f[ée]rence$/i.test(c.trim())))) return rows;
+  }
+  throw new Error("Aucune feuille avec une colonne « Référence » dans ce fichier.");
+}
+
+async function ouvrirClasseur(file: File): Promise<{ nom: string; lire: () => string[][] }[]> {
   const files = await unzip(await file.arrayBuffer());
   const dec = new TextDecoder();
   const xml = (name: string) => {
@@ -626,12 +645,7 @@ export async function lireExcel(file: File): Promise<string[][]> {
     }
     return rows;
   };
-  const ordre = [...sheets.filter((s) => /tous/i.test(s.name)), ...sheets.filter((s) => !/tous/i.test(s.name))];
-  for (const s of ordre) {
-    const rows = lire(s.path);
-    if (rows.some((r) => r.some((c) => /^r[ée]f[ée]rence$/i.test(c.trim())))) return rows;
-  }
-  throw new Error("Aucune feuille avec une colonne « Référence » dans ce fichier.");
+  return sheets.map((s) => ({ nom: s.name, lire: () => lire(s.path) }));
 }
 
 // Lignes du tableau (Excel ou copier-coller) → dossiers.
@@ -692,7 +706,7 @@ export function versDossiers(rows: string[][]): DossierLoan[] {
 }
 
 // Pose prévue par la tournée de Loan (calcul), affichée dans le calendrier des chantiers.
-export type PrevuLoan = { date: string; client: string; ville: string; leadId?: string; semaine: number; ref: string };
+export type PrevuLoan = { date: string; client: string; ville: string; leadId?: string; semaine: number; ref: string; poseur?: string };
 export const prevusDe = (res: Resultat | null): PrevuLoan[] =>
   (res?.lignes ?? [])
     .filter((l) => l.tournee && l.date && !l.d.fait && l.d.inclus)

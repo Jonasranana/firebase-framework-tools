@@ -9,7 +9,7 @@ const { estActif } = require("./automatismes");
 const ACTIF = true;
 const DESTINATAIRE = "jonassitbon8@gmail.com";
 
-module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrandedEmailShell, escapeHtmlText, secrets }) => {
+module.exports = ({ db, logger, onSchedule, google, buildRawMessage, secrets }) => {
   const { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL } = secrets;
   const J = 86400000;
   const ms = (v) => (v?.toMillis ? v.toMillis() : Date.parse(String(v ?? "")) || 0);
@@ -87,24 +87,21 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
 
   function html(c, de, a) {
     const d = (t) => new Date(t + 3600000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
-    const tuile = (t, v, s = "") => `<td style="padding:10px 12px;background:#f3f6fb;border-radius:10px;"><div style="font-size:12px;color:#6b7280;">${t}</div><div style="font-size:22px;font-weight:bold;color:#173a5e;">${v}</div>${s ? `<div style="font-size:11px;color:#6b7280;">${s}</div>` : ""}</td>`;
     const nom = (e) => ({ "jonassitbon8@gmail.com": "Jonas", "alexis.sitbon@gmail.com": "Alexis", "carol.sitbon05@gmail.com": "Carole", "mebarouk2012@gmail.com": "Mebarek" })[e] ?? e.split("@")[0];
-    return buildBrandedEmailShell({
-      bodyHtml: `
-      <p style="margin:0 0 4px 0;font-size:18px;font-weight:bold;">📊 Ta semaine IP5 Énergie</p>
-      <p style="margin:0 0 14px 0;color:#6b7280;font-size:13px;">Du lundi ${d(de)} au dimanche ${d(a - J)}</p>
-      <table role="presentation" cellspacing="6" style="width:100%;border-collapse:separate;">
-        <tr>${tuile("Leads reçus", c.recus, `dont ${c.recusMeta} des pubs Meta${c.recusParrainage ? ` · ${c.recusParrainage} parrainage` : ""}`)}${tuile("Pub Meta", `${c.pub.toLocaleString("fr-FR")} €`, c.cpl !== null ? `${c.cpl} € par lead (selon Meta)` : "export Meta non importé")}</tr>
-        <tr>${tuile("Intéressés / RDV", c.interesses)}${tuile("Propositions envoyées", c.propals)}</tr>
-        <tr>${tuile("✅ Signés", c.signes, c.installes ? `${c.installes} installé${c.installes > 1 ? "s" : ""}` : "")}${tuile("NRP", c.nrp, "leads passés en NRP")}</tr>
-      </table>
-      ${c.pasAppeles ? `<p style="margin:14px 0 0 0;padding:10px 12px;background:#fef2f2;border-left:4px solid #dc2626;color:#991b1b;font-size:14px;">📞 <b>${c.pasAppeles} lead${c.pasAppeles > 1 ? "s" : ""} pas encore appelé${c.pasAppeles > 1 ? "s" : ""}</b> en ce moment.</p>` : ""}
-      ${c.creneaux ? `<p style="margin:8px 0 0 0;font-size:13px;color:#374151;">📅 ${c.creneaux} client${c.creneaux > 1 ? "s ont choisi leur" : " a choisi son"} créneau d'appel sur le site.</p>` : ""}
-      ${c.raisons.length ? `<p style="margin:16px 0 6px 0;font-weight:bold;">❌ Pourquoi on a perdu des leads</p><p style="margin:0;font-size:14px;color:#374151;">${c.raisons.map(([r, n]) => `${escapeHtmlText(r)} : <b>${n}</b>`).join(" · ")}</p>` : ""}
-      ${c.parPersonne.length ? `<p style="margin:16px 0 6px 0;font-weight:bold;">👥 Qui a fait quoi</p>
-      <table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="color:#6b7280;text-align:left;"><th style="padding:4px 6px;">Personne</th><th style="padding:4px 6px;">Actions</th><th style="padding:4px 6px;">Intéressés</th><th style="padding:4px 6px;">Propals</th><th style="padding:4px 6px;">NRP</th></tr>
-      ${c.parPersonne.map(([e, p]) => `<tr style="border-top:1px solid #e5e7eb;"><td style="padding:5px 6px;font-weight:bold;">${escapeHtmlText(nom(e))}</td><td style="padding:5px 6px;">${p.actions}</td><td style="padding:5px 6px;">${p.interesses}</td><td style="padding:5px 6px;">${p.propals}</td><td style="padding:5px 6px;">${p.nrp}</td></tr>`).join("")}</table>` : ""}
-      <p style="margin:18px 0 0 0;"><a href="https://ip5energie.fr/admin#renta" style="display:inline-block;background:#173a5e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:bold;font-size:13px;">Ouvrir Pub Meta</a></p>`,
+    return require("./mailEquipe").htmlSemaine({
+      periode: `${d(de).split(" ")[1] === d(a - J).split(" ")[1] ? d(de).split(" ")[0] : d(de)} au ${d(a - J)}`,
+      tuiles: [
+        ["Leads reçus", c.recus, `dont ${c.recusMeta} des pubs Meta${c.recusParrainage ? ` · ${c.recusParrainage} parrainage` : ""}`],
+        ["Pub Meta", `${c.pub.toLocaleString("fr-FR")} €`, c.cpl !== null ? `${c.cpl} € par lead (selon Meta)` : "pas de lead compté par Meta"],
+        ["Intéressés / RDV", c.interesses, ""],
+        ["Propositions envoyées", c.propals, ""],
+        ["Signés", c.signes, c.installes ? `${c.installes} installé${c.installes > 1 ? "s" : ""}` : ""],
+        ["NRP", c.nrp, "leads passés en NRP"],
+      ],
+      pasAppeles: c.pasAppeles,
+      creneaux: c.creneaux,
+      raisons: c.raisons,
+      personnes: c.parPersonne.map(([e, p]) => ({ nom: nom(e), ...p })),
     });
   }
 
@@ -162,7 +159,7 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, buildBrande
     const [snap, noms, optSnap] = await Promise.all([db.collection("crm_leads").get(), libelles(), db.collection("email_optouts").select().get()]);
     const res = priorites(snap.docs.map((d) => ({ ...d.data(), id: d.id })), noms, now, new Set(optSnap.docs.map((d) => d.id)));
     const total = Object.values(res.sections).reduce((x, l) => x + l.length, 0);
-    const raw = buildRawMessage({ to: BRIEF_A, from: GMAIL_SENDER_EMAIL.value(), subject: `☀️ IP5 · Les appels du jour (${date.slice(8, 10)}/${date.slice(5, 7)})`, html: render(res, escapeHtmlText, refMail) });
+    const raw = buildRawMessage({ to: BRIEF_A, from: GMAIL_SENDER_EMAIL.value(), subject: `☀️ IP5 · Les appels du jour (${date.slice(8, 10)}/${date.slice(5, 7)})`, html: render(res, refMail) });
     try {
       const r = await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
       await ref.update({ etat: "envoye", messageId: r.data?.id ?? "", clients: total, envoyeLe: new Date().toISOString() });

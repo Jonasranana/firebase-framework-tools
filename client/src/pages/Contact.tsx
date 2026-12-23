@@ -17,14 +17,14 @@ const CONTACT_CHANNELS = [
   {
     icon: Phone,
     label: "Par téléphone",
-    value: "07 49 52 52 67",
-    href: "tel:+33749525267",
+    value: "06 95 92 04 09",
+    href: "tel:+33695920409",
     hint: "Du lundi au samedi",
   },
   {
     icon: MessageCircle,
     label: "Sur WhatsApp",
-    value: "07 49 52 52 67",
+    value: "Écrire un message",
     href: whatsappHref(),
     hint: "Réponse rapide",
   },
@@ -70,7 +70,7 @@ const CallbackForm = () => {
       await submitCallbackRequest(form, "contact-rappel");
       setDone(true);
     } catch {
-      setErrors({ submit: "L'envoi a échoué. Appelez-nous au 07 49 52 52 67." });
+      setErrors({ submit: "L'envoi a échoué. Appelez-nous au 06 95 92 04 09." });
     } finally {
       setSending(false);
     }

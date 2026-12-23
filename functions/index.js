@@ -120,212 +120,59 @@ function buildEmailHtml({ nomContact, isContrat, link, prime }) {
   `;
 }
 
-// E-mail de bienvenue envoyé automatiquement aux leads intéressés par une
-// pompe à chaleur (formulaire simulateur du site, collection ip5_leads).
-// Images hébergées sur le site (pas en pièce jointe / base64) : plus
-// fiable pour l'affichage dans les clients mail que des images intégrées.
-function buildLeadWelcomeEmailHtml({ nomComplet }) {
-  const NAVY = "#173a5e";
-  const NAVY_DARK = "#122f4d";
-  const BLUE = "#2b5a8f";
-  const BLUE_TINT = "#eaf1f8";
-  const logoUrl = `${SITE_URL}/images/email/logo-ip5-energie.png`;
-  const heroUrl = `${SITE_URL}/images/email/pac-atlantic-isilia.jpg`;
-
-  return `<!DOCTYPE html>
-<html lang="fr">
-<body style="margin:0; padding:0; background:#f3f5f8; font-family:Arial,Helvetica,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f8; padding:24px 0;">
-<tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px; width:100%; background:#ffffff; border-radius:20px; overflow:hidden; border:1px solid #e5e9ef;">
-
-  <tr>
-    <td style="padding:20px 24px;" align="left">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        <tr>
-          <td align="left" valign="middle">
-            <img src="${logoUrl}" width="150" alt="IP5 Énergie" style="display:block; height:auto;" />
-          </td>
-          <td align="right" valign="middle">
-            <span style="display:inline-block; background:${BLUE_TINT}; color:${NAVY}; font-size:12px; font-weight:bold; padding:6px 12px; border-radius:999px; white-space:nowrap;">
-              🇫🇷 Fabrication française
-            </span>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:0 24px;">
-      <img src="${heroUrl}" width="552" alt="Pompe à chaleur Atlantic installée par IP5 Énergie" style="display:block; width:100%; height:auto; border-radius:16px;" />
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:24px 24px 8px 24px; color:${NAVY_DARK}; font-size:16px; line-height:1.6;">
-      <p style="margin:0 0 12px 0; font-weight:bold;">Bonjour ${nomComplet} 👋,</p>
-      <p style="margin:0 0 12px 0;">
-        Merci pour votre demande, et bravo : vous avez bien fait de nous contacter maintenant.
-      </p>
-      <p style="margin:0;">
-        Selon les informations communiquées, vous pourriez faire installer la pompe à chaleur
-        <strong>Atlantic Isilia M</strong> pour <strong style="color:${BLUE};">0&nbsp;€</strong>
-        de reste à charge (prise en charge à 100&nbsp;% par les aides à la rénovation énergétique).
-        Voici ce qu'elle vous apporte&nbsp;:
-      </p>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:12px 24px 4px 24px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        ${[
-          ["🇫🇷", "Fabrication française"],
-          ["⚡", "Jusqu'à -60&nbsp;% sur votre facture de chauffage"],
-          ["🔇", "Ultra-silencieuse, garantie jusqu'à 5 ans"],
-          ["🌡️", "Fonctionne même par grand froid"],
-        ]
-          .map(
-            ([icon, label]) => `
-        <tr>
-          <td style="padding:8px 0;">
-            <table role="presentation" cellpadding="0" cellspacing="0">
-              <tr>
-                <td width="36" valign="middle">
-                  <div style="width:28px; height:28px; border-radius:50%; background:${BLUE_TINT}; text-align:center; line-height:28px; font-size:14px;">${icon}</div>
-                </td>
-                <td style="padding-left:10px; font-size:14px; font-weight:bold; color:${NAVY_DARK};" valign="middle">${label}</td>
-              </tr>
-            </table>
-          </td>
-        </tr>`,
-          )
-          .join("")}
-      </table>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:16px 24px 4px 24px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff7ed; border:1px solid #fed7aa; border-radius:16px;">
-        <tr>
-          <td style="padding:16px 18px; color:${NAVY_DARK}; font-size:14px; line-height:1.6;">
-            <p style="margin:0 0 8px 0; font-size:15px; font-weight:bold; color:#c2410c;">⏳ Pourquoi il faut agir maintenant</p>
-            <p style="margin:0 0 8px 0;">
-              <strong>MaPrimeRénov'</strong> représente souvent près de la moitié de l'aide pour une pompe à chaleur.
-              Le projet de budget 2027 prévoit de la <strong>supprimer pour les pompes à chaleur à partir du 1<sup>er</sup>&nbsp;janvier 2027</strong>&nbsp;:
-              elle devrait donc s'arrêter fin décembre.
-            </p>
-            <p style="margin:0;">
-              Le traitement d'un dossier prend plusieurs semaines. Pour en profiter, la demande doit être lancée
-              <strong>dès maintenant</strong>&nbsp;: nous nous occupons de tout le dossier pour vous.
-            </p>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:16px 24px 4px 24px; color:${NAVY_DARK}; font-size:14px;">
-      Un conseiller vous appelle très bientôt pour valider votre dossier et lancer la demande d'aides.
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:16px 24px 28px 24px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY}; border-radius:16px;">
-        <tr>
-          <td style="padding:20px;">
-            <p style="margin:0 0 14px 0; color:#ffffff; font-size:14px; font-weight:bold; line-height:1.5;">
-              Pour avancer dès maintenant, envoyez-nous par mail la première page de votre dernier avis d'imposition&nbsp;:
-            </p>
-            <a href="mailto:${GMAIL_SENDER_EMAIL.value()}" style="display:inline-block; background:#ffffff; color:${NAVY}; font-size:14px; font-weight:bold; text-decoration:none; padding:12px 20px; border-radius:999px;">
-              ✉️ ${GMAIL_SENDER_EMAIL.value()}
-            </a>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:0 24px 20px 24px;">
-      <p style="margin:0 0 10px 0; color:#5b6b7d; font-size:13px;">Une question, envie de nous rappeler directement&nbsp;?</p>
-      <a href="tel:+33749525267" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none; margin-bottom:6px;">📞&nbsp;07&nbsp;49&nbsp;52&nbsp;52&nbsp;67</a>
-      <a href="tel:+33695920409" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none;">📞&nbsp;06&nbsp;95&nbsp;92&nbsp;04&nbsp;09</a>
-    </td>
-  </tr>
-
-  <tr>
-    <td style="padding:0 24px 24px 24px; color:#8a94a3; font-size:13px; font-style:italic;">
-      — IP5 Énergie
-    </td>
-  </tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>`;
-}
-
 // E-mail interne envoyé sur contact@ip5energie.com dès qu'un lead arrive
 // dans ip5_leads, avant même la synchro Monday (cron toutes les 15 min) :
 // délai de traitement le plus court possible. Envoyé pour tous les leads,
 // quel que soit le projet (PAC, solaire, les deux).
-function buildLeadNotificationEmailHtml(data) {
-  const NAVY_DARK = "#122f4d";
-  const BLUE = "#2b5a8f";
-  const rows = [
-    ["Demande", data.requestType],
-    ["Nom", data.name],
-    ["Téléphone", data.phone],
-    ["E-mail", data.email],
-    ...(data.extraRows ?? []),
-    ["Projet", data.projectType],
-    ["Type de logement", data.housingType],
-    ["Statut", data.ownerStatus],
-    ["Surface", data.surface ? `${data.surface} m²` : ""],
-    ["Chauffage actuel", data.currentHeating],
-    ["Code postal", data.postalCode],
-    ["Département", data.postalCode || (data.extraRows ?? []).some(([l]) => l === "Département") ? "" : data.department],
-    ["Foyer", data.householdSize],
-    ["Revenus", data.incomeBracket],
-    ["Échéance projet", data.projectTiming],
-    ["Résultat affiché", data.simulationResult],
-    ["Source", data.source],
-  ].filter(([, value]) => value);
 
-  return `
-    <div style="font-family:Arial,Helvetica,sans-serif; color:${NAVY_DARK}; max-width:560px;">
-      <p style="font-size:16px; font-weight:bold; margin:0 0 4px 0;">Nouveau lead — ${data.name || "sans nom"}</p>
-      <p style="font-size:13px; color:#6b7280; margin:0 0 16px 0;">Reçu à l'instant via ${data.via || "le site IP5 Énergie"}.</p>
-      ${data.banner ?? ""}
-      <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px; border-collapse:collapse;">
-        ${rows
-          .map(
-            ([label, value]) => `
-        <tr>
-          <td style="padding:4px 12px 4px 0; color:#6b7280; vertical-align:top; white-space:nowrap;">${label}</td>
-          <td style="padding:4px 0; font-weight:bold;">${value}</td>
-        </tr>`,
-          )
-          .join("")}
-      </table>
-      ${
-        data.phone
-          ? `<p style="margin:20px 0 0 0;">
-              <a href="tel:${String(data.phone).replace(/\s+/g, "")}" style="display:inline-block; background:${BLUE}; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:10px; font-weight:bold; font-size:13px;">
-                📞 Rappeler ${data.name || "le lead"}
-              </a>${data.ficheUrl ? `
-              <a href="${data.ficheUrl}" style="display:inline-block; margin-left:8px; background:#ffffff; color:${BLUE}; border:2px solid ${BLUE}; text-decoration:none; padding:8px 16px; border-radius:10px; font-weight:bold; font-size:13px;">Ouvrir la fiche</a>` : ""}
-            </p>`
-          : ""
-      }
-    </div>
-  `;
+// ── Espace client (ip5energie.fr/mon-espace) : voir functions/espaceClient.js ──
+const ESPACE = require("./espaceClient")({
+  db,
+  logger,
+  FieldValue: require("firebase-admin/firestore").FieldValue,
+  onCall,
+  HttpsError,
+  getStorage: require("firebase-admin/storage").getStorage,
+});
+exports.espaceClient = ESPACE.espaceClient;
+
+// Mail de bienvenue (functions/bienvenue.js) : un seul par fiche, même si la
+// fonction est rejouée ou si le lead arrive par deux circuits (repère crm_bienvenue/<id>).
+// Le lien vers l'espace client n'est ajouté que lorsque l'espace est ouvert.
+async function envoyerBienvenue({ leadId, email, name, creneau = null }) {
+  const B = require("./bienvenue");
+  const to = String(email ?? "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return "sans e-mail";
+  const repere = db.doc(`crm_bienvenue/${leadId}`);
+  try {
+    await repere.create({ etat: "envoi", le: FieldValue.serverTimestamp() });
+  } catch {
+    return "déjà envoyé";
+  }
+  let lienEspace = "";
+  try {
+    if (await ESPACE.ouvert()) lienEspace = `${SITE_URL}/mon-espace?d=${await ESPACE.jetonEspace(leadId)}`;
+  } catch (e) {
+    logger.warn("Lien espace client non créé", { leadId, error: e.message });
+  }
+  const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
+  oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
+  const gmail = google.gmail({ version: "v1", auth: oauth2Client });
+  const prenom = B.prenomDe(name);
+  const raw = buildRawMessage({
+    to,
+    from: GMAIL_SENDER_EMAIL.value(),
+    subject: B.sujetBienvenue(prenom),
+    html: B.htmlBienvenue({ prenom, lienEspace, creneau, contactEmail: GMAIL_SENDER_EMAIL.value() }),
+  });
+  try {
+    await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
+  } catch (err) {
+    await repere.delete().catch(() => {}); // permet la relance
+    throw err;
+  }
+  await repere.update({ etat: "envoye", avecEspace: !!lienEspace });
+  return "envoyé";
 }
 
 exports.sendLeadWelcomeEmail = onDocumentCreated(
@@ -333,45 +180,59 @@ exports.sendLeadWelcomeEmail = onDocumentCreated(
     document: "ip5_leads/{leadId}",
     secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL],
     region: "europe-west9",
+    // Attend jusqu'à 2 min le créneau d'appel choisi sur l'écran « Merci » (21/12).
+    timeoutSeconds: 300,
   },
   async (event) => {
     if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeEmail"))) return;
     const data = event.data?.data();
     const leadId = event.params.leadId;
-
     if (!data || !data.email) {
       logger.info("Lead sans e-mail, envoi de bienvenue ignoré", { leadId });
       return;
     }
-    // Le contenu de cet e-mail est spécifique à la pompe à chaleur : on ne
-    // l'envoie pas aux leads uniquement intéressés par le solaire. Comparaison
-    // tolérante (espaces, casse) : un accent ou une espace mal saisi ne doit
-    // pas faire échouer silencieusement l'envoi.
+    // Contenu propre à la pompe à chaleur : pas pour les leads seulement solaire.
     const projectType = String(data.projectType ?? "").trim().toLowerCase();
-    const wantsPAC = projectType.includes("pompe") || projectType.includes("les deux");
-    if (!wantsPAC) {
+    if (!(projectType.includes("pompe") || projectType.includes("les deux"))) {
       logger.info("Lead sans intérêt PAC, envoi de bienvenue ignoré", { leadId, projectType: data.projectType });
       return;
     }
-
-    const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
-    oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
-    const gmail = google.gmail({ version: "v1", auth: oauth2Client });
-
-    const nomComplet = String(data.name ?? "").trim();
-
-    const raw = buildRawMessage({
-      to: data.email,
-      from: GMAIL_SENDER_EMAIL.value(),
-      subject: "IP5 Énergie — Votre pompe à chaleur à 0 €",
-      html: buildLeadWelcomeEmailHtml({ nomComplet }),
-    });
-
+    const S = require("./leadsSuivi");
+    // Client qui a refait la simulation : il a déjà reçu son mail de bienvenue.
+    const racine = await S.chercherDoublon(db, leadId, data).catch(() => "");
+    if (racine) {
+      logger.info("Mail de bienvenue ignoré : même client que la demande précédente", { leadId, racine });
+      return;
+    }
+    const creneau = await S.attendreCreneau(event.data.ref, 120000);
     try {
-      await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
-      logger.info("E-mail de bienvenue lead envoyé", { leadId, to: data.email });
+      const r = await envoyerBienvenue({ leadId, email: data.email, name: data.name, creneau });
+      logger.info("Mail de bienvenue (site)", { leadId, resultat: r, avecCreneau: !!creneau });
     } catch (err) {
-      logger.error("Échec de l'envoi de l'e-mail de bienvenue lead", { leadId, error: err.message });
+      logger.error("Échec de l'envoi du mail de bienvenue", { leadId, error: err.message });
+      throw err;
+    }
+  },
+);
+
+// Même mail pour les leads du formulaire Facebook (ils arrivent directement dans
+// crm_leads, sans passer par ip5_leads) : demande de Jonas du 21/12.
+exports.bienvenueFacebook = onDocumentCreated(
+  {
+    document: "crm_leads/{leadId}",
+    secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL],
+    region: "europe-west9",
+  },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data || data.source !== "formulaire-facebook" || !data.email) return;
+    if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeEmail"))) return;
+    const leadId = event.params.leadId;
+    try {
+      const r = await envoyerBienvenue({ leadId, email: data.email, name: data.name });
+      logger.info("Mail de bienvenue (formulaire Facebook)", { leadId, resultat: r });
+    } catch (err) {
+      logger.error("Échec de l'envoi du mail de bienvenue", { leadId, error: err.message });
       throw err;
     }
   },
@@ -393,6 +254,8 @@ exports.sendLeadWelcomeSms = onDocumentCreated(
     if (!data) return;
     // Campagnes de réactivation (anciens contacts relancés) : pas de SMS de bienvenue.
     if (String(data.source ?? "").startsWith("reactivation")) return;
+    // Client qui a refait la simulation (même téléphone, moins de 3 jours) : un seul SMS.
+    if (await require("./leadsSuivi").chercherDoublon(db, leadId, data).catch(() => "")) return;
     const to = toE164French(data.phone);
     if (!to || !to.startsWith("+")) {
       logger.info("Lead sans numéro valide, SMS de confirmation ignoré", { leadId });
@@ -575,6 +438,8 @@ exports.notifyNewLead = onDocumentCreated(
     document: "ip5_leads/{leadId}",
     secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL],
     region: "europe-west9",
+    // Attend jusqu'à 2 min le créneau d'appel choisi sur l'écran « Merci » (21/12).
+    timeoutSeconds: 300,
   },
   async (event) => {
     if (!(await require("./automatismes").estActif(db, "notifyNewLead"))) return;
@@ -585,42 +450,104 @@ exports.notifyNewLead = onDocumentCreated(
       logger.info("Lead vide, notification interne ignorée", { leadId });
       return;
     }
+    const S = require("./leadsSuivi");
+    const M = require("./mailEquipe");
 
     const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
     oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
     const gmail = google.gmail({ version: "v1", auth: oauth2Client });
-
     const contactEmail = GMAIL_SENDER_EMAIL.value();
-    // Avis rapide + département en clair (demande de Jonas du 10/12, comme le mail des leads Facebook).
     const R = require("./metaLeadResume");
     const { rows: lignesAvis, avis } = R.resumeSite(data);
-    const sujet = (data.requestType
-      ? `📞 Rappel demandé — ${data.name || "sans nom"}`
-      : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`) + ` · ${avis.emoji} ${avis.titre}`;
-    const texte = (v) => (typeof v === "string" || typeof v === "number" ? escapeHtmlText(v) : v);
+    // Même note que la colonne « ⭐ Note » de Pac Pac.
+    const note = require("./prioritesJour").noteLead({
+      source: data.source,
+      fields: crmSiteFields(data),
+      details: { "Propriétaire": data.ownerStatus, "Logement": data.housingType, "Chauffage": data.currentHeating, "Revenus": data.incomeBracket, "Échéance": data.projectTiming },
+    });
+
+    // Même client qui refait la simulation (même téléphone, moins de 3 jours) : pas de 2e lead,
+    // une courte réponse dans la conversation du 1er mail (demande de Jonas du 21/12).
+    let racine = "";
+    try {
+      racine = await S.chercherDoublon(db, leadId, data);
+    } catch (e) {
+      logger.warn("Nouveau lead : recherche de doublon impossible", { leadId, error: e.message });
+    }
+    if (racine) {
+      await event.data.ref.update({ doublonDe: racine }).catch(() => {});
+      let base = null;
+      for (let i = 0; i < 16; i++) {
+        base = await db.doc(`ip5_leads/${racine}`).get();
+        if (base.get("notifThreadId")) break;
+        await new Promise((r) => setTimeout(r, 10000));
+      }
+      const thread = base?.get("notifThreadId") || "";
+      const html = M.htmlDoublon({ nom: data.name, tel: data.phone, avis, note, ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(racine)}` });
+      const raw = buildRawMessage({ to: contactEmail, from: contactEmail, subject: base?.get("notifSujet") ? `Re: ${base.get("notifSujet")}` : `🔁 Même client — ${data.name || "sans nom"}`, html });
+      await gmail.users.messages.send({ userId: "me", requestBody: { raw, ...(thread ? { threadId: thread } : {}) } });
+      logger.info("Lead en double : réponse dans la conversation du 1er", { leadId, racine });
+      return;
+    }
+
+    // Créneau choisi par le client juste après sa demande : dans ce mail, en gros.
+    const creneau = data.requestType ? null : await S.attendreCreneau(event.data.ref, 120000);
+    const ficheUrl = `https://ip5energie.fr/admin?lead=${encodeURIComponent(leadId)}`;
+    const sujet =
+      (creneau?.heure ? `📅 RDV ${creneau.libelle} — ` : "") +
+      (data.requestType
+        ? `📞 Rappel demandé — ${data.name || "sans nom"}`
+        : `🔔 Nouveau lead — ${data.name || "sans nom"}${data.projectType ? ` (${data.projectType})` : ""}`) +
+      ` · ${avis.emoji} ${avis.titre}`;
     const raw = buildRawMessage({
       to: contactEmail,
       from: contactEmail,
       subject: sujet,
-      html: buildLeadNotificationEmailHtml({
-        ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, texte(v)])),
-        extraRows: lignesAvis.map(([l, v]) => [escapeHtmlText(l), escapeHtmlText(v)]),
-        banner: R.bandeauAvis(avis, escapeHtmlText),
-        ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(leadId)}`,
-      }),
+      html: M.htmlLead({ ...data, extraRows: lignesAvis, avis, note, creneau, ficheUrl, icsUrl: `${AGENDA_URL}?lead=${encodeURIComponent(leadId)}` }),
     });
 
     try {
       const envoye = await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
-      // Fil Gmail gardé : le créneau d'appel choisi ensuite par le client arrive dans la même conversation.
-      if (envoye?.data?.threadId) await event.data.ref.update({ notifThreadId: envoye.data.threadId, notifSujet: sujet }).catch(() => {});
-      logger.info("Notification interne nouveau lead envoyée", { leadId, to: contactEmail });
+      // Fil Gmail gardé : un créneau choisi plus tard arrive dans la même conversation (functions/creneauAppel.js).
+      if (envoye?.data?.threadId) await event.data.ref.update({ notifThreadId: envoye.data.threadId, notifSujet: sujet, notifCreneau: creneau?.libelle || "" }).catch(() => {});
+      logger.info("Notification interne nouveau lead envoyée", { leadId, to: contactEmail, avecCreneau: !!creneau });
     } catch (err) {
       logger.error("Échec de l'envoi de la notification interne nouveau lead", { leadId, error: err.message });
       throw err;
     }
   },
 );
+
+// Bouton « Ajouter à l'agenda » du mail « Nouveau lead » : fichier .ics sur iPhone, Google Agenda sur Android (22/12).
+// Lien seulement dans les mails de l'équipe ; l'identifiant de la demande (20 caractères au hasard) sert de clé.
+const AGENDA_URL = "https://europe-west9-kachoto-7554c.cloudfunctions.net/agendaRdv";
+exports.agendaRdv = onRequest({ region: "europe-west9", maxInstances: 3 }, async (req, res) => {
+  const lead = String(req.query.lead ?? "");
+  if (!/^[A-Za-z0-9]{10,40}$/.test(lead)) return void res.status(404).send("Introuvable");
+  try {
+    const s = await db.doc(`ip5_leads/${lead}`).get();
+    const S = require("./leadsSuivi");
+    const agenda = s.exists
+      ? S.agendaPour(req.get("user-agent"), {
+          ymd: s.get("creneauYmd") || "",
+          heure: s.get("creneauHeure") || "",
+          nom: s.get("name") || "",
+          tel: s.get("phone") || "",
+          ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(s.get("doublonDe") || lead)}`,
+          uid: lead,
+        })
+      : null;
+    if (!agenda) return void res.status(404).send("Pas de rendez-vous pour cette demande.");
+    res.set("Cache-Control", "no-store");
+    if (agenda.url) return void res.redirect(302, agenda.url);
+    res.set("Content-Type", "text/calendar; charset=utf-8");
+    res.set("Content-Disposition", 'inline; filename="rendez-vous-ip5.ics"');
+    res.status(200).send(agenda.ics);
+  } catch (e) {
+    logger.warn("agendaRdv", { error: e.message });
+    res.status(500).send("Erreur");
+  }
+});
 
 // Synchronisation immédiate des leads vers Monday (tableau "Pac Pac😀"),
 // en plus de scripts/sync-leads-to-monday.mjs qui continue de tourner
@@ -839,6 +766,27 @@ exports.copyLeadToCrm = onDocumentCreated(
     const leadId = event.params.leadId;
     if (!f) return;
 
+    // Même client qui refait la simulation (même téléphone, moins de 3 jours) : pas de 2e fiche,
+    // une note sur la fiche existante (si elle n'est pas à la corbeille).
+    try {
+      const racine = await require("./leadsSuivi").chercherDoublon(db, leadId, f);
+      if (racine) {
+        const fiche = await db.doc(`crm_leads/${racine}`).get();
+        if (fiche.exists && !fiche.get("deletedAt")) {
+          const resume = [f.simulationResult, f.currentHeating, f.surface ? `${f.surface} m²` : "", f.incomeBracket].map((v) => String(v ?? "").trim()).filter(Boolean).join(" · ");
+          await fiche.ref.update({
+            notes: FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 10), text: `🔁 Le client a refait la simulation sur le site${resume ? ` : ${resume}` : ""}.`, by: "Site", at: new Date().toISOString(), kind: "note" }),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          await event.data.ref.update({ doublonDe: racine }).catch(() => {});
+          logger.info("Lead en double : note sur la fiche existante", { leadId, racine });
+          return;
+        }
+      }
+    } catch (e) {
+      logger.warn("Copie CRM : recherche de doublon impossible", { leadId, error: e.message });
+    }
+
     const details = {
       "Revenus": f.incomeBracket,
       "Foyer": f.householdSize,
@@ -932,7 +880,7 @@ function buildBrandedEmailShell({ bodyHtml }) {
     <td style="padding:0 40px 20px 40px; border-top:1px solid #e5e9ef;">
       <div style="padding-top:20px;">
         <p style="margin:0 0 10px 0; color:#5b6b7d; font-size:13px;">Une question, envie de nous rappeler directement&nbsp;?</p>
-        <a href="tel:+33749525267" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none; margin-bottom:6px;">📞&nbsp;07&nbsp;49&nbsp;52&nbsp;52&nbsp;67</a>
+        <a href="tel:+33695920409" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none; margin-bottom:6px;">📞&nbsp;06&nbsp;95&nbsp;92&nbsp;04&nbsp;09</a>
         <a href="tel:+33695920409" style="display:block; color:${NAVY}; font-weight:bold; font-size:17px; text-decoration:none;">📞&nbsp;06&nbsp;95&nbsp;92&nbsp;04&nbsp;09</a>
       </div>
     </td>
@@ -1219,7 +1167,7 @@ const FICHE_TECHNIQUE_ATTACHMENTS = [
 ];
 // Mêmes numéros que ceux affichés en pied de page des e-mails (voir
 // buildBrandedEmailShell), pour que le SMS permette de rappeler directement.
-const SMS_PHONE_NUMBERS = "07 49 52 52 67 / 06 95 92 04 09";
+const SMS_PHONE_NUMBERS = "06 95 92 04 09";
 
 const MONDAY_EMAIL_TEMPLATES = {
   // Numéro en tête de libellé : Monday tronque la fin des étiquettes.
@@ -1986,7 +1934,7 @@ function buildReactivationLedEmailText({ unsubscribe }) {
     "Si vous chauffez votre maison au fioul ou au gaz, vous pouvez faire la simulation gratuite en 30 secondes :",
     REACTIVATION_LANDING_URL,
     "",
-    "Vous pouvez aussi nous appeler au 07 49 52 52 67 ou au 06 95 92 04 09, ou simplement répondre à ce mail.",
+    "Vous pouvez aussi appeler Carole au 06 95 92 04 09, ou simplement répondre à ce mail.",
     "",
     "Bien cordialement,",
     "IP5 Énergie",
@@ -2293,7 +2241,7 @@ const crmFacebookFields = (details, createdAt) => {
   }
   return out;
 };
-async function createCrmFacebookLead({ docId, name, phone, email, postalCode, city, details, createdAt, notifyMeta = false }) {
+async function createCrmFacebookLead({ docId, name, phone, email, postalCode, city, details, createdAt, notifyMeta = false, notes = [] }) {
   try {
     const phoneKey = phoneKeyOf(phone);
     if (phoneKey) {
@@ -2321,7 +2269,7 @@ async function createCrmFacebookLead({ docId, name, phone, email, postalCode, ci
       rappelLe: "",
       details: details ?? {},
       fields: crmFacebookFields(details, createdAt),
-      notes: [],
+      notes,
       createdAt: createdAt ?? FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: "",
@@ -2428,15 +2376,7 @@ exports.notifyMondayFacebookLead = onRequest(
       createdAt: Timestamp.fromDate(new Date(item.created_at)),
     });
 
-    const data = {
-      requestType: "Formulaire Facebook",
-      name: escapeHtmlText(item.name),
-      phone: escapeHtmlText(phone),
-      email: escapeHtmlText(email),
-      postalCode: escapeHtmlText(col[MONDAY_COL.codePostal]),
-      source: FB_LEAD_SOURCE,
-      via: "le formulaire Facebook",
-    };
+    const data = { name: item.name, phone, email, postalCode: col[MONDAY_COL.codePostal], via: "facebook" };
     const oauth2Client = new google.auth.OAuth2(GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
     oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN.value() });
     const gmail = google.gmail({ version: "v1", auth: oauth2Client });
@@ -2445,7 +2385,7 @@ exports.notifyMondayFacebookLead = onRequest(
       to: contactEmail,
       from: contactEmail,
       subject: `📘 Lead Formulaire Facebook — ${item.name || "sans nom"}`,
-      html: buildLeadNotificationEmailHtml(data),
+      html: require("./mailEquipe").htmlLead(data),
     });
     try {
       await gmail.users.messages.send({ userId: "me", requestBody: { raw } });
@@ -3199,7 +3139,6 @@ Object.assign(
   require("./metaLeads")({
     db, onDocumentCreated,
     createCrmFacebookLead,
-    buildLeadNotificationEmailHtml,
     buildRawMessage,
     escapeHtmlText,
     GMAIL_CLIENT_ID,
@@ -3325,6 +3264,23 @@ Object.assign(
   }),
 );
 
+// ── Parrainage : SMS envoyé par Twilio et crédit restant (23/12) : voir functions/parrainageSms.js ──
+Object.assign(
+  exports,
+  require("./parrainageSms")({
+    db,
+    logger,
+    FieldValue: require("firebase-admin/firestore").FieldValue,
+    onCall,
+    HttpsError,
+    isCrmMember,
+    toE164French,
+    TWILIO_ACCOUNT_SID,
+    TWILIO_AUTH_TOKEN,
+    TWILIO_FROM_NUMBER,
+  }),
+);
+
 // ── Relance SMS des demandes incomplètes du site (texte validé par Jonas le 28/11/2026) ──
 // Voir functions/relanceIncomplets.js.
 // ── SMS « choisissez un créneau » après 2 NRP (6/12) : voir functions/smsNrp.js ──
@@ -3372,6 +3328,12 @@ Object.assign(
 // ── NRP remis à rappeler pour Mebarek (chaque matin à 9 h) : voir functions/recyclerNrp.js ──
 Object.assign(exports, require("./recyclerNrp")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onSchedule: require("firebase-functions/v2/scheduler").onSchedule }));
 
+// ── Application du poseur (ip5energie.fr/poseur#<jeton>) : voir functions/poseurApp.js ──
+Object.assign(
+  exports,
+  require("./poseurApp")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onCall, onRequest, HttpsError, isCrmMember }),
+);
+
 // ── Lien de suivi du client (ip5energie.fr/suivi/<jeton>) : voir functions/suiviClient.js ──
 Object.assign(
   exports,
@@ -3408,12 +3370,10 @@ Object.assign(
     FieldValue: require("firebase-admin/firestore").FieldValue,
     getAuth: require("firebase-admin/auth").getAuth,
     onCall,
+    onSchedule: require("firebase-functions/v2/scheduler").onSchedule,
     HttpsError,
     CRM_ALLOWED_EMAILS,
     isCrmMember,
-    buildRawMessage,
-    buildBrandedEmailShell,
-    escapeHtmlText,
     SITE_URL,
     GMAIL_CLIENT_ID,
     GMAIL_CLIENT_SECRET,
@@ -3734,8 +3694,29 @@ async function praimyMoneyUpdates(d) {
   if (mpr !== null) u["fields.mprPraimy"] = String(mpr);
   // Référence affichée dans « 🔗 Réf Praimy » : on voit à quel dossier la fiche est reliée.
   if (d.reference) u["fields.refPraimy"] = String(d.reference);
+  // Lien de suivi du client chez Praimy, s'il est donné par l'API : repris tout seul dans l'espace client.
+  const lien = praimyLienSuivi(d);
+  if (lien) u["fields.lienSuiviPraimy"] = lien;
   return u;
 }
+
+// Cherche dans le dossier Praimy une adresse https de suivi pour le client (nom du champ inconnu :
+// on prend une clé qui parle de suivi / lien / url, sur un domaine Praimy, hors API).
+function praimyLienSuivi(d) {
+  const vus = [];
+  const parcourir = (o, chemin, prof) => {
+    if (!o || typeof o !== "object" || prof > 2) return;
+    for (const [k, v] of Object.entries(o)) {
+      const c = `${chemin}${k}`.toLowerCase();
+      if (typeof v === "string" && /^https:\/\/[^\s]*praimy[^\s]*$/i.test(v) && !/\/api\//i.test(v) && /suivi|lien|link|url|track|client|espace|portail/.test(c)) vus.push({ c, v });
+      else if (v && typeof v === "object") parcourir(v, `${c}.`, prof + 1);
+    }
+  };
+  parcourir(d, "", 0);
+  vus.sort((a, b) => (/suivi|track/.test(b.c) ? 1 : 0) - (/suivi|track/.test(a.c) ? 1 : 0));
+  return vus[0]?.v || "";
+}
+exports.__praimyLienSuivi = praimyLienSuivi;
 
 // full = bouton « Synchroniser » (pipeline, poseur, référence, montant…) ; sinon seulement zone/profil et montants.
 async function runPraimySync(key, full) {
