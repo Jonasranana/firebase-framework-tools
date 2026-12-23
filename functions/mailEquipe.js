@@ -178,4 +178,36 @@ const htmlNrp = (liste) =>
   <tr><td style="${POLICE} padding:12px 14px 4px 14px; font-size:15px; line-height:1.45; color:${NAVY};">Ils ne répondaient pas il y a 2 jours : on retente un appel.</td></tr>${liste.map(({ nom, tel, ficheUrl, qui }) => blocLead({ nom, tel, ficheUrl, qui })).join("")}`,
   });
 
-module.exports = { htmlRappel, htmlNrp, blocBulle, COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };
+// ── Le Journal des aides ── les nouvelles importantes d'abord (encadré rouge clair), puis les autres.
+// n : le document crm_news du jour ; dateFr : « mercredi 23 décembre ».
+const lienWeb = (u) => (/^https?:\/\//i.test(String(u ?? "")) ? String(u) : "");
+const blocActu = (x) => {
+  const imp = x.importance === "haute";
+  const url = lienWeb(x.url);
+  return `
+  <tr><td height="8" style="height:8px; font-size:0; line-height:0;">&nbsp;</td></tr>
+  <tr><td bgcolor="${imp ? "#fef1f0" : "#f6f8fb"}" style="${POLICE} background-color:${imp ? "#fef1f0" : "#f6f8fb"}; border:1px solid ${imp ? ROUGE : LIGNE}; border-radius:10px; padding:13px 14px; color:${NAVY};">
+    <p style="margin:0; font-size:13px; line-height:20px; color:${GRIS};">${imp ? `<b style="color:${ROUGE};">Important</b>${x.category ? " · " : ""}` : ""}${esc(x.category)}</p>
+    <p style="margin:2px 0 0 0; font-size:17px; font-weight:bold; line-height:24px;">${esc(x.title)}</p>${x.summary ? `
+    <p style="margin:6px 0 0 0; font-size:15px; line-height:22px; color:#334155;">${esc(x.summary)}</p>` : ""}${x.impact ? `
+    <p style="margin:10px 0 0 0; padding-top:10px; border-top:1px solid ${imp ? "#f6cfcb" : LIGNE}; font-size:15px; line-height:22px;"><b>Pour IP5 :</b> ${esc(x.impact)}</p>` : ""}${url ? `
+    <p style="margin:8px 0 0 0; font-size:13px; line-height:20px;"><a href="${esc(url)}" style="color:${COULEURS.commentaire}; text-decoration:underline;">${esc(x.sourceName || "Lire l'article")}</a></p>` : ""}
+  </td></tr>`;
+};
+function htmlJournal(n, dateFr) {
+  const items = n.nothingNew || !Array.isArray(n.items) ? [] : n.items;
+  const tries = [...items.filter((x) => x.importance === "haute"), ...items.filter((x) => x.importance !== "haute")];
+  const titre = n.title || (items.length ? "Les nouvelles du jour" : "Rien de nouveau aujourd'hui");
+  const resume = n.summary || (items.length ? "" : "Rien de nouveau aujourd'hui sur MaPrimeRénov', les CEE et les pompes à chaleur.");
+  return coque({
+    type: "lead", etiquette: `Journal des aides · ${dateFr}`, apercu: resume || titre,
+    corps: `
+  <tr><td style="${POLICE} padding:14px 14px 6px 14px; color:${NAVY};">
+    <p style="margin:0; font-size:20px; font-weight:bold; line-height:27px;">${esc(titre)}</p>${resume ? `
+    <p style="margin:6px 0 0 0; font-size:15px; line-height:22px; color:#334155;">${esc(resume)}</p>` : ""}
+  </td></tr>${tries.map(blocActu).join("")}
+  <tr><td style="padding:16px 14px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>${bouton("https://ip5energie.fr/admin#actus", "Voir dans le CRM", COULEURS.lead, 150)}</tr></table></td></tr>`,
+  });
+}
+
+module.exports = { htmlJournal, htmlRappel, htmlNrp, blocBulle, COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };

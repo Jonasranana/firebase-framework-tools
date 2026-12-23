@@ -66,3 +66,15 @@ test("NRP du matin : un bloc par client", () => {
   assert.match(h, /2 NRP à rappeler/);
   assert.equal(h.match(/bouton-appeler/g).length, 1);
 });
+
+test("Journal des aides : important d'abord, texte échappé, lien http seulement, jour sans nouvelle", () => {
+  const { htmlJournal } = require("./mailEquipe");
+  const h = htmlJournal({ title: "Titre <b>", summary: "Résumé", items: [
+    { title: "Autre", category: "CEE", summary: "s", url: "javascript:alert(1)" },
+    { title: "Grosse", importance: "haute", category: "MPR", impact: "à faire", url: "https://exemple.fr/a?b=1&c=2", sourceName: "Source" }] }, "mercredi 23 décembre");
+  assert.ok(h.indexOf("Grosse") < h.indexOf("Autre"));
+  assert.ok(h.includes("Titre &lt;b&gt;") && !h.includes("javascript:"));
+  assert.ok(h.includes("Pour IP5 :") && h.includes("b=1&amp;c=2") && h.includes("Important"));
+  const vide = htmlJournal({ nothingNew: true }, "mercredi 23 décembre");
+  assert.ok(vide.includes("Rien de nouveau aujourd&#39;hui") && !vide.includes("Pour IP5"));
+});
