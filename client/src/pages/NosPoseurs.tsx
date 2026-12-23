@@ -1,15 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CalendarCheck, CalendarDays, CheckCircle2, ExternalLink, HardHat, Hotel, MapPin, Pencil, Plus, Settings, Sparkles, Truck, UserPlus, X } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarDays, CheckCircle2, ExternalLink, HardHat, Hotel, MapPin, Pencil, Plus, Settings, Smartphone, Sparkles, Truck, UserPlus, X } from "lucide-react";
 import { BarrePage, CARTE, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { crmFirestore } from "@/lib/crmDb";
 import { useSimuParams } from "@/lib/margeSimu";
 import { lienTrajet, lieuDe } from "@/lib/liensMaps";
+import { placerAdresse } from "@/lib/adresses";
 import { cpDeVille, loadGeo, localiser, type DossierLoan, type Geo, type ParamsLoan, type PrevuLoan } from "@/lib/tourneesLoan";
 import {
-  COULEURS_POSEURS, LOAN, PARAMS_DEFAUT, calculerPlan, kmRoute, lundiDe, organiser, place, plusJours, plusProche, premierLundi, prevusPoseurs, ptDe, type Poseur, type SemainePoseur,
+  COULEURS_POSEURS, LOAN, PARAMS_DEFAUT, calculerPlan, kmRoute, lundiDe, organiser, place, plusJours, plusProche, premierLundi, prevusPoseurs, programmeDe, ptDe, type Poseur, type Programme, type SemainePoseur, type Suivi,
 } from "@/lib/poseurs";
 
 const CartePoseurs = lazy(() => import("@/components/CartePoseurs"));
+const ApercuPoseur = lazy(() => import("@/components/ApercuPoseur"));
 const AjoutClientsLoan = lazy(() => import("@/components/AjoutClientsLoan"));
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -50,6 +52,8 @@ export default function NosPoseurs({
 }) {
   const [poseurs, setPoseurs] = useState<Poseur[]>([LOAN]);
   const [tousDossiers, setDossiers] = useState<DossierLoan[]>([]);
+  const dossiersRef = useRef(tousDossiers);
+  dossiersRef.current = tousDossiers;
   const [params, setParams] = useState<ParamsLoan>(PARAMS_DEFAUT);
   const [pret, setPret] = useState(false);
   const [geo, setGeo] = useState<Geo | null>(null);
@@ -59,8 +63,14 @@ export default function NosPoseurs({
   const [semaine, setSemaine] = useState<string | null>(null); // semaine ouverte (clé poseur:lundi), montrée seule sur la carte
   const [choisi, setChoisi] = useState<string | null>(null);
   const [ajout, setAjout] = useState(false);
+  const [appli, setAppli] = useState(false);
+  const [suivi, setSuivi] = useState<Suivi>({});
+  const programmeEcrit = useRef<string | null>(null); // dernier programme enregistré pour les applications des poseurs
+  const monProgramme = useRef("");
+  const adressesVues = useRef(new Set<string>());
   const [edite, setEdite] = useState<Poseur | "nouveau" | null>(null);
   const minuteur = useRef<ReturnType<typeof setTimeout>>();
+  const poseursEnregistres = useRef(false);
   const attente = useRef<Record<string, unknown>>({});
   const { params: simu } = useSimuParams(email);
 
@@ -74,11 +84,16 @@ export default function NosPoseurs({
         fin = m.onSnapshot(
           m.doc(db, ...DOC),
           (snap) => {
+            if (!annule && snap.data()?.suivi) setSuivi(snap.data()!.suivi as Suivi);
             if (annule || Object.keys(attente.current).length) return; // un enregistrement est en route : ne pas revenir en arrière
             const d = snap.data();
-            if (Array.isArray(d?.poseurs)) setPoseurs(d.poseurs);
+            if (Array.isArray(d?.poseurs)) {
+              setPoseurs(d.poseurs);
+              poseursEnregistres.current = true;
+            }
             if (Array.isArray(d?.dossiers)) setDossiers(d.dossiers);
             if (d?.params) setParams({ ...PARAMS_DEFAUT, ...d.params });
+            programmeEcrit.current = JSON.stringify(trie(d?.programme ?? {}));
             setPret(true);
           },
           () => !annule && (setErr("Impossible de lire le planning."), setPret(true)),
@@ -93,9 +108,12 @@ export default function NosPoseurs({
     };
   }, []);
 
-  const enregistrer = (x: { poseurs?: Poseur[]; dossiers?: DossierLoan[]; params?: ParamsLoan }) => {
+  const enregistrer = (x: { poseurs?: Poseur[]; dossiers?: DossierLoan[]; params?: ParamsLoan; programme?: Programme }) => {
     if (x.poseurs) setPoseurs(x.poseurs);
-    if (x.dossiers) setDossiers(x.dossiers);
+    if (x.dossiers) {
+      setDossiers(x.dossiers);
+      dossiersRef.current = x.dossiers;
+    }
     if (x.params) setParams(x.params);
     Object.assign(attente.current, x);
     clearTimeout(minuteur.current);
@@ -111,6 +129,12 @@ export default function NosPoseurs({
       }
     }, 500);
   };
+  // Loan est là d'office : il faut l'enregistrer une première fois avant de créer son lien.
+  const ecrirePoseurs = async () => {
+    const { m, db } = await crmFirestore();
+    await m.setDoc(m.doc(db, ...DOC), { poseurs, updatedAt: m.serverTimestamp(), updatedBy: email }, { merge: true });
+    poseursEnregistres.current = true;
+  };
   const changer = (ref: string, patch: Partial<DossierLoan>) => enregistrer({ dossiers: tousDossiers.map((d) => (d.ref === ref ? { ...d, ...patch } : d)) });
   const retirer = (ref: string) => {
     enregistrer({ dossiers: tousDossiers.filter((d) => d.ref !== ref) });
@@ -121,6 +145,31 @@ export default function NosPoseurs({
   const dossiers = useMemo(() => tousDossiers.filter((d) => !d.leadId || !installes.has(d.leadId)), [tousDossiers, installes]);
   const plan = useMemo(() => (geo ? calculerPlan(dossiers, poseurs, geo, params, simu) : []), [geo, dossiers, poseurs, params, simu]);
   useEffect(() => onPlan?.(prevusPoseurs(plan)), [plan, onPlan]);
+  // Programme de chaque poseur, pour son application : enregistré dès qu'il change.
+  useEffect(() => {
+    if (!pret || !geo || programmeEcrit.current === null) return;
+    const programme = programmeDe(plan, poseurs);
+    const cle = JSON.stringify(trie(programme));
+    if (cle === monProgramme.current || cle === programmeEcrit.current || (programmeEcrit.current === "{}" && !plan.length)) return;
+    monProgramme.current = cle; // jamais deux fois le même : pas de va-et-vient entre deux ordinateurs ouverts
+    programmeEcrit.current = cle;
+    enregistrer({ programme });
+  }, [plan, poseurs, pret, geo]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Position exacte des maisons dont on connaît l'adresse (une seule recherche par adresse).
+  useEffect(() => {
+    if (!pret) return;
+    const af = tousDossiers.filter((d) => d.adresse && !d.pos && !adressesVues.current.has(`${d.ref}|${d.adresse}`));
+    if (!af.length) return;
+    af.forEach((d) => adressesVues.current.add(`${d.ref}|${d.adresse}`));
+    (async () => {
+      const trouves = new Map<string, { lat: number; lng: number }>();
+      for (const d of af.slice(0, 60)) {
+        const pos = await placerAdresse(d.adresse!, d.cp, d.ville).catch(() => null);
+        if (pos) trouves.set(`${d.ref}|${d.adresse}`, pos);
+      }
+      if (trouves.size) enregistrer({ dossiers: dossiersRef.current.map((d) => (trouves.has(`${d.ref}|${d.adresse}`) ? { ...d, pos: trouves.get(`${d.ref}|${d.adresse}`)! } : d)) });
+    })();
+  }, [tousDossiers, pret]); // eslint-disable-line react-hooks/exhaustive-deps
   const aPlacer = useMemo(() => dossiers.filter((d) => !place(d, poseurs)), [dossiers, poseurs]);
   const visibles = plan.filter((s) => filtre === "tous" || s.poseur.id === filtre);
   const ouverte = visibles.find((s) => s.cle === semaine) ?? null;
@@ -135,11 +184,11 @@ export default function NosPoseurs({
   const points = useMemo(() => {
     const out: import("@/components/CartePoseurs").PointCarte[] = [];
     for (const s of ouverte ? [ouverte] : visibles)
-      s.lignes.forEach((l, i) => l.pt && out.push({ id: l.d.ref, lat: l.pt.lat, lng: l.pt.lng, nom: l.d.client, detail: `${l.d.ville} · ${s.poseur.nom}, ${jourCourt(l.date!)}`, couleur: s.poseur.couleur, numero: i + 1 }));
+      s.lignes.forEach((l, i) => l.pt && out.push({ id: l.d.ref, lat: l.pt.lat, lng: l.pt.lng, nom: l.d.client, detail: `${l.d.ville} · ${s.poseur.nom}, ${jourCourt(l.date!)}`, couleur: s.poseur.couleur, numero: i + 1, precis: !!l.d.pos }));
     if (!ouverte)
       for (const d of aPlacer) {
         const pt = ptDe(geo, d);
-        if (pt) out.push({ id: d.ref, lat: pt.lat, lng: pt.lng, nom: d.client, detail: `${d.ville} · à placer`, couleur: GRIS, attente: true });
+        if (pt) out.push({ id: d.ref, lat: pt.lat, lng: pt.lng, nom: d.client, detail: `${d.ville} · à placer`, couleur: GRIS, attente: true, precis: !!d.pos });
       }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -199,7 +248,8 @@ export default function NosPoseurs({
           </span>
         ))}
         <button onClick={() => setEdite("nouveau")} data-ajouter-poseur="" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8]"><Plus size={14} /> Ajouter un poseur</button>
-        <button onClick={() => setAjout(true)} data-ajouter-clients="" className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] px-3 py-1.5 text-[13px] font-bold text-white hover:bg-[#ea580c] max-sm:ml-0 max-sm:w-full max-sm:justify-center"><UserPlus size={15} /> Ajouter des clients</button>
+        <button onClick={() => setAppli(true)} data-voir-appli="" className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#c5d4e6] px-3 py-1.5 text-[13px] font-bold text-[#1f4b7f] hover:bg-[#edf2f8] max-sm:ml-0 max-sm:w-full max-sm:justify-center"><Smartphone size={15} /> Application du poseur</button>
+        <button onClick={() => setAjout(true)} data-ajouter-clients="" className="inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] px-3 py-1.5 text-[13px] font-bold text-white hover:bg-[#ea580c] max-sm:w-full max-sm:justify-center"><UserPlus size={15} /> Ajouter des clients</button>
       </BarrePage>
 
       {edite && (
@@ -228,7 +278,7 @@ export default function NosPoseurs({
 
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(360px,1fr)]">
         <div className={`${CARTE} p-1.5 lg:sticky lg:top-16`}>
-          <div className="h-[320px] sm:h-[420px] lg:h-[calc(100vh-150px)] lg:min-h-[540px]">
+          <div className="h-[320px] sm:h-[420px] lg:h-[calc(100vh-215px)] lg:min-h-[500px]">
             <Suspense fallback={<div className="h-full w-full rounded-xl bg-[#dce9f5]" />}>
               <CartePoseurs points={points} trajets={trajets} departs={departs} choisi={choisi} onChoisir={(id) => { setChoisi(id); if (id) document.querySelector(`[data-client="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} cadrage={`${filtre}|${semaine}|${points.length}`} />
             </Suspense>
@@ -304,6 +354,8 @@ export default function NosPoseurs({
                   onFixer={onFixer}
                   onOpenLead={onOpenLead}
                   poseurSelect={(d) => choixPoseur(d, d.poseurId!, (id) => changer(d.ref, { poseurId: id }))}
+                  suivi={suivi}
+                  onModifier={(d, patch) => changer(d.ref, patch)}
                   semaineSelect={(d) => choixSemaine(d, (l) => changer(d.ref, { lundi: l }))}
                 />
               ))}
@@ -328,13 +380,14 @@ export default function NosPoseurs({
         </div>
       </div>
 
+      <Suspense fallback={null}>{appli && <ApercuPoseur poseurs={poseurs} depart={filtre === "tous" ? poseurs[0]?.id : filtre} avantOuverture={() => (poseursEnregistres.current ? Promise.resolve() : ecrirePoseurs())} onFermer={() => setAppli(false)} />}</Suspense>
       <Suspense fallback={null}>{ajout && <AjoutClientsLoan geo={geo} dossiers={tousDossiers} onAdd={ajouter} onClose={() => setAjout(false)} />}</Suspense>
     </div>
   );
 }
 
 function Semaine({
-  s, ouverte, onOuvrir, choisi, onChoisir, datesPose, onFixer, onOpenLead, poseurSelect, semaineSelect,
+  s, ouverte, onOuvrir, choisi, onChoisir, datesPose, onFixer, onOpenLead, suivi, onModifier, poseurSelect, semaineSelect,
 }: {
   s: SemainePoseur;
   ouverte: boolean;
@@ -344,6 +397,8 @@ function Semaine({
   datesPose: Record<string, string>;
   onFixer: (leadId: string, date: string, poseur: string) => void;
   onOpenLead: (id: string) => void;
+  suivi: Suivi;
+  onModifier: (d: DossierLoan, patch: Partial<DossierLoan>) => void;
   poseurSelect: (d: DossierLoan) => JSX.Element;
   semaineSelect: (d: DossierLoan) => JSX.Element;
 }) {
@@ -371,6 +426,7 @@ function Semaine({
                 <button onClick={() => onChoisir(d.ref)} className="min-w-0 flex-1 text-left">
                   <b className="block truncate text-[14px] text-gray-900">{d.client}</b>
                   <span className="block truncate text-[12.5px] text-gray-500"><span className="font-semibold text-gray-700">{jourCourt(l.date!)}</span>{l.jours > 1 ? ` (${l.jours} jours)` : ""} · {d.ville}</span>
+                  {suivi[d.ref] && <span className="block text-[12px] font-bold text-emerald-700" data-suivi="">{STATUT_TXT[suivi[d.ref].statut]} {new Date(suivi[d.ref].le).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</span>}
                 </button>
                 {ok ? (
                   <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-bold text-emerald-700"><CheckCircle2 size={14} /> Date fixée</span>
@@ -383,6 +439,8 @@ function Semaine({
                 <div className="mt-2 flex flex-wrap items-center gap-2 pl-9">
                   {poseurSelect(d)}
                   {semaineSelect(d)}
+                  <ChampDiffere valeur={d.adresse ?? ""} placeholder="Adresse exacte (n° et rue)" onOk={(v) => onModifier(d, { adresse: v, pos: null })} marque="adresse" />
+                  <ChampDiffere valeur={d.notePoseur ?? ""} placeholder="Message pour le poseur (portail, matériel…)" onOk={(v) => onModifier(d, { notePoseur: v })} marque="note" />
                   {d.leadId && <button onClick={() => onOpenLead(d.leadId!)} className="text-[12px] font-bold text-[#1f4b7f] hover:underline">Ouvrir la fiche</button>}
                 </div>
               )}
@@ -405,6 +463,16 @@ function Semaine({
       )}
     </section>
   );
+}
+
+const STATUT_TXT = { route: "En route,", arrive: "Arrivé,", termine: "Pose terminée," } as const;
+// Clés toujours dans le même ordre : Firestore ne garde pas l'ordre d'écriture.
+const trie = (v: any): any => (Array.isArray(v) ? v.map(trie) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, trie(v[k])])) : v);
+function ChampDiffere({ valeur, placeholder, onOk, marque }: { valeur: string; placeholder: string; onOk: (v: string) => void; marque: string }) {
+  const [v, setV] = useState(valeur);
+  useEffect(() => setV(valeur), [valeur]);
+  const valider = () => v.trim() !== valeur && onOk(v.trim());
+  return <input value={v} onChange={(e) => setV(e.target.value)} onBlur={valider} onKeyDown={(e) => e.key === "Enter" && valider()} placeholder={placeholder} data-champ={marque} className="w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-[13px] text-gray-900" />;
 }
 
 function VilleManquante({ geo, onOk }: { geo: Geo; onOk: (ville: string, cp: string) => void }) {

@@ -3328,6 +3328,12 @@ Object.assign(
 // ── NRP remis à rappeler pour Mebarek (chaque matin à 9 h) : voir functions/recyclerNrp.js ──
 Object.assign(exports, require("./recyclerNrp")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onSchedule: require("firebase-functions/v2/scheduler").onSchedule }));
 
+// ── Application du poseur (ip5energie.fr/poseur#<jeton>) : voir functions/poseurApp.js ──
+Object.assign(
+  exports,
+  require("./poseurApp")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onCall, onRequest, HttpsError, isCrmMember }),
+);
+
 // ── Lien de suivi du client (ip5energie.fr/suivi/<jeton>) : voir functions/suiviClient.js ──
 Object.assign(
   exports,
