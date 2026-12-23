@@ -1041,4 +1041,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - « Oui » de Jonas. La note (« ⭐ Note », mails, brief) ne lisait que le chauffage d'un lead Facebook : ses autres réponses sont rangées sous le texte des questions. `reponsesFacebook` dans `client/src/lib/noteLead.ts` et `functions/prioritesJour.js` (deux copies identiques) les ramène aux cases du site : propriétaire / locataire, maison / appartement, délai. Barème inchangé. Fiche reconnue par sa source (`formulaire-facebook`) ou « Formulaire Meta » (absent sur 18 fiches sur 26).
 - Contrôle en lecture seule sur les vraies fiches (workflow ponctuel retiré, nombres seulement) : 26 leads Facebook, avant 0 vert / 19 orange / 2 rouges, après 13 verts / 2 orange / 6 rouges, 5 sans réponse donc sans note ; aucune des 2 772 autres fiches ne change.
 - Vérifié : 57 tests, tsc 0 erreur, CRM et serveur identiques sur 192 combinaisons, build OK ; Pac Pac Tableau (vert 2) et Liste (vert 21, orange 19), aucune erreur.
-- Statut : en attente du go de Jonas (fusion + déploiement).
+- Statut : « Mets la note en ligne » de Jonas, PR 536, version `18282b6`, déploiement n° 655 réussi (57 tests).
