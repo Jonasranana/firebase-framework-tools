@@ -78,3 +78,17 @@ test("Journal des aides : important d'abord, texte échappé, lien http seulemen
   const vide = htmlJournal({ nothingNew: true }, "mercredi 23 décembre");
   assert.ok(vide.includes("Rien de nouveau aujourd&#39;hui") && !vide.includes("Pour IP5"));
 });
+
+test("Brief, semaine et alarme : bonne couleur, texte échappé, parties vides cachées", () => {
+  const b = M.htmlBrief({ jour: "mercredi 23 décembre", ref: "IP5PRIO1", personnes: [{ qui: "Carole", ensuite: "Ensuite : 2 autres.", clients: [{ nom: "A <b>", tel: "0600000000", ficheUrl: "https://s.fr", constat: "il attend", action: "l'appeler" }, { nom: "B", tel: "", ficheUrl: "https://s.fr", constat: "x", action: "y" }] }] });
+  assert.ok(b.includes("A &lt;b&gt;") && b.includes("tel:0600000000") && b.includes("IP5PRIO1") && b.includes("Il attend"));
+  assert.equal(b.match(/bouton-appeler/g).length, 1); // pas de bouton sans numéro
+  assert.ok(M.htmlBrief({ jour: "x", personnes: [] }).includes("Rien d'urgent"));
+  const v = { periode: "p", tuiles: [["Leads", 3, ""], ["NRP", 1, ""]], pasAppeles: 0, creneaux: 0, raisons: [], personnes: [] };
+  assert.ok(!/Pourquoi|Qui a fait|pas encore appelé/.test(M.htmlSemaine(v)));
+  assert.ok(M.htmlSemaine({ ...v, pasAppeles: 2, raisons: [["Trop <cher>", 2]] }).includes("Trop &lt;cher&gt;"));
+  assert.equal(fond(M.htmlAlarme({ raison: "zero_lead", heures: 26, dernier: "lundi" })), "#d92d20");
+  assert.ok(M.htmlAlarme({ raison: "zero_lead", heures: null }).includes("plus de 3 jours"));
+  assert.ok(M.htmlAlarme({ raison: "paiement", sujet: "Refus <x>" }).includes("Refus &lt;x&gt;"));
+  assert.equal(fond(M.htmlReprise({ dernier: "lundi" })), "#122f4d");
+});

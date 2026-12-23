@@ -257,12 +257,12 @@ const ORDRE = ["creneaux", "retard", "dossiers", "propals", "nouveaux", "nrp"];
 const PAR_PERSONNE = 5;
 const quiMail = (q) => (/^mebarek/i.test(q) ? "Mebarek" : q);
 
-function render({ today, sections }, esc, ref = "") {
+function render({ today, sections }, ref = "") {
   const parQui = {};
   for (const k of ORDRE) for (const r of sections[k]) (parQui[quiMail(r.qui)] ??= []).push({ ...r, k });
   const nrpMebarek = (parQui.Mebarek ?? []).filter((r) => r.k === "nrp").length;
   const ordreQui = ["Carole", "Alexis", "Mebarek"].filter((q) => parQui[q]).concat(Object.keys(parQui).filter((q) => !["Carole", "Alexis", "Mebarek"].includes(q)));
-  const blocs = ordreQui.map((q) => {
+  const personnes = ordreQui.map((q) => {
     const tout = parQui[q];
     // Ordre dans la liste de chacun : rendez-vous du jour, dossiers signés, propositions, rappels en retard,
     // autres dossiers, leads, NRP.
@@ -270,16 +270,14 @@ function render({ today, sections }, esc, ref = "") {
     const liste = tout.map((r, i) => [r, i]).sort((x, y) => rang(x[0]) - rang(y[0]) || x[1] - y[1]).map(([r]) => r);
     const top = liste.slice(0, PAR_PERSONNE);
     const reste = liste.length - top.length;
-    return `<h3 style="margin:20px 0 6px 0;font-size:17px;color:#173a5e;">${esc(q)}</h3>
-      <ol style="margin:0;padding-left:20px;font-size:15px;line-height:1.5;">${top.map((r) => `<li style="margin:0 0 8px 0;"><a href="https://ip5energie.fr/admin?lead=${encodeURIComponent(r.id)}" style="color:#122f4d;font-weight:bold;">${esc(r.nom)}</a>${r.tel ? ` · ${esc(r.tel)}` : ""}<br>${esc(r.constat)} → <b>${esc(r.action)}</b>.</li>`).join("")}</ol>
-      ${reste > 0 ? `<p style="margin:2px 0 0 0;font-size:13px;color:#6b7280;">Ensuite : ${q === "Mebarek" && nrpMebarek ? `${nrpMebarek} NRP à retenter (groupe NRP dans Pac Pac)` : `${reste} autre${reste > 1 ? "s" : ""} dans Pac Pac`}.</p>` : ""}`;
-  }).join("");
-  return `<div style="font-family:Arial,Helvetica,sans-serif;color:#122f4d;max-width:600px;">
-    <p style="margin:0 0 6px 0;font-size:16px;">Bonjour à tous ☀️</p>
-    <p style="margin:0 0 4px 0;font-size:15px;">Voici les appels les plus importants aujourd'hui (${today.slice(8, 10)}/${today.slice(5, 7)}). Commencez par le n° 1 de votre liste.</p>
-    ${blocs || "<p>Rien d'urgent aujourd'hui.</p>"}
-    ${ref ? `<p style="color:#9ca3af;font-size:11px;margin:18px 0 0 0;">Réf. ${esc(ref)}</p>` : ""}
-  </div>`;
+    return {
+      qui: q,
+      clients: top.map((r) => ({ nom: r.nom, tel: r.tel, ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(r.id)}`, constat: r.constat, action: r.action })),
+      ensuite: reste > 0 ? `Ensuite : ${q === "Mebarek" && nrpMebarek ? `${nrpMebarek} NRP à retenter (groupe NRP dans Pac Pac)` : `${reste} autre${reste > 1 ? "s" : ""} dans Pac Pac`}.` : "",
+    };
+  });
+  const jour = new Date(`${today}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  return require("./mailEquipe").htmlBrief({ jour, personnes, ref });
 }
 
 module.exports = { priorites, render, dateParis, noteLead, estFrais, FRAIS_JOURS };

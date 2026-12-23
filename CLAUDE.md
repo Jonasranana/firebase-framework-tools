@@ -1049,3 +1049,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Même jour, 6 mails de test (les 10 modèles) puis le Journal du 20/12 dans le nouveau style envoyés à Jonas sur son adresse personnelle.
 - Vérifié : 58 tests, aperçu à 390 et 320 px sans débordement, jour sans nouvelle compris. Client non modifié.
 - Statut : « oui » de Jonas du 23/12, PR 537, version `7af8e05`, déploiement n° 656 réussi (58 tests).
+
+### 2026-12-23 — Brief de 10 h, rapport du lundi et alarme pub au style des mails de l'équipe (préparé, pas en ligne)
+
+- Demande de Jonas (« Refais les trois mails »). Modèles `htmlBrief`, `htmlSemaine`, `htmlAlarme`, `htmlReprise` dans `functions/mailEquipe.js` (+ tests), utilisés par `prioritesJour.js` (`render(res, ref)`), `rapportLundi.js` et `alarmeLeads.js`. Brief : une carte par personne, bouton « Appeler » par client. Lundi : leads pas appelés en rouge en haut, chiffres en tuiles. Alarme : seule bande rouge, « Quoi faire » en 3 étapes. Calculs, choix des clients, horaires, destinataires et objets inchangés.
+- Vérifié : 59 tests, aperçu à 390 et 320 px sans débordement. 3 mails de test envoyés à Jonas sur son adresse personnelle. Client non modifié.
+- Statut : en attente du go de Jonas (fusion + déploiement).
