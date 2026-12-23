@@ -28,7 +28,7 @@ export const aujourdhui = () => iso(new Date());
 export const premierLundi = (auj = aujourdhui()) => (midi(auj).getDay() === 1 ? auj : plusJours(lundiDe(auj), 7));
 export const ecartSemaines = (a: string, b: string) => Math.round((midi(b).getTime() - midi(a).getTime()) / (7 * 86400000));
 
-export const ptDe = (geo: Geo | null, d: DossierLoan): Point | null => (geo ? localiser(geo, d.cp, d.ville) : null);
+export const ptDe = (geo: Geo | null, d: DossierLoan): Point | null => (d.pos ? { ...d.pos, approx: false } : geo ? localiser(geo, d.cp, d.ville) : null);
 export const kmRoute = (a: { lat: number; lng: number }, b: { lat: number; lng: number }, p: ParamsLoan) => Math.round(volOiseau(a, b) * p.coefRoute);
 export const place = (d: DossierLoan, poseurs: Poseur[]) => !!d.lundi && poseurs.some((x) => x.id === d.poseurId);
 export function plusProche(pt: { lat: number; lng: number }, poseurs: Poseur[], p: ParamsLoan): { poseur: Poseur; km: number } | null {
@@ -80,7 +80,7 @@ export function organiser(dossiers: DossierLoan[], poseurs: Poseur[], geo: Geo, 
   const attente = dossiers.filter((d) => !place(d, poseurs));
   for (const x of poseurs) {
     const pour = attente.filter((d) => {
-      const pt = localiser(geo, d.cp, d.ville);
+      const pt = ptDe(geo, d);
       return pt && plusProche(pt, poseurs, params)?.poseur.id === x.id;
     });
     if (!pour.length) continue;
@@ -103,3 +103,17 @@ export function organiser(dossiers: DossierLoan[], poseurs: Poseur[], geo: Geo, 
 export const prevusPoseurs = (plan: SemainePoseur[]): PrevuLoan[] =>
   plan.flatMap((s) => s.lignes.filter((l) => l.date).map((l) => ({ date: l.date!, client: l.d.client, ville: l.d.ville, leadId: l.d.leadId, semaine: s.tournee.n, ref: l.d.ref, poseur: s.poseur.nom })));
 export { PARAMS_DEFAUT };
+
+// Ce que l'application du poseur affiche (functions/poseurApp.js) : jamais de marge ni de coût.
+export type PoseProgramme = { ref: string; leadId: string; client: string; ville: string; cp: string; adresse: string; lat: number | null; lng: number | null; precis: boolean; date: string; jours: number; note: string };
+export type Programme = Record<string, PoseProgramme[]>;
+export type Suivi = Record<string, { statut: "route" | "arrive" | "termine"; le: string }>;
+export const programmeDe = (plan: SemainePoseur[], poseurs: Poseur[]): Programme =>
+  Object.fromEntries(
+    poseurs.map((x) => [
+      x.id,
+      plan
+        .filter((s) => s.poseur.id === x.id)
+        .flatMap((s) => s.lignes.filter((l) => l.date).map((l) => ({ ref: l.d.ref, leadId: l.d.leadId ?? "", client: l.d.client, ville: l.d.ville, cp: l.d.cp, adresse: l.d.adresse ?? "", lat: l.pt?.lat ?? null, lng: l.pt?.lng ?? null, precis: !!l.d.pos, date: l.date!, jours: l.jours, note: l.d.notePoseur ?? "" }))),
+    ]),
+  );

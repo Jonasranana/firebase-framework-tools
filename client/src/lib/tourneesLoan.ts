@@ -31,6 +31,8 @@ export type DossierLoan = {
   leadId?: string; // fiche Pac Pac liée (ajout depuis le CRM)
   adresse?: string; // adresse complète si connue (pour Google Maps)
   poseurId?: string | null; // « Nos poseurs » : qui pose (vide = à placer)
+  pos?: { lat: number; lng: number } | null; // position exacte de l'adresse (Base Adresse Nationale)
+  notePoseur?: string; // message pour le poseur, affiché dans son application
   lundi?: string | null; // « Nos poseurs » : lundi de la semaine choisie, AAAA-MM-JJ
 };
 
@@ -260,7 +262,7 @@ export function simuler(dossiers: DossierLoan[], geo: Geo, p: ParamsLoan, logeme
   const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => volOiseau(a, b) * p.coefRoute;
   const h = (k: number) => (k < 1 ? 0 : k / p.vitesse + 0.25);
   const lignes: LigneDossier[] = dossiers.map((d) => {
-    const pt = localiser(geo, d.cp, d.ville);
+    const pt = d.pos ? { ...d.pos, approx: false } : localiser(geo, d.cp, d.ville);
     const mg = margeDossier(d, p, sp);
     return { d, pt, jours: joursPose(d, p), kmDepart: pt ? Math.round(km(base, pt)) : 0, cout: 0, marge: mg.marge, margeCalc: mg.calc, net: 0 };
   });

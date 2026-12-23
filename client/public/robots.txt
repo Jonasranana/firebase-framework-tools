@@ -12,5 +12,6 @@ Disallow: /admin
 Disallow: /suivi
 Disallow: /creneau
 Disallow: /mon-espace
+Disallow: /poseur
 
 Sitemap: https://ip5energie.fr/sitemap.xml
