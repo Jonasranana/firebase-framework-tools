@@ -1000,7 +1000,7 @@ const useRetourTelephone = (onBack?: () => void) => {
 export const EnteteSimuMobile = ({ onBack, progress }: { onBack?: () => void; progress: number }) => {
   useRetourTelephone(onBack);
   return (
-  <div className="ip5-simu lg:hidden px-4 pt-3 pb-3 border-b border-slate-200 bg-white">
+  <div className="ip5-simu ip5-entete-mobile lg:hidden px-4 pt-3 pb-3 border-b border-slate-200 bg-white">
     <div className="flex items-center justify-between h-8">
       {onBack ? (
         <button type="button" onClick={onBack} className="-ml-1.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[15px] font-semibold text-[#1f4b7f] active:bg-slate-100">
@@ -1176,6 +1176,15 @@ export const GLASS_CSS = String.raw`
 .ip5-glass [class*="border-red-"]{border-color:rgba(248,113,113,.35)!important}
 .ip5-glass button:disabled{background:rgba(255,255,255,.12)!important;color:rgba(255,255,255,.5)!important;box-shadow:none!important;opacity:1!important}
 .ip5-glass .ip5-stage{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}
+@media (max-width:1023px){
+/* Téléphone : pas de voile derrière l'en-tête ni le dessin (il s'arrêtait net sous la maison).
+   Le simulateur va d'un bord à l'autre de l'écran, sur le fond de la page. */
+.ip5-glass{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;width:100vw!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important}
+.ip5-glass .ip5-entete-mobile.ip5-entete-mobile{background:#0b1a2c!important}
+.ip5-glass .ip5-entete-mobile button{color:#93c5fd!important}
+.ip5-glass .ip5-scene > .ip5-stage{background:transparent!important}
+.ip5-glass .ip5-scene ~ * input,.ip5-glass .ip5-flotte:not([class*="!bg-"]){background-color:rgba(30,46,68,.92)!important}
+}
 `;
 
 // Écran final : coche dessinée d'un trait avec un petit rebond, et double vibration de réussite.

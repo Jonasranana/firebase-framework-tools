@@ -1108,4 +1108,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Téléphone** : titres de page en entier (bouton « i » et état des mails cachés sur téléphone, sauf erreur de la boîte mail) ; dates de Pub Meta dans l'écran.
 - **Dossier RGE** : note du Kbis mise à jour (appeler le greffe) ; notes périmées de la décennale, de la RC pro et de l'URSSAF retirées.
 - Vérifié : tsc 0 erreur, build OK, 67 tests ; 13 cas de barème ; 19 adresses du CRM à 1440, 1920 px et iPhone (aucun titre coupé, rien ne déborde ; seule erreur : Documents, due aux fausses données) ; panne simulée ; marge des poseurs avant / après ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : les vraies fiches.
-- Statut : branche seulement, en attente du go de Jonas. La branche contient aussi les articles du 14/12 et du 21/12.
+- Statut : « go mets tout en ligne » de Jonas du 23/12, PR 541, version `36959c7`, déploiement n° 660 réussi, avec les articles du 14/12 et du 21/12. Vérifié en ligne : les 2 articles, /pac et la connexion du CRM s'ouvrent sans erreur ; nouveaux textes présents dans les fichiers publiés.
+
+### 2026-12-24 — Simulateur sur téléphone : plus de rectangle derrière la maison (préparé, pas en ligne)
+
+- Remarque de Jonas (capture de l'accueil) : un rectangle plus clair derrière la maison et l'immeuble s'arrêtait net, alors que le quadrillage continuait. Cause : sur l'accueil et /solaire, le simulateur est en version « verre » (`glass`), dont le voile blanc (`GLASS_CSS`) restait derrière l'en-tête et le dessin. /pac n'était pas touchée.
+- `client/src/pages/ip5-sections.tsx` (`GLASS_CSS`, téléphone seulement) : voile retiré, simulateur d'un bord à l'autre de l'écran, boutons et champs avec un fond plein (le quadrillage ne passe plus derrière le texte), « Retour » en bleu clair (illisible avant en mode clair). `client/src/components/IsometricStepScenes.tsx` : la carte du département s'estompe en haut et en bas (toutes les pages).
+- Vérifié : tsc 0 erreur, build OK, 67 tests ; accueil et /solaire, toutes les étapes jusqu'aux coordonnées, clair et sombre à 412 px (aucune demande envoyée), premières étapes à 360 px ; ordinateur 1440 px inchangé sauf la carte ; /pac clair et sombre ; aucune erreur, rien ne déborde. Écran du résultat non revu. Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : en attente du go de Jonas.
