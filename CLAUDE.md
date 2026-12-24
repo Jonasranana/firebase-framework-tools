@@ -1160,4 +1160,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Même jour, « oui mets la clé en ligne et remplace les montants » (Jonas) : plus aucun montant de reste à charge dans le simulateur (`RESTE_A_CHARGE` retiré ; résultats « zero » et « rac » réunis en « aides » dans `ip5-sections.tsx`). Bleu, Jaune et Violet voient « Vous avez droit aux aides* » et « Votre reste à charge exact, calculé avec un conseiller », avant le téléphone et sur l'écran final (prime CEE seule citée). Résumé dans la fiche : « droit aux aides annoncé, reste à charge à calculer avec le conseiller ». Rose, H3, locataire et cas à étudier inchangés.
 - Vérifié : tsc 0 erreur, build OK, 68 tests ; parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, ordinateur 1440 et 1920 px, 4 profils (fausse base) ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
 - Reste à corriger avec l'accord de Jonas : textes du site qui citent encore MaPrimeRénov', et la question fréquente de /pac « parfois quelques centaines d'euros ».
-- Statut : go de Jonas du 24/12, mise en ligne en cours.
+- Statut : go de Jonas du 24/12, PR 545, version `a3d6e37`, déploiement n° 664 réussi. Vérifié en ligne, sans envoyer de demande : résultat sans montant, accueil, /solaire et connexion du CRM sans erreur.
+
+### 2026-12-24 — Textes MaPrimeRénov' du site corrigés (préparé, pas en ligne)
+
+- Demande de Jonas. Demandes « par geste » fermées depuis le 9/12/2026 (ToutSurMesFinances, Solteo, Hellio ; texte officiel non lu) : le site ne promet plus MaPrimeRénov' pour un équipement seul, l'aide citée est la prime CEE. Pages : accueil, /pac et départements, /pompe-a-chaleur et villes, /aides (carte MaPrimeRénov' « rénovation d'ampleur seulement » en dernier, nouvelle question), /solaire (« à partir de 0 € » retiré), /contact, simulateur, assistant du site, espace artisan. Logo MaPrimeRénov' retiré.
+- Aussi : descriptions Google (`client/index.html`, `scripts/generate-og-pages.mjs`), images de partage `og/simulateur.jpg` et `og/aides.jpg`, note du mail de bienvenue (`functions/bienvenue.js`), consignes de l'assistant du CRM (`relanceIA.js`), suivi client (`clientSpace`), modèle du mail LED (`index.js`).
+- Anciens articles non réécrits : encadré « Les règles ont changé depuis cet article » en haut de ceux d'avant le 9/12 qui citent MaPrimeRénov' (`Articles.tsx`).
+- Non modifié, à décider par Jonas : « jusqu'à 100 % » (titres de l'accueil, /pac, /aides, villes), « sans avancer d'argent », bandeau « avant le 31 décembre » (ordinateur), « certifié RGE QualiPAC » sur plusieurs pages alors qu'IP5 ne l'est pas encore. CRM interne non touché.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; 12 pages à 390, 1440 et 1920 px (aucune erreur, rien ne déborde) ; parcours du simulateur ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30). Aucun mail envoyé.
+- Statut : branche seulement, en attente du go de Jonas.

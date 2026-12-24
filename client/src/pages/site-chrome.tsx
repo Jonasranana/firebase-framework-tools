@@ -442,7 +442,7 @@ const AI_SYSTEM_INSTRUCTION = `Tu es l'assistant virtuel du site d'IP5 Énergie,
 
 Ton rôle : répondre en français, en 2 à 5 phrases maximum, aux questions des visiteurs sur :
 - Le fonctionnement des pompes à chaleur (COP, économies d'énergie, aspect écologique)
-- Les aides de l'État : MaPrimeRénov' (profils Bleu/Jaune/Violet/Rose selon le revenu fiscal de référence), les Certificats d'Économie d'Énergie (CEE), l'éco-PTZ
+- Les aides : la prime des Certificats d'Économies d'Énergie (CEE), aide principale pour une pompe à chaleur, renforcée depuis le 11 décembre 2026 (profils Bleu/Jaune/Violet/Rose selon le revenu fiscal de référence), l'éco-PTZ, la TVA à 5,5 %. MaPrimeRénov' n'accepte plus de nouvelle demande pour une pompe à chaleur ou un chauffe-eau solaire installé seul depuis le 9 décembre 2026 ; elle reste ouverte pour les rénovations d'ampleur. Ne dis jamais le contraire
 - Le déroulement d'une installation et la certification RGE
 - Les services d'IP5 Énergie : étude gratuite, prise en charge des démarches administratives, installation par des techniciens certifiés
 
@@ -457,7 +457,7 @@ type ChatMessage = { role: "user" | "model"; text: string };
 
 const AI_WELCOME_MESSAGE: ChatMessage = {
   role: "model",
-  text: "👋 Bonjour ! Je suis l'assistant d'IP5 Énergie, propulsé par Gemini. Une question sur les aides (MaPrimeRénov', CEE) ou sur l'installation d'une pompe à chaleur ? Je suis là pour vous répondre.",
+  text: "👋 Bonjour ! Je suis l'assistant d'IP5 Énergie, propulsé par Gemini. Une question sur les aides (prime CEE) ou sur l'installation d'une pompe à chaleur ? Je suis là pour vous répondre.",
 };
 
 // Badge de marque Gemini : dégradé aux couleurs de l'icône Google Gemini,

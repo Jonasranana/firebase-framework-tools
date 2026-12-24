@@ -127,7 +127,7 @@ const CallbackForm = () => {
 
 const NEXT_STEPS = [
   { title: "On vous rappelle", text: "Un conseiller vous appelle rapidement pour comprendre votre projet." },
-  { title: "On estime vos aides", text: "Nous calculons vos droits MaPrimeRénov' et CEE selon votre situation." },
+  { title: "On estime vos aides", text: "Nous calculons votre prime CEE selon votre situation." },
   { title: "Visite et devis", text: "Un technicien vérifie votre logement, puis vous recevez un devis clair, aides déduites." },
 ];
 
@@ -223,7 +223,7 @@ const Contact = () => (
         </ol>
         <p className="mt-12 text-center text-sm text-slate-400 max-w-2xl mx-auto">
           IP5 Énergie, entreprise familiale certifiée RGE QualiPAC, spécialiste de l'installation de pompes à chaleur
-          air/eau. Nous gérons vos démarches d'aides (MaPrimeRénov', CEE) de A à Z.
+          air/eau. Nous gérons vos démarches d'aides (prime CEE) de A à Z.
         </p>
       </div>
     </section>

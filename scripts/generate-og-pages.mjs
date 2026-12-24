@@ -21,20 +21,20 @@ const articles = [
 
 const home = {
   title: "IP5 Énergie — Pompe à chaleur et solaire, avec les aides de l'État",
-  description: "Installateur certifié RGE QualiPAC : remplacez votre chaudière fioul ou gaz par une pompe à chaleur. Étude gratuite, aides MaPrimeRénov' et CEE gérées de A à Z.",
+  description: "Installateur certifié RGE QualiPAC : remplacez votre chaudière fioul ou gaz par une pompe à chaleur. Étude gratuite, prime CEE gérée de A à Z.",
   image: og("accueil"),
   alt: "Pompe à chaleur installée devant une maison — IP5 Énergie",
   preload: "/images/hero-accueil.jpg",
 };
 const simu = {
   title: "Simulez vos aides pour une pompe à chaleur en 2 minutes — IP5 Énergie",
-  description: "MaPrimeRénov' et primes CEE : découvrez gratuitement les aides auxquelles vous avez droit pour remplacer votre chauffage par une pompe à chaleur.",
+  description: "Prime CEE : découvrez gratuitement les aides auxquelles vous avez droit pour remplacer votre chauffage par une pompe à chaleur.",
   image: og("simulateur"),
   alt: "Simulateur d'aides pompe à chaleur — IP5 Énergie",
 };
 const solaire = {
   title: "Chauffe-eau solaire : vérifiez vos aides — IP5 Énergie",
-  description: "Produisez votre eau chaude grâce au soleil. Étude gratuite et aides de l'État (MaPrimeRénov', CEE) gérées par IP5 Énergie.",
+  description: "Produisez votre eau chaude grâce au soleil. Étude gratuite et prime CEE gérée par IP5 Énergie.",
   image: og("solaire"),
   alt: "Chauffe-eau solaire à tubes — IP5 Énergie",
 };
@@ -61,10 +61,10 @@ const pages = {
   "/solaire": solaire,
   "/chauffe-eau-solaire": solaire,
   "/aides": {
-    title: "Aides de l'État : MaPrimeRénov' et primes CEE — IP5 Énergie",
-    description: "Comprendre MaPrimeRénov', les primes CEE et les autres aides pour votre pompe à chaleur. IP5 Énergie calcule vos droits et monte vos dossiers.",
+    title: "Aides pour une pompe à chaleur : la prime CEE — IP5 Énergie",
+    description: "Comprendre la prime CEE et les autres aides pour votre pompe à chaleur. IP5 Énergie calcule vos droits et monte vos dossiers.",
     image: og("aides"),
-    alt: "Aides MaPrimeRénov' et CEE — IP5 Énergie",
+    alt: "Aides et prime CEE — IP5 Énergie",
   },
   "/realisations": {
     title: "Nos réalisations et avis clients — IP5 Énergie",
@@ -91,7 +91,7 @@ const pages = {
 for (const v of villes) {
   pages[`/pompe-a-chaleur/${v.slug}`] = {
     title: `Pompe à chaleur à ${v.nom} — aides et installation | IP5 Énergie`,
-    description: `Installation de pompe à chaleur à ${v.nom} par un professionnel RGE. Étude gratuite, aides MaPrimeRénov' et CEE gérées de A à Z.`,
+    description: `Installation de pompe à chaleur à ${v.nom} par un professionnel RGE. Étude gratuite, prime CEE gérée de A à Z.`,
     image: existsSync(`client/public/og/pac-${v.slug}.jpg`) ? og(`pac-${v.slug}`) : og("pompe-a-chaleur"),
     alt: `Pompe à chaleur à ${v.nom} — IP5 Énergie`,
     type: "website",
@@ -104,7 +104,7 @@ const departements = [
 for (const d of departements) {
   pages[`/pac/${d.slug}`] = {
     title: `Pompe à chaleur ${d.dans} (${d.code}) : vos aides 2026 — IP5 Énergie`,
-    description: `Pompe à chaleur ${d.dans} (${d.code}) : jusqu'à 100 % d'aides MaPrimeRénov' et CEE. Étude gratuite, dossiers gérés par IP5 Énergie, pose par un artisan RGE.`,
+    description: `Pompe à chaleur ${d.dans} (${d.code}) : jusqu'à 100 % d'aides selon votre situation. Étude gratuite, dossier de prime CEE géré par IP5 Énergie, pose par un artisan RGE.`,
     image: og("simulateur"),
     alt: `Pompe à chaleur ${d.dans} — IP5 Énergie`,
     type: "website",

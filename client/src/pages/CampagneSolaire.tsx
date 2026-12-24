@@ -35,11 +35,11 @@ const FAQ_ITEMS = [
   },
   {
     q: "Combien coûte un chauffe-eau solaire, aides déduites ?",
-    a: "Tout dépend de votre logement et de vos revenus. Avec MaPrimeRénov' et la prime CEE cumulées, le reste à charge est fortement réduit. Le simulateur vous donne une première estimation gratuite, et un conseiller la valide ensuite avec vous.",
+    a: "Tout dépend de votre logement et de vos revenus. La prime CEE est déduite de votre devis. Le simulateur vous dit gratuitement si vous y avez droit, puis un conseiller calcule votre reste à charge exact avec vous.",
   },
   {
     q: "Quelles aides pour un chauffe-eau solaire ?",
-    a: "Le chauffe-eau solaire individuel est éligible à MaPrimeRénov' et aux Certificats d'Économie d'Énergie (CEE). Nous montons les dossiers pour vous, et les aides sont déduites de votre devis : pas d'avance de trésorerie.",
+    a: "La prime des Certificats d'Économies d'Énergie (CEE). MaPrimeRénov' n'accepte plus de nouvelle demande pour un équipement installé seul depuis le 9 décembre 2026. Nous montons le dossier pour vous, et la prime est déduite de votre devis : pas d'avance de trésorerie.",
   },
   {
     q: "Le simulateur m'engage-t-il à quelque chose ?",
@@ -106,7 +106,7 @@ const CampagneSolaire = () => {
           <div className="absolute inset-0 bg-gradient-to-b from-[#0b1a2c]/30 via-[#0b1a2c]/50 to-[#0b1a2c]"></div>
           <div className="absolute inset-x-0 bottom-0 px-5 pb-14 text-white animate-in fade-in slide-in-from-bottom-3 duration-700">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3">
-              <ShieldCheck size={14} className="text-amber-200" /> Aides 2026 : MaPrimeRénov' + CEE
+              <ShieldCheck size={14} className="text-amber-200" /> Aides 2026 : prime CEE
             </span>
             <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
               Eau chaude et chauffage{" "}
@@ -119,7 +119,7 @@ const CampagneSolaire = () => {
           <div className="lg:grid lg:grid-cols-12 gap-14 items-center">
             <div className="hidden lg:block lg:col-span-6 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
-                <ShieldCheck size={16} className="text-amber-200" /> Aides 2026 : MaPrimeRénov' et prime CEE
+                <ShieldCheck size={16} className="text-amber-200" /> Aides 2026 : prime CEE
               </div>
               <h1 className="text-[3.4rem] font-extrabold tracking-tight leading-[1.05] mb-6 text-white">
                 Eau chaude et chauffage{" "}
@@ -127,8 +127,7 @@ const CampagneSolaire = () => {
               </h1>
               <p className="text-xl text-white/80 mb-9 max-w-xl leading-relaxed">
                 Des panneaux solaires thermiques pour votre eau chaude <b className="font-semibold text-white">et</b> votre
-                chauffage, <b className="font-semibold text-white">à partir de 0{"\u00a0"}€</b> selon éligibilité grâce à{" "}
-                <b className="font-semibold text-white">MaPrimeRénov'</b> et à la <b className="font-semibold text-white">prime CEE</b>.
+                chauffage, avec la <b className="font-semibold text-white">prime CEE</b> déduite de votre devis, selon éligibilité.
               </p>
               <div className="flex flex-row gap-3">
                 <a

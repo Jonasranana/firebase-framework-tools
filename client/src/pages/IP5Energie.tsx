@@ -92,8 +92,7 @@ const IP5Energie = () => {
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">100&nbsp;%</span>
               </h1>
               <p className="hidden lg:block text-xl text-white/80 mb-9 max-w-xl leading-relaxed">
-                Étude, dossiers <b className="font-semibold text-white">MaPrimeRénov'</b> et{" "}
-                <b className="font-semibold text-white">CEE</b>, installation par des artisans certifiés RGE&nbsp;:
+                Étude, dossier de <b className="font-semibold text-white">prime CEE</b>, installation par des artisans certifiés RGE&nbsp;:
                 on s'occupe de tout, avec un seul interlocuteur.
               </p>
 
@@ -152,7 +151,7 @@ const IP5Energie = () => {
               {[
                 { icon: ClipboardCheck, title: "Étude de votre projet", text: "Quelques questions, puis un conseiller vous rappelle pour vérifier vos droits." },
                 { icon: Home, title: "Visite technique", text: "Un professionnel étudie votre logement et choisit la pompe à chaleur adaptée." },
-                { icon: FileText, title: "Dossiers d'aides", text: "Nous montons MaPrimeRénov' et CEE. Les aides sont déduites du devis." },
+                { icon: FileText, title: "Dossiers d'aides", text: "Nous montons votre prime CEE. Elle est déduite du devis." },
                 { icon: Wrench, title: "Installation certifiée", text: "Pose par un artisan RGE, et nous restons votre interlocuteur ensuite." },
               ].map((step, i, all) => (
                 <li key={step.title} className="relative flex md:flex-col md:items-center md:text-center gap-5 md:gap-0 pb-8 md:pb-0 last:pb-0">
@@ -208,7 +207,7 @@ const IP5Energie = () => {
               {
                 href: "/aides",
                 title: "Les aides de l'État",
-                text: "MaPrimeRénov', CEE : jusqu'à 100 % de votre installation financée, démarches gérées de A à Z.",
+                text: "Prime CEE : une aide selon vos revenus, démarches gérées de A à Z.",
                 cta: "Comprendre les aides",
                 visual: "aides",
               },
@@ -240,7 +239,6 @@ const IP5Energie = () => {
                     <div className="relative h-full">
                       <img src="/images/site/aides-signature.jpg" alt="Un couple signe son dossier d'aides" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
                       <div className="absolute bottom-2.5 left-2.5 flex gap-1.5">
-                        <span className="bg-white rounded-lg px-2 py-1 shadow"><img src="/images/aides/maprimerenov.png" alt="MaPrimeRénov'" className="h-6 object-contain" loading="lazy" /></span>
                         <span className="bg-white rounded-lg px-2 py-1 shadow"><img src="/images/aides/cee.png" alt="CEE" className="h-6 object-contain" loading="lazy" /></span>
                       </div>
                     </div>

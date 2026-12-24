@@ -52,6 +52,9 @@ const CategoryBadge = ({ category, light }: { category: string; light?: boolean 
 const formatDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
+// Articles écrits avant la fermeture de MaPrimeRénov' « par geste » : un encadré le signale en haut.
+const REGLES_DECEMBRE = "2026-12-09";
+
 const sortedArticles = () => [...ARTICLES].sort((a, b) => (a.date < b.date ? 1 : -1));
 
 // Description, partage (Open Graph) et données structurées pour Google, posés le temps de la page.
@@ -391,6 +394,13 @@ export const ArticleDetail = () => {
         )}
 
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+          {article.date < REGLES_DECEMBRE && /MaPrimeR/.test(JSON.stringify(article)) && (
+            <aside className="rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100 p-5 mb-6 leading-relaxed">
+              <b>Les règles ont changé depuis cet article.</b> Depuis le 9 décembre 2026, MaPrimeRénov' n'accepte plus de nouvelle demande pour un
+              équipement installé seul. Pour une pompe à chaleur, l'aide principale est la prime CEE.{" "}
+              <a href={`${SECTION_PATH}/pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026`} className="font-bold underline">Voir ce qui change</a>
+            </aside>
+          )}
           {article.keyPoints && article.keyPoints.length > 0 && (
             <aside className="rounded-2xl bg-[#0f2b4a] text-white p-6 mb-8">
               <p className="text-xs font-extrabold uppercase tracking-wider text-amber-200 mb-3">L'essentiel</p>

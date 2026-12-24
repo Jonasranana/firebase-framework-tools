@@ -336,7 +336,7 @@ function rewardFor(key: keyof SimulatorData, value: string): string | null {
     case "incomeBracket":
       return value.includes("rose")
         ? "C'est noté : les primes CEE restent accessibles à tous les profils."
-        : "Bonne nouvelle : votre profil correspond aux aides MaPrimeRénov', selon éligibilité.";
+        : "Bonne nouvelle : votre profil ouvre droit à une prime CEE plus élevée, selon éligibilité.";
     default:
       return null;
   }
@@ -1826,7 +1826,7 @@ export const Simulator = ({
   const renderStep = () => {
     if (tenantChoice) {
       const msg =
-        "Bonjour, je suis votre locataire. J'ai vu qu'il existe jusqu'à 100 % d'aides (MaPrimeRénov' + CEE) pour remplacer la chaudière par une pompe à chaleur. IP5 Énergie s'occupe de tout et l'étude est gratuite : https://www.ip5energie.fr/pac";
+        "Bonjour, je suis votre locataire. J'ai vu qu'il existe jusqu'à 100 % d'aides pour remplacer la chaudière par une pompe à chaleur. IP5 Énergie s'occupe de tout et l'étude est gratuite : https://www.ip5energie.fr/pac";
       const copy = async () => {
         try {
           await navigator.clipboard.writeText(msg);
@@ -2085,7 +2085,7 @@ export const Simulator = ({
             <h3 className={Q}>Quel est le revenu fiscal de votre foyer&nbsp;?</h3>
             <p className={`${SUB} max-lg:mb-2.5 max-lg:text-[13px]`}>
               <span className="lg:hidden">Indiqué sur votre <b className="text-slate-700">avis d'imposition</b>.</span>
-              <span className="max-lg:hidden">Sur votre <b className="text-slate-700">avis d'imposition</b> (« revenu fiscal de référence »). Il détermine votre profil MaPrimeRénov'.</span>
+              <span className="max-lg:hidden">Sur votre <b className="text-slate-700">avis d'imposition</b> (« revenu fiscal de référence »). Il détermine votre profil d'aides.</span>
             </p>
             <div className="space-y-2.5 max-lg:space-y-1.5 mb-2 max-lg:mb-1.5">
               {brackets.map((b, i) => (
@@ -2232,8 +2232,8 @@ export const Simulator = ({
               `Merci${prenom ? ` ${prenom}` : ""}, votre demande est bien reçue`,
               <>
                 <p>
-                  Avec vos revenus, MaPrimeRénov' ne s'applique pas, mais vous
-                  pouvez bénéficier de la prime CEE pour {equipement}.
+                  Avec vos revenus, vous pouvez bénéficier de la prime CEE
+                  pour {equipement}.
                   Un reste à charge est à prévoir.
                 </p>
                 <p>
@@ -2472,7 +2472,7 @@ export const Simulator = ({
             </div>
             <ul className="w-full space-y-2 mb-3">
               {[
-                `Barème MaPrimeRénov' 2026 · ${formData.department.split(" ")[0] || "votre département"}`,
+                `Barème des aides 2026 · ${formData.department.split(" ")[0] || "votre département"}`,
                 `Foyer de ${formData.householdSize} personne(s)`,
                 "Primes CEE des fournisseurs d'énergie",
               ].map((line, i) => (
@@ -2800,9 +2800,9 @@ const VIDEOS = [
   },
   {
     id: "ESQASfDrNDc",
-    title: "Les aides de l'État : MaPrimeRénov' & CEE",
+    title: "Les aides pour votre pompe à chaleur",
     caption:
-      "MaPrimeRénov' et les Certificats d'Économie d'Énergie (financés par les fournisseurs d'énergie) peuvent couvrir une grande partie de votre installation.",
+      "Vidéo réalisée avant décembre 2026 : depuis, la prime CEE (financée par les fournisseurs d'énergie) est l'aide principale pour une pompe à chaleur installée seule.",
   },
   {
     // Format court (YouTube Shorts) : vignette 16:9 « maxresdefault ».
@@ -2991,7 +2991,7 @@ export const MarquesSection = () => {
 
         <p className="text-center text-sm text-gray-400 dark:text-slate-500 mt-10 max-w-2xl mx-auto">
           Toutes nos pompes à chaleur sont installées par des techniciens
-          certifiés RGE QualiPAC et éligibles aux aides MaPrimeRénov' et CEE,
+          certifiés RGE QualiPAC et éligibles à la prime CEE,
           selon votre situation.
         </p>
       </div>
@@ -2999,7 +2999,7 @@ export const MarquesSection = () => {
   );
 };
 
-// Section « aides de l'État » : MaPrimeRénov', CEE, projet clé en main.
+// Section « aides » : prime CEE, projet clé en main.
 // `asHero` : quand la section est en tête de la page /aides, on ajoute
 // l'espace nécessaire pour passer sous le menu fixe (évite le doublon de
 // bandeau bleu qui donnait un effet « coupé en deux »).
@@ -3026,9 +3026,8 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
               Votre projet financé jusqu'à <span className="text-amber-200">100&nbsp;%</span>
             </Title>
             <p className="text-blue-100/80 text-base md:text-lg mb-7 leading-relaxed">
-              Avec <b className="text-white">MaPrimeRénov'</b> et les{" "}
-              <b className="text-white">primes CEE</b>, une grande partie du coût de
-              l'équipement est prise en charge. Nous nous occupons de tout.
+              Avec la <b className="text-white">prime CEE</b>, une partie du coût de
+              l'équipement est prise en charge, selon vos revenus et votre logement. Nous nous occupons de tout.
             </p>
             <ul className="space-y-3.5 mb-8">
               {[
@@ -3043,8 +3042,6 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
               ))}
             </ul>
             <div className="inline-flex items-center gap-5 bg-white rounded-2xl px-5 py-3.5">
-              <img src="/images/aides/maprimerenov.png" alt="MaPrimeRénov'" className="h-9 w-auto" loading="lazy" />
-              <span className="w-px h-9 bg-slate-200" />
               <img src="/images/aides/cee.png" alt="CEE — Certificats d'économies d'énergie" className="h-11 w-auto" loading="lazy" />
             </div>
             <p className="text-blue-100/50 text-xs mt-3">Montants attribués selon l'éligibilité de chaque foyer. Barèmes 2026, susceptibles d'évoluer.</p>

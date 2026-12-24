@@ -7,7 +7,7 @@
 // Fonctions pures : testées par bienvenue.test.js, sans réseau.
 // ─────────────────────────────────────────────────────────────────────────
 const SITE_URL = "https://ip5energie.fr";
-// MaPrimeRénov' ne finance plus les pompes à chaleur à partir du 1/1/2027 :
+// MaPrimeRénov' ne finance plus une pompe à chaleur seule (nouvelles demandes fermées le 9/12/2026) :
 // le bloc « avant le 31 décembre » disparaît tout seul à cette date (heure de Paris).
 const FIN_MPR = Date.parse("2026-12-31T23:00:00Z");
 
@@ -165,7 +165,7 @@ ${
     <td style="padding:26px 32px 0 32px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
         <td bgcolor="#f1f5f9" style="${POLICE} background-color:#f1f5f9; border-radius:10px; padding:12px 16px; font-size:13px; line-height:1.5; color:${TEXTE};">
-          <strong style="color:${NAVY};">Bon à savoir</strong> · MaPrimeRénov' ne financera plus les pompes à chaleur à partir du 1er&nbsp;janvier. Mieux vaut lancer votre dossier tôt.
+          <strong style="color:${NAVY};">Bon à savoir</strong> · MaPrimeRénov' ne finance plus une pompe à chaleur installée seule. L'aide principale est la prime CEE, plus élevée depuis décembre : nous montons le dossier pour vous.
         </td>
       </tr></table>
     </td>

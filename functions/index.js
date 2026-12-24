@@ -1896,8 +1896,7 @@ function buildReactivationLedEmailHtml({ unsubscribe }) {
       <p style="margin:0 0 12px 0;">
         IP5 Énergie accompagne aujourd'hui d'autres travaux financés par les
         CEE, notamment l'installation d'une pompe à chaleur pour votre
-        logement, avec jusqu'à 100&nbsp;% d'aides selon votre éligibilité
-        (MaPrimeRénov' et CEE).
+        logement, avec jusqu'à 100&nbsp;% d'aides selon votre éligibilité.
       </p>
       <p style="margin:0 0 12px 0;">
         Si vous chauffez votre maison au fioul ou au gaz, vous pouvez faire
@@ -1929,7 +1928,7 @@ function buildReactivationLedEmailText({ unsubscribe }) {
     "",
     "Nous avions échangé il y a quelque temps au sujet de l'éclairage LED financé par les Certificats d'Économies d'Énergie (CEE), et nous vous avions dit que nous reviendrions vers vous en cas de nouveauté.",
     "",
-    "IP5 Énergie accompagne aujourd'hui d'autres travaux financés par les CEE, notamment l'installation d'une pompe à chaleur pour votre logement, avec jusqu'à 100 % d'aides selon votre éligibilité (MaPrimeRénov' et CEE).",
+    "IP5 Énergie accompagne aujourd'hui d'autres travaux financés par les CEE, notamment l'installation d'une pompe à chaleur pour votre logement, avec jusqu'à 100 % d'aides selon votre éligibilité.",
     "",
     "Si vous chauffez votre maison au fioul ou au gaz, vous pouvez faire la simulation gratuite en 30 secondes :",
     REACTIVATION_LANDING_URL,

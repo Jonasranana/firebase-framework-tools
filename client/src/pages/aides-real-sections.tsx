@@ -25,16 +25,10 @@ import { SectionHead } from "./ip5-sections";
 // ── Page Aides : les 4 dispositifs ──────────────────────────────────────
 const DISPOSITIFS = [
   {
-    icon: Landmark,
-    name: "MaPrimeRénov'",
-    who: "Aide de l'État",
-    text: "Une aide directe, calculée selon les revenus du foyer et le type de travaux.",
-  },
-  {
     icon: Gift,
     name: "Prime CEE",
     who: "Fournisseurs d'énergie",
-    text: "Financée par les fournisseurs d'énergie, accessible quels que soient vos revenus.",
+    text: "L'aide principale pour une pompe à chaleur. Accessible à tous les revenus, plus élevée pour les revenus modestes.",
   },
   {
     icon: Banknote,
@@ -48,6 +42,12 @@ const DISPOSITIFS = [
     who: "Sur votre facture",
     text: "Appliquée directement sur les travaux de rénovation énergétique, au lieu de 20 %.",
   },
+  {
+    icon: Landmark,
+    name: "MaPrimeRénov'",
+    who: "Aide de l'État",
+    text: "Depuis le 9 décembre 2026, seulement pour une rénovation d'ampleur (plusieurs travaux ensemble), plus pour une pompe à chaleur seule.",
+  },
 ];
 
 export const AidesDispositifsSection = () => (
@@ -55,8 +55,8 @@ export const AidesDispositifsSection = () => (
     <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
       <SectionHead
         kicker="Les aides en détail"
-        title="Quatre aides qui se cumulent"
-        subtitle="Bien combinées, elles réduisent fortement le reste à payer. Nous les montons toutes pour vous."
+        title="Les aides en 2026, une par une"
+        subtitle="La prime CEE est la principale, l'éco-prêt et la TVA réduite complètent. Nous montons le dossier de prime pour vous."
       />
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {DISPOSITIFS.map((d) => (
@@ -74,12 +74,12 @@ export const AidesDispositifsSection = () => (
   </section>
 );
 
-// ── Page Aides : les 4 profils MaPrimeRénov' ─────────────────────────────
+// ── Page Aides : les 4 profils de revenus ─────────────────────────────
 const PROFILS = [
-  { key: "Bleu", label: "Revenus très modestes", bar: "bg-blue-600", chip: "bg-blue-600 text-white", text: "Le niveau d'aide le plus élevé." },
-  { key: "Jaune", label: "Revenus modestes", bar: "bg-yellow-400", chip: "bg-yellow-400 text-[#0b1a2c]", text: "Un soutien important de l'État." },
-  { key: "Violet", label: "Revenus intermédiaires", bar: "bg-violet-500", chip: "bg-violet-500 text-white", text: "Une aide plus limitée, selon les travaux." },
-  { key: "Rose", label: "Revenus supérieurs", bar: "bg-pink-500", chip: "bg-pink-500 text-white", text: "Pas de MaPrimeRénov' pour une pompe à chaleur seule, mais la prime CEE reste accessible." },
+  { key: "Bleu", label: "Revenus très modestes", bar: "bg-blue-600", chip: "bg-blue-600 text-white", text: "Une prime CEE fortement renforcée." },
+  { key: "Jaune", label: "Revenus modestes", bar: "bg-yellow-400", chip: "bg-yellow-400 text-[#0b1a2c]", text: "Une prime CEE renforcée." },
+  { key: "Violet", label: "Revenus intermédiaires", bar: "bg-violet-500", chip: "bg-violet-500 text-white", text: "Une prime CEE renforcée depuis décembre 2026." },
+  { key: "Rose", label: "Revenus supérieurs", bar: "bg-pink-500", chip: "bg-pink-500 text-white", text: "La prime CEE reste accessible, avec un reste à charge à prévoir." },
 ];
 
 export const AidesProfilsSection = () => {
@@ -89,7 +89,7 @@ export const AidesProfilsSection = () => {
     <section className="py-14 md:py-24 bg-slate-50 dark:bg-slate-950">
       <div className="max-w-5xl mx-auto px-5 sm:px-6 lg:px-8">
         <SectionHead
-          kicker="MaPrimeRénov'"
+          kicker="Votre profil de revenus"
           title="Bleu, jaune, violet ou rose : quel est votre profil ?"
           subtitle="Votre couleur dépend du revenu fiscal de référence et du nombre de personnes du foyer. Elle fixe le niveau de l'aide."
         />
@@ -183,9 +183,10 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
 };
 
 const AIDES_FAQ = [
-  { q: "Les aides peuvent-elles vraiment couvrir 100 % du projet ?", a: "Pour certains foyers, oui, en cumulant MaPrimeRénov' et la prime CEE. Cela dépend des revenus, du logement et du projet : seul un calcul sur votre situation permet de le dire." },
+  { q: "Les aides peuvent-elles vraiment couvrir 100 % du projet ?", a: "Cela dépend de vos revenus, de votre logement et du prix de votre projet : seul un calcul sur votre situation permet de le dire. Un conseiller le fait gratuitement avec vous." },
+  { q: "MaPrimeRénov' existe-t-elle encore pour une pompe à chaleur ?", a: "Plus pour une pompe à chaleur installée seule : les nouvelles demandes sont fermées depuis le 9 décembre 2026. MaPrimeRénov' reste ouverte pour les rénovations d'ampleur. Si vous avez déposé votre dossier avant, l'Anah a annoncé qu'il sera instruit." },
   { q: "Dois-je avancer l'argent des aides ?", a: "Dans la plupart des cas, non : les aides sont déduites directement de votre devis. Vous ne payez que le reste à charge." },
-  { q: "Qui monte les dossiers ?", a: "Nous. Le montage des dossiers MaPrimeRénov' et CEE est inclus, de la demande au versement." },
+  { q: "Qui monte les dossiers ?", a: "Nous. Le montage du dossier de prime CEE est inclus, de la demande au versement." },
   { q: "Les primes CEE sont-elles imposables ?", a: "Pour un particulier, les primes CEE liées à des travaux sur sa résidence principale ne sont pas considérées comme un revenu imposable." },
   { q: "Je suis locataire, ai-je droit aux aides ?", a: "Les aides s'adressent surtout aux propriétaires, occupants ou bailleurs. Votre propriétaire peut faire la demande pour le logement que vous occupez." },
 ];
@@ -328,7 +329,7 @@ const ENGAGEMENTS = [
   { icon: ShieldCheck, title: "Artisans certifiés RGE", text: "Chaque installation est réalisée par des professionnels certifiés RGE QualiPAC." },
   { icon: Check, title: "Chantier propre", text: "Protections posées, déchets évacués : nous laissons les lieux propres." },
   { icon: BadgeCheck, title: "Mise en service expliquée", text: "Réglages, essais et prise en main avec vous, avant de partir." },
-  { icon: Landmark, title: "Aides gérées", text: "Les dossiers MaPrimeRénov' et CEE sont montés et suivis par notre équipe." },
+  { icon: Landmark, title: "Aides gérées", text: "Le dossier de prime CEE est monté et suivi par notre équipe." },
 ];
 
 export const EngagementsSection = () => (

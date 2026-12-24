@@ -443,7 +443,7 @@ const OFFER = [
   {
     icon: FileCheck2,
     title: "Zéro administratif",
-    text: "Dossiers d'aides (CEE, MaPrimeRénov'), devis et suivi client : notre équipe s'occupe de tout.",
+    text: "Dossiers de prime CEE, devis et suivi client : notre équipe s'occupe de tout.",
   },
   {
     icon: Wrench,
