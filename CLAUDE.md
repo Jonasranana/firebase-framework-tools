@@ -1169,7 +1169,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Anciens articles non réécrits : encadré « Les règles ont changé depuis cet article » en haut de ceux d'avant le 9/12 qui citent MaPrimeRénov' (`Articles.tsx`).
 - Non modifié, à décider par Jonas : « jusqu'à 100 % » (titres de l'accueil, /pac, /aides, villes), « sans avancer d'argent », bandeau « avant le 31 décembre » (ordinateur), « certifié RGE QualiPAC » sur plusieurs pages alors qu'IP5 ne l'est pas encore. CRM interne non touché.
 - Vérifié : tsc 0 erreur, build OK, 68 tests ; 12 pages à 390, 1440 et 1920 px (aucune erreur, rien ne déborde) ; parcours du simulateur ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30). Aucun mail envoyé.
-- Statut : « oui mets tout en ligne et change les trois phrase » de Jonas du 24/12, mise en ligne en cours.
+- Statut : « oui mets tout en ligne et change les trois phrase » de Jonas du 24/12, PR 546, version `ea08b3a`, déploiement n° 665 réussi.
 
 ### 2026-12-24 — Simulateur sur téléphone : département choisi du doigt, sans clavier (préparé, pas en ligne)
 
@@ -1177,7 +1177,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Conséquence : sans code postal tapé, la demande contient seulement le département (`postalCode` vide, comme avant le 24/12) : la ville est à demander au téléphone.
 - Vérifié : tsc 0 erreur, build OK, 68 tests ; 96 départements dans 12 régions, aucun nom coupé à 360 px, tout tient sans défiler ; parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830, ordinateur 1440 px ; accueil et /solaire ; 1920 px ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
 - Même jour, doute de Jonas (« les Français et ce qu'ils savent ») : première question = **numéro de département** (`NumeroDepartement`), 10 gros chiffres dans la page, 2 touches, le nom s'affiche puis la suite arrive seule ; chiffres impossibles grisés ; 20 → choix entre les deux Corses ; un code postal tapé en entier ne répond pas à la question suivante. La liste par région reste derrière « Chercher par région » (remplace le lien du code postal). Mêmes vérifications refaites (4 téléphones, accueil, /solaire, ordinateur, retours, Pac Pac), aucune erreur.
-- Statut : « oui mets tout en ligne et change les trois phrase » de Jonas du 24/12, mise en ligne en cours.
+- Statut : « oui mets tout en ligne et change les trois phrase » de Jonas du 24/12, PR 546, version `ea08b3a`, déploiement n° 665 réussi.
 
 ### 2026-12-24 — Trois phrases changées partout sur le site (go de Jonas)
 
@@ -1185,4 +1185,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - « Certifié RGE QualiPAC » à propos d'IP5 → « Pose par un artisan RGE QualiPAC » (site, assistant du site avec consigne de ne jamais dire le contraire, images de partage).
 - Bandeau « avant le 31 décembre » (`Bandeau31`) supprimé.
 - Vérifié : tsc 0 erreur, build OK, 68 tests ; 12 pages à 390, 1440 et 1920 px ; premier écran de /pac avec les deux titres sur 4 téléphones ; parcours complets ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
-- Statut : mise en ligne en cours. Hors code : les pubs Meta et le formulaire Facebook peuvent encore dire « 100 % » ou « 31 décembre » (à vérifier par Jonas).
+- Statut : go de Jonas du 24/12, PR 546, version `ea08b3a`, déploiement n° 665 réussi. Hors code : les pubs Meta et le formulaire Facebook peuvent encore dire « 100 % » ou « 31 décembre » (à vérifier par Jonas).
+
+### 2026-12-24 — Simulateur court, d'après les étapes où les visiteurs partent (préparé, pas en ligne)
+
+- Demande de Jonas (« ultra simple, rapide et efficace »). Du 17 au 24/12, visiteurs de la pub : 455 visites, 57 chauffage, 32 simulateur, 28, 26, 21 département, 14 foyer, 14 revenus, 13 délai, 13 coordonnées, 8 demandes.
+- `client/src/pages/ip5-sections.tsx` (toutes les pages du simulateur) : 4 questions après le chauffage au lieu de 7 : « Vous êtes propriétaire de… ? » (maison ou achat en cours / appartement / locataire, une seule réponse), département, foyer, revenus, puis prénom et téléphone. Surface, délai et écran « Calcul en cours » retirés. « Plus que N questions » dès le début sur /pac. Animations plus courtes. Ancien code des coordonnées en cours de route retiré.
+- La fiche ne contient plus la surface ni le délai (rien d'inventé : non envoyés) : à demander au téléphone. « Bientôt propriétaire » est maintenant noté « Propriétaire ». Un locataire n'a plus de type de logement. Un bon profil garde une note au vert (80 au lieu de 90 au plus).
+- Foyer et revenus gardés : une touche chacun, presque aucun départ, nécessaires au profil d'aides. `CampagnePAC.tsx` : « Résultat en 30 secondes, sans inscription », reprise adaptée (une ancienne simulation arrêtée à la surface repart au département). `RentaMeta.tsx` : étapes à jour (les numéros q1, q5, q6, q7 ne changent pas, donc comparables).
+- Reste à surveiller : 25 personnes sur 57 s'arrêtent juste après le chauffage (sans doute électrique ou autre sans radiateurs à eau) ; réponses comptées depuis le 24/12 seulement.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830, ordinateur (fausse base) ; locataire, appartement, électrique, H3, reprise, retours ; accueil et /solaire ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : branche seulement, en attente du go de Jonas.
