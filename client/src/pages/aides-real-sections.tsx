@@ -133,7 +133,7 @@ export const AidesProfilsSection = () => {
 // ── Page Aides : les erreurs qui font perdre les aides ──────────────────
 const ERREURS = [
   { title: "Signer le devis trop tôt", text: "Les aides se demandent avant la signature. Un devis signé trop tôt peut faire perdre la prime CEE." },
-  { title: "Choisir un installateur non RGE", text: "Sans certification RGE, pas d'aide de l'État. IP5 Énergie est certifiée RGE QualiPAC." },
+  { title: "Choisir un installateur non RGE", text: "Sans certification RGE, pas d'aide de l'État. Chez IP5 Énergie, la pose est faite par un artisan RGE QualiPAC." },
   { title: "Se fier à un montant « garanti »", text: "Chaque aide se calcule sur vos revenus et votre projet réel : méfiez-vous des promesses trop belles." },
   { title: "Monter le dossier seul", text: "Pièces manquantes, délais, plateformes différentes : nous montons et suivons tous les dossiers pour vous." },
 ];

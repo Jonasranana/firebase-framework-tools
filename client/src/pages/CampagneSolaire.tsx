@@ -147,7 +147,7 @@ const CampagneSolaire = () => {
               <p className="mt-6 flex items-center gap-x-6 gap-y-1.5 flex-wrap text-sm text-white/80">
                 <span className="flex items-center gap-1.5"><CheckCircle2 className="text-amber-200" size={16} /> Étude gratuite</span>
                 <span className="flex items-center gap-1.5"><CheckCircle2 className="text-amber-200" size={16} /> Sans engagement</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="text-amber-200" size={16} /> Installateur certifié RGE</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="text-amber-200" size={16} /> Pose par un artisan RGE</span>
               </p>
             </div>
 
@@ -158,7 +158,7 @@ const CampagneSolaire = () => {
 
           <ul className="lg:hidden mt-5 grid grid-cols-3 gap-2 text-center">
             {[
-              { icon: ShieldCheck, label: "Certifié RGE" },
+              { icon: ShieldCheck, label: "Pose par un artisan RGE" },
               { icon: HandCoins, label: "Aides déduites du devis" },
               { icon: Users, label: "Entreprise familiale" },
             ].map((g) => (

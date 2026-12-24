@@ -21,7 +21,7 @@ const articles = [
 
 const home = {
   title: "IP5 Énergie — Pompe à chaleur et solaire, avec les aides de l'État",
-  description: "Installateur certifié RGE QualiPAC : remplacez votre chaudière fioul ou gaz par une pompe à chaleur. Étude gratuite, prime CEE gérée de A à Z.",
+  description: "Pose par un artisan RGE QualiPAC : remplacez votre chaudière fioul ou gaz par une pompe à chaleur. Étude gratuite, prime CEE gérée de A à Z.",
   image: og("accueil"),
   alt: "Pompe à chaleur installée devant une maison — IP5 Énergie",
   preload: "/images/hero-accueil.jpg",
@@ -104,7 +104,7 @@ const departements = [
 for (const d of departements) {
   pages[`/pac/${d.slug}`] = {
     title: `Pompe à chaleur ${d.dans} (${d.code}) : vos aides 2026 — IP5 Énergie`,
-    description: `Pompe à chaleur ${d.dans} (${d.code}) : jusqu'à 100 % d'aides selon votre situation. Étude gratuite, dossier de prime CEE géré par IP5 Énergie, pose par un artisan RGE.`,
+    description: `Pompe à chaleur ${d.dans} (${d.code}) : prime CEE déduite du devis. Étude gratuite, dossier de prime CEE géré par IP5 Énergie, pose par un artisan RGE.`,
     image: og("simulateur"),
     alt: `Pompe à chaleur ${d.dans} — IP5 Énergie`,
     type: "website",

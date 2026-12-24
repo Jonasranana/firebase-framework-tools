@@ -78,7 +78,7 @@ function PageVille({ v }: { v: Ville }) {
                 <MapPin size={16} className="text-[#2b5a8f] dark:text-blue-300" /> {v.nom} et {v.depNom}
               </div>
               <h1 className="text-4xl md:text-5xl font-bold tracking-tight leading-[1.12] mb-6 text-[#0f2a47] dark:text-white">
-                Pompe à chaleur à {v.nom} : jusqu'à 100&nbsp;% d'aides
+                Pompe à chaleur à {v.nom} : votre prime déduite du devis
               </h1>
               <p className="text-lg text-slate-600 dark:text-slate-300 mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed">
                 IP5 Énergie étudie votre projet à {v.nom}, prépare votre dossier de{" "}

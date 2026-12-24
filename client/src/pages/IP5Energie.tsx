@@ -15,7 +15,7 @@ import {
 // pages détaillées (nos pompes à chaleur, aides de l'État, réalisations).
 const IP5Energie = () => {
   return (
-    <PageLayout title="IP5 Énergie — Pompes à chaleur, jusqu'à 100 % d'aides" hideFloatingWhileVisible="simulateur">
+    <PageLayout title="IP5 Énergie — Pompes à chaleur, prime déduite du devis" hideFloatingWhileVisible="simulateur">
       {/* Hero Section : sobre, factuel, orienté confiance */}
       <section className="relative pt-16 pb-12 lg:pt-36 lg:pb-24 overflow-hidden bg-[#0b1a2c]">
         {/* Ordinateur : la photo occupe tout le bandeau, assombrie à gauche
@@ -45,11 +45,11 @@ const IP5Energie = () => {
           <div className="absolute inset-0 bg-gradient-to-b from-[#0b1a2c]/0 via-[#0b1a2c]/10 to-[#0b1a2c]"></div>
           <div className="absolute inset-x-0 bottom-0 px-5 pb-6 text-white animate-in fade-in slide-in-from-bottom-3 duration-700">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3">
-              <ShieldCheck size={14} className="text-amber-200" /> Installateur certifié RGE QualiPAC
+              <ShieldCheck size={14} className="text-amber-200" /> Pose par un artisan RGE QualiPAC
             </span>
             <h1 className="text-[31px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
-              Votre pompe à chaleur financée jusqu'à{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">100&nbsp;%</span>
+              Votre pompe à chaleur avec la{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">prime déduite du devis</span>
             </h1>
             <p className="mt-2.5 text-[15px] leading-snug text-white/85">
               Étude, aides et installation&nbsp;: on s'occupe de tout.
@@ -70,7 +70,7 @@ const IP5Energie = () => {
           </a>
           <ul className="mt-4 grid grid-cols-3 gap-2 text-center">
             {[
-              { icon: ShieldCheck, label: "Certifié RGE" },
+              { icon: ShieldCheck, label: "Pose par un artisan RGE" },
               { icon: HandCoins, label: "Aides déduites du devis" },
               { icon: Users, label: "Entreprise familiale" },
             ].map((g) => (
@@ -85,11 +85,11 @@ const IP5Energie = () => {
           <div className="lg:grid lg:grid-cols-12 gap-14 items-center">
             <div className="lg:col-span-6 mb-8 lg:mb-0 text-left">
               <div className="hidden lg:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
-                <ShieldCheck size={16} className="text-amber-200" /> Installateur certifié RGE QualiPAC
+                <ShieldCheck size={16} className="text-amber-200" /> Pose par un artisan RGE QualiPAC
               </div>
               <h1 className="hidden lg:block text-[3.6rem] font-extrabold tracking-tight leading-[1.05] mb-6 text-white">
-                Votre pompe à chaleur financée jusqu'à{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">100&nbsp;%</span>
+                Votre pompe à chaleur avec la{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">prime déduite du devis</span>
               </h1>
               <p className="hidden lg:block text-xl text-white/80 mb-9 max-w-xl leading-relaxed">
                 Étude, dossier de <b className="font-semibold text-white">prime CEE</b>, installation par des artisans certifiés RGE&nbsp;:

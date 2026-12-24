@@ -1169,7 +1169,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Anciens articles non réécrits : encadré « Les règles ont changé depuis cet article » en haut de ceux d'avant le 9/12 qui citent MaPrimeRénov' (`Articles.tsx`).
 - Non modifié, à décider par Jonas : « jusqu'à 100 % » (titres de l'accueil, /pac, /aides, villes), « sans avancer d'argent », bandeau « avant le 31 décembre » (ordinateur), « certifié RGE QualiPAC » sur plusieurs pages alors qu'IP5 ne l'est pas encore. CRM interne non touché.
 - Vérifié : tsc 0 erreur, build OK, 68 tests ; 12 pages à 390, 1440 et 1920 px (aucune erreur, rien ne déborde) ; parcours du simulateur ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30). Aucun mail envoyé.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « oui mets tout en ligne et change les trois phrase » de Jonas du 24/12, mise en ligne en cours.
 
 ### 2026-12-24 — Simulateur sur téléphone : département choisi du doigt, sans clavier (préparé, pas en ligne)
 
@@ -1177,4 +1177,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Conséquence : sans code postal tapé, la demande contient seulement le département (`postalCode` vide, comme avant le 24/12) : la ville est à demander au téléphone.
 - Vérifié : tsc 0 erreur, build OK, 68 tests ; 96 départements dans 12 régions, aucun nom coupé à 360 px, tout tient sans défiler ; parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830, ordinateur 1440 px ; accueil et /solaire ; 1920 px ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
 - Même jour, doute de Jonas (« les Français et ce qu'ils savent ») : première question = **numéro de département** (`NumeroDepartement`), 10 gros chiffres dans la page, 2 touches, le nom s'affiche puis la suite arrive seule ; chiffres impossibles grisés ; 20 → choix entre les deux Corses ; un code postal tapé en entier ne répond pas à la question suivante. La liste par région reste derrière « Chercher par région » (remplace le lien du code postal). Mêmes vérifications refaites (4 téléphones, accueil, /solaire, ordinateur, retours, Pac Pac), aucune erreur.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « oui mets tout en ligne et change les trois phrase » de Jonas du 24/12, mise en ligne en cours.
+
+### 2026-12-24 — Trois phrases changées partout sur le site (go de Jonas)
+
+- « Jusqu'à 100 % d'aides » → « prime déduite du devis » (accueil, /pac et départements, villes, /aides, messages du locataire, espace client, mails de bienvenue et LED, descriptions Google). Titre A du test de /pac changé ce jour : ne pas comparer ses chiffres avec ceux d'avant. « Sans avancer d'argent » (titre B) gardé.
+- « Certifié RGE QualiPAC » à propos d'IP5 → « Pose par un artisan RGE QualiPAC » (site, assistant du site avec consigne de ne jamais dire le contraire, images de partage).
+- Bandeau « avant le 31 décembre » (`Bandeau31`) supprimé.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; 12 pages à 390, 1440 et 1920 px ; premier écran de /pac avec les deux titres sur 4 téléphones ; parcours complets ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : mise en ligne en cours. Hors code : les pubs Meta et le formulaire Facebook peuvent encore dire « 100 % » ou « 31 décembre » (à vérifier par Jonas).

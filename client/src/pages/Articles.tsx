@@ -121,7 +121,7 @@ export const ArticlesList = () => {
 
   useSeo({
     description:
-      "Conseils pratiques et actualités sur la pompe à chaleur, MaPrimeRénov', les primes CEE et le solaire : des articles clairs rédigés par IP5 Énergie, installateur RGE.",
+      "Conseils pratiques et actualités sur la pompe à chaleur, MaPrimeRénov', les primes CEE et le solaire : des articles clairs rédigés par IP5 Énergie.",
     image: hero?.image,
     jsonLd: [
       {

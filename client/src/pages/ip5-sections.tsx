@@ -1975,7 +1975,7 @@ export const Simulator = ({
   const renderStep = () => {
     if (tenantChoice) {
       const msg =
-        "Bonjour, je suis votre locataire. J'ai vu qu'il existe jusqu'à 100 % d'aides pour remplacer la chaudière par une pompe à chaleur. IP5 Énergie s'occupe de tout et l'étude est gratuite : https://www.ip5energie.fr/pac";
+        "Bonjour, je suis votre locataire. J'ai vu qu'il existe des aides pour remplacer la chaudière par une pompe à chaleur. IP5 Énergie s'occupe de tout et l'étude est gratuite : https://www.ip5energie.fr/pac";
       const copy = async () => {
         try {
           await navigator.clipboard.writeText(msg);
@@ -2439,7 +2439,7 @@ export const Simulator = ({
                 {content}
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(
-                    "Bonjour, j'ai vu qu'il existe jusqu'à 100 % d'aides pour remplacer la chaudière par une pompe à chaleur. IP5 Énergie s'occupe de tout, étude gratuite : https://www.ip5energie.fr/pac",
+                    "Bonjour, j'ai vu qu'il existe des aides pour remplacer la chaudière par une pompe à chaleur. IP5 Énergie s'occupe de tout, étude gratuite : https://www.ip5energie.fr/pac",
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -2890,7 +2890,7 @@ export const PageHero = ({
               style={{ objectPosition: imagePosition }}
             />
             <span className="absolute -bottom-4 left-6 inline-flex items-center gap-2 rounded-2xl bg-white text-[#173a5e] px-4 py-2.5 text-sm font-bold shadow-xl">
-              <ShieldCheck size={18} className="text-[#2b5a8f]" /> Installateur certifié RGE QualiPAC
+              <ShieldCheck size={18} className="text-[#2b5a8f]" /> Pose par un artisan RGE QualiPAC
             </span>
           </div>
         </div>
@@ -2904,7 +2904,7 @@ export const TrustBar = () => (
   <div className="bg-white dark:bg-slate-900 border-y border-gray-100 dark:border-slate-800">
     <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-6 md:py-8 grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-5 md:gap-6">
       {[
-        { icon: BadgeCheck, title: "Certifié RGE", sub: "QualiPAC" },
+        { icon: BadgeCheck, title: "Pose par un artisan", sub: "RGE QualiPAC" },
         { icon: FileCheck2, title: "Démarches gérées", sub: "de A à Z" },
         { icon: HandCoins, title: "Aides déduites", sub: "du devis final" },
         { icon: Users, title: "Entreprise familiale", sub: "un seul interlocuteur" },
@@ -3192,7 +3192,7 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
           <div>
             <Kicker onDark>Aides de l'État {new Date().getFullYear()}</Kicker>
             <Title className="text-[30px] md:text-5xl font-extrabold mb-5 leading-[1.1] tracking-tight">
-              Votre projet financé jusqu'à <span className="text-amber-200">100&nbsp;%</span>
+              Votre prime <span className="text-amber-200">déduite du devis</span>
             </Title>
             <p className="text-blue-100/80 text-base md:text-lg mb-7 leading-relaxed">
               Avec la <b className="text-white">prime CEE</b>, une partie du coût de
@@ -3219,7 +3219,7 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
           <div className="bg-white rounded-3xl p-7 md:p-10 text-gray-900 shadow-2xl">
             <div className="flex items-center justify-between gap-3 mb-7 pb-5 border-b border-slate-100">
               <h3 className="text-xl md:text-2xl font-extrabold tracking-tight text-[#0f2a47]">Votre projet clé en main</h3>
-              <span className="rounded-full bg-amber-100 text-amber-900 text-xs font-bold px-3 py-1 whitespace-nowrap">Jusqu'à 100&nbsp;%</span>
+              <span className="rounded-full bg-amber-100 text-amber-900 text-xs font-bold px-3 py-1 whitespace-nowrap">Prime déduite</span>
             </div>
             <ol className="relative space-y-7">
               <span className="absolute left-5 top-6 bottom-6 w-px bg-slate-200" aria-hidden="true"></span>

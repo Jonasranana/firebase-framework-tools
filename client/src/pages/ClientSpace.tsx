@@ -87,9 +87,9 @@ const lireJeton = () => {
 const ymd = (iso?: string) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
 
 const PHRASE_PROFIL: Record<ProfilAides, string> = {
-  bleu: "Vous faites partie des foyers qui reçoivent les aides les plus élevées : votre pompe à chaleur peut être financée jusqu'à 100 %*.",
-  jaune: "Vous faites partie des foyers qui reçoivent des aides très élevées : votre pompe à chaleur peut être financée jusqu'à 100 %*.",
-  violet: "Vous avez droit à des aides importantes : il ne vous restera qu'une petite partie à payer*.",
+  bleu: "Vous faites partie des foyers qui reçoivent les aides les plus élevées. Carole vous donne le montant exact lors de son appel*.",
+  jaune: "Vous faites partie des foyers qui reçoivent des aides très élevées. Carole vous donne le montant exact lors de son appel*.",
+  violet: "Vous avez droit à des aides importantes. Carole vous donne le montant exact lors de son appel*.",
   rose: "Vous avez droit à la prime énergie (CEE). Carole vous donne le montant exact lors de son appel*.",
 };
 

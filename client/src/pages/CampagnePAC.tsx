@@ -218,20 +218,10 @@ const TitrePac = () => {
     </>
   ) : (
     <>
-      Jusqu'à <span className={fort}>100&nbsp;% d'aides</span> pour votre pompe à chaleur
+      Votre pompe à chaleur, <span className={fort}>prime déduite du devis</span>
     </>
   );
 };
-
-// Bandeau « 31 décembre » (même message que les pubs Meta de décembre). Disparaît tout seul le 1er janvier 2027.
-const FIN_AIDES_2026 = Date.parse("2027-01-01T00:00:00+01:00");
-const Bandeau31 = ({ className = "" }: { className?: string }) =>
-  Date.now() < FIN_AIDES_2026 ? (
-    <p className={`inline-flex items-start gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-yellow-200 text-[#0b1a2c] font-bold shadow-lg shadow-amber-500/25 px-3.5 py-2 leading-snug ${className}`}>
-      <span aria-hidden="true">⏳</span>
-      <span>Les aides peuvent changer au 1er janvier : faites votre demande avant le 31 décembre</span>
-    </p>
-  ) : null;
 
 const QuickStart = ({ source, promesse }: { source: string; promesse: React.ReactNode }) => {
   const [heating, setHeating] = useState("");
@@ -757,8 +747,8 @@ const SectionDepartement = ({ d }: { d: Departement }) => {
 
 const TitreDepartement = ({ d }: { d: Departement }) => (
   <>
-    Pompe à chaleur {d.dans} : jusqu'à{" "}
-    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e8590c] to-[#f59f00] lg:from-amber-300 lg:to-yellow-200">100&nbsp;% d'aides</span>
+    Pompe à chaleur {d.dans},{" "}
+    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e8590c] to-[#f59f00] lg:from-amber-300 lg:to-yellow-200">prime déduite du devis</span>
   </>
 );
 
@@ -768,7 +758,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
   // Département : description et adresse de référence propres à la page (Google).
   React.useEffect(() => {
     if (!dep) return;
-    const desc = `Pompe à chaleur ${dep.dans} (${dep.code}) : jusqu'à 100 % d'aides selon votre situation. Étude gratuite, dossier de prime CEE géré par IP5 Énergie, pose par un artisan RGE.`;
+    const desc = `Pompe à chaleur ${dep.dans} (${dep.code}) : prime CEE déduite du devis. Étude gratuite, dossier de prime CEE géré par IP5 Énergie, pose par un artisan RGE.`;
     let m = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
     if (!m) {
       m = document.createElement("meta");
@@ -811,9 +801,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
               </div>
               <h1 className="text-[3.4rem] xl:text-[3.9rem] 2xl:text-[4.6rem] min-[2200px]:text-[5.4rem] font-extrabold tracking-tight leading-[1.05] mb-6 text-white">
                 {titre}
-              </h1>
-              <Bandeau31 className="mb-6 text-lg" />
-              <p className="text-xl 2xl:text-2xl text-white/80 mb-9 max-w-xl 2xl:max-w-2xl leading-relaxed">
+              </h1><p className="text-xl 2xl:text-2xl text-white/80 mb-9 max-w-xl 2xl:max-w-2xl leading-relaxed">
                 Remplacez votre ancienne chaudière et divisez votre facture de chauffage. Avec la{" "}
                 <b className="font-semibold text-white">prime CEE</b>, découvrez en 1 minute vos aides.
               </p>

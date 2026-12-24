@@ -222,8 +222,8 @@ const Contact = () => (
           ))}
         </ol>
         <p className="mt-12 text-center text-sm text-slate-400 max-w-2xl mx-auto">
-          IP5 Énergie, entreprise familiale certifiée RGE QualiPAC, spécialiste de l'installation de pompes à chaleur
-          air/eau. Nous gérons vos démarches d'aides (prime CEE) de A à Z.
+          IP5 Énergie, entreprise familiale spécialiste des pompes à chaleur air/eau, posées par des
+          artisans RGE QualiPAC. Nous gérons vos démarches d'aides (prime CEE) de A à Z.
         </p>
       </div>
     </section>

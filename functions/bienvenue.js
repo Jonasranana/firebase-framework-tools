@@ -146,7 +146,7 @@ function htmlBienvenue({ prenom = "", lienEspace = "", creneau = null, maintenan
 
   <tr>
     <td style="padding:26px 32px 0 32px; ${POLICE}">
-      <p style="margin:0; font-size:20px; line-height:1.4; color:${NAVY};">Votre pompe à chaleur peut être financée <strong>jusqu'à 100&nbsp;%</strong>*.</p>
+      <p style="margin:0; font-size:20px; line-height:1.4; color:${NAVY};">Vous avez peut-être droit à une <strong>prime déduite directement de votre devis</strong>*.</p>
     </td>
   </tr>
 
