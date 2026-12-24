@@ -319,8 +319,10 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
           <stop offset="100%" stopColor="#E11D48" />
         </linearGradient>
         <linearGradient id={`fc-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0.25" />
-          <stop offset="40%" stopColor="#fff" stopOpacity="1" />
+          <stop offset="0%" stopColor="#fff" stopOpacity="0" />
+          <stop offset="38%" stopColor="#fff" stopOpacity="1" />
+          <stop offset="74%" stopColor="#fff" stopOpacity="1" />
+          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
         <filter id={`o-${id}`} x="-20%" y="-30%" width="140%" height="190%">
           <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#0f2a47" floodOpacity="0.16" />
@@ -329,7 +331,7 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
           <rect x="-400" y="0" width="1120" height="150" fill={`url(#fc-${id})`} />
         </mask>
       </defs>
-      {/* Le plan, dans le repère de la maison, un peu estompé au loin */}
+      {/* Le plan, dans le repère de la maison, estompé en haut et en bas (pas de bord net) */}
       <g mask={`url(#mc-${id})`}>
         <g transform={TRANSFORM_MAISON}>
           <polygon fill="#EEF2E8" points={zone([-320, -320], [420, -320], [420, 320], [-320, 320])} />

@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ChevronLeft, ChevronRight, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, CalendarDays, ClipboardList, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, ArrowRight, Plus, Truck, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, CalendarDays, ClipboardList, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, ArrowRight, Plus, Truck, type LucideIcon, PenLine } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { TOTALS_VIEWERS, type Lead } from "@/lib/crm";
 import { POSEUR } from "@/lib/crmColumns";
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
-import { ceeSeule, mprRecue, isSigne, moisSigne } from "@/lib/chantiers";
+import { baremeOf, ceeSeule, mprRecue, isSigne, moisSigne, peutPoser } from "@/lib/chantiers";
 import type { PrevuLoan } from "@/lib/tourneesLoan";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -39,7 +39,6 @@ const f = (l: Lead, k: string) => String(l.fields[k] ?? "").trim();
 const dateVt = (l: Lead) => f(l, "dateVt").slice(0, 10);
 const datePose = (l: Lead) => f(l, "datePose").slice(0, 10);
 const installe = (l: Lead) => l.fields.pipeline === "Installé";
-const peutPoser = (l: Lead) => (ceeSeule(l) ?? 0) >= 0 || mprRecue(l);
 const montantsInconnus = (l: Lead) => ceeSeule(l) === null;
 const poseurOf = (l: Lead) => f(l, "poseur") || "Sans poseur";
 
@@ -607,7 +606,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
 
       {/* Fiche planning d'un client */}
       {sel && (
-        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onClick={() => setOuvert(null)}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onClick={() => setOuvert(null)}>
           <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white p-5 shadow-2xl space-y-4" dir="ltr" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -626,7 +625,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
               <span>{montantsInconnus(sel)
                 ? "Zone + profil manquant : impossible de savoir si la CEE couvre la pose."
                 : peutPoser(sel)
-                  ? mprRecue(sel) ? "MaPrimeRénov' reçue : on peut poser." : "La CEE couvre la pose : on peut poser."
+                  ? mprRecue(sel) ? "MaPrimeRénov' reçue : on peut poser." : baremeOf(sel) === "2027" ? "Barème 2027 : CEE seules, pas de MaPrimeRénov' à attendre. On peut poser." : "La CEE couvre la pose : on peut poser."
                   : "La CEE ne couvre pas la pose : on attend l'octroi MaPrimeRénov' avant d'installer."}</span>
             </div>
 
@@ -648,9 +647,14 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
                 <input type="time" value={f(sel, "heurePose")} onChange={(e) => enregistrer(sel, { heurePose: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-2 py-2 text-gray-900" />
               </label>
               <label className="block col-span-2">
+                <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><PenLine size={15} className="text-gray-500" />Devis signé le</span>
+                <input type="date" data-date-signature="" value={f(sel, "dateSignature").slice(0, 10)} onChange={(e) => enregistrer(sel, { dateSignature: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-gray-900" />
+                <span className="mt-1 block text-xs text-gray-500">Barème utilisé : {baremeOf(sel) === "2027" ? "2027 (CEE seules)" : "ancien (MaPrimeRénov' + CEE)"}. Il change pour les devis signés depuis le 11/12/2026.</span>
+              </label>
+              {baremeOf(sel) === "2026" && <label className="block col-span-2">
                 <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><Send size={15} className="text-gray-500" />Dépôt du dossier MaPrimeRénov'</span>
                 <input type="date" value={f(sel, "dateDepotMpr").slice(0, 10)} onChange={(e) => enregistrer(sel, { dateDepotMpr: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-gray-900" />
-              </label>
+              </label>}
               {admin && (
                 <label className="block col-span-2">
                   <span className="flex items-center gap-1.5 text-sm font-bold text-gray-700"><Banknote size={15} className="text-gray-500" />Paiement prévu</span>
@@ -669,9 +673,9 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => basculerMpr(sel)} className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-bold ${mprRecue(sel) ? "border-emerald-300 bg-emerald-100 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"}`}>
+              {baremeOf(sel) === "2026" && <button onClick={() => basculerMpr(sel)} className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-bold ${mprRecue(sel) ? "border-emerald-300 bg-emerald-100 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"}`}>
                 {mprRecue(sel) ? <><CheckCircle2 size={15} /> MPR reçue</> : <><Hourglass size={15} /> MPR pas reçue · cliquer si reçue</>}
-              </button>
+              </button>}
               {!installe(sel) && (
                 <button onClick={() => marquerInstalle(sel)} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-bold text-gray-800 hover:bg-gray-50">
                   <Flag size={15} /> Marquer installé

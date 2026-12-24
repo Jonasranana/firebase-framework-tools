@@ -1,0 +1,119 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { DEFAULT_LEAD_GROUPS, NEWS_VIEWERS, STATS_VIEWERS, type Lead, type LeadGroup } from "@/lib/crm";
+
+// ─────────────────────────────────────────────────────────────────────────
+// Un client s'ouvre de partout dans le CRM, par-dessus la page affichée (demande
+// de Jonas du 24/12 : « que tout soit relié »). N'importe quel écran appelle
+// ouvrirClient(id) ; la fiche et la bulle sont affichées par components/ClientHote.tsx.
+// ─────────────────────────────────────────────────────────────────────────
+export type DemandeClient = { id: string; bulle?: boolean; updates?: boolean };
+
+export const ouvrirClient = (id: string, o: { bulle?: boolean; updates?: boolean } = {}) =>
+  window.dispatchEvent(new CustomEvent<DemandeClient>("crm-client", { detail: { id, ...o } }));
+
+// Aller sur une page du CRM ; « recherche » y filtre tout de suite sur le client.
+export const allerPage = (page: string, recherche = "", board = "") => {
+  try {
+    if (recherche) sessionStorage.setItem("crm-recherche", JSON.stringify({ page, q: recherche }));
+  } catch {
+    /* non essentiel */
+  }
+  window.dispatchEvent(new CustomEvent("crm-aller", { detail: { page, board } }));
+};
+
+// Tableau (LeadsCRM) affiché en ce moment. Les étiquettes et colonnes sont une liste commune, réglée par
+// le tableau à l'écran : la fiche d'un client doit s'ouvrir avec les réglages de SON tableau (voir ClientHote).
+const tableaux: string[] = [];
+export const tableauAffiche = () => tableaux[tableaux.length - 1] ?? null;
+export function useTableauAffiche(board: string) {
+  useLayoutEffect(() => {
+    tableaux.push(board);
+    window.dispatchEvent(new Event("crm-tableau"));
+    return () => {
+      const i = tableaux.lastIndexOf(board);
+      if (i >= 0) tableaux.splice(i, 1);
+      window.dispatchEvent(new Event("crm-tableau"));
+    };
+  }, [board]);
+}
+
+// Page qui a une recherche : reprend le nom du client demandé depuis une autre page.
+export function useRechercheDemandee(page: string | null, poser: (q: string) => void) {
+  const ref = useRef(poser);
+  ref.current = poser;
+  useEffect(() => {
+    const lire = () => {
+      try {
+        const d = JSON.parse(sessionStorage.getItem("crm-recherche") ?? "null");
+        if (!d?.q || d.page !== page) return;
+        sessionStorage.removeItem("crm-recherche");
+        ref.current(String(d.q));
+      } catch {
+        /* non essentiel */
+      }
+    };
+    lire();
+    window.addEventListener("crm-aller", lire);
+    return () => window.removeEventListener("crm-aller", lire);
+  }, [page]);
+}
+
+// Derniers clients ouverts sur cet appareil (identifiants seulement).
+const RECENTS = "crm-clients-recents";
+export const clientsRecents = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENTS) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+export const noterRecent = (id: string) => {
+  try {
+    localStorage.setItem(RECENTS, JSON.stringify([id, ...clientsRecents().filter((x) => x !== id)].slice(0, 8)));
+  } catch {
+    /* non essentiel */
+  }
+};
+
+// Groupes de Pac Pac, tels que déjà gardés sur l'appareil par le tableau.
+export const groupesPacPac = (): LeadGroup[] => {
+  try {
+    const c = JSON.parse(localStorage.getItem("crm-groupes-leads") ?? "null");
+    if (Array.isArray(c) && c.length) return c as LeadGroup[];
+  } catch {
+    /* pas de copie */
+  }
+  return DEFAULT_LEAD_GROUPS;
+};
+
+export const STATUTS_BETS = ["en_cours_bets", "vt_faite_bets", "installer_bets"];
+export const estBets = (l: Lead) =>
+  !l.deletedAt &&
+  (l.board || "leads") === "leads" &&
+  (STATUTS_BETS.includes(l.status) || l.fields.poseur === "BETS" || l.fields.pipeline === "BETSALEL");
+
+// Où se trouve ce client dans le CRM : un bouton par page, seulement celles que la personne peut ouvrir.
+export type Lieu = { label: string; page: string; recherche: string };
+export function lieuxDe(l: Lead, email: string, groupes: LeadGroup[] = groupesPacPac()): Lieu[] {
+  const mail = email.toLowerCase();
+  const direction = STATS_VIEWERS.includes(mail);
+  const out: Lieu[] = [];
+  if ((l.board || "leads") === "leads") {
+    const g = groupes.find((x) => x.id === l.group) ?? groupes[0];
+    out.push({ label: `Pac Pac · ${g?.title ?? ""}`, page: "leads", recherche: l.name || l.phone });
+  }
+  if (direction && (String(l.fields.refPraimy ?? "").trim() || l.praimyClientId)) out.push({ label: "Dossier PRAIMY", page: "praimy", recherche: String(l.fields.refPraimy ?? "").trim() || l.name });
+  if (direction && estBets(l)) out.push({ label: "Dossier BETS", page: "bets", recherche: l.name || l.phone });
+  if (NEWS_VIEWERS.includes(mail)) {
+    const jour = (v: unknown) => {
+      const m = String(v ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}/${m[2]}` : "";
+    };
+    const pose = jour(l.fields.datePose);
+    const vt = jour(l.fields.dateVt);
+    if (pose) out.push({ label: `Pose le ${pose}`, page: "planning", recherche: "" });
+    else if (vt) out.push({ label: `Pré-visite le ${vt}`, page: "planning", recherche: "" });
+  }
+  return out;
+}

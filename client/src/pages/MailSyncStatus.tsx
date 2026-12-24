@@ -21,7 +21,8 @@ const ago = (ms: number) => {
   return h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`;
 };
 
-export default function MailSyncStatus({ email }: { email: string }) {
+// État de la boîte contact@ : le même dans la barre du haut et dans « Paramètres ».
+export function useMailbox(email: string) {
   const [state, setState] = useState<State | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [, tick] = useState(0);
@@ -71,10 +72,14 @@ export default function MailSyncStatus({ email }: { email: string }) {
     : last
       ? `Mails ${ago(last)}`
       : "Mails : jamais lus";
+  return { state, label, last, bad: !!bad, busy, refresh, message: state?.message ?? "" };
+}
 
+export default function MailSyncStatus({ email }: { email: string }) {
+  const { state, label, last, bad, busy, refresh } = useMailbox(email);
   return (
     <div
-      className={`ml-auto flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full border ${
+      className={`ml-auto ${bad ? "flex" : "hidden sm:flex"} items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full border ${
         bad ? "bg-red-50 text-red-700 border-red-200" : "bg-gray-50 text-gray-600 border-gray-200"
       }`}
       title={state?.message || (last ? `Boîte contact@ lue ${ago(last)}` : "")}

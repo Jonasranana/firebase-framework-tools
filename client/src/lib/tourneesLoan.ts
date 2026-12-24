@@ -7,7 +7,7 @@
 // Distances : à vol d'oiseau × coefficient routier (pas d'appel à un service
 // d'itinéraire) ; c'est une estimation, suffisante pour organiser et chiffrer.
 // ─────────────────────────────────────────────────────────────────────────
-import { DATE_NOUVELLE_REGLE, calculMarge, profilDe, zoneDuCp, type Profil, type SimuParams, type Zone } from "@/lib/margeSimu";
+import { DATE_NOUVELLE_REGLE, baremeALaDate, calculMarge, profilDe, zoneDuCp, type Bareme, type Profil, type SimuParams, type Zone } from "@/lib/margeSimu";
 
 export type DossierLoan = {
   ref: string;
@@ -19,6 +19,7 @@ export type DossierLoan = {
   marge: number | null; // marge du fichier Excel (Praimy), ou corrigée à la main (margeModifiee)
   surface?: number | null; // m² chauffés (pour la prime CEE)
   signature?: string | null; // AAAA-MM-JJ : avant le 16/11/2026, Coup de pouce ×5 pour les Jaunes
+  bareme?: Bareme; // barème de la fiche Pac Pac liée (calculé, voir baremeOf) ; sinon d'après « signature »
   kw: number | null;
   inclus: boolean; // pris dans le plan
   fait?: boolean; // déjà posé par Loan
@@ -249,7 +250,9 @@ export function margeDossier(d: DossierLoan, p: ParamsLoan, sp?: SimuParams): { 
     const zone = zoneDuCp(d.cp);
     const avant = !!d.signature && d.signature < DATE_NOUVELLE_REGLE;
     const surface = d.surface && d.surface > 0 ? d.surface : sp.surface;
-    const r = calculMarge(sp, zone, profil, { surface, avantNouvelleRegle: avant, sansPose: true });
+    // Barème : celui de la fiche liée, sinon la date de signature ; un devis pas encore signé le sera au barème 2027.
+    const bareme = d.bareme ?? (d.signature || /^(sign|install)/i.test(d.statut ?? "") ? baremeALaDate(d.signature) : "2027");
+    const r = calculMarge(sp, zone, profil, { surface, avantNouvelleRegle: avant, sansPose: true, bareme });
     return { marge: Math.round(r.marge), calc: { profil, zone, avant, prix: sp.prix, surface } };
   }
   return { marge: d.marge ?? 0 };

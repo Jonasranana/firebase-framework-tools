@@ -46,6 +46,9 @@ export const DATE_NOUVELLE_REGLE = "2026-11-16";
 export const bonification = (p: Profil, avantNouvelleRegle = false) => (p === "Jaune" && !avantNouvelleRegle ? 3 : 5);
 
 export type Bareme = "2026" | "2027";
+// Barème 2027 : devis signés à partir de cette date (arrêté du 8/12/2026).
+export const DATE_BAREME_2027 = "2026-12-11";
+export const baremeALaDate = (iso?: string | null): Bareme => (iso && iso.slice(0, 10) >= DATE_BAREME_2027 ? "2027" : "2026");
 
 export type SimuParams = {
   prix: number; // prix de vente TTC

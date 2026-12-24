@@ -4,6 +4,7 @@ import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useR
 import {
   Phone,
   MessageCircle,
+  MessageSquare,
   Mail,
   Search,
   Plus,
@@ -41,7 +42,6 @@ import {
 import MobileLeads from "./MobileLeads";
 import LeadsListe from "./LeadsListe";
 import DossiersBoard, { findEtapeColumn, etapeOptions } from "./DossiersBoard";
-import LeadChat, { type MailPreview } from "./LeadChat";
 import ClientSpaceDashboard from "./ClientSpaceDashboard";
 import LienSuivi from "@/components/LienSuivi";
 import EspaceClientCRM from "@/components/EspaceClientCRM";
@@ -56,6 +56,8 @@ import { Popover as PopRelances, PopoverContent as PopRelancesContent, PopoverTr
 import { crmFirestore } from "@/lib/crmDb";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { useLeads } from "@/lib/crmStore";
+import { ouvrirClient, useRechercheDemandee, useTableauAffiche } from "@/lib/ficheClient";
+import { LieuxClient } from "@/components/NomClient";
 import { RappelPicker } from "@/components/RappelCell";
 import { RAPPEL_HEURE_KEY, rappelEnRetard, rappelPhraseNote } from "@/lib/rappel";
 import { ATTRIBUE_KEY, LEAD_COLUMNS, cellValue, formulaValue, type ColType, type LeadColumn } from "@/lib/crmColumns";
@@ -113,14 +115,14 @@ import AlarmePub from "@/components/AlarmePub";
 const PAGE_SIZE = 50; // leads affichés par "Afficher plus" (liste)
 const COLUMN_SIZE = 30; // leads affichés par colonne (vue colonnes)
 
-const newId = () => Math.random().toString(36).slice(2, 10);
+export const newId = () => Math.random().toString(36).slice(2, 10);
 
 const normalize = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 const fs = crmFirestore;
 
-async function patchLead(
+export async function patchLead(
   id: string,
   email: string,
   patch: Record<string, unknown>,
@@ -312,7 +314,7 @@ const Field = ({
 // ── Envoi de mail / SMS (fonction sendLeadMessage) ─────────────────────────
 type MsgTemplate = { key: string; subject: string; sms: string; name?: string };
 
-async function callFn<T>(name: string, data?: unknown): Promise<T> {
+export async function callFn<T>(name: string, data?: unknown): Promise<T> {
   const app = await getEspaceProApp();
   const { getFunctions, httpsCallable } = await import("firebase/functions");
   const fn = httpsCallable(getFunctions(app, "europe-west9"), name);
@@ -432,7 +434,7 @@ const draftOf = (l?: Lead): Draft => ({
   projet: l?.projet ?? "",
 });
 
-const LeadSheet = ({
+export const LeadSheet = ({
   lead,
   creating,
   email,
@@ -621,7 +623,7 @@ const LeadSheet = ({
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto" dir="ltr">
+      <SheetContent side="right" overlayClassName="bg-black/40" className="w-full sm:max-w-md overflow-y-auto data-[state=open]:duration-200 data-[state=closed]:duration-150" dir="ltr" onOpenAutoFocus={(e) => !creating && e.preventDefault()}>
         <SheetHeader className="text-left">
           <SheetTitle>{creating ? "Nouveau lead" : lead?.name || "Fiche lead"}</SheetTitle>
           <SheetDescription>
@@ -634,6 +636,7 @@ const LeadSheet = ({
         </SheetHeader>
 
         <div className="mt-4 space-y-4">
+          {lead && <LieuxClient lead={lead} email={email} />}
           {lead && (
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
               {tel && (
@@ -662,6 +665,13 @@ const LeadSheet = ({
                   <Mail size={15} /> Mail
                 </a>
               )}
+              <button
+                type="button"
+                onClick={() => ouvrirClient(lead.id, { bulle: true })}
+                className="inline-flex items-center justify-center gap-1.5 bg-gray-100 text-gray-800 text-sm font-bold px-3 py-2.5 rounded-xl hover:bg-gray-200 transition"
+              >
+                <MessageSquare size={15} /> Bulle
+              </button>
               <button
                 type="button"
                 onClick={sendToPraimy}
@@ -772,7 +782,7 @@ const LeadSheet = ({
 
           {lead && (
             <details className="bg-gray-50 rounded-xl p-3 text-xs">
-              <summary className="font-semibold text-gray-600 cursor-pointer">Toutes les colonnes (comme Monday)</summary>
+              <summary className="font-semibold text-gray-600 cursor-pointer">Toutes les colonnes</summary>
               <dl className="mt-2 space-y-1">
                 {LEAD_COLUMNS.filter((c) => !["name", "files", "autodate"].includes(c.type)).map((c) => {
                   const v = c.type === "formula" ? formulaValue(lead, c) : c.key === "status" ? statusInfo(lead.status).label : cellValue(lead, c);
@@ -822,7 +832,7 @@ const LeadSheet = ({
             </div>
           )}
 
-          {lead && <MessageSender key={lead.id} lead={lead} />}
+          {lead && <MessageSender key={`envoi-${lead.id}`} lead={lead} />}
 
           {lead && (
             <div className="grid grid-cols-2 gap-2">
@@ -1421,38 +1431,13 @@ export default function LeadsCRM({
   boardView?: { filters: LeadFilter[]; sorts: LeadSort[]; groupBy: string; personKey: string; visible: string[] };
   onBoardViewChange?: (v: { filters: LeadFilter[]; sorts: LeadSort[]; groupBy: string; personKey: string; visible: string[] }) => void;
 }) {
+  useTableauAffiche(boardId);
   const { data: allLeads, error: storeError, partiel } = useLeads();
   const leads = useMemo(
     () => (allLeads ? allLeads.filter((l) => (l.board || LEADS_BOARD_ID) === boardId && (!vueFixe || vueFixe.filtre(l))) : allLeads),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [allLeads, boardId],
   );
-  // Ouverture d'une fiche depuis une notification (liste « 🔔 Notifs ») quand Pac Pac est déjà affiché.
-  useEffect(() => {
-    const onOpen = (e: Event) => {
-      const d = (e as CustomEvent<{ id: string; updates?: boolean }>).detail;
-      if (!d?.id) return;
-      try {
-        sessionStorage.removeItem("crm-open-lead");
-      } catch {}
-      setOpenId(d.id);
-      setFocusUpdates(!!d.updates);
-    };
-    window.addEventListener("crm-open-lead", onOpen);
-    return () => window.removeEventListener("crm-open-lead", onOpen);
-  }, []);
-  // Ouverture d'une fiche demandée depuis l'Accueil.
-  useEffect(() => {
-    try {
-      const id = sessionStorage.getItem("crm-open-lead");
-      if (id) {
-        const bulle = sessionStorage.getItem("crm-open-bulle") === "1";
-        sessionStorage.removeItem("crm-open-lead");
-        sessionStorage.removeItem("crm-open-bulle");
-        setTimeout(() => (bulle ? setChatId(id) : setOpenId(id)), 0);
-      }
-    } catch {}
-  }, []);
   const [localError, setError] = useState("");
   const error = localError || storeError;
   // Présentations sur ordinateur : Tableau, Liste (une ligne par client, 7/12) et Suivi des dossiers.
@@ -1468,6 +1453,7 @@ export default function LeadsCRM({
     }
   });
   const [query, setQuery] = useState("");
+  useRechercheDemandee(boardId !== LEADS_BOARD_ID ? null : vueFixe ? "bets" : "leads", setQuery);
   // La recherche filtre 2 500 fiches : on garde la frappe fluide, le tableau suit juste derrière.
   const searchQuery = useDeferredValue(query);
   const [statusFilter, setStatusFilter] = useState<"" | LeadStatus>("");
@@ -1487,11 +1473,8 @@ export default function LeadsCRM({
   const [rangerOnly, setRangerOnly] = useState(false);
   const [liste, setListe] = useState<ListeCarole | "">("");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const [openId, setOpenId] = useState<string | null>(null);
   // « + Ajouter un lead » : groupe où la fenêtre de saisie ajoute la fiche (null = fermée).
   const [ajoutDans, setAjoutDans] = useState<string | null>(null);
-  const [focusUpdates, setFocusUpdates] = useState(false);
-  const [chatId, setChatId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [dropOver, setDropOver] = useState<string | null>(null);
   const { version: columnsVersion, api: columnsApi, error: columnsError, ready: columnsReady } = useColumnsConfig(email, boardId);
@@ -1645,15 +1628,6 @@ export default function LeadsCRM({
     }
     return { aAppeler, interesses, nouveaux };
   }, [leads]);
-  const openLead = leads?.find((l) => l.id === openId) ?? null;
-
-  // Ouvrir le chat = lire le mail reçu : le repère « Réponse » disparaît du tableau.
-  const chatLead = leads?.find((l) => l.id === chatId) ?? null;
-  useEffect(() => {
-    if (chatLead?.mailNonLu) patchLead(chatLead.id, email, { mailNonLu: false }).catch(console.error);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chatLead?.id, chatLead?.mailNonLu]);
-
   const moveLead = async (id: string, status: LeadStatus) => {
     const lead = leads?.find((l) => l.id === id);
     if (!lead || lead.status === status) return;
@@ -2081,9 +2055,6 @@ export default function LeadsCRM({
   useEffect(() => {
     chrono.fin("recherche", filtered.length);
   }, [filtered]);
-  useEffect(() => {
-    if (openId) chrono.fin("ouverture-fiche");
-  }, [openId]);
 
   const patchFromTable = async (id: string, patch: Record<string, unknown>) => {
     try {
@@ -2303,7 +2274,7 @@ export default function LeadsCRM({
                       )}
                     </PopRelancesContent>
                   </PopRelances>
-                  <RelancesBouton leads={leads ?? []} email={email} onOpen={setOpenId} />
+                  <RelancesBouton leads={leads ?? []} email={email} onOpen={(id) => ouvrirClient(id)} />
                   </>
                 )}
                 <div className="ml-auto inline-flex shrink-0 rounded-lg bg-gray-100 p-0.5 text-[12px]">
@@ -2415,7 +2386,7 @@ export default function LeadsCRM({
           attribues={attribCol?.options ?? []}
           statuts={LEAD_STATUSES}
           onCreate={(d) => createManual(ajoutDans, d)}
-          onOpen={(id) => setOpenId(id)}
+          onOpen={(id) => ouvrirClient(id)}
           onClose={() => setAjoutDans(null)}
         />
       )}
@@ -2479,12 +2450,10 @@ export default function LeadsCRM({
           }}
           onOpen={(id, focus) => {
             if (focus === "updates") {
-              setChatId(id);
+              ouvrirClient(id, { bulle: true });
               return;
             }
-            chrono.debut("ouverture-fiche");
-            setOpenId(id);
-            setFocusUpdates(false);
+            ouvrirClient(id);
           }}
           onStatus={moveLead}
           onPatch={patchFromTable}
@@ -2520,11 +2489,10 @@ export default function LeadsCRM({
           onNote={async (id, text) => {
             await callFn("postUpdate", { kind: "lead", id, text });
           }}
-          onChat={(id) => setChatId(id)}
+          onChat={(id) => ouvrirClient(id, { bulle: true })}
           onAddLead={() => setAjoutDans("")}
           onFull={(id) => {
-            setOpenId(id);
-            setFocusUpdates(false);
+            ouvrirClient(id);
           }}
           onToTable={() => setViewPersist("tableau")}
         />
@@ -2536,8 +2504,7 @@ export default function LeadsCRM({
           leads={baseFiltered}
           etapeCol={etapeCol}
           onOpen={(id) => {
-            setOpenId(id);
-            setFocusUpdates(false);
+            ouvrirClient(id);
           }}
           onMove={moveEtape}
         />
@@ -2550,12 +2517,10 @@ export default function LeadsCRM({
           leads={leadsTableau}
           groups={groups}
           onOpen={(id) => {
-            chrono.debut("ouverture-fiche");
-            setOpenId(id);
-            setFocusUpdates(false);
+            ouvrirClient(id);
           }}
           onStatus={moveLead}
-          onChat={(id) => setChatId(id)}
+          onChat={(id) => ouvrirClient(id, { bulle: true })}
         />
         </StatusEditContext.Provider>
       )}
@@ -2568,7 +2533,7 @@ export default function LeadsCRM({
           </p>
           <div className="space-y-2.5">
             {filtered.slice(0, limit).map((l) => (
-              <LeadCard key={l.id} lead={l} onOpen={() => setOpenId(l.id)} />
+              <LeadCard key={l.id} lead={l} onOpen={() => ouvrirClient(l.id)} />
             ))}
             {filtered.length === 0 && (
               <p className="text-center text-gray-400 text-sm py-8">
@@ -2624,7 +2589,7 @@ export default function LeadsCRM({
                       lead={l}
                       compact
                       draggable
-                      onOpen={() => setOpenId(l.id)}
+                      onOpen={() => ouvrirClient(l.id)}
                     />
                   ))}
                   {col.length > COLUMN_SIZE && (
@@ -2644,41 +2609,6 @@ export default function LeadsCRM({
           })}
         </div>
       )}
-
-      <LeadChat
-        lead={leads?.find((l) => l.id === chatId) ?? null}
-        email={email}
-        onClose={() => setChatId(null)}
-        onSend={async (id, text) => {
-          await callFn("postUpdate", { kind: "lead", id, text });
-        }}
-        onSendMail={async (id, mail) => {
-          await callFn("sendLeadMessage", { leadId: id, channel: "mail", template: mail.template, subject: mail.subject, body: mail.body, files: mail.files?.map((f) => ({ name: f.name, type: f.type, data: f.data })) });
-        }}
-        onSendSms={async (id, text) => {
-          await callFn("sendLeadMessage", { leadId: id, channel: "sms", text });
-        }}
-        onLoadBalance={() => callFn<{ balance: number; currency: string }>("getTwilioBalance")}
-        onLogWhatsApp={async (id, text) => {
-          const { m } = await fs();
-          await patchLead(id, email, {
-            notes: m.arrayUnion({
-              id: newId(),
-              text: `💬 WhatsApp : « ${text.slice(0, 300)} »`,
-              by: email,
-              at: new Date().toISOString(),
-              kind: "message",
-            } satisfies LeadNote),
-          });
-        }}
-        onLoadTemplates={async () => (await callFn<{ templates: { key: string; subject: string; sms?: string; name?: string; perso?: boolean }[] }>("listLeadTemplates")).templates}
-        onPreviewMail={(id, mail) => callFn<MailPreview>("previewLeadMessage", { leadId: id, ...mail })}
-        onOpenFiche={(id) => {
-          setChatId(null);
-          setOpenId(id);
-          setFocusUpdates(false);
-        }}
-      />
 
       {/* Barre d'outils flottante en bas sur mobile (façon Monday mobile app) */}
       {view !== "mobile" && <MobileBottomBar
@@ -2712,17 +2642,13 @@ export default function LeadsCRM({
 
       <LeadSheet
         boardId={boardId}
-        focusUpdates={focusUpdates}
-        lead={openLead}
+        lead={null}
         creating={creating}
         email={email}
-        onClose={() => {
-          setOpenId(null);
-          setCreating(false);
-        }}
+        onClose={() => setCreating(false)}
         onCreated={(id) => {
           setCreating(false);
-          setOpenId(id);
+          ouvrirClient(id);
         }}
       />
     </div>

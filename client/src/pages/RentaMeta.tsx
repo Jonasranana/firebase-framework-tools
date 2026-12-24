@@ -1,3 +1,4 @@
+import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Target, PhoneCall, MapPin, Users, CalendarDays, Receipt, FlaskConical, Download, Siren, AlertTriangle, BarChart3, Globe, Settings } from "lucide-react";
@@ -11,7 +12,7 @@ import { RAISONS, RAISON_KEY, estPerdu } from "@/lib/raisonPerte";
 import { DEPARTEMENTS } from "@/lib/departements";
 import { statsCanaux } from "@/lib/statsCanaux";
 import { LEAD_COLUMNS } from "@/lib/crmColumns";
-import { MARGE_MIN, num, ceeIp5, mprOf, poseOf, fraisOf, mprRecue, ceeSeule, margeOf, isSigne, moisSigne } from "@/lib/chantiers";
+import { MARGE_MIN, baremeOf, mprNette, num, ceeIp5, mprOf, peutPoser as peutPoserLead, mprRecue, ceeSeule, margeOf, isSigne, moisSigne } from "@/lib/chantiers";
 
 // ─────────────────────────────────────────────────────────────────────────
 // « Rentabilité Meta » : réservée à Jonas et Alexis (RENTA_VIEWERS + règle
@@ -336,7 +337,7 @@ export default function RentaMeta({ email }: { email: string }) {
     depense: site.depense + fb.depense,
     marge: margesTous.reduce((x, m) => x + (m.marge ?? 0), 0),
     ceeSeule: signesMeta.reduce((x, l) => x + Math.max(0, ceeSeule(l) ?? 0), 0),
-    attenteMpr: signesMeta.filter((l) => (ceeSeule(l) ?? 0) < 0 && !mprRecue(l)).length,
+    attenteMpr: signesMeta.filter((l) => !peutPoserLead(l)).length,
     mprRecues: signesMeta.filter(mprRecue).length,
     aCompleter: margesTous.filter((m) => m.marge === null).length,
     cee: signesMeta.reduce((x, l) => x + (ceeIp5(l) ?? 0), 0),
@@ -344,17 +345,27 @@ export default function RentaMeta({ email }: { email: string }) {
   };
   const benef = tot.marge - tot.depense;
   // Entonnoir du formulaire sur la période (toutes sources du site, hors réactivation).
-  const ETAPES_FORM: [string, string][] = [["arrivee", "Arrivent sur le simulateur"], ["q1", "Maison ou appartement"], ["q2", "Propriétaire"], ["q3", "Surface"], ["coordonnees", "Coordonnées"], ["q4", "Chauffage"], ["q5", "Département / adresse"], ["q6", "Foyer"], ["q7", "Revenus"], ["q8", "Échéance"], ["resultat", "Voient leur résultat"]];
-  const vus = (() => {
+  // Depuis le 16/12 les coordonnées sont demandées tout à la fin : le compteur « resultat » compte cet écran.
+  // « q4 » (chauffage) n'est pas suivi ici : sur /pac il est demandé avant le simulateur.
+  const ETAPES_FORM: [string, string][] = [["arrivee", "Arrivent sur le simulateur"], ["q2", "Propriétaire"], ["q3", "Surface"], ["q5", "Code postal"], ["q6", "Foyer"], ["q7", "Revenus"], ["q8", "Échéance"], ["resultat", "Coordonnées"], ["simu_envoyee", "Demande envoyée"]];
+  // `vus` : tout le site ; `vusPac` : seulement la page /pac (et ses pages par département).
+  const [vus, vusPac] = (() => {
     const t: Record<string, number> = {};
+    const pac: Record<string, number> = {};
     for (const j of entonnoir) {
       if (j.id < du || j.id > au) continue;
       for (const [src, c] of Object.entries(j.data)) {
         if (src.startsWith("reactivation") || src.startsWith("ab_")) continue;
-        for (const [k, n] of Object.entries(c ?? {})) t[k] = (t[k] ?? 0) + (Number(n) || 0);
+        for (const [k, v] of Object.entries(c ?? {})) {
+          const n = Number(v) || 0;
+          t[k] = (t[k] ?? 0) + n;
+          // Demandes envoyées par le simulateur : les demandes de rappel ont leur propre source (« …-rappel »).
+          if (k === "lead" && !src.endsWith("-rappel")) t.simu_envoyee = (t.simu_envoyee ?? 0) + n;
+          if (/^(landing-pac|whatsapp-pac)/.test(src)) pac[k] = (pac[k] ?? 0) + n;
+        }
       }
     }
-    return t;
+    return [t, pac];
   })();
   // Test des deux titres de /pac sur la période : visites et demandes envoyées par titre.
   const abTitre = (() => {
@@ -576,14 +587,14 @@ export default function RentaMeta({ email }: { email: string }) {
     const m = margeOf(l);
     const compte = vientDeMeta(l);
     const vite = ceeSeule(l);
-    const mpr = mprOf(l);
-    const tard = mpr === null ? null : mpr - fraisOf(l);
-    const peutPoser = (vite ?? 0) >= 0 || mprRecue(l);
+    const b27 = baremeOf(l) === "2027";
+    const tard = mprNette(l);
+    const peutPoser = peutPoserLead(l);
     const fort = compte ? "text-gray-900" : "text-gray-500";
     return (
       <tr key={l.id} className="border-b border-gray-100 align-middle">
         <td className="py-3 px-2">
-          <p className={`font-bold ${fort}`}>{l.name}</p>
+          <p className={`font-bold ${fort}`}><NomClient id={l.id} nom={l.name} /></p>
           <p className="text-xs text-gray-500">{origine(l)}</p>
           <button onClick={() => basculerMeta(l, !compte)} className="text-[11px] text-gray-400 underline hover:text-gray-700">
             {compte ? "ne pas compter ce client" : "➕ il vient de la pub, le compter"}
@@ -593,14 +604,14 @@ export default function RentaMeta({ email }: { email: string }) {
           <span className="inline-block rounded-lg bg-gray-100 px-2.5 py-1 text-sm font-bold text-gray-800 capitalize">{moisSigne(l)}</span>
         </td>
         <td className={`px-2 text-right text-base font-bold whitespace-nowrap ${vite !== null && vite < 0 ? "text-red-600" : "text-blue-700"}`}>{eur(vite)}</td>
-        <td className="px-2 text-right text-base font-bold whitespace-nowrap text-gray-700">{eur(tard)}</td>
+        <td className="px-2 text-right text-base font-bold whitespace-nowrap text-gray-700">{b27 ? <span className="text-xs font-semibold text-gray-400" title="Devis signé depuis le 11/12/2026 : CEE seules, plus de MaPrimeRénov'">barème 2027</span> : eur(tard)}</td>
         <td className={`px-2 text-right text-lg font-black whitespace-nowrap ${compte ? "text-emerald-700" : "text-gray-500"}`}>
           {m.marge === null ? <span className="text-sm text-amber-600">à compléter</span> : eur(m.marge)}
           {m.calc && m.marge !== null && vite !== null && tard !== null && Math.round(vite + tard) < m.marge && <span className="block text-[10px] font-semibold text-gray-400">minimum 2 500 €</span>}
           {!m.calc && <span className="block text-[10px] font-semibold text-gray-400">saisi à la main</span>}
         </td>
         <td className="px-2 text-center">
-          {(vite ?? 0) >= 0 ? (
+          {b27 || (vite ?? 0) >= 0 ? (
             <span className="inline-block rounded-lg bg-emerald-100 text-emerald-800 px-2.5 py-1 text-xs font-bold">✅ On peut poser</span>
           ) : (
             <button onClick={() => basculerMpr(l, !mprRecue(l))} className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${peutPoser ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"}`}>
@@ -650,7 +661,7 @@ export default function RentaMeta({ email }: { email: string }) {
             </button>
           );
         })}
-        <span className="ml-auto flex items-center gap-2 text-[13px] font-semibold text-gray-500">
+        <span className="flex w-full items-center gap-2 text-[13px] font-semibold text-gray-500 sm:ml-auto sm:w-auto [&_input]:min-w-0 [&_input]:flex-1">
           du <input type="date" value={du} onChange={(e) => e.target.value && setPeriode([e.target.value, au])} className={champ} />
           au <input type="date" value={au} onChange={(e) => e.target.value && setPeriode([du, e.target.value])} className={champ} />
         </span>
@@ -665,7 +676,7 @@ export default function RentaMeta({ email }: { email: string }) {
         <div className="rounded-xl border border-[#e6eaf2] bg-white px-5 py-4">
           <p className="text-sm font-semibold text-gray-500">On touche sur ces clients</p>
           <p className="text-3xl font-black text-[#1f4b7f] mt-0.5">{eur(tot.marge)}</p>
-          <p className="text-xs text-gray-500">dont {eur(tot.ceeSeule)} vite (CEE), le reste avec MaPrimeRénov'</p>
+          <p className="text-xs text-gray-500">dont {eur(tot.ceeSeule)} vite (CEE), le reste plus tard (MaPrimeRénov' des anciens devis)</p>
         </div>
         <div className="rounded-xl border border-[#e6eaf2] bg-white px-5 py-4">
           <p className="text-sm font-semibold text-gray-500">Bénéfice net après pub</p>
@@ -1101,7 +1112,7 @@ export default function RentaMeta({ email }: { email: string }) {
                     <tr className="font-black bg-emerald-50">
                       <td className="py-3 px-2" colSpan={2}>Total · {signesMeta.length} client{signesMeta.length > 1 ? "s" : ""}</td>
                       <td className="px-2 text-right text-blue-700 whitespace-nowrap">{eur(signesMeta.reduce((x, l) => x + (ceeSeule(l) ?? 0), 0))}</td>
-                      <td className="px-2 text-right text-gray-700 whitespace-nowrap">{eur(signesMeta.reduce((x, l) => x + ((mprOf(l) ?? 0) - fraisOf(l)), 0))}</td>
+                      <td className="px-2 text-right text-gray-700 whitespace-nowrap">{eur(signesMeta.reduce((x, l) => x + (mprNette(l) ?? 0), 0))}</td>
                       <td className="px-2 text-right text-lg text-emerald-700 whitespace-nowrap">{eur(tot.marge)}</td>
                       <td className="px-2 text-center text-xs font-semibold text-gray-600">{signesMeta.length - tot.attenteMpr} à poser · {tot.attenteMpr} attend{tot.attenteMpr > 1 ? "ent" : ""} la MPR</td>
                     </tr>
@@ -1128,7 +1139,7 @@ export default function RentaMeta({ email }: { email: string }) {
               </div>
             )}
           </div>
-          <p className="text-[11px] text-gray-400 px-1">On touche = CEE (H1 : bleu 8 517 €, jaune/violet 4 580 € · H2 : bleu 7 080 €, jaune/violet 3 822 €) + MaPrimeRénov' (bleu 5 000 €, jaune 4 000 €, violet 3 000 €) − frais Praimy (600 / 500 / 400 €) − fourni-posé (Praimy 5 800 €, Georges 5 300 €), au moins {eur(MARGE_MIN)} (reste à charge client). ✍️ = saisi à la main.</p>
+          <p className="text-[11px] text-gray-400 px-1">On touche = CEE (H1 : bleu 8 517 €, jaune/violet 4 580 € · H2 : bleu 7 080 €, jaune/violet 3 822 €) + MaPrimeRénov' (bleu 5 000 €, jaune 4 000 €, violet 3 000 €) − frais Praimy (600 / 500 / 400 €) − fourni-posé (Praimy 5 800 €, Georges 5 300 €), au moins {eur(MARGE_MIN)} (reste à charge client). Devis signés depuis le 11/12/2026 : CEE seules (montant Praimy de la fiche, sinon estimation du simulateur de marge) − frais Praimy − fourni-posé. ✍️ = saisi à la main.</p>
         </div>
 
         {/* Droite : mois par mois, site / formulaire, dépenses */}
@@ -1250,7 +1261,7 @@ export default function RentaMeta({ email }: { email: string }) {
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-base font-black text-gray-900">Ce que font les visiteurs de la page /pac</h2>
         <p className="text-sm text-gray-600 mb-3">Compteur anonyme, une fois par visite. Le pourcentage est calculé sur les visiteurs arrivés sur la page.</p>
-        {!vus.page ? (
+        {!vusPac.page ? (
           <p className="text-sm text-gray-500">Pas encore de chiffres sur cette période (le compteur de la page démarre avec la mise à jour du 27 novembre).</p>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -1261,19 +1272,27 @@ export default function RentaMeta({ email }: { email: string }) {
                 ["choix_rappel", "Veulent être rappelés"],
                 ["rappel_envoye", "Envoient la demande de rappel"],
                 ["choix_simulation", "Lancent la simulation"],
-                ["resultat", "Voient leur résultat"],
+                ["resultat", "Arrivent aux coordonnées"],
+                ["lead", "Envoient une demande (en tout)"],
                 ["appel", "Appellent directement"],
               ] as [string, string][]
             ).map(([k, label]) => (
               <div key={k} className="rounded-xl border border-[#e6eaf2] bg-[#f7f9fc] px-3 py-2">
                 <p className="text-xs text-gray-600">{label}</p>
                 <p className="text-xl font-black text-gray-900">
-                  {vus[k] ?? 0}
-                  {k !== "page" && <span className="ml-1.5 text-xs font-bold text-[#1f4b7f]">{Math.round(((vus[k] ?? 0) / vus.page) * 100)} %</span>}
+                  {vusPac[k] ?? 0}
+                  {k !== "page" && <span className="ml-1.5 text-xs font-bold text-[#1f4b7f]">{Math.round(((vusPac[k] ?? 0) / vusPac.page) * 100)} %</span>}
                 </p>
               </div>
             ))}
           </div>
+        )}
+        {/* Chauffage « Électrique » ou « Autre » : réponse à la question des radiateurs. */}
+        {["oui", "nsp", "non"].some((r) => vusPac[`radiateurs_${r}`]) && (
+          <p className="mt-3 text-sm text-gray-700">
+            Chauffage électrique ou autre : <b>{vusPac.radiateurs_oui ?? 0}</b> ont des radiateurs à eau, <b>{vusPac.radiateurs_nsp ?? 0}</b> ne savent pas,{" "}
+            <b>{vusPac.radiateurs_non ?? 0}</b> n'en ont pas (la simulation s'arrête là).
+          </p>
         )}
       </div>
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">

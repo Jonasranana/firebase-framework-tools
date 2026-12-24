@@ -1,5 +1,5 @@
 // ── ⚡ Automatismes : tout voir et tout couper depuis le CRM (demande de Jonas du 9/12) ──
-// Bouton en haut à droite du CRM, visible et utilisable seulement par Jonas (JONAS ci-dessous).
+// Page « Automatismes » du CRM : toute l'équipe voit, seul Jonas active ou coupe (JONAS ci-dessous).
 // Deux sortes d'automatismes :
 //  1. les tâches programmées du serveur (LISTE) : chacune appelle estActif(db, id, défaut) au début ;
 //     l'état choisi par Jonas est dans crm_automatismes/etat (collection fermée aux navigateurs,
@@ -39,7 +39,7 @@ const LISTE = [
   // ── Meta et Praimy ──
   { id: "metaCapi", groupe: "🔗 Meta et Praimy", titre: "📈 Envoi des résultats à Meta", quand: "À chaque lead Facebook, « Intéressé » ou « Signé »", detail: "Dit à Meta quels prospects de la pub deviennent intéressés ou signés, pour que la pub trouve plus de bons clients. Aucun nom complet n'est envoyé." },
   { id: "praimyZoneProfilQuotidien", groupe: "🔗 Meta et Praimy", titre: "🔄 Infos Praimy dans les fiches", quand: "Chaque jour à 6 h 30", detail: "Reprend de Praimy la zone, le profil de revenus et les montants d'aides (CEE, MaPrimeRénov') des clients qui ont un dossier, sans toucher au reste de la fiche." },
-  { id: "syncPraimyEtapes", groupe: "🔗 Meta et Praimy", titre: "🧭 Étapes des dossiers Praimy", quand: "Toutes les heures, 6 h – 21 h", detail: "Met à jour la colonne « 🧭 Étape » des clients Praimy d'après l'avancement de leur dossier chez Praimy (une ligne d'historique à chaque changement)." },
+  { id: "syncPraimyEtapes", groupe: "🔗 Meta et Praimy", titre: "🧭 Étapes des dossiers Praimy", quand: "Plusieurs fois par jour", detail: "Met à jour la colonne « 🧭 Étape » des clients Praimy d'après l'avancement de leur dossier chez Praimy (une ligne d'historique à chaque changement)." },
   // ── Nuit : sauvegardes ──
   { id: "syncMailboxAuto", groupe: "🌙 Boîte mail et sauvegardes", titre: "📨 Mails de contact@ rangés dans les fiches", quand: "Toutes les 15 min, 6 h – 22 h", detail: "Range les nouveaux mails reçus sur contact@ dans les fiches des clients concernés. Le bouton « Actualiser » du CRM marche toujours, même désactivé." },
   { id: "sauvegardeCrm", groupe: "🌙 Boîte mail et sauvegardes", titre: "💾 Sauvegarde du CRM", quand: "Chaque nuit à 2 h 30", detail: "Copie toutes les fiches et tous les fichiers du CRM en lieu sûr (30 jours gardés) et vérifie que rien ne manque. À laisser activé." },
@@ -63,15 +63,39 @@ async function lireEtat(db) {
   return cache.actif;
 }
 
+// Dernier passage de chaque automatisme (affiché dans la page « Automatismes »), au plus une écriture
+// par automatisme toutes les 10 minutes. Une erreur ici ne bloque jamais la tâche.
+const PASSAGES = "crm_automatismes/passages";
+const notes = new Map();
+async function noterPassage(db, id) {
+  const now = Date.now();
+  if (now - (notes.get(id) ?? 0) < 10 * 60_000) return;
+  notes.set(id, now);
+  await Promise.race([db.doc(PASSAGES).set({ [id]: new Date(now).toISOString() }, { merge: true }), new Promise((r) => setTimeout(r, 3000).unref?.())]).catch(() => {});
+}
+
 // Au début de chaque tâche programmée. En cas d'erreur de lecture : la valeur du code.
-async function estActif(db, id, defaut = true) {
+// noter = false : simple lecture de l'interrupteur, la tâche ne tourne pas vraiment ici.
+async function estActif(db, id, defaut = true, noter = true) {
+  let actif = defaut;
   try {
     const v = (await lireEtat(db))[id];
-    return typeof v === "boolean" ? v : defaut;
+    if (typeof v === "boolean") actif = v;
   } catch {
-    return defaut;
+    /* valeur du code */
   }
+  if (actif && noter) await noterPassage(db, id).catch(() => {});
+  return actif;
 }
+
+// Tâches à heure fixe : au-delà de ce nombre d'heures sans passage, la page affiche « en retard ».
+const ATTENDU_H = {
+  rattraperLeadsFacebook: 4, importerAppelsRobot: 2, smsApresNrp: 50, relanceIncomplets: 16, importerAvisGoogle: 14,
+  demandeAvisApresPose: 27, prioritesCommerciales: 27, rappelMail10min: 2, rappelNrp: 27, pushPlanningDemain: 27,
+  rapportLundi: 7 * 24 + 3, releverReponsesBulles: 2, alarmeLeads: 13, rappelExcelMeta: 7 * 24 + 3, recyclerNrp: 27,
+  praimyZoneProfilQuotidien: 27, syncPraimyEtapes: 27, syncMailboxAuto: 11, sauvegardeCrm: 32, copieFichiersDrive: 32,
+  copieDrive: 8 * 24, purgeCorbeille: 32,
+};
 
 const estJonas = (request) => {
   const t = request.auth?.token;
@@ -133,10 +157,11 @@ function build({ db, onCall, HttpsError, FieldValue, isCrmMember = () => false }
       fois: Number(d.get("runs") ?? 0),
     }));
     regles.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-    const [capi, alarme, ideesSnap] = await Promise.all([
+    const [capi, alarme, ideesSnap, passages] = await Promise.all([
       db.doc(CAPI).get(),
       db.doc(ALARME).get(),
       db.collection(IDEES).orderBy("le", "desc").limit(200).get(),
+      db.doc(PASSAGES).get(),
     ]);
     const idees = ideesSnap.docs
       .filter((d) => d.get("retiree") !== true)
@@ -155,7 +180,10 @@ function build({ db, onCall, HttpsError, FieldValue, isCrmMember = () => false }
           on = false;
           note = `En pause jusqu'au ${new Date(pause).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })} (« pub coupée exprès »). Activer la relance tout de suite.`;
         }
-        return { ...x, actif: on, note };
+        const dernier = String(passages.get(x.id) ?? "");
+        const max = ATTENDU_H[x.id];
+        const enRetard = !!(on && dernier && max && Date.now() - Date.parse(dernier) > max * 3600_000);
+        return { ...x, actif: on, note, dernier, enRetard };
       }),
       regles,
       idees,
@@ -169,3 +197,4 @@ module.exports = build;
 module.exports.estActif = estActif;
 module.exports.LISTE = LISTE;
 module.exports.JONAS = JONAS;
+module.exports.ATTENDU_H = ATTENDU_H;

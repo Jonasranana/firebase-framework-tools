@@ -1083,3 +1083,56 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Réseau de la session : data.geopf.fr et tiles.openfreemap.org ajoutés (accord de Jonas).
 - Vérifié : 67 tests, tsc 0 erreur, build OK ; aperçu ordinateur et iPhone avec clients fictifs et vraies cartes (Aix, Briançon), plein écran, aucun débordement ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19). Non vérifié d'ici : le vrai serveur (lien réel) et la fluidité sur un vrai téléphone.
 - Statut : « Oui, dans cet ordre » de Jonas du 23/12, PR 540, version `a9c1141`, déploiement n° 659 réussi (67 tests, `poseurLien` et `poseurPlan` créées). Ensuite : déplacement du projet dans un dépôt privé (dépôt à créer par Jonas).
+
+### 2026-12-14 — Article « Pompe à chaleur : ce que change la nouvelle prime CEE depuis le 11 décembre »
+
+- Tâche du lundi. `client/src/pages/articles-data.ts` (article du 14/12, rubrique Aides & subventions, slug `pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026`) et `client/public/images/articles/pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026.jpg` (photo IP5 recadrée en 16:9, en attendant une photo choisie par Jonas). Arrêté du 8/12/2026 (JO du 10/12), conditions (engagement à partir du 11/12, pas de dossier MaPrimeRénov' pour la même PAC avant le 1/1/2027 sauf refus), budget Anah du 9/12. Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67.
+- Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
+- Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-21 — Article « DPE : l'électricité mieux notée au 1er janvier 2027 »
+
+- Tâche du lundi. `client/src/pages/articles-data.ts` (article du 21/12, rubrique Actualités, slug `dpe-2027-electricite-mieux-notee-pompe-a-chaleur`) et `client/public/images/articles/dpe-2027-electricite-mieux-notee-pompe-a-chaleur.jpg` (photo IP5 du tableau électrique recadrée en 16:9, en attendant une photo choisie par Jonas). Coefficient de l'électricité du DPE 2,3 → 1,9 (1/1/2026, ecologie.gouv.fr) → 1,7 (1/1/2027, service-public.fr), seuils inchangés, calendrier de location G / F / E (loi Climat et résilience). Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67.
+- Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
+- Le 21/12, GitHub Actions est désactivé sur le dépôt (« Actions has been disabled for this repository ») : la veille du soir (`publier-actu.yml`) et les déploiements ne peuvent pas partir tant qu'il n'est pas réactivé.
+- Statut : branche seulement, en attente du go de Jonas (avec l'article du 14/12).
+
+### 2026-12-23 — Audit de l'espace pro : 7 corrections (préparées, pas en ligne)
+
+- Demande de Jonas (« prépare toutes les corrections, sans mettre en ligne »).
+- **Barème par date de devis** : `baremeOf` dans `client/src/lib/chantiers.ts`, seule règle pour le calendrier, Pub Meta, Dossiers PRAIMY et « Nos poseurs ». Devis signé depuis le 11/12/2026 : barème 2027 (CEE seules, on n'attend plus MaPrimeRénov'). Avant, ou dossier MaPrimeRénov' déjà déposé / reçu : ancien barème. Date lue dans le nouveau champ « Devis signé le » (`fields.dateSignature`, fiche du calendrier), sinon date de l'étiquette « Signé », sinon arrivée de la fiche ; pas encore signé : 2027. CEE 2027 = `primeCee` de la fiche, sinon **estimation** du simulateur (réglages d'origine), moins frais Praimy et fourni-posé. Le minimum de 2 500 € reste. À confirmer avec le délégataire.
+- **Nos poseurs** (`tourneesLoan.ts`, `NosPoseurs.tsx`, `Chantiers.tsx`) : marge au bon barème ; date de signature modifiable au crayon pour un client sans fiche.
+- **Marges PRAIMY** : s'ouvre toujours sur « Barème 2027 », l'ancien à un clic.
+- **Ancien « Devis PAC »** (`#devis`) et `MargesPremi` retirés de `OutilDevis.tsx` (environ 670 lignes).
+- **Page en panne** : `ErrorBoundary` avec `page` dans `AdminShell.tsx` : message dans la page seulement, menu et autres pages utilisables.
+- **Téléphone** : titres de page en entier (bouton « i » et état des mails cachés sur téléphone, sauf erreur de la boîte mail) ; dates de Pub Meta dans l'écran.
+- **Dossier RGE** : note du Kbis mise à jour (appeler le greffe) ; notes périmées de la décennale, de la RC pro et de l'URSSAF retirées.
+- Vérifié : tsc 0 erreur, build OK, 67 tests ; 13 cas de barème ; 19 adresses du CRM à 1440, 1920 px et iPhone (aucun titre coupé, rien ne déborde ; seule erreur : Documents, due aux fausses données) ; panne simulée ; marge des poseurs avant / après ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : les vraies fiches.
+- Statut : « go mets tout en ligne » de Jonas du 23/12, PR 541, version `36959c7`, déploiement n° 660 réussi, avec les articles du 14/12 et du 21/12. Vérifié en ligne : les 2 articles, /pac et la connexion du CRM s'ouvrent sans erreur ; nouveaux textes présents dans les fichiers publiés.
+
+### 2026-12-24 — Simulateur sur téléphone : plus de rectangle derrière la maison
+
+- Remarque de Jonas (capture de l'accueil) : un rectangle plus clair derrière la maison et l'immeuble s'arrêtait net, alors que le quadrillage continuait. Cause : sur l'accueil et /solaire, le simulateur est en version « verre » (`glass`), dont le voile blanc (`GLASS_CSS`) restait derrière l'en-tête et le dessin. /pac n'était pas touchée.
+- `client/src/pages/ip5-sections.tsx` (`GLASS_CSS`, téléphone seulement) : voile retiré, simulateur d'un bord à l'autre de l'écran, boutons et champs avec un fond plein (le quadrillage ne passe plus derrière le texte), « Retour » en bleu clair (illisible avant en mode clair). `client/src/components/IsometricStepScenes.tsx` : la carte du département s'estompe en haut et en bas (toutes les pages).
+- Vérifié : tsc 0 erreur, build OK, 67 tests ; accueil et /solaire, toutes les étapes jusqu'aux coordonnées, clair et sombre à 412 px (aucune demande envoyée), premières étapes à 360 px ; ordinateur 1440 px inchangé sauf la carte ; /pac clair et sombre ; aucune erreur, rien ne déborde. Écran du résultat non revu. Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : « go » de Jonas du 24/12, PR 542, version `f5e348b`, déploiement n° 661 réussi.
+
+### 2026-12-24 — CRM relié partout, bulles plus rapides, pages Automatismes, Paramètres et Archives (préparés, pas en ligne)
+
+- Demande de Jonas. **Un client s'ouvre depuis n'importe quelle page** : `client/src/lib/ficheClient.ts` (`ouvrirClient`, `allerPage`, `lieuxDe`), `components/ClientHote.tsx` (une seule fiche et une seule bulle pour tout le CRM, par-dessus la page ; charge les étiquettes et colonnes de Pac Pac si la page n'a pas de tableau ; un client d'un autre tableau s'ouvre sur le sien), `components/NomClient.tsx` (nom cliquable, bulle, pastilles « où est ce client »), `components/RechercheClient.tsx` (recherche en haut de toutes les pages, Ctrl + K). Noms cliquables dans Dossiers PRAIMY, Suivi des poses, Parrainage, Pub Meta, Équipe & leads, Documents, Terrain.
+- **Bulles** (`pages/LeadChat.tsx`) : 40 derniers messages puis « Voir plus ancien », changements regroupés, zone d'écriture séparée, boutons Appeler / WhatsApp / SMS / Mail / Fiche. Banc (2 500 fiches fictives, 120 notes, processeur ÷4) : bulle visible 505 → 331 ms, en place 951 → 534 ms, frappe 92 → 17 ms.
+- **Automatismes** : page (`pages/Automatismes.tsx`, remplace la fenêtre `AutomatismesBouton.tsx`), onglets, recherche, dernier passage et « en retard » (`crm_automatismes/passages`, écrit par `estActif` dans `functions/automatismes.js`, au plus une fois par 10 min). Seul Jonas modifie. Le dernier passage ne s'affiche qu'après la mise en ligne, au premier passage de chaque tâche.
+- **Paramètres** (`pages/Parametres.tsx`) : profil, clair / sombre, menu, vue de Pac Pac, notifications, équipe et accès, automatismes, boîte mail. **Archives** (`pages/Archives.tsx`) : anciens clients (« Remettre dans… »), corbeille, doublons, et pour Jonas colonnes de Pac Pac et Monday. Les deux en bas du menu.
+- **Boîte mail** : GitHub ne lançait la lecture que 3 fois par jour environ au lieu de toutes les 15 min. Nouvelle fonction `syncMailboxProgramme` (`functions/crmMail.js`), horaire retiré de `sync-mailbox.yml`. Même limite pour les étapes Praimy (pas changé, texte corrigé en « Plusieurs fois par jour »).
+- Fiche : bouton « Bulle », avertissement « même clé » corrigé. Voile derrière les fenêtres plus léger.
+- Vérifié : tsc 0 erreur, build OK, 68 tests, chargement de `functions/index.js` ; 19 adresses et les 3 nouvelles pages à 1440, 1920 px et iPhone (rien ne déborde ; seule erreur : Documents, due aux fausses données) ; recherche, fiche, bulle, pastilles, autre tableau, lien direct, message envoyé, remise d'un ancien client, interrupteur, idée, sombre ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : les vraies fiches et la lecture réelle de la boîte mail.
+- Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-24 — /pac : promesse au premier écran, code postal, réponses « radiateurs » (préparés, pas en ligne)
+
+- « oui prépare les trois changements » de Jonas, après la lecture du parcours du 17 au 24/12 (455 visites, 57 choix du chauffage, 21 arrivées au département, 14 ensuite, 8 demandes).
+- **Premier écran, téléphone** (`CampagnePAC.tsx`, `index.css` `.ip5-promesse`) : le titre de la page (test A / B, ou celui du département) devient visible au-dessus de la maison, dans le même ciel, avec « Pose par un artisan RGE QualiPAC » (l'étoile du titre renvoie à une petite ligne sous « Qui sommes-nous ? » ; Jonas, 24/12 : pas de « sous conditions » en haut, pas « entreprise familiale », parler du RGE ; IP5 n'est pas encore RGE elle-même, donc pas « Certifié RGE » ici). « Un clic pour estimer vos aides » retiré sur téléphone pour garder la place. Avant, le titre était caché sur téléphone : le test A / B n'y mesurait rien. Ordinateur inchangé.
+- **Code postal** (`ip5-sections.tsx`, `CodePostal` remplace `DepartementCombo`, toutes les pages du simulateur) : clavier à chiffres, 5 chiffres → département trouvé et case validée ; 2 chiffres ou un nom marchent toujours ; code inconnu signalé ; Corse 2A / 2B comme le serveur. `postalCode` est rempli dans la demande (champ déjà existant, vide depuis le 16/12), `department` garde le même format.
+- **Radiateurs** (serveur, `compterEtape`) : `radiateurs_oui|non|nsp` acceptés (refusés avant). `RentaMeta.tsx`, onglet « Page /pac » : ces réponses affichées, chiffres de /pac seulement (sans l'accueil), noms des étapes corrigés (« Coordonnées » en dernier, puis « Demande envoyée »).
+- Vérifié : tsc 0 erreur, build OK, 68 tests. Premier écran à 360 × 740, 390 × 664, 412 × 740 (clair et sombre), 430 × 830 : tout visible sans défiler. 13 saisies de code postal ; parcours complet jusqu'au résultat avec une fausse base (une demande, 33000 et 33 - Gironde) ; accueil et /solaire en sombre ; ordinateur 1440 px ; Pub Meta à 1440, 1920 px et iPhone ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30) ; aucune erreur. Non vérifié : le vrai serveur du compteur (seulement sa règle).
+- Statut : branche seulement, en attente du go de Jonas.

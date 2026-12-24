@@ -1,8 +1,7 @@
 // Synchronisation de la boîte mail contact@ avec le CRM.
 //
-// À chaque demande (document crm_mail_requests/{id}, créé par le workflow
-// GitHub « Sync boîte mail » toutes les 15 min ou par le bouton « Actualiser »
-// du CRM), la fonction lit les nouveaux mails de la boîte (reçus ET envoyés),
+// À chaque demande (document crm_mail_requests/{id}, créé par syncMailboxProgramme
+// ci-dessous toutes les 15 min, ou par le bouton « Actualiser » du CRM), la fonction lit les nouveaux mails de la boîte (reçus ET envoyés),
 // retrouve la fiche lead ou artisan dont l'adresse e-mail correspond, et :
 //   - ajoute le mail (objet + extrait) dans l'historique de la fiche ;
 //   - enregistre les pièces jointes dans le stockage de la fiche
@@ -334,5 +333,15 @@ module.exports = function buildCrmMail({
     },
   );
 
-  return { syncMailbox };
+  // Toutes les 15 min de 6 h à 22 h. Avant (jusqu'au 24/12), c'était un workflow GitHub, que GitHub
+  // ne lançait en réalité qu'environ 3 fois par jour.
+  const syncMailboxProgramme = require("firebase-functions/v2/scheduler").onSchedule(
+    { schedule: "*/15 6-21 * * *", timeZone: "Europe/Paris", region: "europe-west9" },
+    async () => {
+      if (!(await require("./automatismes").estActif(db, "syncMailboxAuto"))) return;
+      await db.collection("crm_mail_requests").add({ by: "automation", at: FieldValue.serverTimestamp() });
+    },
+  );
+
+  return { syncMailbox, syncMailboxProgramme };
 };

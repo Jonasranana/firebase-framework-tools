@@ -10,6 +10,7 @@ import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardCheck, ExternalLink, FileText, Link2, Loader2, Search, UserPlus, UserRound, X } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
+import { chercherClients, sansAccent } from "@/lib/chercherClients";
 import { crmFirestore } from "@/lib/crmDb";
 import { CRM_DOCUMENTS_COLLECTION } from "@/lib/crmDocs";
 import { CRM_LEADS_COLLECTION, formatPhone, type Lead } from "@/lib/crm";
@@ -19,35 +20,6 @@ import { memberName } from "@/lib/crmTeam";
 import { EtapesChantier, GestesCRM } from "@/components/GuideTerrain";
 
 const FormulaireTerrain = lazy(() => import("@/components/FormulaireTerrain"));
-
-const sansAccent = (s: string) =>
-  String(s ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
-const chiffres = (s: string) => String(s ?? "").replace(/\D/g, "");
-
-// Recherche d'un client de Pac Pac : téléphone (4 chiffres), début des mots du nom, ou ville.
-function chercherClients(q: string, clients: Lead[], min = 2): Lead[] {
-  const t = sansAccent(q.trim());
-  if (t.length < min) return [];
-  const tc = chiffres(q);
-  const mots = t.split(/\s+/).filter(Boolean);
-  const res: { l: Lead; score: number }[] = [];
-  for (const l of clients) {
-    const nom = sansAccent(l.name);
-    const ville = sansAccent(l.city);
-    let score = -1;
-    if (tc.length >= 4 && chiffres(l.phone).includes(tc)) score = 3;
-    else if (mots.every((m) => nom.split(/[\s-]+/).some((w) => w.startsWith(m)))) score = 2;
-    else if (mots.every((m) => nom.includes(m) || ville.startsWith(m))) score = 1;
-    if (score >= 0) res.push({ l, score });
-  }
-  return res
-    .sort((a, b) => b.score - a.score || (a.l.updatedAt < b.l.updatedAt ? 1 : -1))
-    .slice(0, 8)
-    .map((x) => x.l);
-}
 
 const AIDE: Record<string, string> = {
   previsite: "Avant le devis : logement, chauffage, emplacement, électricité, photos.",
