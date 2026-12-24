@@ -1281,7 +1281,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; 36 écrans du simulateur comparés avant / après (412, 390 sombre, 360 px) : identiques, sauf deux petits textes gris plus foncés ; bas de page en clair, en sombre et sur /pac/essonne, rien ne déborde, textes lisibles ; bouton du bas et questions ; accueil, autres pages et ordinateur 1440 et 1920 px inchangés ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
 - Statut : « oui mets le bas de /pac en ligne » de Jonas du 24/12, PR 556, version `bbf595d`, déploiement n° 675 réussi. Contrôlé sur le vrai site (/pac et /pac/essonne, téléphone clair et sombre, ordinateur 1440 px ; accueil et /solaire sur téléphone) sans envoyer de demande.
 
-### 2026-12-24 — Accord des visiteurs pour le Pixel Meta, page Confidentialité (préparé, pas en ligne)
+### 2026-12-24 — Accord des visiteurs pour le Pixel Meta, page Confidentialité
 
 - Demande de Jonas. Constat : le Pixel se chargeait pour tous sans accord, y compris sur le CRM et les pages personnelles des clients (adresse avec lien secret), et la page Confidentialité disait « pas de cookies publicitaires ».
 - `client/src/lib/accordPub.ts` (nouveau) : seule règle. Rien n'est chargé ni envoyé à Meta avant « Accepter » ; choix gardé 6 mois ; sans réponse, les événements attendent en mémoire (envoyés si la personne accepte pendant sa visite, effacés si elle refuse) ; accord retiré : cookies effacés et page rechargée. Jamais sur le CRM, `/mon-espace`, `/creneau`, `/suivi`, `/poseur`, `/espace-pro`… Pixel retiré de `client/index.html`.
@@ -1291,4 +1291,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `Legal.tsx` : données, prestataires et cookies mis à jour, choix modifiable dans la page.
 - Conséquence : Meta comptera moins de prospects du site qu'avant ; comparer avec Pac Pac, pas avec les chiffres Meta d'avant.
 - Vérifié : tsc 0 erreur, build OK, 71 tests (1 nouveau) ; carte sur 4 téléphones (clair, sombre) et ordinateur 1440 et 1920 px, aucun choix du chauffage caché ; accepter, refuser, répondre à la fin, changer d'avis ; 6 pages privées sans Pixel ; parcours complets (fausse base) ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : la réception réelle chez Meta, un vrai iPhone.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Oui » de Jonas du 24/12, PR 557, version `ea3cf12`, déploiement n° 676 réussi (71 tests). Contrôlé sur le vrai site sans envoyer de demande : rien n'est demandé à Meta sans réponse ni après « Refuser » ; après « Accepter », le Pixel se charge ; jamais sur /admin, /mon-espace et /poseur.
