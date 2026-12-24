@@ -400,18 +400,11 @@ const climateZone = (department: string) => {
   return ZONE_H3.includes(code) ? "H3" : ZONE_H2.includes(code) ? "H2" : "H1";
 };
 
-// Reste à charge indicatif par profil et par zone (barème IP5, validé par
-// l'équipe). Montrés en petit : le montant exact dépend de l'avis
-// d'imposition et du logement, et c'est le conseiller qui le confirme.
-const RESTE_A_CHARGE: Record<string, Record<"H1" | "H2", number>> = {
-  Bleu: { H1: 0, H2: 0 },
-  Jaune: { H1: 0, H2: 1600 },
-  Violet: { H1: 1100, H2: 2400 },
-};
-
+// Aucun montant de reste à charge n'est affiché (décision de Jonas, 24/12) :
+// depuis l'arrêté du 8/12/2026, il dépend du prix de vente et du prix du MWh
+// cumac payé par le délégataire. Le conseiller le calcule avec le client.
 export type SimulationResult =
-  | { kind: "zero"; profile: string; zone: string }
-  | { kind: "rac"; profile: string; zone: string; amount: number }
+  | { kind: "aides"; profile: string; zone: string }
   | { kind: "rose"; zone: string }
   | { kind: "h3" }
   | { kind: "locataire" }
@@ -432,17 +425,14 @@ export function computeSimulationResult(d: {
   const bracket = d.incomeBracket.toLowerCase();
   const profile = ["Bleu", "Jaune", "Violet"].find((p) => bracket.includes(p.toLowerCase()));
   if (!profile) return { kind: "rose", zone };
-  const amount = RESTE_A_CHARGE[profile][zone as "H1" | "H2"];
-  return amount === 0 ? { kind: "zero", profile, zone } : { kind: "rac", profile, zone, amount };
+  return { kind: "aides", profile, zone };
 }
 
 // Résumé enregistré avec le lead : le conseiller sait ce que le client a vu.
 export function describeSimulationResult(r: SimulationResult): string {
   switch (r.kind) {
-    case "zero":
-      return `${r.profile} ${r.zone} — 0 € de reste à charge annoncé`;
-    case "rac":
-      return `${r.profile} ${r.zone} — reste à charge annoncé ~${r.amount.toLocaleString("fr-FR")} €`;
+    case "aides":
+      return `${r.profile} ${r.zone} — droit aux aides annoncé, reste à charge à calculer avec le conseiller`;
     case "rose":
       return `Rose ${r.zone} — CEE seule, reste à charge à prévoir`;
     case "h3":
@@ -1210,27 +1200,6 @@ const CocheSucces = () => {
   );
 };
 
-// Pourcentage qui monte de 0 à la valeur en ~600 ms.
-const PourcentAnime = ({ cible }: { cible: number }) => {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      setV(cible);
-      return;
-    }
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / 600);
-      setV(Math.round(cible * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [cible]);
-  return <span className="tabular-nums">{v}&nbsp;%</span>;
-};
-
 // Code postal du projet : 5 chiffres, et le département est trouvé tout seul. Deux chiffres (« 95 ») ou un nom
 // (« Val ») marchent aussi : la liste des départements se filtre en dessous.
 const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-'’]/g, " ").toLowerCase();
@@ -1839,10 +1808,8 @@ export const Simulator = ({
     const maison = [lieu, `${formData.surface} m²`].filter(Boolean).join(" · ");
     const base = { ton: "bleu", haut: maison, suite: "Un conseiller vous rappelle, gratuitement.", bouton: "Être rappelé(e)", estimation: false };
     switch (r.kind) {
-      case "zero":
-        return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, titre: <>Jusqu'à 100&nbsp;% d'aides*</>, bas: <>Reste à charge estimé : <b className="text-emerald-800">0&nbsp;€</b></>, suite: "Un conseiller vous confirme le montant, gratuitement.", bouton: "Confirmer mes aides", estimation: true };
-      case "rac":
-        return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, titre: <>Vous avez droit aux aides*</>, bas: <>Reste à charge estimé : environ <b className="text-emerald-800">{r.amount.toLocaleString("fr-FR")}&nbsp;€</b></>, suite: "Un conseiller vous confirme le montant, gratuitement.", bouton: "Confirmer mes aides", estimation: true };
+      case "aides":
+        return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, titre: <>Vous avez droit aux aides*</>, bas: "Votre reste à charge exact, calculé avec un conseiller.", bouton: "Confirmer mes aides", estimation: true };
       case "rose":
         return { ...base, titre: <>Une prime est possible*</>, bas: "Un reste à charge est à prévoir.", suite: "Un conseiller le chiffre avec vous, gratuitement.", bouton: "Connaître mon prix", estimation: true };
       case "h3":
@@ -2224,7 +2191,7 @@ export const Simulator = ({
         const result = computeSimulationResult(formData);
         const prenom = formData.firstName.trim();
         const profil =
-          result.kind === "zero" || result.kind === "rac"
+          result.kind === "aides"
             ? `profil ${result.profile} et votre département`
             : "";
         // Le résultat parle de l'équipement choisi (« Les deux » reste sur la pompe à chaleur).
@@ -2241,43 +2208,22 @@ export const Simulator = ({
         );
         let content: React.ReactNode;
         switch (result.kind) {
-          case "zero":
+          case "aides":
             content = box(
               "bg-green-50 border-green-200",
-              `Bonne nouvelle${prenom ? `, ${prenom}` : ""} ! 🎉`,
+              `Bonne nouvelle${prenom ? `, ${prenom}` : ""} : vous avez droit aux aides ! 🎉`,
               <>
                 <p>
-                  Avec votre {profil}, les aides de l'État (MaPrimeRénov' et
-                  prime CEE) peuvent financer {equipement}{" "}
-                  <b>jusqu'à <PourcentAnime cible={100} /></b>.
+                  Avec votre {profil}, vous pouvez bénéficier de la prime CEE
+                  pour {equipement}.
                 </p>
-                <p className="ip5-brille relative overflow-hidden inline-flex items-center gap-1 bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-bold">
-                  <CheckCircle2 size={14} /> 0 € de reste à charge estimé
+                <p>
+                  <b>Votre reste à charge exact, calculé avec un conseiller</b> :
+                  il vous rappelle et fait le calcul avec votre avis
+                  d'imposition.
                 </p>
               </>,
               smallPrint,
-            );
-            break;
-          case "rac":
-            content = box(
-              "bg-blue-50 border-blue-100",
-              `Bonne nouvelle${prenom ? `, ${prenom}` : ""} : vous avez droit aux aides ! 👍`,
-              <>
-                <p>
-                  Avec votre {profil}, vous pouvez bénéficier de MaPrimeRénov'
-                  et de la prime CEE pour {equipement}. Un reste à
-                  charge est à prévoir.
-                </p>
-                <p>
-                  Le plus simple : votre conseiller vous rappelle pour tout
-                  vous expliquer et trouver la meilleure solution avec votre
-                  avis d'imposition.
-                </p>
-              </>,
-              <>
-                À titre indicatif, environ {result.amount.toLocaleString("fr-FR")} €.{" "}
-                {smallPrint}
-              </>,
             );
             break;
           case "rose":
