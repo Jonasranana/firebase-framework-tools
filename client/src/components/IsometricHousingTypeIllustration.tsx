@@ -32,7 +32,7 @@ const BY = -108;
 // « Appartement » (vers 236), posés sur le même sol.
 const DX_IMMEUBLE = -30;
 const DY_IMMEUBLE = 8;
-const IMMEUBLE_VERS_MILIEU = -76;
+const IMMEUBLE_VERS_MILIEU = -89;
 
 export default function IsometricHousingTypeIllustration({ activeType = null, choisi = false, surface = 100 }: { choisi?: boolean; activeType?: TypeLogement | null; surface?: number }) {
   const id = useId().replace(/:/g, "");
