@@ -434,7 +434,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
         {/* Téléphone : la promesse de la pub et qui nous sommes, dans le ciel du dessin (le <h1> reste pour Google). */}
         <div className="lg:hidden ip5-promesse">
           <p aria-hidden="true">{promesse}*</p>
-          <p>IP5 Énergie, entreprise familiale française · *sous conditions</p>
+          <p>Pose par un artisan RGE QualiPAC · *sous conditions</p>
         </div>
         <div className="lg:hidden ip5-scene ip5-scene-promesse">
           <IsometricHouseIllustration
