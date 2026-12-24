@@ -27,14 +27,10 @@ const BX = 112;
 const BY = -108;
 
 // Décalages horizontaux pour une image symétrique (mesurés dans le cadre de
-// 320 de large) : maison au-dessus de la carte « Maison » (vers 80), immeuble au-dessus de
+// 320 de large) : maison à la même place et à la même taille qu'aux autres étapes, immeuble au-dessus de
 // « Appartement » (vers 236), posés sur le même sol.
-const DX_MAISON = -6;
-const DX_IMMEUBLE = -43.5;
+const DX_IMMEUBLE = -30;
 const DY_IMMEUBLE = 8;
-
-// Point au sol au pied de la maison (centre de la réduction).
-const SOL = VERS(px(30, 66), py(30, 66, 0));
 
 export default function IsometricHousingTypeIllustration({ activeType = null, surface = 100 }: { activeType?: TypeLogement | null; surface?: number }) {
   const id = useId().replace(/:/g, "");
@@ -68,10 +64,7 @@ export default function IsometricHousingTypeIllustration({ activeType = null, su
 
       {/* Maison individuelle, à gauche */}
       <g id="iso-house" style={styleBat(maison, appart)}>
-        {/* Un peu plus petite ici, pour rester à l'échelle de l'immeuble */}
-        <g transform={`translate(${DX_MAISON},0) translate(${SOL[0].toFixed(1)},${SOL[1].toFixed(1)}) scale(0.82) translate(${(-SOL[0]).toFixed(1)},${(-SOL[1]).toFixed(1)})`}>
-          <MaisonCadree surface={surface} lueur={`lueur-${id}`} lumiere={maison ? 1 : 0.35} />
-        </g>
+        <MaisonCadree surface={surface} lueur={`lueur-${id}`} lumiere={maison ? 1 : 0.35} />
       </g>
 
       {/* Immeuble, à droite */}

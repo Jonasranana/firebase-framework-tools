@@ -332,7 +332,7 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
         </mask>
       </defs>
       {/* Le plan, dans le repère de la maison, estompé en haut et en bas (pas de bord net) */}
-      <g mask={`url(#mc-${id})`}>
+      <g mask={`url(#mc-${id})`} className="ip5-plan">
         <g transform={TRANSFORM_MAISON}>
           <polygon fill="#EEF2E8" points={zone([-320, -320], [420, -320], [420, 320], [-320, 320])} />
           {ILOTS.map(([x0, y0, x1, y1], i) => (
@@ -777,3 +777,25 @@ export function IsometricContactIllustration({ remplis, surface }: { remplis: nu
 
 // Pour l'immeuble de la question logement.
 export { Pave, poly, TRAIT };
+
+// Surface : la même maison au même endroit, et un panneau qui suit le curseur.
+export function IsometricSurfaceIllustration({ surface, panneau = true }: { surface: number; panneau?: boolean }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <Cadre>
+      <defs>
+        <Lueur id={`l-${id}`} />
+        <filter id={`o-${id}`} x="-30%" y="-30%" width="160%" height="170%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3.5" floodColor="#0f2a47" floodOpacity="0.16" />
+        </filter>
+      </defs>
+      <SolGrille />
+      <Flocons />
+      <MaisonCadree surface={surface} lueur={`l-${id}`} />
+      {panneau && <><ellipse cx={239} cy={112} rx={28} ry={4} fill="#0f2a47" opacity={0.08} />
+      <rect x={204} y={46} width={70} height={60} rx={11} fill="#fff" filter={`url(#o-${id})`} />
+      <path d="M213 91 h52 M213 87 v8 M265 87 v8 M226 89 v4 M239 88 v6 M252 89 v4" stroke={OR} strokeWidth={2} strokeLinecap="round" fill="none" />
+      <text x={239} y={76} textAnchor="middle" fontSize={20} fontWeight={800} fill="#0f2a47" letterSpacing={-0.6}>{surface}<tspan fontSize={10} fill="#64748B" dx={2}>m²</tspan></text></>}
+    </Cadre>
+  );
+}
