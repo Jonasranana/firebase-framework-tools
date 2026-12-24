@@ -1253,3 +1253,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `scripts/generate-og-pages.mjs` : la photo d'ordinateur de l'accueil n'est plus préchargée sur téléphone.
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; accueil et parcours complet sur 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830 sombre (faux Firebase, aucune demande envoyée) ; /pac, page département, page ville, /solaire, /aides, /contact ; ordinateur 1440 et 1920 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
 - Statut : « oui mets en ligne l'accueil et la barre » de Jonas du 24/12, PR 553, version `f073fc2`, déploiement n° 672 réussi. Contrôlé sur le vrai site sans envoyer de demande.
+
+### 2026-12-24 — Les autres pages du site au style de l'accueil, sur téléphone (préparé, pas en ligne)
+
+- Demande de Jonas (« applique le même style moderne aux autres pages »). Téléphone seulement (moins de 1 024 px) : pompes à chaleur, villes, aides, réalisations, solaire, contact, conseils et articles, mentions légales et confidentialité. Ordinateur inchangé.
+- `client/src/pages/style-tel.tsx` et `client/src/site-moderne.css` (nouveaux) : blocs communs (haut de page avec bouton orange, gages, étapes) et style limité à `html.ip5-site`. `AccueilTel.tsx` utilise ces blocs, rendu inchangé. Haut de page clair, chiffres en couleur, plus de grands bandeaux bleu nuit, marques à faire glisser, une ligne par article. Capsule WhatsApp / Appeler partout, sauf contact et pages légales.
+- Villes et /solaire : la simulation s'ouvre en plein écran avec le bouton orange, comme sur l'accueil ; sources des demandes inchangées (`landing-pac-<ville>`, `landing-solaire-insta`).
+- `RentaMeta.tsx`, onglet « Page /pac » : les pages villes ne sont plus comptées avec /pac.
+- Non touchés : /gonflage, espace client, pages de rendez-vous et de suivi.
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; 10 pages en clair (412 et 360 px) et en sombre (390 et 360 px), rien ne déborde ; 7 simulations complètes (/solaire et 3 villes, 4 tailles, fausse base), retours de la page et du téléphone ; ordinateur 1440 et 1920 px, accueil et /pac du téléphone comparés à la version en ligne : identiques ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
+- Statut : branche seulement, en attente du go de Jonas.

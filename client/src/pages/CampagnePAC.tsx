@@ -166,7 +166,7 @@ export const IdentiteIP5 = ({ className = "" }: { className?: string }) => (
 
 // /pac sur téléphone (24/12) : pendant les questions, le simulateur occupe exactement l'écran.
 // Rien ne défile, le dessin, le titre et les réponses gardent leur place (styles : pac-moderne.css).
-const useEcranFixe = (actif: boolean) => {
+export const useEcranFixe = (actif: boolean) => {
   useLayoutEffect(() => {
     if (!actif) return;
     const html = document.documentElement;

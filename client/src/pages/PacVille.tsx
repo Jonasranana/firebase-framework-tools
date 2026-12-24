@@ -1,5 +1,8 @@
 import React, { useEffect } from "react";
 import { ShieldCheck, CheckCircle2, ArrowRight, Phone, MapPin, ClipboardCheck, Home, FileText, Wrench, Thermometer } from "lucide-react";
+import IsometricHouseIllustration from "@/components/IsometricHouseIllustration";
+import { QuickStart } from "./CampagnePAC";
+import { EtapesTel, GagesTel, HeroSimuTel, StyleTel, useSimulationTel, useTelephone } from "./style-tel";
 import { PageLayout, Simulator, TrustBar } from "./ip5-sections";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -47,6 +50,22 @@ const STEPS = [
   { icon: Wrench, title: "Installation certifiée", text: "La pose est réalisée par un artisan certifié RGE, puis nous restons votre interlocuteur." },
 ];
 
+const HautVilleTel = ({ v }: { v: Ville }) => {
+  const simu = useSimulationTel();
+  return (
+    <>
+      <HeroSimuTel
+        simu={simu}
+        titre={<>Pompe à chaleur à {v.nom}, <b>prime déduite du devis</b></>}
+        texte="On s'occupe de tout, du dossier à la pose par un artisan RGE."
+        visuel={<IsometricHouseIllustration surface={130} compact energie={null} />}
+        simulation={<QuickStart source={`landing-pac-${v.slug}`} onQuitter={simu.fermer} />}
+      />
+      <GagesTel />
+    </>
+  );
+};
+
 function PageVille({ v }: { v: Ville }) {
   // Description et lien canonique propres à la ville (référencement).
   useEffect(() => {
@@ -67,9 +86,12 @@ function PageVille({ v }: { v: Ville }) {
     c.href = `https://ip5energie.fr/pompe-a-chaleur/${v.slug}`;
   }, [v]);
 
+  const tel = useTelephone();
   const autres = VILLES.filter((x) => x.slug !== v.slug).slice(0, 12);
   return (
     <PageLayout title={`Pompe à chaleur à ${v.nom} — aides et installation | IP5 Énergie`}>
+      <StyleTel />
+      {tel ? <HautVilleTel v={v} /> : <>
       <section className="relative pt-24 pb-12 lg:pt-40 lg:pb-24 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="lg:grid lg:grid-cols-12 gap-14 items-center">
@@ -119,6 +141,7 @@ function PageVille({ v }: { v: Ville }) {
       </section>
 
       <TrustBar />
+      </>}
 
       <section className="py-16 bg-white dark:bg-slate-950">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -141,6 +164,7 @@ function PageVille({ v }: { v: Ville }) {
         </div>
       </section>
 
+      {tel ? <EtapesTel /> : (
       <section className="py-16 bg-slate-50 dark:bg-slate-900/40 border-y border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-2xl md:text-3xl font-bold text-[#0f2a47] dark:text-white mb-8">Un projet suivi de A à Z</h2>
@@ -160,8 +184,9 @@ function PageVille({ v }: { v: Ville }) {
           </ol>
         </div>
       </section>
+      )}
 
-      <section className="py-14 bg-white dark:bg-slate-950">
+      <section className="site-villes py-14 bg-white dark:bg-slate-950">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <p className="flex items-center gap-2 text-sm font-semibold text-[#2b5a8f] dark:text-blue-300 mb-4">
             <ShieldCheck size={16} /> Nous intervenons aussi près de chez vous

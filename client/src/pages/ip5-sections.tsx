@@ -109,7 +109,7 @@ export const Kicker = ({
   onDark?: boolean;
 }) => (
   <span
-    className={`inline-flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.18em] mb-4 ${
+    className={`site-kicker inline-flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.18em] mb-4 ${
       onDark ? "text-amber-200" : "text-[#2b5a8f] dark:text-blue-300"
     }`}
   >
@@ -132,7 +132,7 @@ export const SectionHead = ({
   onDark?: boolean;
   align?: "center" | "left";
 }) => (
-  <div className={`${align === "center" ? "text-center mx-auto" : ""} max-w-3xl mb-10 md:mb-14`}>
+  <div className={`${align === "center" ? "text-center mx-auto" : ""} max-w-3xl mb-10 md:mb-14 site-tete`}>
     <Kicker onDark={onDark}>{kicker}</Kicker>
     <h2 className={`text-[28px] md:text-[2.5rem] leading-[1.15] font-extrabold tracking-tight ${onDark ? "text-white" : "text-[#0f2a47] dark:text-white"}`}>
       {title}
@@ -2751,6 +2751,14 @@ export const PageLayout = ({
   );
 };
 
+// Téléphone : bouton orange vers la simulation, en haut des pages intérieures.
+const BoutonSimuTel = () => (
+  <div className="acc-action lg:hidden">
+    <a href="/#simulateur" className="acc-orange">Estimer mes aides <ArrowRight /></a>
+    <p>1 minute · gratuit · sans engagement</p>
+  </div>
+);
+
 // En-tête compact des pages intérieures (pompe à chaleur, aides,
 // réalisations, contact) : un bandeau bleu avec titre et sous-titre.
 export const PageHero = ({
@@ -2762,7 +2770,12 @@ export const PageHero = ({
   image,
   imageAlt = "",
   imagePosition = "50% 50%",
+  court,
+  bouton = true,
 }: {
+  // Téléphone : phrase plus courte sous le titre, et bouton orange sous la photo.
+  court?: string;
+  bouton?: boolean;
   kicker: string;
   kickerIcon: React.ElementType;
   title: string;
@@ -2773,7 +2786,7 @@ export const PageHero = ({
   imageAlt?: string;
   imagePosition?: string;
 }) => (
-  <section className="relative pt-28 pb-12 lg:pt-36 lg:pb-20 bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white overflow-hidden">
+  <section className="site-hero relative pt-28 pb-12 lg:pt-36 lg:pb-20 bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white overflow-hidden">
     <div className={`${image ? "max-w-7xl lg:grid lg:grid-cols-12 lg:gap-14 lg:items-center" : "max-w-4xl"} mx-auto px-4 sm:px-6 lg:px-8 relative z-10`}>
       <div className={image ? "lg:col-span-7 text-center lg:text-left" : "text-center"}>
         <Kicker icon={kickerIcon} onDark>
@@ -2789,7 +2802,7 @@ export const PageHero = ({
           )}
         </h1>
         <p className={`text-lg md:text-xl text-blue-100 max-w-2xl leading-relaxed ${image ? "mx-auto lg:mx-0" : "mx-auto"}`}>
-          {subtitle}
+          {court ? <><span className="lg:hidden">{court}</span><span className="max-lg:hidden">{subtitle}</span></> : subtitle}
         </p>
         {image && (
           <div className="hidden lg:flex mt-8 gap-3">
@@ -2821,6 +2834,7 @@ export const PageHero = ({
               <ShieldCheck size={18} className="text-[#2b5a8f]" /> Pose par un artisan RGE QualiPAC
             </span>
           </div>
+          {bouton && <BoutonSimuTel />}
         </div>
       )}
     </div>
@@ -2853,7 +2867,7 @@ export const TrustBar = () => (
 
 // Section « avantages » : pourquoi choisir la pompe à chaleur (3 cartes).
 export const AvantagesSection = () => (
-  <section id="avantages" className="py-14 md:py-24 bg-[#0b1a2c] text-white">
+  <section id="avantages" className="site-nuit py-14 md:py-24 bg-[#0b1a2c] text-white">
     <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
       <SectionHead
         onDark
@@ -2861,7 +2875,7 @@ export const AvantagesSection = () => (
         title="Le chauffage le plus économique"
         subtitle="Elle puise la chaleur de l'air extérieur, même en hiver, pour chauffer toute la maison."
       />
-      <dl className="grid md:grid-cols-3 md:divide-x divide-white/10 border-y border-white/10 md:border-y-0">
+      <dl className="site-chiffres grid md:grid-cols-3 md:divide-x divide-white/10 border-y border-white/10 md:border-y-0">
         {[
           { stat: "−70 %", title: "sur la facture de chauffage", text: "Comparé à une vieille chaudière fioul, selon votre logement." },
           { stat: "×4", title: "de chaleur pour 1 kWh consommé", text: "1 kWh d'électricité donne jusqu'à 4 kWh de chaleur (COP)." },
@@ -3005,7 +3019,7 @@ export const MarquesSection = () => {
         />
 
         {/* Marques partenaires : grandes cartes */}
-        <div className="grid md:grid-cols-2 gap-5 md:gap-8">
+        <div className="site-glisse grid md:grid-cols-2 gap-5 md:gap-8">
           {featured.map((m) => (
             <div
               key={m.brand}
@@ -3054,7 +3068,7 @@ export const MarquesSection = () => {
         <p className="mt-12 mb-5 text-center text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
           Et aussi
         </p>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-5">
+        <div className="site-glisse est-petit grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-5">
           {others.map((m) => (
             <div
               key={m.brand}
@@ -3106,8 +3120,8 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
     <section
       id="subventions"
       className={`${
-        asHero ? "pt-28 pb-14 lg:pt-40 lg:pb-24" : "py-14 md:py-24"
-      } relative overflow-hidden bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white`}
+        asHero ? "site-hero pt-28 pb-14 lg:pt-40 lg:pb-24" : "py-14 md:py-24"
+      } site-nuit site-aides relative overflow-hidden bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white`}
     >
       {image && (
         <div className="absolute inset-0" aria-hidden="true">
@@ -3126,6 +3140,7 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
               Avec la <b className="text-white">prime CEE</b>, une partie du coût de
               l'équipement est prise en charge, selon vos revenus et votre logement. Nous nous occupons de tout.
             </p>
+            {asHero && <BoutonSimuTel />}
             <ul className="space-y-3.5 mb-8">
               {[
                 "Nous calculons vos droits dès le premier appel.",
@@ -3331,7 +3346,7 @@ export const AvisSection = () => {
 export const FinalCTA = ({ href = "/#simulateur" }: { href?: string }) => (
   <section className="py-12 md:py-20 bg-white dark:bg-slate-950">
     <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
-      <div className="bg-[#0b1a2c] rounded-3xl px-6 py-10 md:px-14 md:py-14 text-white md:flex md:items-center md:justify-between md:gap-10">
+      <div className="site-fin bg-[#0b1a2c] rounded-3xl px-6 py-10 md:px-14 md:py-14 text-white md:flex md:items-center md:justify-between md:gap-10">
         <div className="text-center md:text-left">
           <h2 className="text-[26px] md:text-4xl font-extrabold tracking-tight leading-tight">
             Prêt à réduire vos factures de chauffage&nbsp;?
