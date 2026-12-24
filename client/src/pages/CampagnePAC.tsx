@@ -45,6 +45,7 @@ import {
   type CallbackRequest,
 } from "./ip5-sections";
 import { BarreContact } from "./barre-contact";
+import { signalerMeta } from "@/lib/accordPub";
 import { ChiffresTel, EtapesTel, GagesTel, StyleTel, useTelephone } from "./style-tel";
 import { DEPARTEMENTS, trouverDepartement, type Departement } from "@/lib/departements";
 
@@ -294,7 +295,7 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
   const trackContact = () => {
     try {
       if (!horsPub(source))
-        (window as any).fbq?.("track", "Contact", { content_category: source });
+        signalerMeta("Contact", source);
     } catch {
       /* sans effet sur l'appel */
     }

@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import BrandLoader from "@/components/BrandLoader";
+import AccordPub from "@/components/AccordPub";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
@@ -185,6 +186,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
+          <AccordPub />
         </TooltipProvider>
       </QueryClientProvider>
     </ErrorBoundary>

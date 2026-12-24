@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { accordPub, choisirAccord, EVT_ACCORD } from "@/lib/accordPub";
 import { StyleTel } from "./style-tel";
 import {
   SiteHeader,
@@ -41,11 +42,13 @@ const LegalLayout = ({
 const Section = ({
   title,
   children,
+  id,
 }: {
   title: string;
   children: React.ReactNode;
+  id?: string;
 }) => (
-  <section>
+  <section id={id} className="scroll-mt-28">
     <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">{title}</h2>
     <div className="text-gray-700 dark:text-slate-300 leading-relaxed space-y-3 text-[15px]">
       {children}
@@ -184,8 +187,46 @@ export const MentionsLegales = () => {
   );
 };
 
+const LIEN = "text-[#2b5a8f] dark:text-blue-400 underline";
+
+// Choix du visiteur pour les cookies de Meta, modifiable ici à tout moment.
+const ChoixCookies = () => {
+  const [choix, setChoix] = useState(accordPub);
+  useEffect(() => {
+    const maj = () => setChoix(accordPub());
+    window.addEventListener(EVT_ACCORD, maj);
+    return () => window.removeEventListener(EVT_ACCORD, maj);
+  }, []);
+  const bouton = (v: "oui" | "non", texte: string) => (
+    <button
+      type="button"
+      aria-pressed={choix === v}
+      onClick={() => choisirAccord(v)}
+      className={`h-11 px-5 rounded-xl border-2 font-bold text-sm ${choix === v ? "bg-[#173a5e] border-[#173a5e] text-white dark:bg-slate-200 dark:border-slate-200 dark:text-slate-900" : "border-slate-300 dark:border-slate-600 text-gray-800 dark:text-slate-100"}`}
+    >
+      {texte}
+    </button>
+  );
+  return (
+    <div className="rounded-2xl bg-slate-100 dark:bg-slate-800 p-4">
+      <p className="mb-3">
+        <b>Votre choix actuel :</b>{" "}
+        {choix === "oui" ? "vous avez accepté." : choix === "non" ? "vous avez refusé." : "pas encore de réponse, donc aucun suivi."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {bouton("non", "Refuser")}
+        {bouton("oui", "Accepter")}
+      </div>
+    </div>
+  );
+};
+
 export const Confidentialite = () => {
   useFrenchPageMeta("Politique de confidentialité — IP5 Énergie");
+  // « En savoir plus » de la demande d'accord : page chargée à la demande, on descend nous-mêmes.
+  useEffect(() => {
+    if (window.location.hash === "#cookies") document.getElementById("cookies")?.scrollIntoView();
+  }, []);
   return (
     <LegalLayout title="Politique de confidentialité">
       <Section title="Qui est responsable de vos données ?">
@@ -201,19 +242,28 @@ export const Confidentialite = () => {
 
       <Section title="Quelles données collectons-nous, et pourquoi ?">
         <p>
-          Lorsque vous utilisez notre <b>simulateur d'économies</b> et que
-          vous demandez un devis, nous collectons : votre nom, votre numéro de
-          téléphone, votre adresse e-mail (facultative) et vos réponses au
-          simulateur (type de logement, statut d'occupation, surface,
-          chauffage actuel, département, taille du foyer, tranche de revenu
-          fiscal, échéance du projet).
+          Lorsque vous utilisez notre <b>simulateur</b> ou que vous demandez à
+          être rappelé(e), nous collectons : votre prénom (et votre nom si
+          vous l'indiquez), votre numéro de téléphone, votre adresse e-mail
+          (facultative) et vos réponses (type de logement, statut
+          d'occupation, surface, chauffage actuel, département, taille du
+          foyer, tranche de revenus, échéance du projet). Certaines questions
+          peuvent être passées.
         </p>
         <p>
-          Ces données servent uniquement à <b>vous recontacter au sujet de
-          votre demande de devis</b> et à préparer une étude personnalisée.
-          Base légale : votre consentement (case à cocher avant l'envoi).
-          Elles ne sont <b>jamais revendues</b> ni utilisées pour de la
-          prospection non sollicitée.
+          Ces données servent à <b>vous recontacter au sujet de votre
+          demande</b> (appel, e-mail ou SMS) et à préparer une étude
+          personnalisée. Base légale : votre consentement, donné en envoyant
+          votre demande. Elles ne sont <b>jamais revendues</b>.
+        </p>
+        <p>
+          Avec votre demande, nous notons aussi la page du site utilisée et,
+          si vous venez d'une publicité, le nom de cette publicité.
+        </p>
+        <p>
+          Si vous ouvrez votre <b>espace client</b>, nous conservons les
+          documents que vous y déposez, comme votre avis d'imposition, pour
+          calculer vos aides et monter votre dossier.
         </p>
         <p>
           Si vous utilisez l'<b>assistant de discussion</b> (propulsé par
@@ -224,18 +274,31 @@ export const Confidentialite = () => {
 
       <Section title="Qui a accès à vos données ?">
         <p>
-          Vos données sont accessibles à l'équipe d'IP5 Énergie et à nos
-          sous-traitants techniques, qui les traitent pour notre compte :
+          Vos données sont accessibles à l'équipe d'IP5 Énergie et, selon
+          l'avancement de votre projet, aux prestataires suivants :
         </p>
         <ul className="list-disc pl-5 space-y-1">
           <li>
-            <b>Google Firebase</b> (hébergement du site et stockage sécurisé
-            des demandes) ;
+            <b>Google</b> (hébergement du site, stockage sécurisé des demandes
+            et messagerie) ;
           </li>
           <li>
-            <b>monday.com</b> (outil interne de suivi des demandes de devis).
+            <b>Twilio</b> (envoi des SMS) ;
+          </li>
+          <li>
+            <b>Praimy</b> et l'<b>artisan RGE</b> chargé de la pose, si vous
+            poursuivez votre projet (dossier de prime et installation) ;
+          </li>
+          <li>
+            <b>Meta</b> (Facebook, Instagram), pour nos publicités :{" "}
+            <a href="#cookies" className={LIEN}>voir plus bas</a>.
           </li>
         </ul>
+        <p>
+          Certains de ces prestataires peuvent traiter des données hors de
+          l'Union européenne, notamment aux États-Unis, dans le cadre des
+          garanties prévues par le RGPD.
+        </p>
       </Section>
 
       <Section title="Combien de temps les conservons-nous ?">
@@ -247,12 +310,51 @@ export const Confidentialite = () => {
         </p>
       </Section>
 
-      <Section title="Cookies et mesure d'audience">
+      <Section id="cookies" title="Cookies et publicité">
         <p>
-          Ce site n'utilise pas de cookies publicitaires ni d'outil de
-          traçage. Certaines ressources techniques (polices de caractères,
-          services Google Firebase) peuvent transmettre votre adresse IP à
-          Google dans le cadre strict de leur fonctionnement.
+          <b>Cookies publicitaires de Meta : seulement si vous acceptez.</b>{" "}
+          Nous faisons de la publicité sur Facebook et Instagram. Avec votre
+          accord, le Pixel Meta indique à Meta les pages que vous visitez sur
+          notre site et si vous envoyez une demande. Cela nous sert à mesurer
+          nos publicités et à les montrer à des personnes intéressées. Meta
+          dépose pour cela des cookies (notamment <b>_fbp</b> et <b>_fbc</b>,
+          conservés environ 3 mois).
+        </p>
+        <p>
+          Si vous acceptez et que vous envoyez une demande, nous pouvons aussi
+          indiquer à Meta que votre projet avance, avec vos coordonnées
+          transformées en code illisible (hachage), pour que Meta fasse le
+          lien avec la publicité.
+        </p>
+        <p>
+          <b>Si vous refusez ou ne répondez pas</b>, le Pixel n'est pas chargé
+          et rien n'est transmis à Meta depuis ce site. Vous pouvez tout de
+          même utiliser le simulateur et nous contacter. Votre choix est gardé
+          6 mois et vous pouvez en changer ici, ou avec « Gérer mes cookies »
+          en bas de chaque page.
+        </p>
+        <ChoixCookies />
+        <p>
+          Meta utilise aussi ces informations pour son propre compte :{" "}
+          <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer" className={LIEN}>
+            politique de confidentialité de Meta
+          </a>
+          . Si vous remplissez un formulaire directement sur Facebook ou
+          Instagram, vos réponses passent d'abord par Meta, qui nous les
+          transmet.
+        </p>
+        <p>
+          <b>Sans accord nécessaire :</b> votre appareil garde quelques
+          réglages utiles (thème clair ou sombre, votre choix sur les cookies,
+          vos premières réponses au simulateur pendant 14 jours pour pouvoir
+          reprendre, la version du titre affichée). Nous comptons aussi, sans
+          savoir qui vous êtes, combien de visiteurs voient chaque étape du
+          simulateur.
+        </p>
+        <p>
+          Les polices de caractères et les images des vidéos viennent de
+          Google, qui reçoit alors votre adresse IP. Une vidéo YouTube n'est
+          chargée que si vous la lancez.
         </p>
       </Section>
 

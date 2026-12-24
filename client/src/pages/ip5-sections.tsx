@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pubOrigine } from "@/lib/pubOrigine";
+import { accordPub, signalerMeta } from "@/lib/accordPub";
 import {
   KeyRound,
   CalendarClock,
@@ -657,6 +658,7 @@ async function submitLead(
     // l'accueil, « landing-pac-meta » pour la campagne publicitaire Meta.
     // Utile pour mesurer le retour sur investissement des pubs.
     source,
+    accordPub: accordPub() || "non", // cookies de pub acceptés ? Sinon le serveur n'envoie rien à Meta
     ...extra,
     createdAt: fsMod.serverTimestamp(),
     // Passe à true quand le robot de synchronisation a copié le lead dans
@@ -677,7 +679,7 @@ async function submitLead(
     // qu'il apprenne à viser les propriétaires.
     // Appartement (« continuer quand même ») : même règle, Meta ne le compte pas.
     if (!horsPub(source) && data.ownerStatus !== "Locataire" && data.housingType !== "Appartement")
-      (window as any).fbq?.("track", "Lead", { content_category: source });
+      signalerMeta("Lead", source);
   } catch {
     /* le tracking ne doit jamais casser l'enregistrement du lead */
   }
@@ -730,6 +732,7 @@ export async function submitCallbackRequest(
     projectType: "Pompe à chaleur",
     consent: true,
     source,
+    accordPub: accordPub() || "non",
     createdAt: fsMod.serverTimestamp(),
     mondaySynced: false,
   });
@@ -737,7 +740,7 @@ export async function submitCallbackRequest(
   compterEtape(source, "lead");
   try {
     if (!horsPub(source))
-      (window as any).fbq?.("track", "Lead", { content_category: source });
+      signalerMeta("Lead", source);
   } catch {
     /* le tracking ne doit jamais casser l'enregistrement du lead */
   }

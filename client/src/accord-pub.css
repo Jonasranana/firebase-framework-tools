@@ -1,0 +1,22 @@
+/* Demande d'accord pour les cookies de Meta (components/AccordPub.tsx) */
+.ip5-accord-carte { position:fixed; left:24px; bottom:24px; z-index:45; width:360px; padding:18px; border:1px solid #dfe6ef; border-radius:22px; background:#fff; color:#475569; box-shadow:0 1px 2px #0f2a471a,0 18px 40px -14px #0f2a4773; font-family:Inter,sans-serif }
+.ip5-accord-carte p { margin:0; font-size:14px; line-height:1.45 }
+.ip5-accord-carte b { display:block; margin-bottom:2px; color:#0f2a47; font-size:15px }
+.ip5-accord-carte a { color:#1d4e89; font-weight:600; text-decoration:underline; white-space:nowrap }
+.ip5-accord-carte div { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px }
+.ip5-accord-carte button { height:44px; border-radius:14px; background:#173a5e; color:#fff; font-size:15px; font-weight:700 }
+.ip5-accord-carte button:active { transform:scale(.97) }
+html.dark .ip5-accord-carte { border-color:#ffffff24; background:#1a2740; color:#cbd5e1 }
+html.dark .ip5-accord-carte b { color:#fff }
+html.dark .ip5-accord-carte a { color:#93c5fd }
+html.dark .ip5-accord-carte button { background:#e2e8f0; color:#0f2a47 }
+@media (max-width:1023px) {
+  .ip5-accord-carte { left:14px; right:14px; bottom:calc(5px + env(safe-area-inset-bottom)); width:auto; display:flex; align-items:center; gap:10px; padding:4px 4px 4px 14px }
+  .ip5-accord-carte p { flex:1; font-size:11.5px; line-height:1.25 }
+  .ip5-accord-carte b { font-size:12.5px; line-height:1.25; margin:0 }
+  .ip5-accord-carte div { grid-template-columns:88px; gap:4px; margin:0 }
+  .ip5-accord-carte button { height:32px; border-radius:14px; font-size:14px }
+  html.ip5-accord .ip5-bandeau, html.ip5-question:not(.ip5-demande-faite) .ip5-accord-carte { display:none }
+  html.ip5-question.ip5-demande-faite.ip5-accord #simulateur .ip5-corps { padding-bottom:96px }
+  html.ip5-accord:not(.ip5-question) footer { padding-bottom:calc(100px + env(safe-area-inset-bottom)) }
+}
