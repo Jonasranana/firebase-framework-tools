@@ -1,3 +1,4 @@
+import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Target, PhoneCall, MapPin, Users, CalendarDays, Receipt, FlaskConical, Download, Siren, AlertTriangle, BarChart3, Globe, Settings } from "lucide-react";
@@ -583,7 +584,7 @@ export default function RentaMeta({ email }: { email: string }) {
     return (
       <tr key={l.id} className="border-b border-gray-100 align-middle">
         <td className="py-3 px-2">
-          <p className={`font-bold ${fort}`}>{l.name}</p>
+          <p className={`font-bold ${fort}`}><NomClient id={l.id} nom={l.name} /></p>
           <p className="text-xs text-gray-500">{origine(l)}</p>
           <button onClick={() => basculerMeta(l, !compte)} className="text-[11px] text-gray-400 underline hover:text-gray-700">
             {compte ? "ne pas compter ce client" : "➕ il vient de la pub, le compter"}

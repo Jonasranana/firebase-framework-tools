@@ -1,3 +1,4 @@
+import { ouvrirClient } from "@/lib/ficheClient";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, FileUp, MessageSquare, Search } from "lucide-react";
 import { BarrePage, TexteBarre, ongletClasse } from "@/components/BarrePage";
@@ -119,9 +120,9 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
             </p>
           </div>
           {fiche && (
-            <a href={`/admin?lead=${encodeURIComponent(fiche.id)}`} target="_blank" rel="noreferrer" title="Ouvrir la fiche dans Pac Pac" className="shrink-0 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8]">
+            <button type="button" onClick={() => ouvrirClient(fiche.id)} title="Ouvrir la fiche" className="shrink-0 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8]">
               Fiche <ExternalLink size={11} />
-            </a>
+            </button>
           )}
         </div>
         {details && <p className="mt-1.5 text-[12px] text-gray-600">{details}</p>}

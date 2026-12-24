@@ -1,3 +1,4 @@
+import NomClient from "@/components/NomClient";
 import { useMemo, useState } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { ArrowDownRight, ArrowUpRight, BellRing, Loader2, Minus } from "lucide-react";
@@ -802,7 +803,7 @@ export default function StatsCRM({ email = "" }: { email?: string }) {
             {rappels.late.slice(0, 8).map((l) => (
               <li key={l.id} className="flex items-center gap-2 py-1.5 text-xs">
                 <BellRing size={12} className="text-rose-500 shrink-0" />
-                <span className="font-semibold text-gray-800 truncate flex-1" title={l.name}>{l.name || "(sans nom)"}</span>
+                <span className="font-semibold text-gray-800 min-w-0 flex-1"><NomClient id={l.id} nom={l.name} /></span>
                 <span className="text-gray-500">{rappelShort(l.rappelLe, rappels.heure(l))}</span>
                 {l.fields[ATTRIBUE_KEY] && <span className="text-gray-400">· {l.fields[ATTRIBUE_KEY]}</span>}
               </li>

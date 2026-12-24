@@ -1,0 +1,261 @@
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Check, Clock, Lightbulb, RefreshCw, Search } from "lucide-react";
+import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
+import { getEspaceProApp } from "@/lib/espacePro";
+import { sansAccent } from "@/lib/chercherClients";
+
+// ─────────────────────────────────────────────────────────────────────────
+// Page « Automatismes » (demande de Jonas du 24/12 : « un vrai bouton automatisme ») : tout ce que
+// le CRM fait tout seul, avec l'interrupteur, l'explication et le dernier passage de chacun.
+// Toute l'équipe voit et propose des idées ; seul Jonas active ou coupe (vérifié par le serveur,
+// functions/automatismes.js).
+// ─────────────────────────────────────────────────────────────────────────
+
+type Tache = { id: string; groupe?: string; titre: string; quand: string; detail: string; actif: boolean; note?: string; dernier?: string; enRetard?: boolean };
+type Regle = { id: string; nom: string; actif: boolean; fois: number };
+type Idee = { id: string; texte: string; nom: string; le: string; fait: boolean };
+type Donnees = { taches: Tache[]; regles: Regle[]; idees?: Idee[]; peutModifier?: boolean };
+type Filtre = "tous" | "actifs" | "coupes" | "regles" | "idees";
+
+async function appeler(data: Record<string, unknown>): Promise<Donnees> {
+  const app = await getEspaceProApp();
+  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const r: any = await httpsCallable(getFunctions(app, "europe-west9"), "automatismes")(data);
+  return r.data as Donnees;
+}
+
+// Gardé en mémoire : revenir sur la page l'affiche tout de suite, puis elle se met à jour.
+let garde: Donnees | null = null;
+
+// Les emojis des titres (données du serveur) ne sont pas affichés : la page reste sobre.
+const propre = (s: string) => s.replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "");
+
+const date = (iso: string) => {
+  const t = Date.parse(iso);
+  return t ? new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" }) : "";
+};
+const ilYa = (iso: string) => {
+  const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  if (min < 12) return "à l'instant";
+  if (min < 60) return `il y a ${min} min`;
+  const h = Math.round(min / 60);
+  return h < 36 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} jours`;
+};
+
+function Interrupteur({ actif, busy, onClick, label, verrou }: { actif: boolean; busy: boolean; onClick: () => void; label: string; verrou: boolean }) {
+  if (verrou)
+    return (
+      <span role="status" title="Seul Jonas peut modifier" data-actif={actif ? "oui" : "non"} className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold ${actif ? "bg-[#e6f6ee] text-[#0b6e4f]" : "bg-gray-100 text-gray-500"}`}>
+        {actif ? "Activé" : "Coupé"}
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={actif}
+      aria-label={label}
+      title={actif ? "Activé : toucher pour couper" : "Coupé : toucher pour activer"}
+      disabled={busy}
+      onClick={onClick}
+      data-actif={actif ? "oui" : "non"}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f4b7f] disabled:opacity-50 ${actif ? "bg-[#0f9d6b]" : "bg-gray-300"}`}
+    >
+      <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${actif ? "translate-x-5" : ""}`} />
+    </button>
+  );
+}
+
+function groupes(taches: Tache[]): [string, Tache[]][] {
+  const m = new Map<string, Tache[]>();
+  for (const t of taches) {
+    const g = propre(t.groupe || "Autres");
+    m.set(g, [...(m.get(g) ?? []), t]);
+  }
+  return Array.from(m.entries());
+}
+
+export default function Automatismes() {
+  const [d, setD] = useState<Donnees | null>(garde);
+  const [busy, setBusy] = useState("");
+  const [erreur, setErreur] = useState("");
+  const [idee, setIdee] = useState("");
+  const [q, setQ] = useState("");
+  const [filtre, setFiltre] = useState<Filtre>("tous");
+
+  const charger = async (data: Record<string, unknown>, cle: string) => {
+    setBusy(cle);
+    setErreur("");
+    try {
+      garde = await appeler(data);
+      setD(garde);
+      return true;
+    } catch (e: any) {
+      setErreur(e?.message || "Impossible de joindre le serveur.");
+      return false;
+    } finally {
+      setBusy("");
+    }
+  };
+  useEffect(() => {
+    charger({ action: "liste" }, "liste");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const envoyerIdee = async () => {
+    const t = idee.trim();
+    if (t.length >= 3 && (await charger({ action: "idee", texte: t }, "idee"))) setIdee("");
+  };
+
+  const verrou = !d?.peutModifier;
+  const taches = d?.taches ?? [];
+  const regles = d?.regles ?? [];
+  const idees = d?.idees ?? [];
+  const actifs = taches.filter((t) => t.actif).length;
+  const retards = taches.filter((t) => t.enRetard);
+  const vues = useMemo(() => {
+    const t = sansAccent(q.trim());
+    return taches.filter((x) => (filtre === "actifs" ? x.actif : filtre === "coupes" ? !x.actif : true) && (!t || sansAccent(`${x.titre} ${x.detail} ${x.quand}`).includes(t)));
+  }, [taches, q, filtre]);
+  const reglesVues = regles.filter((r) => (filtre === "actifs" ? r.actif : filtre === "coupes" ? !r.actif : true) && (!q.trim() || sansAccent(r.nom).includes(sansAccent(q.trim()))));
+
+  const n = (v: number) => <span className="font-medium text-gray-400">{v}</span>;
+
+  return (
+    <div data-automatismes="">
+      <BarrePage>
+        <Onglets<Filtre>
+          items={[
+            { id: "tous", label: <>Tous {d && n(taches.length)}</> },
+            { id: "actifs", label: <>Activés {d && n(actifs)}</> },
+            { id: "coupes", label: <>Coupés {d && n(taches.length - actifs)}</> },
+            { id: "regles", label: <>Règles d'étiquette {d && n(regles.length)}</> },
+            { id: "idees", label: <>Idées {d && n(idees.length)}</> },
+          ]}
+          actif={filtre}
+          onChange={setFiltre}
+        />
+        <div className="ml-auto flex w-full items-center gap-1.5 sm:w-auto">
+          {filtre !== "idees" && (
+            <label className="flex h-9 flex-1 items-center gap-2 rounded-lg bg-[#f4f6fa] px-3 sm:w-64">
+              <Search size={15} className="shrink-0 text-gray-400" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un automatisme" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none max-sm:text-[16px]" />
+            </label>
+          )}
+          <button type="button" onClick={() => charger({ action: "liste" }, "liste")} disabled={!!busy} title="Mettre à jour" aria-label="Mettre à jour" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-50">
+            <RefreshCw size={16} className={busy === "liste" ? "animate-spin" : ""} />
+          </button>
+        </div>
+      </BarrePage>
+
+      {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
+      {!d && !erreur && <p className="px-1 text-sm text-gray-500">Chargement…</p>}
+
+      {d && verrou && filtre !== "idees" && <p className="mb-3 px-1 text-[13px] text-gray-500">Seul Jonas peut activer ou couper. Vous pouvez proposer une idée dans l'onglet « Idées ».</p>}
+      {retards.length > 0 && filtre !== "idees" && filtre !== "regles" && (
+        <p className="mb-3 flex items-start gap-2 rounded-xl border border-[#f3d29b] bg-[#fff8ea] px-3 py-2.5 text-[13.5px] text-[#7a4a00]">
+          <AlertTriangle size={17} className="mt-0.5 shrink-0" />
+          <span>
+            <b>{retards.length > 1 ? `${retards.length} automatismes en retard` : "1 automatisme en retard"}</b> : {retards.map((t) => propre(t.titre)).join(", ")}.
+          </span>
+        </p>
+      )}
+
+      {d && (filtre === "tous" || filtre === "actifs" || filtre === "coupes") && (
+        <div className="space-y-5">
+          {groupes(vues).map(([g, liste]) => (
+            <section key={g}>
+              <TitreSection className="mb-2 px-1">
+                {g} <span className="text-[13px] font-semibold text-gray-400">{liste.length}</span>
+              </TitreSection>
+              <ul className="grid gap-2.5 md:grid-cols-2 2xl:grid-cols-3">
+                {liste.map((t) => (
+                  <li key={t.id} data-automatisme={t.id} className={`${CARTE} flex flex-col p-3.5 ${t.actif ? "" : "bg-[#fafbfc]"}`}>
+                    <div className="flex items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className={`text-[14.5px] font-bold leading-snug ${t.actif ? "text-gray-900" : "text-gray-500"}`}>{propre(t.titre)}</p>
+                        <p className="mt-0.5 text-[12.5px] font-semibold text-[#1f4b7f]">{t.quand}</p>
+                      </div>
+                      <Interrupteur actif={t.actif} busy={!!busy} label={propre(t.titre)} verrou={verrou} onClick={() => charger({ action: "basculer", id: t.id, actif: !t.actif }, t.id)} />
+                    </div>
+                    <p className="mt-2 text-[13px] leading-relaxed text-gray-600">{t.detail}</p>
+                    {t.note && <p className="mt-2 rounded-lg bg-[#fff8ea] px-2.5 py-1.5 text-[12.5px] text-[#7a4a00]">{t.note}</p>}
+                    {t.dernier && (
+                      <p className={`mt-auto flex items-center gap-1.5 pt-2.5 text-[12px] font-medium ${t.enRetard ? "text-[#b45309]" : "text-gray-500"}`} title={new Date(t.dernier).toLocaleString("fr-FR")}>
+                        {t.enRetard ? <AlertTriangle size={13} /> : <Clock size={13} />} Dernier passage {ilYa(t.dernier)}
+                        {t.enRetard ? " : en retard" : ""}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {!vues.length && <p className="px-1 text-sm text-gray-500">Aucun automatisme ne correspond.</p>}
+        </div>
+      )}
+
+      {d && filtre !== "idees" && (filtre === "regles" || reglesVues.length > 0) && (
+        <section className={filtre === "regles" ? "" : "mt-5"}>
+          <TitreSection className="mb-1 px-1">Quand une étiquette change</TitreSection>
+          <p className="mb-2 px-1 text-[13px] text-gray-500">Quand quelqu'un met cette étiquette sur une fiche, le CRM la range tout seul.</p>
+          {reglesVues.length === 0 ? (
+            <p className="px-1 text-sm text-gray-500">Aucune règle.</p>
+          ) : (
+            <ul className={`${CARTE} divide-y divide-[#eef1f6]`}>
+              {reglesVues.map((r) => (
+                <li key={r.id} data-regle={r.id} className="flex items-center gap-3 px-3.5 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-[14px] font-semibold ${r.actif ? "text-gray-900" : "text-gray-500"}`}>{r.nom}</p>
+                    <p className="text-[12px] text-gray-500">Faite {r.fois} fois</p>
+                  </div>
+                  <Interrupteur actif={r.actif} busy={!!busy} label={r.nom} verrou={verrou} onClick={() => charger({ action: "basculerRegle", id: r.id, actif: !r.actif }, r.id)} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {d && filtre === "idees" && (
+        <section data-idees="" className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <div className={`${CARTE} p-4`}>
+            <TitreSection className="flex items-center gap-2">
+              <Lightbulb size={17} className="text-[#1f4b7f]" /> Une idée d'automatisme ?
+            </TitreSection>
+            <p className="mt-1 text-[13px] text-gray-500">Écrivez ce que le CRM pourrait faire tout seul. Toute l'équipe la voit, et Jonas décide.</p>
+            <textarea value={idee} onChange={(e) => setIdee(e.target.value)} maxLength={1000} rows={4} placeholder="Ex. : envoyer un SMS au client la veille de la pose" className="mt-3 w-full rounded-lg border border-[#dfe5ee] bg-white px-3 py-2 text-[14px] outline-none focus:border-[#1f4b7f] max-sm:text-[16px]" />
+            <button type="button" onClick={envoyerIdee} disabled={!!busy || idee.trim().length < 3} className="mt-2 rounded-lg bg-[#f97316] px-4 py-2 text-sm font-bold text-white hover:bg-[#ea580c] disabled:opacity-50">
+              {busy === "idee" ? "Envoi…" : "Envoyer l'idée"}
+            </button>
+          </div>
+          <ul className={`${CARTE} divide-y divide-[#eef1f6]`}>
+            {!idees.length && <li className="px-4 py-6 text-center text-sm text-gray-500">Pas encore d'idée. Écrivez la première.</li>}
+            {idees.map((i) => (
+              <li key={i.id} data-idee={i.id} className="px-4 py-3">
+                <p className="whitespace-pre-wrap break-words text-[14px] text-gray-900">{i.texte}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-gray-500">
+                  <span>{[i.nom, date(i.le)].filter(Boolean).join(" · ")}</span>
+                  {i.fait && (
+                    <span className="inline-flex items-center gap-1 font-bold text-[#0b6e4f]">
+                      <Check size={13} /> Mis en place
+                    </span>
+                  )}
+                  {!verrou && (
+                    <span className="ml-auto flex gap-3 font-semibold">
+                      <button type="button" disabled={!!busy} className="text-[#1f4b7f] hover:underline disabled:opacity-50" onClick={() => charger({ action: "ideeFaite", id: i.id, actif: !i.fait }, i.id)}>
+                        {i.fait ? "Pas encore fait" : "Marquer comme fait"}
+                      </button>
+                      <button type="button" disabled={!!busy} className="hover:text-red-600 hover:underline disabled:opacity-50" onClick={() => charger({ action: "ideeRetirer", id: i.id }, i.id)}>
+                        Retirer
+                      </button>
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

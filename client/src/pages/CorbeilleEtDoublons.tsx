@@ -107,8 +107,10 @@ function ColonnesSupprimees({ email }: { email: string }) {
 }
 
 // Un seul bouton du menu pour la corbeille de secours et la détection des doublons.
-export default function CorbeilleEtDoublons({ email, onOpenLead }: { email: string; onOpenLead: (id: string) => void }) {
-  const [tab, setTab] = useState<"corbeille" | "doublons">("corbeille");
+// « seul » : affiché dans la page Archives, qui a déjà ses propres onglets.
+export default function CorbeilleEtDoublons({ email, onOpenLead, seul }: { email: string; onOpenLead: (id: string) => void; seul?: "corbeille" | "doublons" }) {
+  const [choix, setTab] = useState<"corbeille" | "doublons">("corbeille");
+  const tab = seul ?? choix;
   const btn = (k: typeof tab, label: string) => (
     <button onClick={() => setTab(k)} className={ongletClasse(tab === k)}>
       {label}
@@ -116,7 +118,7 @@ export default function CorbeilleEtDoublons({ email, onOpenLead }: { email: stri
   );
   return (
     <div className="space-y-3">
-      <BarrePage className="!mb-0">
+      {!seul && <BarrePage className="!mb-0">
         {btn("corbeille", "Corbeille")}
         {btn("doublons", "Doublons")}
         <TexteBarre>
@@ -124,7 +126,7 @@ export default function CorbeilleEtDoublons({ email, onOpenLead }: { email: stri
             ? "Les fiches supprimées ou fusionnées restent ici 30 jours, puis sont effacées. D'ici là, on peut les restaurer."
             : "Fiches avec le même téléphone ou le même e-mail. Rien n'est fusionné sans votre clic."}
         </TexteBarre>
-      </BarrePage>
+      </BarrePage>}
       {tab === "corbeille" && <TableauxSupprimes email={email} />}
       {tab === "corbeille" && <ColonnesSupprimees email={email} />}
       {tab === "corbeille" ? <CorbeilleCRM email={email} /> : <DoublonsCRM email={email} onOpenLead={onOpenLead} />}

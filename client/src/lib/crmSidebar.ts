@@ -30,7 +30,10 @@ export type AdminPageKey =
   | "activite"
   | "parrainage"
   | "rge"
-  | "terrain";
+  | "terrain"
+  | "archivage"
+  | "automatismes"
+  | "parametres";
 
 // Définition d'un tableau « vue » : un tableau de leads avec ses propres
 // filtres, tri, groupement et colonnes (enregistrés dans le tableau).

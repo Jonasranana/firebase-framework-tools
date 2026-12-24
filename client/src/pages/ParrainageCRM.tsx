@@ -1,3 +1,4 @@
+import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
 import { BarrePage, TexteBarre } from "@/components/BarrePage";
 import { Check, Loader2, MessageSquare, RotateCcw, Wallet } from "lucide-react";
@@ -195,7 +196,7 @@ export default function ParrainageCRM({ email }: { email: string }) {
                 const propose = (l.notes ?? []).filter((n) => /Parrainage proposé/.test(n.text ?? "")).map((n) => n.at).sort().pop();
                 return (
                   <tr key={l.id} className="border-t border-gray-100 [&>td]:py-2 [&>td]:px-3">
-                    <td className="font-semibold text-gray-900">{l.name}</td>
+                    <td className="font-semibold text-gray-900"><NomClient id={l.id} nom={l.name} /></td>
                     <td className="text-gray-600 max-md:hidden">{installe(l) ? "Installé" : String(statusInfo(l.status).label || "Signé")}</td>
                     <td className="font-mono text-xs text-gray-500 max-md:hidden">{codeDe(l)}</td>
                     <td className={`max-md:hidden ${nb ? "font-bold text-emerald-700" : "text-gray-400"}`}>{nb || "—"}</td>

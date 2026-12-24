@@ -28,8 +28,6 @@ const ClientsCRM = lazy(() => import("./ClientsCRM"));
 const ArtisansCRM = lazy(() => import("./ArtisansCRM"));
 const StatsCRM = lazy(() => import("./StatsCRM"));
 const BaremeCRM = lazy(() => import("./BaremeCRM"));
-const ArchivesMonday = lazy(() => import("./ArchivesMonday"));
-const CorbeilleEtDoublons = lazy(() => import("./CorbeilleEtDoublons"));
 const DocumentsPage = lazy(() => import("./DocumentsPage"));
 const TeamPage = lazy(() => import("./TeamPage"));
 const PraimyCRM = lazy(() => import("./PraimyCRM"));
@@ -37,13 +35,17 @@ const RentaMeta = lazy(() => import("./RentaMeta"));
 const Chantiers = lazy(() => import("./Chantiers"));
 const DossiersBets = lazy(() => import("./DossiersBets"));
 const SimulateurMarge = lazy(() => import("./SimulateurMarge"));
-const PacPacArchive = lazy(() => import("./PacPacArchive"));
 const ActiviteEquipe = lazy(() => import("./ActiviteEquipe"));
 const ParrainageCRM = lazy(() => import("./ParrainageCRM"));
 const DossierRGE = lazy(() => import("./DossierRGE"));
 const Terrain = lazy(() => import("./Terrain"));
 const ActusCRM = lazy(() => import("./ActusCRM"));
+const Archives = lazy(() => import("./Archives"));
+const Automatismes = lazy(() => import("./Automatismes"));
+const Parametres = lazy(() => import("./Parametres"));
 import Nouveautes from "@/components/Nouveautes";
+import ClientHote from "@/components/ClientHote";
+import { ouvrirClient } from "@/lib/ficheClient";
 
 // ─────────────────────────────────────────────────────────────────────────
 // OUTIL INTERNE — Simulateur de marge + aides pour nos devis de pompes à
@@ -174,8 +176,8 @@ export default function OutilDevis() {
     import("@/lib/crmDb").then((m) => m.crmFirestore()).catch(() => {});
     whenIdle(() => {
       import("./StatsCRM").catch(() => {});
-      import("./CorbeilleEtDoublons").catch(() => {});
-      import("./DocumentsPage").catch(() => {});
+      import("./Automatismes").catch(() => {});
+      import("./Parametres").catch(() => {});
     });
   }, []);
   const [status, setStatus] = useState<
@@ -314,19 +316,12 @@ export default function OutilDevis() {
           />
         )}
         {p === "artisans" && <ArtisansCRM email={email} />}
-        {p === "corbeille" && (
-          <CorbeilleEtDoublons
-            email={email}
-            onOpenLead={(id) => {
-              try {
-                sessionStorage.setItem("crm-open-lead", id);
-              } catch {}
-              navigate("leads");
-            }}
-          />
+        {p === "automatismes" && <Automatismes />}
+        {p === "parametres" && <Parametres email={email} tools={tools} onNavigate={(it) => navigate(it.page as AdminPage, it)} />}
+        {(p === "archivage" || p === "corbeille" || p === "archives" || p === "pacarchive") && (
+          <Archives email={email} depart={p === "corbeille" ? "corbeille" : p === "archives" ? "monday" : p === "pacarchive" ? "colonnes" : undefined} />
         )}
         {p === "bareme" && <BaremeCRM />}
-        {p === "archives" && <ArchivesMonday email={email} />}
         {p === "stats" &&
           (STATS_VIEWERS.includes(email.toLowerCase()) ? (
             <StatsCRM email={email} />
@@ -337,12 +332,7 @@ export default function OutilDevis() {
         {p === "equipe" && (
           <TeamPage
             email={email}
-            onOpenLead={(id) => {
-              try {
-                sessionStorage.setItem("crm-open-lead", id);
-              } catch {}
-              navigate("leads");
-            }}
+            onOpenLead={(id) => ouvrirClient(id)}
           />
         )}
         {p === "marges" && (TOTALS_VIEWERS.includes(email.toLowerCase()) ? <SimulateurMarge email={email} /> : <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée aux administrateurs.</p>)}
@@ -352,12 +342,7 @@ export default function OutilDevis() {
         {p === "terrain" && (
           <Terrain
             email={email}
-            onOpenLead={(id) => {
-              try {
-                sessionStorage.setItem("crm-open-lead", id);
-              } catch {}
-              navigate("leads");
-            }}
+            onOpenLead={(id) => ouvrirClient(id)}
           />
         )}
         {p === "rge" && (NEWS_VIEWERS.includes(email.toLowerCase()) ? <DossierRGE email={email} /> : <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée à la direction.</p>)}
@@ -367,26 +352,10 @@ export default function OutilDevis() {
           ) : (
             <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée à Jonas.</p>
           ))}
-        {p === "pacarchive" && (
-          <PacPacArchive
-            email={email}
-            onOpenLead={(id) => {
-              try {
-                sessionStorage.setItem("crm-open-lead", id);
-              } catch {}
-              navigate("leads");
-            }}
-          />
-        )}
         {p === "bets" && (
           <DossiersBets
             email={email}
-            onOpenLead={(id) => {
-              try {
-                sessionStorage.setItem("crm-open-lead", id);
-              } catch {}
-              navigate("leads");
-            }}
+            onOpenLead={(id) => ouvrirClient(id)}
           />
         )}
         {(p === "planning" || p === "loan") &&
@@ -394,12 +363,7 @@ export default function OutilDevis() {
             <Chantiers
               email={email}
               ongletDepart={p === "loan" ? "tournees" : undefined}
-              onOpenLead={(id) => {
-                try {
-                  sessionStorage.setItem("crm-open-lead", id);
-                } catch {}
-                navigate("leads");
-              }}
+              onOpenLead={(id) => ouvrirClient(id)}
             />
           ) : (
             <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée à la direction.</p>
@@ -420,6 +384,7 @@ export default function OutilDevis() {
         onSignOut={signOut}
         renderPage={renderPage}
       />
+      <ClientHote email={email} />
       </>
     );
   }

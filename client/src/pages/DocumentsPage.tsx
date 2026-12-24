@@ -1,3 +1,4 @@
+import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
 import { BarrePage } from "@/components/BarrePage";
 import { FileText, HardDrive, Loader2, Mail, Search, Trash2 } from "lucide-react";
@@ -196,7 +197,7 @@ export default function DocumentsPage() {
                   {d.name}
                 </a>
                 <span className="truncate text-gray-700" title={d.ownerName}>
-                  {d.ownerName || "—"}
+                  {d.ownerType !== "artisan" && d.ownerId && !String(d.ownerId).startsWith("terrain_") ? <NomClient id={d.ownerId} nom={d.ownerName || "—"} bulle={false} /> : d.ownerName || "—"}
                   <span className="text-[10px] text-gray-400 ml-1">{d.ownerType === "artisan" ? "artisan" : "lead"}</span>
                 </span>
                 <select

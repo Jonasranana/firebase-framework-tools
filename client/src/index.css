@@ -366,6 +366,8 @@ html.crm-sombre video,
 html.crm-sombre canvas,
 html.crm-sombre iframe,
 html.crm-sombre [data-garder-couleurs],
+/* Voile derrière les fenêtres du CRM : plus léger, on garde la page en vue. */
+html.crm-v2 .bg-black\/80 { background-color: rgb(15 23 42 / 0.45); }
 html.crm-sombre .bg-black\/20,
 html.crm-sombre .bg-black\/30,
 html.crm-sombre .bg-black\/40,

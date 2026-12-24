@@ -18,6 +18,18 @@ const TEXTES: Record<string, { titre: string; lignes: string[] }> = {
     titre: "Un tableau comme Pac Pac",
     lignes: ["Ce tableau marche exactement comme Pac Pac, avec ses propres clients et ses propres groupes."],
   },
+  automatismes: {
+    titre: "Automatismes",
+    lignes: ["Tout ce que le CRM fait tout seul : mails, SMS, rappels, rangement, sauvegardes.", "Chacun a son explication et la date de son dernier passage. Jonas active ou coupe, toute l'équipe peut proposer une idée."],
+  },
+  parametres: {
+    titre: "Paramètres",
+    lignes: ["Votre profil, l'affichage et les notifications de cet appareil, l'équipe, les automatismes et la boîte mail."],
+  },
+  archivage: {
+    titre: "Archives",
+    lignes: ["Les clients mis de côté, la corbeille et les doublons.", "« Remettre dans… » renvoie un ancien client dans un groupe de Pac Pac."],
+  },
   bets: {
     titre: "Dossiers BETS",
     lignes: ["Les clients envoyés chez BETS, notre installateur partenaire : de l'envoi du dossier jusqu'à la pose."],
