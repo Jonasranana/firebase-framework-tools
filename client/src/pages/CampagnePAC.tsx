@@ -598,7 +598,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
   if (sansRadiateurs) {
     return (
       <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setSansRadiateurs(false)}>
-        <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} panneau={false} /></div>
+        <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} /></div>
         <div className="text-center lg:py-1">
           <h3 className={title}>La pompe à chaleur air/eau n'est pas adaptée à votre maison</h3>
           <p className="text-slate-600 dark:text-slate-300 mt-3 text-[15px] leading-relaxed">
@@ -618,7 +618,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
   }
   return (
     <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setHeating("")}>
-      <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} panneau={false} /></div>
+      <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} /></div>
       <h3 className={title}><span className="lg:hidden">Des radiateurs à eau&nbsp;?</span><span className="max-lg:hidden">Avez-vous des radiateurs à eau ou un plancher chauffant&nbsp;?</span></h3>
       <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5 mb-5">
         <span className="lg:hidden">Ou un plancher chauffant à eau.</span><span className="max-lg:hidden">La pompe à chaleur air/eau chauffe l'eau de vos radiateurs ou de votre plancher.</span>

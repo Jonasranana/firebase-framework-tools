@@ -37,6 +37,7 @@
   html.ip5-mod #simulateur .ip5-flotte span[class*="bg-gradient-to-br"] { box-shadow:inset 0 1.5px 1px #ffffff8c,inset 0 -5px 9px #0000001f,0 8px 14px -7px #0f2a4770; border-radius:15px }
   html.ip5-mod #simulateur .ip5-tuile-chauffage.border-2 { padding-block:13px }
   html.ip5-mod #simulateur .ip5-flotte[class~="ring-2"], html.ip5-mod #simulateur .ip5-flotte[class~="scale-[1.02]"] { border-color:#ff8a00!important; box-shadow:0 0 0 2px #ff8a00,0 14px 26px -14px #ff8a0080!important }
+  html.ip5-mod #simulateur button[class*="bg-amber-300"] { background:linear-gradient(100deg,#ffbe2e,#ff8a00); border-radius:14px }
   html.ip5-mod #simulateur button[class*="from-amber-200"], html.ip5-mod #simulateur a[class*="from-amber-200"], html.ip5-mod #simulateur button[type="submit"] { background:linear-gradient(100deg,#ffbe2e,#ff8a00); border-radius:20px; color:#1c0d04; box-shadow:0 14px 28px -12px #ff8a0099; min-height:58px; border:0 }
   html.ip5-mod #simulateur input:not([type="range"]) { border-radius:18px; min-height:54px }
   /* Reste de la page */

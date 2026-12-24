@@ -25,7 +25,10 @@ export const TRANSFORM_MAISON = `translate(${TX.toFixed(1)},${TY.toFixed(1)}) sc
 // Haut du toit (dans le cadre) selon la surface, et centre de la maison.
 const hautMaison = (surface: number) => VERS(147, surface >= 115 ? 37 : 63)[1];
 // Milieu du faîtage (haut du toit), là où se pose le repère du département.
-const faitage = (surface: number) => VERS(px(30, 20), py(30, 20, 46) - (surface >= 115 ? 24 * 1.1 : 0));
+const faitage = (surface: number) => {
+  const sol = py(30, 20, 0);
+  return VERS(px(30, 20), sol + (py(30, 20, 46) - (surface >= 115 ? 24 * 1.1 : 0) - sol) * tailleMaison(surface));
+};
 export const CENTRE_X = VERS(147, 0)[0];
 
 const CSS = `
@@ -40,7 +43,11 @@ const CSS = `
   @keyframes iso-cle-tige { from { transform: scaleX(1) } to { transform: scaleX(.2) } }
   .iso-cle-tourne { animation: iso-cle-tourne .15s ease-in-out .3s both; }
   @keyframes iso-cle-tourne { from { transform: scaleY(1) } to { transform: scaleY(.22) } }
-  @keyframes iso-pin { 0%,100% { transform: translateY(-4px) } 50% { transform: translateY(2px) } }
+  @keyframes iso-pin { 0%,100% { transform: translateY(-4px) } 50% { transform: translateY(3px) } }
+  .iso-pin-ombre { animation: iso-pin-ombre 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes iso-pin-ombre { 0%,100% { transform: scale(.7); opacity: .16 } 50% { transform: scale(1.1); opacity: .34 } }
+  .iso-pin-saute { animation: iso-pin-saute .55s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes iso-pin-saute { from { transform: translateY(-9px) } to { transform: translateY(0) } }
   .iso-radar { animation: iso-radar 1.6s ease-out 2 both; transform-box: fill-box; transform-origin: center; }
   @keyframes iso-radar { 0% { transform: scale(.2); opacity: .9 } 100% { transform: scale(1.7); opacity: 0 } }
   .iso-etoile { animation: iso-monte 2.6s ease-in infinite; }
@@ -55,7 +62,7 @@ const CSS = `
   @keyframes iso-coucou { 0%, 62%, 100% { transform: rotate(-10deg) } 68% { transform: rotate(-155deg) } 72% { transform: rotate(-128deg) } 76% { transform: rotate(-155deg) } 80% { transform: rotate(-128deg) } 84% { transform: rotate(-150deg) } 92% { transform: rotate(-10deg) } }
   .iso-respire { animation: iso-respire 4.5s ease-in-out infinite; }
   @keyframes iso-respire { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
-  @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-cle, .iso-cle-entre, .iso-cle-tige, .iso-cle-tourne, .iso-pin-flotte, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire, .iso-coucou { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-cle, .iso-cle-entre, .iso-cle-tige, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire, .iso-coucou { animation: none !important; } }
 `;
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
@@ -137,10 +144,10 @@ export const SolGrille = () => {
 // La maison grandit en continu avec la surface (40 m² bien petite, 100 m² taille normale, 250 m² la plus
 // grande), en plus des changements de forme à 80, 115 et 155 m². Elle grandit depuis le sol et garde sa
 // taille dans toutes les questions suivantes.
-const tailleMaison = (surface: number) => {
+export function tailleMaison(surface: number) {
   const s = Math.min(250, Math.max(30, Number.isFinite(surface) ? surface : 100));
   return s < 100 ? 0.74 + ((s - 30) / 70) * 0.26 : 1 + ((s - 100) / 150) * 0.2;
-};
+}
 
 export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, taille = tailleMaison(surface) }: { surface: number; lueur: string; lumiere?: number; couleur?: string; taille?: number }) => (
   <g transform={TRANSFORM_MAISON} style={couleur ? ({ ["--iso-fenetre" as string]: couleur } as React.CSSProperties) : undefined}>
@@ -279,7 +286,8 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
   const id = useId().replace(/:/g, "");
   const choisi = !!departement;
   const [pinX, toitY] = faitage(surface);
-  const pinY = toitY - 15; // pointe du repère, bien au-dessus du toit
+  // Pointe du repère : il vole au-dessus du toit, sans sortir du dessin pour les grandes maisons.
+  const pinY = Math.max(toitY - 11, 33);
   const [nomNum, ...nomReste] = departement.split(" - ");
   const nom = nomReste.join(" - ");
   const [piedX, piedY] = VERS(px(30, 34), py(30, 34, 0));
@@ -377,12 +385,11 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
         </g>
       )}
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={choisi ? 1 : 0.35} />
-      {/* Repère : au-dessus du toit, relié au toit par des pointillés, il se pose avec un rebond */}
-      <ellipse cx={pinX} cy={toitY + 1} rx="7" ry="2.6" fill="#E11D48" opacity={choisi ? 0.35 : 0.18} style={{ transition: "opacity .35s ease" }} />
-      <g style={{ transform: choisi ? "translateY(0)" : "translateY(-8px)", transition: `transform .55s ${REBOND}` }}>
-        <g className={choisi ? "" : "iso-pin-flotte"}>
-          <line x1={pinX} y1={pinY + 2} x2={pinX} y2={toitY - 1} stroke="#E11D48" strokeWidth={1.4} strokeDasharray="2 2.5" strokeLinecap="round" opacity={0.7} />
-          <g transform={`translate(${pinX.toFixed(1)},${pinY.toFixed(1)}) scale(1.25)`} filter={`url(#l-${id})`}>
+      {/* Repère : il vole au-dessus de la maison, son ombre sur le toit suit le mouvement */}
+      <ellipse className="iso-pin-ombre" cx={pinX} cy={toitY + 2} rx="8" ry="2.8" fill="#0b1a2c" />
+      <g key={departement} className={choisi ? "iso-pin-saute" : undefined}>
+        <g className="iso-pin-flotte">
+          <g transform={`translate(${pinX.toFixed(1)},${pinY.toFixed(1)}) scale(1.1)`} filter={`url(#l-${id})`}>
             <path d="M0 0 C -8 -10 -10 -14 -10 -19 A 10 10 0 1 1 10 -19 C 10 -14 8 -10 0 0 Z" fill={`url(#pin-${id})`} stroke="#fff" strokeWidth={1.4} />
             <circle cx="0" cy="-19" r="3.8" fill="#fff" />
           </g>
@@ -789,24 +796,17 @@ export function IsometricContactIllustration({ remplis, surface }: { remplis: nu
 // Pour l'immeuble de la question logement.
 export { Pave, poly, TRAIT };
 
-// Surface : la même maison au même endroit, et un panneau qui suit le curseur.
-export function IsometricSurfaceIllustration({ surface, panneau = true }: { surface: number; panneau?: boolean }) {
+// Surface : la même maison au même endroit, elle grandit avec le curseur.
+export function IsometricSurfaceIllustration({ surface }: { surface: number }) {
   const id = useId().replace(/:/g, "");
   return (
     <Cadre>
       <defs>
         <Lueur id={`l-${id}`} />
-        <filter id={`o-${id}`} x="-30%" y="-30%" width="160%" height="170%">
-          <feDropShadow dx="0" dy="4" stdDeviation="3.5" floodColor="#0f2a47" floodOpacity="0.16" />
-        </filter>
       </defs>
       <SolGrille />
       <Flocons />
       <MaisonCadree surface={surface} lueur={`l-${id}`} />
-      {panneau && <><ellipse cx={239} cy={112} rx={28} ry={4} fill="#0f2a47" opacity={0.08} />
-      <rect x={204} y={46} width={70} height={60} rx={11} fill="#fff" filter={`url(#o-${id})`} />
-      <path d="M213 91 h52 M213 87 v8 M265 87 v8 M226 89 v4 M239 88 v6 M252 89 v4" stroke={OR} strokeWidth={2} strokeLinecap="round" fill="none" />
-      <text x={239} y={76} textAnchor="middle" fontSize={20} fontWeight={800} fill="#0f2a47" letterSpacing={-0.6}>{surface}<tspan fontSize={10} fill="#64748B" dx={2}>m²</tspan></text></>}
     </Cadre>
   );
 }
