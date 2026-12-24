@@ -1602,7 +1602,7 @@ export const Simulator = ({
   // (la clé qui va à la porte, la famille qui apparaît, l'aiguille des aides…).
   const DELAI_ANIMATION: Partial<Record<keyof SimulatorData, number>> = {
     housingType: 500,
-    ownerStatus: 1550,
+    ownerStatus: 850,
     householdSize: 900,
     incomeBracket: 900,
     projectTiming: 800,
