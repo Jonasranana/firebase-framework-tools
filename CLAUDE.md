@@ -1229,3 +1229,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/pac-moderne.css` : « Continuer → » du département au même orange que les autres boutons.
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; maisons de 40 à 240 m², clair et sombre, /pac et accueil, parcours sur 5 téléphones et ordinateur, aucune erreur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19).
 - Statut : « oui mets le simulateur en ligne » de Jonas du 24/12, PR 551, version `0e9402c`, déploiement n° 670. Contrôlé sur le vrai site sans envoyer de demande.
+
+### 2026-12-24 — /pac sur téléphone : premier écran « maison ou appartement + chauffage », pelouse (essai, pas validé)
+
+- Demandes de Jonas : titre du haut retiré, dessin plus grand, maison ou appartement choisi avec le chauffage dès le premier écran ; la grande maison ne rentre plus dans l'arbre ; un peu de pelouse autour.
+- `CampagnePAC.tsx`, `ip5-sections.tsx` (`initialLogement` : la question du logement n'est pas reposée si elle a été répondue), `pac-moderne.css`, `index.css` ; `IsometricHouseIllustration.tsx` et `IsometricStepScenes.tsx` (`Pelouse`, `Allee`, jardin qui s'écarte ; pas de pelouse sur la carte du département). Le test A / B du titre ne mesure plus rien sur téléphone. Ordinateur : seuls les dessins changent.
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; parcours et retours sur 6 tailles d'écran, accueil, /solaire, ordinateur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur. Sur 320 × 568, il faut défiler un peu.
+- Statut : Jonas a répondu « Nan nan » pendant le travail ; en attente de savoir ce qui ne va pas. Branche seulement, ni PR ni mise en ligne.

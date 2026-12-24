@@ -1522,6 +1522,7 @@ export const Simulator = ({
   source = "simulateur-landing",
   tone = "default",
   initialHeating = "",
+  initialLogement = "",
   glass = false,
   onExit,
   radiateurs = "",
@@ -1541,14 +1542,17 @@ export const Simulator = ({
   glass?: boolean;
   // Chauffage déjà choisi avant le simulateur (question rapide de /pac) : la question n'est pas reposée.
   initialHeating?: string;
+  // Maison ou appartement déjà choisi sur le premier écran de /pac : la question n'est pas reposée.
+  initialLogement?: "" | "Maison" | "Appartement";
   // « pro » : présentation plus sobre (page d'accueil) ; défaut : présentation d'origine des pages de campagne.
   tone?: "default" | "pro";
 } = {}) => {
   const pro = tone === "pro";
-  const [step, setStep] = useState(reprise?.step ?? 1);
+  const [step, setStep] = useState(reprise?.step ?? (initialLogement === "Maison" ? 2 : 1));
   const [formData, setFormData] = useState<SimulatorData>({
     ...INITIAL_DATA,
     currentHeating: initialHeating,
+    ...(initialLogement && { housingType: initialLogement }),
     ...(reprise && {
       housingType: reprise.housingType,
       ownerStatus: reprise.ownerStatus,
@@ -1573,7 +1577,7 @@ export const Simulator = ({
   // Appartement : la pompe à chaleur air/eau (et le chauffe-eau solaire)
   // concernent les maisons. On l'explique et on s'arrête là : pas de lead
   // enregistré, pas de « prospect » compté par Meta.
-  const [apartStop, setApartStop] = useState(false);
+  const [apartStop, setApartStop] = useState(!reprise && initialLogement === "Appartement");
   // Après l'écran « appartement » : « maison » (corrigé) ou « continue » (reste en appartement).
   // Écrit dans « Résultat affiché » de la demande, pour que le conseiller le sache.
   const [apartChoix, setApartChoix] = useState<"" | "maison" | "continue">("");
@@ -1704,6 +1708,8 @@ export const Simulator = ({
       setFormData((d) => ({ ...d, ownerStatus: "" }));
       return;
     }
+    // Logement choisi sur le premier écran : on y revient pour le changer.
+    if (initialLogement && onExit && !tenantChoice && step <= 2) return onExit();
     if (apartStop) {
       setApartStop(false);
       setApartChoix("");

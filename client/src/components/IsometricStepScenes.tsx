@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { Flocon, GLACIER, JardinDerriere, JardinDevant, MaisonSurface, OR, Pave, TRAIT, UnitePAC, poly, px, py } from "./IsometricHouseIllustration";
+import { Allee, Pelouse, Flocon, GLACIER, JardinDerriere, JardinDevant, MaisonSurface, OR, Pave, TRAIT, UnitePAC, poly, px, py } from "./IsometricHouseIllustration";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dessins en 3D légère des questions du simulateur (logement, statut,
@@ -152,12 +152,14 @@ export function tailleMaison(surface: number) {
   return s < 100 ? 0.74 + ((s - 30) / 70) * 0.26 : 1 + ((s - 100) / 150) * 0.2;
 }
 
-export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, taille = tailleMaison(surface) }: { surface: number; lueur: string; lumiere?: number; couleur?: string; taille?: number }) => (
+export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, pelouse = true, taille = tailleMaison(surface) }: { pelouse?: boolean; surface: number; lueur: string; lumiere?: number; couleur?: string; taille?: number }) => (
   <g transform={TRANSFORM_MAISON} style={couleur ? ({ ["--iso-fenetre" as string]: couleur } as React.CSSProperties) : undefined}>
-    <JardinDerriere />
+    {pelouse && <Pelouse surface={surface} />}
+    <JardinDerriere surface={surface} />
     <g data-maison style={{ transform: `scale(${taille.toFixed(3)})`, transformOrigin: `${px(30, 20).toFixed(1)}px ${py(30, 20, 0).toFixed(1)}px`, transition: TRANS }}>
       <ellipse cx={px(32, 40)} cy={py(32, 40, 0) + 4} rx="64" ry="20" fill="#0f2a47" opacity={0.07} />
       <MaisonSurface surface={surface} lueur={lueur} lumiere={lumiere} />
+      <Allee surface={surface} />
     </g>
     <UnitePAC />
     <JardinDevant surface={surface} />
@@ -390,7 +392,7 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
           <ellipse className="iso-radar" cx={piedX} cy={piedY} rx="34" ry="16" style={{ animationDelay: ".5s" }} />
         </g>
       )}
-      <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={choisi ? 1 : 0.35} />
+      <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={choisi ? 1 : 0.35} pelouse={false} />
       {/* Repère : il vole au-dessus de la maison, son ombre sur le toit suit le mouvement */}
       <ellipse className="iso-pin-ombre" cx={pinX} cy={toitY + 2} rx="8" ry="2.8" fill="#0b1a2c" />
       <g key={departement} className={choisi ? "iso-pin-saute" : undefined}>

@@ -184,10 +184,64 @@ export const UnitePAC = () => (
     <ellipse cx={px(88, 22)} cy={py(88, 22, 7.5)} rx="1.4" ry="1.4" fill={TRAIT} />
   </g>
 );
-export const JardinDerriere = () => <Arbre x={-48} y={-2} k={1.1} />;
+// Le jardin s'écarte quand la maison grandit : elle ne passe jamais devant l'arbre ni le buisson.
+const ecart = (surface: number) => {
+  const s = Math.min(250, Math.max(100, Number.isFinite(surface) ? surface : 100));
+  return s < 115 ? (s - 100) / 15 * 0.68 : 0.68 + ((s - 115) / 135) * 0.32; // 0 (≤ 100 m²) → 1 (250 m²)
+};
+const pousse = (dx: number, dy = 0): React.CSSProperties => ({ transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`, transition: TRANS });
+export const JardinDerriere = ({ surface = 100 }: { surface?: number }) => (
+  <g data-arbre style={pousse(-42 * ecart(surface))}><Arbre x={-48} y={-2} k={1.1} /></g>
+);
+// Pelouse aux bords doux, petite clôture blanche au fond et quelques fleurs devant : posées sous la maison.
+const FLEURS: [number, number, string][] = [[-6, 78, "#F472B6"], [4, 88, "#FBBF24"], [62, 74, "#FBBF24"], [54, 82, "#F472B6"], [-24, 50, "#fff"], [82, 48, "#fff"]];
+export const Pelouse = ({ surface = 100 }: { surface?: number }) => {
+  const id = useId().replace(/:/g, "");
+  const cx = px(28, 34);
+  const cy = py(28, 34, 0);
+  const cloture = (de: [number, number], a: [number, number], n: number) => {
+    const p = (t: number, z: number) => pt(de[0] + (a[0] - de[0]) * t, de[1] + (a[1] - de[1]) * t, z);
+    return (
+      <g stroke="#fff" strokeLinecap="round">
+        <polyline points={`${p(0, 3)} ${p(1, 3)}`} strokeWidth={1.3} />
+        <polyline points={`${p(0, 7)} ${p(1, 7)}`} strokeWidth={1.3} />
+        {Array.from({ length: n + 1 }, (_, i) => (
+          <polyline key={i} points={`${p(i / n, 0)} ${p(i / n, 9.5)}`} strokeWidth={2} />
+        ))}
+      </g>
+    );
+  };
+  const e = ecart(surface);
+  return (
+    <g data-pelouse>
+      <defs>
+        <radialGradient id={`p-${id}`}>
+          <stop offset="0" stopColor="#86CF72" />
+          <stop offset="0.72" stopColor="#A5DC8C" stopOpacity="0.95" />
+          <stop offset="0.86" stopColor="#BDE8A6" stopOpacity="0.7" />
+          <stop offset="1" stopColor="#D3F1C2" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <g style={{ transform: `scale(${(1 + e * 0.14).toFixed(3)})`, transformOrigin: `${cx.toFixed(1)}px ${cy.toFixed(1)}px`, transition: TRANS }}>
+        <ellipse cx={cx} cy={cy} rx="110" ry="46" fill={`url(#p-${id})`} />
+        <g filter="drop-shadow(0 1px 0.6px rgba(15,42,71,.35))">
+          {cloture([-34, -30], [-34, 34], 7)}
+          {cloture([-34, -30], [66, -30], 10)}
+        </g>
+        {FLEURS.map(([x, y, c], i) => (
+          <g key={i}>
+            <path d={`M${px(x, y)} ${py(x, y, 0)}v-4`} stroke="#4E9A45" strokeWidth={0.9} />
+            <circle cx={px(x, y)} cy={py(x, y, 5)} r="2" fill={c} />
+            <circle cx={px(x, y)} cy={py(x, y, 5)} r="0.7" fill="#B45309" />
+          </g>
+        ))}
+      </g>
+    </g>
+  );
+};
 // Allée de pierres : elle part de la porte vers l'avant (porte de l'extension
 // quand la maison en a une), sans jamais passer sous la maison.
-export const JardinDevant = ({ surface = 100 }: { surface?: number }) => {
+export const Allee = ({ surface = 100 }: { surface?: number }) => {
   const ext = surface >= 80;
   const dx = ext ? 27.5 : 17;
   const y0 = ext ? 71 : 45;
@@ -196,11 +250,15 @@ export const JardinDevant = ({ surface = 100 }: { surface?: number }) => {
       {[0, 8, 16].map((d, i) => (
         <ellipse key={i} cx={px(dx, y0 + d)} cy={py(dx, y0 + d, 0)} rx="4.6" ry="2.2" fill="#E2E8F0" stroke="#CBD5E1" strokeWidth={0.6} />
       ))}
-      <Buisson x={72} y={58} />
-      <Buisson x={-16} y={62} />
     </g>
   );
 };
+export const JardinDevant = ({ surface = 100 }: { surface?: number }) => (
+  <g>
+    <g style={pousse(3 * ecart(surface), 5 * ecart(surface))}><Buisson x={72} y={58} /></g>
+    <g data-buisson style={pousse(-17 * ecart(surface))}><Buisson x={-16} y={62} /></g>
+  </g>
+);
 
 // Couleur de l'énergie choisie à la 1re question (halo et fenêtres).
 export type Energie = "fioul" | "gaz" | "electrique" | "autre";
@@ -330,8 +388,10 @@ export default function IsometricHouseIllustration({
         </g>
 
         <g style={{ transform: `scale(${echelle.toFixed(3)})`, transformOrigin: `${hx.toFixed(1)}px ${py(40, 40, 0).toFixed(1)}px`, transition: TRANS }}>
-          <JardinDerriere />
-          <MaisonSurface surface={s} lueur={`lueur-${id}`} />
+          <Pelouse surface={s} />
+          <JardinDerriere surface={s} />
+          <g data-maison><MaisonSurface surface={s} lueur={`lueur-${id}`} /></g>
+          <Allee surface={s} />
           <JardinDevant surface={surface} />
 
           {/* 2. Unité extérieure de la pompe à chaleur + ondes de chaleur */}
