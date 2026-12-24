@@ -347,7 +347,7 @@ export default function RentaMeta({ email }: { email: string }) {
   // Entonnoir du formulaire sur la période (toutes sources du site, hors réactivation).
   // Depuis le 16/12 les coordonnées sont demandées tout à la fin : le compteur « resultat » compte cet écran.
   // « q4 » (chauffage) n'est pas suivi ici : sur /pac il est demandé avant le simulateur.
-  const ETAPES_FORM: [string, string][] = [["arrivee", "Arrivent sur le simulateur"], ["q5", "Département"], ["q6", "Foyer"], ["q7", "Revenus"], ["resultat", "Coordonnées"], ["simu_envoyee", "Demande envoyée"]];
+  const ETAPES_FORM: [string, string][] = [["arrivee", "Arrivent sur le simulateur"], ["q2", "Propriétaire"], ["q3", "Surface"], ["q5", "Code postal"], ["q6", "Foyer"], ["q7", "Revenus"], ["q8", "Échéance"], ["resultat", "Coordonnées"], ["simu_envoyee", "Demande envoyée"]];
   // `vus` : tout le site ; `vusPac` : seulement la page /pac (et ses pages par département).
   const [vus, vusPac] = (() => {
     const t: Record<string, number> = {};

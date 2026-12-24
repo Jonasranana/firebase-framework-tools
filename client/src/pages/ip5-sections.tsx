@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { pubOrigine } from "@/lib/pubOrigine";
 import {
+  KeyRound,
+  CalendarClock,
   Leaf,
   PiggyBank,
   ShieldCheck,
@@ -46,7 +48,8 @@ import {
   StepIllustration,
   IllustrationStyles,
 } from "./simulator-illustrations";
-import { IsometricLocationIllustration, IsometricHouseholdIllustration, IsometricIncomeIllustration, IsometricContactIllustration, COULEURS_PROFIL, type ProfilAides } from "@/components/IsometricStepScenes";
+import { IsometricOwnerIllustration, type Statut, IsometricLocationIllustration, IsometricHouseholdIllustration, IsometricIncomeIllustration, IsometricTimelineIllustration, type Delai, IsometricContactIllustration, COULEURS_PROFIL, type ProfilAides } from "@/components/IsometricStepScenes";
+import SurfacePicker from "@/components/SurfacePicker";
 import IsometricHousingTypeIllustration, { type TypeLogement } from "@/components/IsometricHousingTypeIllustration";
 
 // Bibliothèque partagée des sections du site IP5 Énergie. Chaque page
@@ -249,10 +252,9 @@ export const PAC_MODELS: {
   },
 ];
 
-// Parcours court (24/12, demande de Jonas, d'après les étapes où les visiteurs partaient) : propriétaire d'une maison,
-// chauffage (déjà donné sur /pac), département, foyer, revenus, puis prénom et téléphone. La surface et le délai se
-// demandent au téléphone. Les numéros d'origine sont gardés pour comparer les compteurs (q1, q5…) avec avant.
-const parcours = (chauffageDonne: boolean) => (chauffageDonne ? [1, 5, 6, 7] : [1, 4, 5, 6, 7]);
+// Ordre : logement, statut, surface, chauffage (déjà donné sur /pac), département, foyer, revenus, délai, puis prénom
+// et téléphone. Surface, foyer, revenus et délai sont facultatifs : « Passer cette question » (24/12, demande de Jonas).
+const parcours = (chauffageDonne: boolean) => (chauffageDonne ? [1, 2, 3, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]);
 const COORDONNEES = 9;
 const RESULTAT = 10;
 
@@ -331,7 +333,7 @@ function rewardFor(key: keyof SimulatorData, value: string): string | null {
     case "department":
       return "C'est noté ! Nous appliquons le barème d'aides de votre département.";
     case "householdSize":
-      return "Merci ! Encore une question.";
+      return "Merci ! Plus que 2 petites questions.";
     case "incomeBracket":
       return value.includes("rose")
         ? "C'est noté : les primes CEE restent accessibles à tous les profils."
@@ -405,6 +407,7 @@ const climateZone = (department: string) => {
 export type SimulationResult =
   | { kind: "aides"; profile: string; zone: string }
   | { kind: "rose"; zone: string }
+  | { kind: "a_calculer"; zone: string } // revenus non donnés (question passée)
   | { kind: "h3" }
   | { kind: "locataire" }
   | { kind: "etude" };
@@ -421,6 +424,7 @@ export function computeSimulationResult(d: {
   if (d.ownerStatus === "Locataire") return { kind: "locataire" };
   if (d.housingType === "Appartement" || !["Fioul", "Gaz"].includes(d.currentHeating))
     return { kind: "etude" };
+  if (!d.incomeBracket) return { kind: "a_calculer", zone };
   const bracket = d.incomeBracket.toLowerCase();
   const profile = ["Bleu", "Jaune", "Violet"].find((p) => bracket.includes(p.toLowerCase()));
   if (!profile) return { kind: "rose", zone };
@@ -432,6 +436,8 @@ export function describeSimulationResult(r: SimulationResult): string {
   switch (r.kind) {
     case "aides":
       return `${r.profile} ${r.zone} — droit aux aides annoncé, reste à charge à calculer avec le conseiller`;
+    case "a_calculer":
+      return `Zone ${r.zone} — prime possible, revenus non donnés : à demander au téléphone`;
     case "rose":
       return `Rose ${r.zone} — CEE seule, reste à charge à prévoir`;
     case "h3":
@@ -635,13 +641,13 @@ async function submitLead(
     ? appMod.getApp()
     : appMod.initializeApp(FIREBASE_CONFIG);
   const db = fsMod.getFirestore(app);
-  // Surface et délai ne sont plus demandés : rien d'inventé dans la fiche.
-  const { company, firstName, lastName, surface, projectTiming, ...lead } = data;
+  const { company, firstName, lastName, surface, ...lead } = data;
   dernierLeadId = "";
   const nouveau = await fsMod.addDoc(fsMod.collection(db, "ip5_leads"), {
     // Pub d'origine (paramètres utm du lien Meta), pour savoir quelle annonce amène des clients.
     ...(pubOrigine() ? { pub: pubOrigine() } : {}),
     ...lead,
+    ...(surface > 0 ? { surface } : {}), // question passée : rien d'inventé dans la fiche
     // Recombiné en un seul champ « Prénom Nom » : c'est le format attendu par
     // tout le reste du pipeline (extraction du prénom pour les e-mails et la
     // colonne Monday "🙋 Prénom (Auto)"), et un formulaire à 2 champs garantit
@@ -987,7 +993,7 @@ const useRetourTelephone = (onBack?: () => void) => {
   }, []);
 };
 
-export const EnteteSimuMobile = ({ onBack, progress, reste = 0 }: { onBack?: () => void; progress: number; reste?: number }) => {
+export const EnteteSimuMobile = ({ onBack, onPasser, progress, reste = 0 }: { onBack?: () => void; onPasser?: () => void; progress: number; reste?: number }) => {
   useRetourTelephone(onBack);
   return (
   <div className="ip5-simu ip5-entete-mobile lg:hidden px-4 pt-3 pb-3 border-b border-slate-200 bg-white">
@@ -999,7 +1005,14 @@ export const EnteteSimuMobile = ({ onBack, progress, reste = 0 }: { onBack?: () 
       ) : (
         <span className="text-[15px] font-bold text-[#0f2a47]">Simulation des aides</span>
       )}
-      <span className="text-[12.5px] font-medium text-slate-400">Gratuit · sans engagement</span>
+      {/* Question facultative : le lien est toujours visible, au même endroit. */}
+      {onPasser ? (
+        <button type="button" onClick={onPasser} className="-mr-1.5 rounded-lg px-1.5 py-1 text-[14px] font-semibold text-[#1f4b7f] underline underline-offset-2 active:bg-slate-100">
+          Passer cette question
+        </button>
+      ) : (
+        <span className="text-[12.5px] font-medium text-slate-400">Gratuit · sans engagement</span>
+      )}
     </div>
     <div className="mt-2.5 h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
       <div className="relative h-full rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 overflow-hidden transition-[width] duration-500 ease-out" style={{ width: `${Math.max(4, Math.min(100, progress))}%` }}>
@@ -1473,6 +1486,7 @@ export type SimulationCommencee = {
   radiateurs: "" | "oui" | "nsp";
   housingType: string;
   ownerStatus: string;
+  surface: number; // 0 : question passée
   department: string;
   postalCode: string;
 };
@@ -1481,7 +1495,6 @@ export function simulationCommencee(): SimulationCommencee | null {
   try {
     const r = JSON.parse(localStorage.getItem(CLE_REPRISE) || "null") as SimulationCommencee | null;
     if (!r || !(Date.now() - r.le < 14 * 86400000) || ![3, 5, 6].includes(r.step)) return null;
-    if (r.step === 3) r.step = 5; // la question de la surface n'existe plus
     if (!r.currentHeating || !r.housingType || !r.ownerStatus || (r.step > 5 && !r.department)) return null;
     return r;
   } catch {
@@ -1529,11 +1542,14 @@ export const Simulator = ({
     ...(reprise && {
       housingType: reprise.housingType,
       ownerStatus: reprise.ownerStatus,
+      ...(reprise.surface > 0 && { surface: reprise.surface }),
       department: reprise.department,
       postalCode: reprise.postalCode,
     }),
   });
   const heatingPreset = !!initialHeating;
+  // Surface passée : les dessins gardent une maison de taille moyenne, la fiche reste vide.
+  const [surfacePassee, setSurfacePassee] = useState(!!reprise && reprise.step > 3 && !(reprise.surface > 0));
   const [reward, setReward] = useState<string | null>(null);
   const [errors, setErrors] = useState<{
     firstName?: string;
@@ -1607,10 +1623,10 @@ export const Simulator = ({
   // /pac seulement (chauffage déjà choisi) : garde les premières réponses pour pouvoir reprendre plus tard.
   useEffect(() => {
     if (step === RESULTAT) return oublierSimulation(); // demande envoyée
-    if (!heatingPreset || step < 5 || formData.housingType !== "Maison" || formData.ownerStatus === "Locataire") return;
+    if (!heatingPreset || step < 3 || formData.housingType !== "Maison" || formData.ownerStatus === "Locataire") return;
     try {
       const { housingType, ownerStatus, department, postalCode } = formData;
-      const r: SimulationCommencee = { le: Date.now(), step: Math.min(step, 6), currentHeating: initialHeating, radiateurs, housingType, ownerStatus, department, postalCode };
+      const r: SimulationCommencee = { le: Date.now(), step: Math.min(step, 6), currentHeating: initialHeating, radiateurs, housingType, ownerStatus, surface: surfacePassee ? 0 : formData.surface, department, postalCode };
       localStorage.setItem(CLE_REPRISE, JSON.stringify(r));
     } catch {
       /* stockage bloqué : pas de reprise possible */
@@ -1637,12 +1653,12 @@ export const Simulator = ({
   // réponse qui vient d'être donnée.
   const advance = (rewardMsg: string | null, data: SimulatorData = formData) => {
     setGoingBack(false);
-    if (step === 1 && data.housingType === "Appartement" && data.ownerStatus !== "Locataire") {
+    if (step === 1 && data.housingType === "Appartement") {
       setReward(null);
       setApartStop(true);
       return;
     }
-    if (step === 1 && data.ownerStatus === "Locataire" && !tenantChoice) {
+    if (step === 2 && data.ownerStatus === "Locataire" && !tenantChoice) {
       setReward(null);
       setTenantShare(false);
       setTenantChoice(true);
@@ -1653,6 +1669,17 @@ export const Simulator = ({
   };
 
   const nextStep = (from: number) => parcours(heatingPreset).find((e) => e > from) ?? COORDONNEES;
+
+  // Question facultative : on avance sans réponse. Sans la taille du foyer, les tranches de revenus n'ont pas de sens : on passe les deux.
+  const passer = () => {
+    if (picked) return;
+    if (step === 3) setSurfacePassee(true);
+    else setFormData((d) => ({ ...d, ...(step === 6 && { householdSize: "" }), ...(step <= 7 && { incomeBracket: "" }), ...(step === 8 && { projectTiming: "" }) }));
+    setGoingBack(false);
+    setReward(null);
+    setStep(step === 6 ? 8 : nextStep(step));
+  };
+  const facultative = [3, 6, 7, 8].includes(step);
 
   const prevStep = () => {
     window.clearTimeout(pickTimer.current);
@@ -1677,16 +1704,20 @@ export const Simulator = ({
     }
     if (step > 1) {
       setReward(null);
-      setStep(parcours(heatingPreset).filter((e) => e < step).pop() ?? 1);
+      // Foyer passé : la question des revenus n'a pas été posée.
+      setStep(step === 8 && !formData.householdSize ? 6 : parcours(heatingPreset).filter((e) => e < step).pop() ?? 1);
     }
   };
 
   // Temps laissé pour voir l'animation du dessin avant la question suivante
   // (la clé qui va à la porte, la famille qui apparaît, l'aiguille des aides…).
   const DELAI_ANIMATION: Partial<Record<keyof SimulatorData, number>> = {
+    housingType: 400,
+    ownerStatus: 850,
     department: 400,
     householdSize: 550,
     incomeBracket: 550,
+    projectTiming: 550,
   };
   const choose = (key: keyof SimulatorData, value: string) => {
     if (picked) return; // une réponse est déjà en cours de validation
@@ -1701,24 +1732,6 @@ export const Simulator = ({
       advance(rewardFor(key, value), next);
     }, DELAI_ANIMATION[key] ?? 400);
   };
-  // Première question : logement et statut en une seule réponse.
-  const choisirSituation = (type: "Maison" | "Appartement" | "Locataire") => {
-    if (picked) return;
-    const next = { ...formData, housingType: type === "Locataire" ? "" : type, ownerStatus: type === "Locataire" ? "Locataire" : "Propriétaire" };
-    setApartChoix("");
-    setFormData(next);
-    setPicked(`situation:${type}`);
-    if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(10);
-    pickTimer.current = window.setTimeout(() => {
-      setPicked(null);
-      advance(type === "Maison" ? rewardFor("housingType", type) : null, next);
-    }, 450);
-  };
-  const situationProps = (type: "Maison" | "Appartement" | "Locataire") => ({
-    onClick: () => choisirSituation(type),
-    picked: picked === `situation:${type}`,
-    dimmed: !!picked && picked !== `situation:${type}`,
-  });
   const isPicked = (key: keyof SimulatorData, value: string) => picked === `${key}:${value}`;
   const pickProps = (key: keyof SimulatorData, value: string) => ({
     onClick: () => choose(key, value),
@@ -1758,7 +1771,7 @@ export const Simulator = ({
 
     setIsSubmitting(true);
     try {
-      const data = { ...formData, consent: true }; // accord donné en cliquant sur le bouton
+      const data = { ...formData, surface: surfacePassee ? 0 : formData.surface, consent: true }; // accord donné en cliquant sur le bouton
       await submitLead(data, effectiveSource, {
         simulationResult: resultatAffiche(data),
         sessionId: getVisitId(),
@@ -1779,6 +1792,7 @@ export const Simulator = ({
     setStep(1);
     setErrors({});
     setFormData(INITIAL_DATA);
+    setSurfacePassee(false);
     setApartChoix("");
   };
 
@@ -1893,10 +1907,13 @@ export const Simulator = ({
   const apercu = (() => {
     const r = computeSimulationResult(formData);
     const lieu = formData.department.split(" - ").slice(1).join(" - ");
-    const base = { ton: "bleu", haut: lieu, suite: "Un conseiller vous rappelle, gratuitement.", bouton: "Être rappelé(e)", estimation: false };
+    const maison = [lieu, surfacePassee ? "" : `${formData.surface} m²`].filter(Boolean).join(" · ");
+    const base = { ton: "bleu", haut: maison, suite: "Un conseiller vous rappelle, gratuitement.", bouton: "Être rappelé(e)", estimation: false };
     switch (r.kind) {
       case "aides":
-        return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${lieu}`, titre: <>Vous avez droit aux aides*</>, bas: "Votre reste à charge exact, calculé avec un conseiller.", bouton: "Confirmer mes aides", estimation: true };
+        return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, titre: <>Vous avez droit aux aides*</>, bas: "Votre reste à charge exact, calculé avec un conseiller.", bouton: "Confirmer mes aides", estimation: true };
+      case "a_calculer":
+        return { ...base, ton: "vert", titre: <>Une prime est possible*</>, bas: "Son montant dépend de vos revenus : un conseiller le calcule avec vous.", bouton: "Calculer mes aides", estimation: true };
       case "rose":
         return { ...base, titre: <>Une prime est possible*</>, bas: "Un reste à charge est à prévoir.", suite: "Un conseiller le chiffre avec vous, gratuitement.", bouton: "Connaître mon prix", estimation: true };
       case "h3":
@@ -2041,21 +2058,48 @@ export const Simulator = ({
       case 1:
         return (
           <div>
-            <h3 className={Q}>Vous êtes propriétaire de…&nbsp;?</h3>
-            <p className={SUB}>Les aides vont au propriétaire du logement.</p>
+            <h3 className={Q}>Quel est votre type de logement&nbsp;?</h3>
+            <p className={SUB}>Pour adapter les aides à votre logement.</p>
             <div className="grid grid-cols-2 gap-3">
               <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("maison")} onPointerLeave={() => setSurvolLogement(null)}>
-                <Choice layout="tile" tint="gold" icon={Home} title="Maison" hint="Ou achat en cours" {...situationProps("Maison")} />
+                <Choice layout="tile" tint="gold" icon={Home} title="Maison" hint="Individuelle" {...pickProps("housingType", "Maison")} />
               </div>
               <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("appartement")} onPointerLeave={() => setSurvolLogement(null)}>
-                <Choice layout="tile" tint="gold" icon={Building} title="Appartement" hint="En copropriété" delay={60} {...situationProps("Appartement")} />
+                <Choice layout="tile" tint="gold" icon={Building} title="Appartement" hint="En copropriété" delay={60} {...pickProps("housingType", "Appartement")} />
               </div>
-            </div>
-            <div className="mt-3">
-              <Choice tint="slate" accent="#64748B" icon={UserRound} title="Je suis locataire" delay={90} {...situationProps("Locataire")} />
             </div>
           </div>
         );
+      case 2:
+        return (
+          <div>
+            <h3 className={Q}>Vous êtes…&nbsp;?</h3>
+            <p className={SUB}>Les aides diffèrent selon votre situation.</p>
+            <div className="space-y-2.5">
+              {[
+                { value: "Propriétaire", hint: "Vous habitez votre logement", tint: "gold" as Tint, icon: KeyRound, accent: "#F59E0B" },
+                { value: "Bientôt propriétaire", hint: "Achat en cours ou prévu", tint: "blue" as Tint, icon: Home, accent: "#2563EB" },
+                { value: "Locataire", hint: "Votre propriétaire décide des travaux", tint: "slate" as Tint, icon: UserRound, accent: "#64748B" },
+              ].map((o, i) => (
+                <div key={o.value} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(o.value)} onPointerLeave={() => setSurvol(null)}>
+                  <Choice tint={o.tint} accent={o.accent} icon={o.icon} title={o.value} hint={o.hint} delay={i * 150} {...pickProps("ownerStatus", o.value)} />
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      case 3: {
+        return (
+          <div className="text-center">
+            <h3 className={Q}>Quelle est la surface à chauffer&nbsp;?</h3>
+            <p className={SUB}>Une estimation suffit.</p>
+            <SurfacePicker value={formData.surface} onChange={(v) => setFormData({ ...formData, surface: v })} />
+            <Button onClick={() => { setSurfacePassee(false); advance(`${formData.surface} m², c'est noté !`); }} className={`w-full ${CTA}`}>
+              Continuer <ArrowRight size={18} />
+            </Button>
+          </div>
+        );
+      }
       case 4:
         return (
           <div>
@@ -2114,7 +2158,7 @@ export const Simulator = ({
         return (
           <div className="text-center">
             <h3 className={Q}>Combien de personnes composent votre foyer&nbsp;?</h3>
-            <p className={SUB}>Indispensable pour calculer vos subventions.</p>
+            <p className={SUB}>Pour calculer votre prime au plus juste.</p>
             <div className="grid grid-cols-5 gap-2 mb-3">
               {["1", "2", "3", "4", "5+"].map((num, i) => (
                 <div key={num} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(num)} onPointerLeave={() => setSurvol(null)}>
@@ -2163,6 +2207,24 @@ export const Simulator = ({
           </div>
         );
       }
+      case 8:
+        return (
+          <div>
+            <h3 className={Q}>C'est pour quand&nbsp;?</h3>
+            <p className={SUB}>Votre estimation est prête juste après.</p>
+            <div className="space-y-2.5">
+              {[
+                { value: "Dès que possible", hint: "Je veux avancer rapidement", icon: Zap, tint: "orange" as Tint, accent: "#F59E0B" },
+                { value: "Dans les 6 mois", hint: "Je prépare mon projet", icon: CalendarClock, tint: "blue" as Tint, accent: "#2563EB" },
+                { value: "Je me renseigne", hint: "Je compare et je réfléchis", icon: Search, tint: "slate" as Tint, accent: "#64748B" },
+              ].map((o, i) => (
+                <div key={o.value} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(o.value)} onPointerLeave={() => setSurvol(null)}>
+                  <Choice tint={o.tint} accent={o.accent} icon={o.icon} title={o.value} hint={o.hint} delay={i * 60} {...pickProps("projectTiming", o.value)} />
+                </div>
+              ))}
+            </div>
+          </div>
+        );
       case 9:
         // Coordonnées, tout à la fin : toutes les réponses sont données, l'estimation est prête.
         return (
@@ -2257,6 +2319,20 @@ export const Simulator = ({
                   <b>Votre reste à charge exact, calculé avec un conseiller</b> :
                   il vous rappelle et fait le calcul avec votre avis
                   d'imposition.
+                </p>
+              </>,
+              smallPrint,
+            );
+            break;
+          case "a_calculer":
+            content = box(
+              "bg-green-50 border-green-200",
+              `Merci${prenom ? ` ${prenom}` : ""}, votre demande est bien reçue`,
+              <>
+                <p>Une prime est possible pour {equipement}. Son montant dépend de vos revenus.</p>
+                <p>
+                  Votre conseiller vous rappelle pour calculer vos aides et
+                  votre reste à charge avec vous.
                 </p>
               </>,
               smallPrint,
@@ -2370,11 +2446,11 @@ export const Simulator = ({
   const retourCoordonnees = () => {
     setGoingBack(true);
     setErrors({});
-    setStep(7);
+    setStep(8);
   };
   const inQuestions = step < COORDONNEES;
-  // « Plus que 3 questions » : dès la 1re question sur /pac (chauffage déjà donné), ensuite ailleurs.
-  const reste = inQuestions && (heatingPreset || step > 1) ? questionsRestantes(step, heatingPreset) : 0;
+  // « Plus que 3 questions » : à partir du département, quand il en reste peu.
+  const reste = inQuestions && step >= 5 ? questionsRestantes(step, heatingPreset) : 0;
   const headerLabel = !inQuestions
     ? step === COORDONNEES
       ? "Votre estimation"
@@ -2383,7 +2459,9 @@ export const Simulator = ({
       ? `Plus que ${reste} questions`
       : reste === 1
         ? "Dernière question"
-        : "C'est parti !";
+        : step <= 2
+          ? "C'est parti !"
+          : "Ça avance bien";
   // La barre démarre déjà un peu remplie ; presque pleine aux coordonnées.
   const etapes = parcours(heatingPreset);
   const progressPct = surCoordonnees ? 94 : step === RESULTAT ? 100 : Math.round(15 + (75 * Math.max(0, etapes.indexOf(step))) / etapes.length);
@@ -2411,6 +2489,7 @@ export const Simulator = ({
       <EnteteSimuMobile
         progress={progressPct}
         reste={reste}
+        onPasser={facultative ? passer : undefined}
         onBack={surCoordonnees ? retourCoordonnees : step > 1 && inQuestions ? prevStep : inQuestions && onExit ? onExit : undefined}
       />
       {/* En-tête du simulateur : titre, étape et barre de progression en segments. */}
@@ -2429,6 +2508,11 @@ export const Simulator = ({
             <span className="inline-flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap">
               <Sparkles size={16} className="text-amber-300" /> <span className="text-[14px]">Simulateur d'aides 2026</span>
             </span>
+          )}
+          {facultative && (
+            <button type="button" onClick={passer} className="ml-auto text-[13px] font-semibold text-white underline underline-offset-2 whitespace-nowrap">
+              Passer cette question
+            </button>
           )}
           <span className="text-[12px] font-semibold text-white/85 bg-white/10 border border-white/15 rounded-full px-2.5 py-0.5 whitespace-nowrap">
             {headerLabel}
@@ -2453,7 +2537,7 @@ export const Simulator = ({
         </div>
         {step === 1 && (
           <p className="relative mt-3 flex items-center gap-3 text-[11.5px] text-white/80">
-            <span className="flex items-center gap-1"><Clock size={12} /> 30 secondes</span>
+            <span className="flex items-center gap-1"><Clock size={12} /> 1 minute</span>
             <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Gratuit</span>
             <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
           </p>
@@ -2462,7 +2546,7 @@ export const Simulator = ({
 
       <div className="p-5 pt-5 max-lg:px-4 max-lg:pt-4 md:p-7">
         {!pro && inQuestions && !reste && (
-          <p className="text-center text-xs font-bold text-slate-400 -mt-1 mb-3">🚀 C'est parti !</p>
+          <p className="text-center text-xs font-bold text-slate-400 -mt-1 mb-3">{step <= 2 ? "🚀 C'est parti !" : "💪 Vous êtes à mi-chemin"}</p>
         )}
 
         {reward && inQuestions && (
@@ -2493,9 +2577,15 @@ export const Simulator = ({
                     activeType={
                       apartStop
                         ? survolLogement === "maison" ? "maison" : "appartement"
-                        : picked === "situation:Maison" ? "maison" : picked === "situation:Appartement" ? "appartement" : survolLogement
+                        : picked === "housingType:Maison" ? "maison" : picked === "housingType:Appartement" ? "appartement" : survolLogement
                     }
                   />
+                ) : step === 2 ? (
+                  <IsometricOwnerIllustration surface={formData.surface} statut={(() => {
+                    const v = picked?.startsWith("ownerStatus:") ? picked.split(":")[1] : survol;
+                    const m: Record<string, Statut> = { "Propriétaire": "proprietaire", "Bientôt propriétaire": "bientot", "Locataire": "locataire" };
+                    return v ? m[v] ?? null : null;
+                  })()} />
                 ) : step === 5 ? (
                   <IsometricLocationIllustration surface={formData.surface} departement={formData.department} />
                 ) : step === 6 ? (
@@ -2508,6 +2598,12 @@ export const Simulator = ({
                     const v = picked?.startsWith("incomeBracket:") ? picked.split(":")[1] : survol;
                     const b = v ? getIncomeBrackets(formData.department, formData.householdSize).find((x) => x.value === v) : undefined;
                     return b ? (b.profile.toLowerCase() as ProfilAides) : null;
+                  })()} />
+                ) : step === 8 ? (
+                  <IsometricTimelineIllustration surface={formData.surface} activeTimeline={(() => {
+                    const v = picked?.startsWith("projectTiming:") ? picked.split(":")[1] : survol;
+                    const m: Record<string, Delai> = { "Dès que possible": "asap", "Dans les 6 mois": "6months", "Je me renseigne": "research" };
+                    return v ? m[v] ?? null : null;
                   })()} />
                 ) : (
                   <StepIllustration step={step} surface={formData.surface} />

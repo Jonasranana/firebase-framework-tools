@@ -194,7 +194,7 @@ const QuickShell = ({
         </span>
       </div>
       <p className="mt-2 sm:mt-3 flex items-center gap-3 text-[11.5px] text-white/80">
-        <span className="flex items-center gap-1"><Clock size={12} /> 30 secondes</span>
+        <span className="flex items-center gap-1"><Clock size={12} /> 1 minute</span>
         <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Gratuit</span>
         <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
       </p>
@@ -449,7 +449,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
               {[
                 `Chauffage : ${HEATING_OPTIONS.find((o) => o.value === commencee.currentHeating)?.label ?? commencee.currentHeating}`,
                 `${commencee.housingType}, ${commencee.ownerStatus.toLowerCase()}`,
-                ...(commencee.department ? [commencee.department.split(" - ").slice(1).join(" - ")] : []),
+                ...(commencee.step > 3 ? [[commencee.surface > 0 ? `${commencee.surface} m²` : "", commencee.department.split(" - ").slice(1).join(" - ")].filter(Boolean).join(" · ")].filter(Boolean) : []),
               ].map((l) => (
                 <li key={l} className="flex items-center gap-2.5 font-semibold">
                   <CheckCircle2 size={18} className="shrink-0 text-emerald-600" /> {l}
@@ -541,7 +541,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
           ))}
         </div>
         <p className="lg:hidden mt-2.5 text-center text-[13px] text-slate-600">
-          Résultat en <b className="text-[#0f2a47]">30 secondes</b>, sans inscription
+          Résultat en <b className="text-[#0f2a47]">1 minute</b>, sans inscription pour commencer
         </p>
         </>
         )}

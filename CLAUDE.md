@@ -1187,12 +1187,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 68 tests ; 12 pages à 390, 1440 et 1920 px ; premier écran de /pac avec les deux titres sur 4 téléphones ; parcours complets ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
 - Statut : go de Jonas du 24/12, PR 546, version `ea08b3a`, déploiement n° 665 réussi. Hors code : les pubs Meta et le formulaire Facebook peuvent encore dire « 100 % » ou « 31 décembre » (à vérifier par Jonas).
 
-### 2026-12-24 — Simulateur court, d'après les étapes où les visiteurs partent (préparé, pas en ligne)
+### 2026-12-24 — Simulateur : « Passer cette question » (préparé, pas en ligne)
 
-- Demande de Jonas (« ultra simple, rapide et efficace »). Du 17 au 24/12, visiteurs de la pub : 455 visites, 57 chauffage, 32 simulateur, 28, 26, 21 département, 14 foyer, 14 revenus, 13 délai, 13 coordonnées, 8 demandes.
-- `client/src/pages/ip5-sections.tsx` (toutes les pages du simulateur) : 4 questions après le chauffage au lieu de 7 : « Vous êtes propriétaire de… ? » (maison ou achat en cours / appartement / locataire, une seule réponse), département, foyer, revenus, puis prénom et téléphone. Surface, délai et écran « Calcul en cours » retirés. « Plus que N questions » dès le début sur /pac. Animations plus courtes. Ancien code des coordonnées en cours de route retiré.
-- La fiche ne contient plus la surface ni le délai (rien d'inventé : non envoyés) : à demander au téléphone. « Bientôt propriétaire » est maintenant noté « Propriétaire ». Un locataire n'a plus de type de logement. Un bon profil garde une note au vert (80 au lieu de 90 au plus).
-- Foyer et revenus gardés : une touche chacun, presque aucun départ, nécessaires au profil d'aides. `CampagnePAC.tsx` : « Résultat en 30 secondes, sans inscription », reprise adaptée (une ancienne simulation arrêtée à la surface repart au département). `RentaMeta.tsx` : étapes à jour (les numéros q1, q5, q6, q7 ne changent pas, donc comparables).
-- Reste à surveiller : 25 personnes sur 57 s'arrêtent juste après le chauffage (sans doute électrique ou autre sans radiateurs à eau) ; réponses comptées depuis le 24/12 seulement.
-- Vérifié : tsc 0 erreur, build OK, 68 tests ; parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830, ordinateur (fausse base) ; locataire, appartement, électrique, H3, reprise, retours ; accueil et /solaire ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
-- Statut : branche seulement, en attente du go de Jonas.
+- Version courte (4 questions) préparée puis refusée par Jonas : il garde toutes les questions, mais on doit pouvoir continuer sans répondre à celles qui ne sont pas indispensables.
+- `client/src/pages/ip5-sections.tsx` (toutes les pages du simulateur) : lien « Passer cette question » en haut à droite (toujours visible, téléphone et ordinateur) sur la surface, le foyer, les revenus et le délai. Foyer passé → les revenus sont passés aussi (les tranches dépendent du foyer). Chauffage, logement, statut et département restent obligatoires.
+- Réponse passée : rien d'inventé dans la fiche (surface absente, autres champs vides). Sans revenus : nouveau résultat « Une prime est possible, son montant dépend de vos revenus » (fiche : « prime possible, revenus non donnés : à demander au téléphone »).
+- Aussi : écran d'attente « Calcul en cours » retiré, animations un peu plus courtes, ancien code des coordonnées en cours de route retiré. `CampagnePAC.tsx` : la reprise n'affiche pas une surface passée.
+- Chiffres (visiteurs de la pub, 9 au 15/12 et 17 au 24/12) : la surface fait partir 7 personnes sur 53. Reste à surveiller : 25 sur 57 s'arrêtent juste après le chauffage.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; parcours complets avec et sans réponses sur 360 × 740, 390 × 664, 412 × 740, 430 × 830 et ordinateur (fausse base) ; locataire, électrique, Rose, reprise, retours, accueil sombre ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : branche seulement (PR 547 ouverte), en attente du go de Jonas.
