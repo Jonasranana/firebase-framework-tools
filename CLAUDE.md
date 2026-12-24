@@ -1203,3 +1203,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Défaut corrigé (`functions/metaLeadResume.js`) : sans code postal, le simulateur envoie « 59 - Nord », que le mail lisait mal (« 59 - NORD · ? ») ; l'alerte zone H3 ne sortait pas non plus. La fiche du CRM n'était pas touchée.
 - Vérifié : 70 tests (2 nouveaux), aperçu du mail à 390 et 320 px sans débordement. Aucun mail envoyé. Client non modifié.
 - Statut : « oui go mets le mail en ligne » de Jonas du 24/12, PR 548, version `e7ae81c`, déploiement n° 667 réussi. À voir en vrai au prochain lead du simulateur.
+
+### 2026-12-24 — /pac sur téléphone : style modernisé, écran qui ne bouge plus (préparé, pas en ligne)
+
+- Maquette validée par Jonas (« Go »), d'après sa demande : garder notre simulation et notre style, en plus moderne, et que rien ne monte ni ne descende entre les questions.
+- `client/src/pac-moderne.css` (nouveau) : tout le style, limité à `html.ip5-mod` (posé par `CampagnePAC.tsx`, /pac et pages départements, téléphone seulement). `html.ip5-question` : pendant les questions, le simulateur occupe exactement l'écran, la page ne défile pas ; dessin, titre et réponses à la même hauteur partout. Clair et sombre.
+- `ip5-sections.tsx` (`Simulator`, option `fixe`, /pac seulement) : « Plus que N questions » posé sur le dessin, résultat à la place du titre sur l'écran des coordonnées, plus de remontée automatique de la page. Titres raccourcis sur téléphone (« Maison ou appartement ? », « Combien de personnes ? », « Vos revenus de l'année ? »…), longs sur ordinateur.
+- Dessins : maison à la même place et à la même taille à toutes les questions (surface comprise, avec un panneau « 100 m² ») ; dessin ajouté aux écrans des radiateurs ; plan du département sombre en mode sombre.
+- Changent aussi un peu ailleurs : la maison de la question « logement » et les titres courts sur téléphone (accueil, /solaire, pages villes) ; le panneau de surface sur /pac ordinateur.
+- Vérifié sur le site compilé (faux Firebase, aucune demande envoyée) : parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830 sombre, positions identiques à chaque question, rien ne défile ni ne déborde ; les deux titres du test A / B, page département, radiateurs, rappel, reprise, menu, retour du téléphone ; accueil, /solaire, page ville ; ordinateur 1440 et 1920 px ; tsc 0 erreur, build OK, 70 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone (Safari).
+- Statut : branche seulement, en attente du go de Jonas (fusion + déploiement).
