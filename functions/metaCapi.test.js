@@ -101,3 +101,24 @@ test("montants : formats français, zéro, négatif", async (t) => {
   }
   assert.deepEqual(values, [1234.5, 2500, 2500.75, 0, 2500]);
 });
+
+test("demande du site sans accord pour les cookies de pub : rien ne part chez Meta", async (t) => {
+  const envois = [];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    envois.push(JSON.parse(options.body).data[0].event_id);
+    return { ok: true, text: async () => '{"events_received":1}' };
+  });
+  const db = {
+    doc: () => ({ get: async () => ({ exists: false, data: () => ({ actif: true, token: "test", pixels: "123456" }) }), set: async () => {}, update: async () => {} }),
+    collection: () => ({ add: async () => {} }),
+  };
+  const trigger = (_, handler) => handler;
+  const { metaCapiEtapeLead } = factory({ db, logger: { warn() {} }, FieldValue: { serverTimestamp: Date.now }, onDocumentCreated: trigger, onDocumentUpdated: trigger });
+  for (const accordPub of ["non", "oui", undefined]) {
+    await metaCapiEtapeLead({
+      time: new Date().toISOString(), params: { leadId: `a_${accordPub}` },
+      data: { before: { data: () => ({ status: "nouveau_lead" }) }, after: { data: () => ({ status: "interesse", source: "landing-pac-meta", accordPub }) } },
+    });
+  }
+  assert.deepEqual(envois, ["a_oui_qualifie", "a_undefined_qualifie"]); // anciennes fiches (sans choix noté) : comme avant
+});

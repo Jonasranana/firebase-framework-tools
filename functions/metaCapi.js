@@ -193,6 +193,8 @@ module.exports = ({ db, logger, FieldValue, onDocumentUpdated, onDocumentCreated
       if (!avant || !apres || apres.deletedAt) return;
       if (avant.status === apres.status && avant.fields?.vientDeMeta === apres.fields?.vientDeMeta) return;
       if ((apres.board || "leads") !== "leads" || !vientDeMeta(apres)) return;
+      // Demande du site : le visiteur n'a pas accepté le suivi publicitaire, rien ne part chez Meta.
+      if (apres.accordPub === "non") return;
       const quoi = await etape(apres.status);
       if (!quoi) return;
       // Pas activé (pas de jeton) : on ne marque rien, pour envoyer normalement une fois activé.

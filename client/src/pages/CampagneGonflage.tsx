@@ -21,6 +21,7 @@ import {
   FRENCH_PHONE_REGEX,
 } from "./ip5-sections";
 import { FIREBASE_CONFIG } from "./site-chrome";
+import { accordPub, signalerMeta } from "@/lib/accordPub";
 
 // ─────────────────────────────────────────────────────────────────────────
 // LANDING PAGE DÉDIÉE — Stations de gonflage des pneumatiques (CEE, fiche
@@ -203,11 +204,12 @@ async function submitProLead(
     projectType: "Station de gonflage",
     consent: data.consent,
     source,
+    accordPub: accordPub() || "non",
     createdAt: fsMod.serverTimestamp(),
     mondaySynced: false,
   });
   try {
-    (window as any).fbq?.("track", "Lead", { content_category: source });
+    signalerMeta("Lead", source);
   } catch {
     /* le tracking ne doit jamais casser l'enregistrement du lead */
   }

@@ -776,6 +776,7 @@ exports.copyLeadToCrm = onDocumentCreated(
           const resume = [f.simulationResult, f.currentHeating, f.surface ? `${f.surface} m²` : "", f.incomeBracket].map((v) => String(v ?? "").trim()).filter(Boolean).join(" · ");
           await fiche.ref.update({
             notes: FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 10), text: `🔁 Le client a refait la simulation sur le site${resume ? ` : ${resume}` : ""}.`, by: "Site", at: new Date().toISOString(), kind: "note" }),
+            ...(/^(oui|non)$/.test(f.accordPub) ? { accordPub: f.accordPub } : {}), // son dernier choix compte
             updatedAt: FieldValue.serverTimestamp(),
           });
           await event.data.ref.update({ doublonDe: racine }).catch(() => {});
@@ -821,6 +822,8 @@ exports.copyLeadToCrm = onDocumentCreated(
         city: String(f.city ?? "").trim(),
         type: crmTypeForSource(f),
         source: String(f.source ?? "site-internet"),
+        // Cookies de pub acceptés (« oui ») ou non : sans accord, metaCapi.js n'envoie rien à Meta.
+        ...(/^(oui|non)$/.test(f.accordPub) ? { accordPub: f.accordPub } : {}),
         projet: String(f.projectType ?? ""),
         status: "nouveau_lead",
         group: "nouveaux",
