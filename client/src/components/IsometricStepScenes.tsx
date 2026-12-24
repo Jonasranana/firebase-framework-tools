@@ -134,11 +134,21 @@ export const SolGrille = () => {
 };
 
 // La maison (forme de l'étape surface) à sa place, avec son ombre au sol.
-export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur }: { surface: number; lueur: string; lumiere?: number; couleur?: string }) => (
+// La maison grandit en continu avec la surface (40 m² bien petite, 100 m² taille normale, 250 m² la plus
+// grande), en plus des changements de forme à 80, 115 et 155 m². Elle grandit depuis le sol et garde sa
+// taille dans toutes les questions suivantes.
+const tailleMaison = (surface: number) => {
+  const s = Math.min(250, Math.max(30, Number.isFinite(surface) ? surface : 100));
+  return s < 100 ? 0.74 + ((s - 30) / 70) * 0.26 : 1 + ((s - 100) / 150) * 0.2;
+};
+
+export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, taille = tailleMaison(surface) }: { surface: number; lueur: string; lumiere?: number; couleur?: string; taille?: number }) => (
   <g transform={TRANSFORM_MAISON} style={couleur ? ({ ["--iso-fenetre" as string]: couleur } as React.CSSProperties) : undefined}>
-    <ellipse cx={px(32, 40)} cy={py(32, 40, 0) + 4} rx="64" ry="20" fill="#0f2a47" opacity={0.07} />
     <JardinDerriere />
-    <MaisonSurface surface={surface} lueur={lueur} lumiere={lumiere} />
+    <g data-maison style={{ transform: `scale(${taille.toFixed(3)})`, transformOrigin: `${px(30, 20).toFixed(1)}px ${py(30, 20, 0).toFixed(1)}px`, transition: TRANS }}>
+      <ellipse cx={px(32, 40)} cy={py(32, 40, 0) + 4} rx="64" ry="20" fill="#0f2a47" opacity={0.07} />
+      <MaisonSurface surface={surface} lueur={lueur} lumiere={lumiere} />
+    </g>
     <UnitePAC />
     <JardinDevant surface={surface} />
   </g>
@@ -207,7 +217,8 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
       </defs>
       <SolGrille />
       <Flocons />
-      <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={proprio ? 1 : bientot ? 0.65 : loc ? 0.2 : 0.5} />
+      {/* Taille normale : la clé et la serrure sont posées sur la porte. */}
+      <MaisonCadree surface={surface} taille={1} lueur={`l-${id}`} lumiere={proprio ? 1 : bientot ? 0.65 : loc ? 0.2 : 0.5} />
       {/* Serrure dorée sur la porte */}
       <circle cx={serX} cy={serY} r={0.9} fill={OR} stroke="#92400E" strokeWidth={0.3} />
       {/* Porte qui s'ouvre (propriétaire), une fois la clé tournée */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pubOrigine } from "@/lib/pubOrigine";
 import {
   KeyRound,
@@ -972,6 +972,13 @@ export function CreneauAppel({ jeton, onOrigine, onChoisi }: { jeton?: string; o
 // chose que « Retour » : une entrée d'historique « garde » est posée tant qu'on
 // peut revenir à la question d'avant ; l'appui la consomme et on revient d'une
 // question au lieu de quitter la page.
+// /pac sur téléphone : remet l'écran calé en haut et rouvre le dessin replié pendant la saisie.
+export const reprendreEnHaut = () => {
+  document.documentElement.classList.remove("ip5-saisie");
+  const corps = document.querySelector("#simulateur .ip5-corps");
+  if (corps) corps.scrollTop = 0;
+};
+
 const useRetourTelephone = (onBack?: () => void) => {
   const actuel = useRef(onBack);
   actuel.current = onBack;
@@ -1610,6 +1617,10 @@ export const Simulator = ({
   // répondre), on le remonte en douceur, pour que la question et son titre se voient (surtout sur téléphone).
   const carteRef = useRef<HTMLDivElement>(null);
   const premiereEtape = useRef(true);
+  // Écran calé : chaque question s'ouvre en haut, dessin compris, même si la précédente avait défilé.
+  useLayoutEffect(() => {
+    if (fixe) reprendreEnHaut();
+  }, [step, fixe]);
   useEffect(() => {
     if (premiereEtape.current) {
       premiereEtape.current = false;

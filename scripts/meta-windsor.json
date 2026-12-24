@@ -1,8 +1,7 @@
 [
-  {"jour":"2026-12-20","campagne":"PAC - Prospects - France - 2 eme campagne","depense":47.47,"leads":3,"impressions":3468,"couverture":2608,"budget":35,"statut":"active"},
-  {"jour":"2026-12-20","campagne":"PAC - Formulaire FB","depense":42.31,"leads":0,"impressions":375,"couverture":321,"budget":25,"statut":"inactive"},
   {"jour":"2026-12-21","campagne":"PAC - Prospects - France - 2 eme campagne","depense":36.57,"leads":2,"impressions":2308,"couverture":1695,"budget":35,"statut":"active"},
   {"jour":"2026-12-21","campagne":"PAC - Formulaire FB","depense":39.16,"leads":0,"impressions":334,"couverture":286,"budget":25,"statut":"inactive"},
-  {"jour":"2026-12-22","campagne":"PAC - Prospects - France - 2 eme campagne","depense":36,"leads":3,"impressions":2952,"couverture":2177,"budget":35,"statut":"active"},
-  {"jour":"2026-12-22","campagne":"PAC - Formulaire FB","depense":32.62,"leads":0,"impressions":279,"couverture":238,"budget":25,"statut":"inactive"}
+  {"jour":"2026-12-22","campagne":"PAC - Prospects - France - 2 eme campagne","depense":36.2,"leads":3,"impressions":2957,"couverture":2179,"budget":35,"statut":"active"},
+  {"jour":"2026-12-22","campagne":"PAC - Formulaire FB","depense":32.85,"leads":0,"impressions":281,"couverture":239,"budget":25,"statut":"inactive"},
+  {"jour":"2026-12-23","campagne":"PAC - Prospects - France - 2 eme campagne","depense":37.66,"leads":1,"impressions":2783,"couverture":2082,"budget":35,"statut":"active"}
 ]
