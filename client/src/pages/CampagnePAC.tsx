@@ -129,7 +129,7 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
 // Une couleur par énergie, au style des tuiles du simulateur (ordinateur).
 // Téléphone : `doux` = pastille claire et icône de couleur, bien distinctes entre elles.
 const HEATING_OPTIONS = [
-  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500", doux: "from-orange-400 to-orange-600", vif: "#f97316", energie: "fioul" as Energie, anim: "ip5-ico-reflet" },
+  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500", doux: "from-amber-400 to-orange-500", vif: "#f97316", energie: "fioul" as Energie, anim: "ip5-ico-reflet" },
   { value: "Gaz", label: "Gaz", icon: Flame, tint: "from-[#4a7fc1] to-[#1d4e89]", doux: "from-sky-400 to-sky-600", vif: "#0ea5e9", energie: "gaz" as Energie, anim: "ip5-ico-flamme" },
   { value: "Electrique", label: "Électrique", icon: Zap, tint: "from-yellow-300 to-yellow-500", doux: "from-violet-400 to-violet-600", vif: "#8b5cf6", energie: "electrique" as Energie, anim: "ip5-ico-eclair" },
   { value: "Autre", label: "Autre", icon: HelpCircle, tint: "from-slate-400 to-slate-600", doux: "from-slate-400 to-slate-600", vif: "#64748b", energie: "autre" as Energie, anim: "" },
