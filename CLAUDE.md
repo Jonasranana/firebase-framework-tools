@@ -1212,4 +1212,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Dessins : maison à la même place et à la même taille à toutes les questions (surface comprise, avec un panneau « 100 m² ») ; dessin ajouté aux écrans des radiateurs ; plan du département sombre en mode sombre.
 - Changent aussi un peu ailleurs : la maison de la question « logement » et les titres courts sur téléphone (accueil, /solaire, pages villes) ; le panneau de surface sur /pac ordinateur.
 - Vérifié sur le site compilé (faux Firebase, aucune demande envoyée) : parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830 sombre, positions identiques à chaque question, rien ne défile ni ne déborde ; les deux titres du test A / B, page département, radiateurs, rappel, reprise, menu, retour du téléphone ; accueil, /solaire, page ville ; ordinateur 1440 et 1920 px ; tsc 0 erreur, build OK, 70 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone (Safari).
-- Statut : branche seulement, en attente du go de Jonas (fusion + déploiement).
+- Statut : « oui mets la simulation en ligne » de Jonas du 24/12, PR 549, version `64890d9`, déploiement n° 668 réussi. Vérifié en ligne sans envoyer de demande.
+
+### 2026-12-24 — Simulateur : la maison grandit de nouveau, clavier, petits téléphones (préparé, pas en ligne)
+
+- Remarque de Jonas (« la maison ne s'agrandit plus ») : depuis la PR 549, elle ne changeait plus qu'à 80, 115 et 155 m², sans grandir entre les deux. `IsometricStepScenes.tsx` (`tailleMaison`) : croissance continue de 30 à 250 m² depuis le sol, taille gardée dans toutes les questions suivantes. « Vous êtes… ? » reste à la taille normale (la clé est posée sur la porte).
+- Clavier (`CampagnePAC.tsx`, `pac-moderne.css`, classe `ip5-saisie`) : dès qu'on touche une case sur /pac au téléphone, le menu et le dessin se replient, les cases et « Confirmer mes aides » remontent (bas du bouton à 329 px au lieu de 590 sur 390 × 664). Rien ne rebouge à la fermeture du clavier.
+- Petits téléphones (`ip5-sections.tsx`, `reprendreEnHaut`) : chaque question s'ouvre en haut, même si la précédente avait défilé.
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; maison à 8 surfaces, même taille aux 5 écrans suivants (téléphone clair et sombre, 1440 et 1920 px) ; saisie, alerte du numéro, retour et rappel sur 5 téléphones ; accueil et /solaire en entier ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur. Non vérifié d'ici : le vrai clavier d'un téléphone.
+- Statut : branche seulement, en attente du go de Jonas.

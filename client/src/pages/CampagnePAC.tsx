@@ -41,6 +41,7 @@ import {
   simulationCommencee,
   oublierSimulation,
   questionsRestantes,
+  reprendreEnHaut,
   type CallbackRequest,
 } from "./ip5-sections";
 import { DEPARTEMENTS, trouverDepartement, type Departement } from "@/lib/departements";
@@ -167,8 +168,18 @@ const IdentiteIP5 = ({ className = "" }: { className?: string }) => (
 const useEcranFixe = (actif: boolean) => {
   useLayoutEffect(() => {
     if (!actif) return;
-    document.documentElement.classList.add("ip5-question");
-    return () => document.documentElement.classList.remove("ip5-question");
+    const html = document.documentElement;
+    html.classList.add("ip5-question");
+    // Dès qu'on touche une case à remplir, le dessin se replie pour que les cases et le bouton restent
+    // au-dessus du clavier. Il ne revient pas à la fermeture du clavier : le bouton bougerait sous le doigt.
+    const saisie = (e: FocusEvent) => {
+      if ((e.target as Element | null)?.matches?.('#simulateur input:not([type="range"])')) html.classList.add("ip5-saisie");
+    };
+    document.addEventListener("focusin", saisie);
+    return () => {
+      document.removeEventListener("focusin", saisie);
+      html.classList.remove("ip5-question", "ip5-saisie");
+    };
   }, [actif]);
 };
 
@@ -268,6 +279,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
 
   // Dès la première réponse (ou « Être rappelé »), et jusqu'au retour au premier écran.
   useEcranFixe(mode !== "" || heating !== "");
+  useLayoutEffect(reprendreEnHaut, [mode, heating, sansRadiateurs, done]);
   if (mode === "simulation") {
     return <Simulator fixe source={source} tone="pro" initialHeating={heating} radiateurs={radiateurs} reprise={reprendre ? commencee : null} onExit={() => { setMode(""); setHeating(""); setRadiateurs(""); setCommencee(null); setReprendre(false); }} />;
   }

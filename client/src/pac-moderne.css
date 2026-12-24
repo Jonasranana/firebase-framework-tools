@@ -51,6 +51,13 @@
   html.ip5-mod.ip5-question #simulateur .ip5-entete-mobile { flex:none }
   html.ip5-mod.ip5-question #simulateur .ip5-corps { flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none }
 
+  /* Case touchée (prénom, téléphone…) : le menu et le dessin se replient, tout reste au-dessus du clavier */
+  html.ip5-mod.ip5-saisie nav.fixed { display:none }
+  html.ip5-mod.ip5-question.ip5-saisie #simulateur .ip5-carte { inset:0 }
+  html.ip5-mod.ip5-saisie #simulateur .ip5-scene { display:none }
+  html.ip5-mod.ip5-saisie #simulateur .ip5-etape, html.ip5-mod.ip5-saisie #simulateur .ip5-etape:not(:has(.ip5-scene)) { padding-top:8px }
+  html.ip5-mod.ip5-saisie #simulateur .ip5-etape h3 + p { margin-bottom:8px!important }
+
   /* ── Couleurs, mode clair ── */
   html.ip5-mod:not(.dark) #simulateur .ip5-carte { background:radial-gradient(75% 38% at 92% 82%,#ffdcc4 0,transparent 100%),radial-gradient(80% 30% at 0 8%,#dcebfb 0,transparent 100%),#f8f8f6 }
   html.ip5-mod:not(.dark) #simulateur .ip5-entete-mobile { background:#f8f8f6 }
