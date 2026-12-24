@@ -3,7 +3,7 @@ import { ArrowRight, Phone } from "lucide-react";
 import IsometricHouseIllustration from "@/components/IsometricHouseIllustration";
 import { PageLayout, VideoCard, VIDEOS } from "./ip5-sections";
 import { IdentiteIP5, QuickStart } from "./CampagnePAC";
-import { EtapesTel, GagesTel, HeroSimuTel, StyleTel, useSimulationTel } from "./style-tel";
+import { ChiffresTel, EtapesTel, GagesTel, HeroSimuTel, StyleTel, useSimulationTel } from "./style-tel";
 
 // Accueil sur téléphone (24/12, maquette validée par Jonas), au style de /pac : le titre, la maison et
 // le bouton orange d'abord ; la simulation s'ouvre en plein écran quand on le touche.
@@ -27,14 +27,7 @@ const AccueilTel = () => {
       />
       <GagesTel />
 
-      <section className="acc-bloc">
-        <h2>Pourquoi une pompe à chaleur&nbsp;?</h2>
-        <div className="acc-chiffres">
-          <div className="est-orange"><strong>−70&nbsp;%</strong><p><b>sur la facture de chauffage</b>Comparé à une vieille chaudière fioul, selon votre logement.</p></div>
-          <div className="est-bleu"><strong>×4</strong><p><b>de chaleur</b>1&nbsp;kWh d'électricité donne jusqu'à 4&nbsp;kWh de chaleur.</p></div>
-          <div className="est-vert"><strong>DPE</strong><p><b>mieux classé</b>Une maison qui prend de la valeur.</p></div>
-        </div>
-      </section>
+      <ChiffresTel />
 
       <EtapesTel />
 
