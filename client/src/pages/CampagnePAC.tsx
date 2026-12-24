@@ -440,7 +440,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
       <QuickShell badge="C'est parti !" progress={choixEnCours ? 12 : 6}>
         {/* Téléphone : la promesse de la pub et qui nous sommes, dans le ciel du dessin (le <h1> reste pour Google). */}
         <div className="lg:hidden ip5-promesse">
-          <p aria-hidden="true">{promesse}*</p>
+          <p aria-hidden="true">{promesse}<span className="ip5-asterisque">*</span></p>
           <p>Pose par un artisan RGE QualiPAC</p>
         </div>
         <div className="lg:hidden ip5-scene ip5-scene-promesse">
