@@ -60,7 +60,7 @@ export const AidesDispositifsSection = () => (
       />
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {DISPOSITIFS.map((d) => (
-          <div key={d.name} className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col">
+          <div key={d.name} className="site-ligne rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col">
             <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#2b5a8f] to-[#0f2b4a] text-amber-200 flex items-center justify-center mb-5 shadow-md">
               <d.icon size={22} />
             </span>
@@ -110,7 +110,7 @@ export const AidesProfilsSection = () => {
             </button>
           ))}
         </div>
-        <div key={p.key} className="mt-5 rounded-2xl bg-[#0b1a2c] text-white p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-5 animate-in fade-in duration-300">
+        <div key={p.key} className="site-nuit site-pale mt-5 rounded-2xl bg-[#0b1a2c] text-white p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-5 animate-in fade-in duration-300">
           <span className={`self-start px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${p.chip}`}>Profil {p.key}</span>
           <p className="flex-1 text-white/90 leading-relaxed">
             <b className="text-white">{p.label}.</b> {p.text}
@@ -333,7 +333,7 @@ const ENGAGEMENTS = [
 ];
 
 export const EngagementsSection = () => (
-  <section className="py-14 md:py-24 bg-[#0b1a2c] text-white">
+  <section className="site-nuit py-14 md:py-24 bg-[#0b1a2c] text-white">
     <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
       <div className="lg:grid lg:grid-cols-12 lg:gap-14 items-center">
         <div className="lg:col-span-5 mb-10 lg:mb-0">
@@ -348,7 +348,7 @@ export const EngagementsSection = () => (
           <SectionHead onDark align="left" kicker="Nos engagements" title="Sur chaque chantier" subtitle="La même exigence, quelle que soit la taille du projet." />
           <div className="grid sm:grid-cols-2 gap-4 md:gap-5 -mt-2">
             {ENGAGEMENTS.map((e) => (
-              <div key={e.title} className="rounded-2xl bg-white/[0.04] border border-white/10 p-5">
+              <div key={e.title} className="site-ligne site-carte rounded-2xl bg-white/[0.04] border border-white/10 p-5">
                 <span className="w-10 h-10 rounded-full bg-amber-300 text-[#0b1a2c] flex items-center justify-center mb-3">
                   <e.icon size={18} />
                 </span>

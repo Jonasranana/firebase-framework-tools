@@ -1,5 +1,6 @@
 import React from "react";
 import { PageLayout, AidesSection, AvisSection, FinalCTA } from "./ip5-sections";
+import { StyleTel } from "./style-tel";
 import {
   AidesDispositifsSection,
   AidesProfilsSection,
@@ -12,6 +13,7 @@ import {
 // FAQ, puis l'appel à l'action.
 const Aides = () => (
   <PageLayout title="Aides pour une pompe à chaleur (prime CEE) — IP5 Énergie">
+    <StyleTel barre />
     <AidesSection asHero image="/images/site/aides-couple.jpg" />
     <AidesDispositifsSection />
     <AidesProfilsSection />

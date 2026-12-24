@@ -361,7 +361,7 @@ export default function RentaMeta({ email }: { email: string }) {
           t[k] = (t[k] ?? 0) + n;
           // Demandes envoyées par le simulateur : les demandes de rappel ont leur propre source (« …-rappel »).
           if (k === "lead" && !src.endsWith("-rappel")) t.simu_envoyee = (t.simu_envoyee ?? 0) + n;
-          if (/^(landing-pac|whatsapp-pac)/.test(src)) pac[k] = (pac[k] ?? 0) + n;
+          if (/^(landing-pac-meta|whatsapp-pac)/.test(src)) pac[k] = (pac[k] ?? 0) + n;
         }
       }
     }

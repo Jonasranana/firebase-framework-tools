@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowRight, ChevronDown, HandCoins, Phone, ShieldCheck, CheckCircle2, Users } from "lucide-react";
+import { ArrowRight, ChevronDown, Phone, ShieldCheck, CheckCircle2 } from "lucide-react";
 import {
   PageLayout,
   Simulator,
@@ -8,6 +8,8 @@ import {
   FinalCTA,
   SectionHead,
 } from "./ip5-sections";
+import { useEcranFixe } from "./CampagnePAC";
+import { GagesTel, HeroSimuTel, StyleTel, useSimulationTel, useTelephone } from "./style-tel";
 import { SolarStatsBand, SolarHowItWorksSection, SolarOffersSection } from "./solar-sections";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -78,12 +80,36 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
   );
 };
 
+// Téléphone : le simulateur en plein écran, comme sur /pac.
+const SimuSolaireTel = ({ onQuitter }: { onQuitter: () => void }) => {
+  useEcranFixe(true);
+  return <Simulator fixe source="landing-solaire-insta" tone="pro" onExit={onQuitter} />;
+};
+
+const HautSolaireTel = () => {
+  const simu = useSimulationTel();
+  return (
+    <>
+      <HeroSimuTel
+        simu={simu}
+        titre={<>Eau chaude et chauffage <b>solaires</b></>}
+        texte="La prime CEE est déduite de votre devis, selon éligibilité."
+        visuel={<img className="site-photo" src="/images/site/solaire-toit.jpg" alt="Chauffe-eau solaire posé sur un toit en tuiles, sous un ciel bleu" />}
+        simulation={<SimuSolaireTel onQuitter={simu.fermer} />}
+      />
+      <GagesTel />
+    </>
+  );
+};
+
 const CampagneSolaire = () => {
+  const tel = useTelephone();
   return (
     <PageLayout title="Chauffe-eau solaire : vérifiez vos aides — IP5 Énergie" hideFloatingWhileVisible="simulateur">
-      {/* ── HERO : même présentation que l'accueil et /pac. Téléphone : photo
-          + titre, puis tout de suite le simulateur sur fond bleu nuit.
-          Ordinateur : photo en fond, texte à gauche, simulateur à droite. ── */}
+      <StyleTel />
+      {/* Téléphone : titre, photo et bouton orange, comme l'accueil. Ordinateur : photo en fond,
+          texte à gauche, simulateur à droite. */}
+      {tel ? <HautSolaireTel /> : (
       <section className="relative pt-16 pb-12 lg:pt-36 lg:pb-24 overflow-hidden bg-[#0b1a2c]">
         <div className="hidden lg:block absolute inset-0" aria-hidden="true">
           <img
@@ -94,25 +120,6 @@ const CampagneSolaire = () => {
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0b1a2c] via-[#0b1a2c]/85 to-[#0b1a2c]/40"></div>
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0b1a2c]/80 to-transparent"></div>
-        </div>
-
-        <div className="lg:hidden relative h-[250px] overflow-hidden bg-[#0b1a2c]">
-          <img
-            src="/images/site/solaire-toit.jpg"
-            alt="Chauffe-eau solaire posé sur un toit en tuiles, sous un ciel bleu"
-            className="absolute inset-0 w-full h-full object-cover object-[50%_45%]"
-            fetchPriority="high"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0b1a2c]/30 via-[#0b1a2c]/50 to-[#0b1a2c]"></div>
-          <div className="absolute inset-x-0 bottom-0 px-5 pb-14 text-white animate-in fade-in slide-in-from-bottom-3 duration-700">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3">
-              <ShieldCheck size={14} className="text-amber-200" /> Aides 2026 : prime CEE
-            </span>
-            <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
-              Eau chaude et chauffage{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">solaires</span>
-            </h1>
-          </div>
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 -mt-10 lg:mt-0">
@@ -155,21 +162,9 @@ const CampagneSolaire = () => {
               <Simulator source="landing-solaire-insta" tone="pro" glass />
             </div>
           </div>
-
-          <ul className="lg:hidden mt-5 grid grid-cols-3 gap-2 text-center">
-            {[
-              { icon: ShieldCheck, label: "Pose par un artisan RGE" },
-              { icon: HandCoins, label: "Aides déduites du devis" },
-              { icon: Users, label: "Entreprise familiale" },
-            ].map((g) => (
-              <li key={g.label} className="flex flex-col items-center gap-1.5 rounded-xl bg-white/5 border border-white/10 px-1.5 py-2.5">
-                <g.icon size={18} className="text-amber-200" />
-                <span className="text-[11.5px] font-semibold leading-tight text-white/85">{g.label}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
+      )}
 
       <SolarOffersSection />
       <SolarStatsBand />

@@ -1244,7 +1244,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; parcours sur 6 tailles d'écran, accueil, /solaire, ordinateur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur.
 - Statut : en attente du go de Jonas.
 
-### 2026-12-24 — Accueil sur téléphone au style de /pac, nouvelle barre WhatsApp / Appeler (préparé, pas en ligne)
+### 2026-12-24 — Accueil sur téléphone au style de /pac, nouvelle barre WhatsApp / Appeler
 
 - Maquette validée par Jonas (« oui prépare l'accueil et la barre de /pac, sans mettre en ligne »). Son choix : l'accueil d'abord, la simulation seulement quand on touche le bouton orange.
 - `client/src/pages/AccueilTel.tsx` et `client/src/accueil-moderne.css` (nouveaux, moins de 1 024 px) : titre, maison 3D, « Estimer mes aides », puis chiffres en couleur (plus de texte noir sur orange), 4 étapes, 3 pages, vidéos à faire glisser. Page de 4 250 px au lieu de 7 300. `IP5Energie.tsx` choisit téléphone ou ordinateur ; l'ordinateur ne change pas.
@@ -1252,4 +1252,15 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Barre du bas (`BarreContact`, `.ip5-bandeau` dans `pac-moderne.css`), /pac et accueil : capsule qui flotte, petites icônes de couleur.
 - `scripts/generate-og-pages.mjs` : la photo d'ordinateur de l'accueil n'est plus préchargée sur téléphone.
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; accueil et parcours complet sur 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830 sombre (faux Firebase, aucune demande envoyée) ; /pac, page département, page ville, /solaire, /aides, /contact ; ordinateur 1440 et 1920 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
+- Statut : « oui mets en ligne l'accueil et la barre » de Jonas du 24/12, PR 553, version `f073fc2`, déploiement n° 672 réussi. Contrôlé sur le vrai site sans envoyer de demande.
+
+### 2026-12-24 — Les autres pages du site au style de l'accueil, sur téléphone (préparé, pas en ligne)
+
+- Demande de Jonas (« applique le même style moderne aux autres pages »). Téléphone seulement (moins de 1 024 px) : pompes à chaleur, villes, aides, réalisations, solaire, contact, conseils et articles, mentions légales et confidentialité. Ordinateur inchangé.
+- `client/src/pages/style-tel.tsx` et `client/src/site-moderne.css` (nouveaux) : blocs communs (haut de page avec bouton orange, gages, étapes) et style limité à `html.ip5-site`. `AccueilTel.tsx` utilise ces blocs, rendu inchangé. Haut de page clair, chiffres en couleur, plus de grands bandeaux bleu nuit, marques à faire glisser, une ligne par article. Capsule WhatsApp / Appeler partout, sauf contact et pages légales.
+- Villes et /solaire : la simulation s'ouvre en plein écran avec le bouton orange, comme sur l'accueil ; sources des demandes inchangées (`landing-pac-<ville>`, `landing-solaire-insta`).
+- `RentaMeta.tsx`, onglet « Page /pac » : les pages villes ne sont plus comptées avec /pac.
+- Non touchés : /gonflage, espace client, pages de rendez-vous et de suivi.
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; 10 pages en clair (412 et 360 px) et en sombre (390 et 360 px), rien ne déborde ; 7 simulations complètes (/solaire et 3 villes, 4 tailles, fausse base), retours de la page et du téléphone ; ordinateur 1440 et 1920 px, accueil et /pac du téléphone comparés à la version en ligne : identiques ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
 - Statut : branche seulement, en attente du go de Jonas.
+- Même jour, demande de Jonas (« la pelouse un tout petit peu plus réaliste ») : `client/src/components/IsometricHouseIllustration.tsx` (`Pelouse`, `BRINS`) : vert plus naturel, légères bandes de tonte, petits brins d'herbe surtout sur le bord. Change partout où la maison a sa pelouse (accueil, villes, /pac et simulateur), y compris le dessin du simulateur sur ordinateur. Vérifié : tsc 0 erreur, build OK ; accueil et /pac en clair et sombre, plus grande maison sur 3 téléphones, /pac ordinateur 1440 px, rien ne déborde. En attente du go avec les autres pages.
