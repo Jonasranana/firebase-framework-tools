@@ -36,6 +36,9 @@ import {
   choisirTitrePac,
   CreneauAppel,
   EnteteSimuMobile,
+  simulationCommencee,
+  oublierSimulation,
+  questionsRestantes,
   type CallbackRequest,
 } from "./ip5-sections";
 import { DEPARTEMENTS, trouverDepartement, type Departement } from "@/lib/departements";
@@ -244,6 +247,10 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
   // Électrique ou autre : une pompe à chaleur air/eau a besoin de radiateurs à eau ou d'un plancher chauffant.
   // Sans circuit d'eau, on l'explique et on s'arrête là (pas de fiche, pas de « prospect » compté par Meta).
   const [sansRadiateurs, setSansRadiateurs] = useState(false);
+  const [radiateurs, setRadiateurs] = useState<"" | "oui" | "nsp">("");
+  // Simulation commencée lors d'une visite précédente (réponses gardées sur l'appareil du visiteur).
+  const [commencee, setCommencee] = useState(simulationCommencee);
+  const [reprendre, setReprendre] = useState(false);
   // Compteur anonyme des visites de /pac (aucune donnée personnelle) : arrivée sur la page, chauffage choisi,
   // choix rappel ou simulation, demande de rappel envoyée, appel. Lu dans le CRM (page Pub Meta).
   useEffect(() => compterEtape(source, "page"), [source]);
@@ -258,7 +265,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
   }, [done, source]);
 
   if (mode === "simulation") {
-    return <Simulator source={source} tone="pro" initialHeating={heating} onExit={() => { setMode(""); setHeating(""); }} />;
+    return <Simulator source={source} tone="pro" initialHeating={heating} radiateurs={radiateurs} reprise={reprendre ? commencee : null} onExit={() => { setMode(""); setHeating(""); setRadiateurs(""); setCommencee(null); setReprendre(false); }} />;
   }
 
   const trackCall = () => {
@@ -433,24 +440,59 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
       <QuickShell badge="C'est parti !" progress={choixEnCours ? 12 : 6}>
         {/* Téléphone : la promesse de la pub et qui nous sommes, dans le ciel du dessin (le <h1> reste pour Google). */}
         <div className="lg:hidden ip5-promesse">
-          <p aria-hidden="true">{promesse}*</p>
+          <p aria-hidden="true">{promesse}<span className="ip5-asterisque">*</span></p>
           <p>Pose par un artisan RGE QualiPAC</p>
         </div>
         <div className="lg:hidden ip5-scene ip5-scene-promesse">
           <IsometricHouseIllustration
             surface={100}
             compact
+            solHaut
             energie={HEATING_OPTIONS.find((o) => o.value === choixEnCours)?.energie ?? null}
           />
         </div>
+        {commencee ? (
+          <div className="text-center" data-reprise>
+            <h3 className={title}>Bon retour&nbsp;👋</h3>
+            <p className="mt-1 text-[14.5px] text-slate-500">Votre simulation est déjà commencée.</p>
+            <ul className="mt-3 space-y-1.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-[15px] text-[#0f2a47]">
+              {[
+                `Chauffage : ${HEATING_OPTIONS.find((o) => o.value === commencee.currentHeating)?.label ?? commencee.currentHeating}`,
+                `${commencee.housingType}, ${commencee.ownerStatus.toLowerCase()}`,
+                ...(commencee.step > 3 ? [`${commencee.surface} m²${commencee.department ? ` · ${commencee.department.split(" - ").slice(1).join(" - ")}` : ""}`] : []),
+              ].map((l) => (
+                <li key={l} className="flex items-center gap-2.5 font-semibold">
+                  <CheckCircle2 size={18} className="shrink-0 text-emerald-600" /> {l}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className={`${goldBtn} mt-3 !text-[16px]`}
+              onClick={() => {
+                setHeating(commencee.currentHeating);
+                setRadiateurs(commencee.radiateurs);
+                setReprendre(true);
+                setMode("simulation");
+              }}
+            >
+              Reprendre : plus que {questionsRestantes(commencee.step)} questions <ArrowRight size={18} />
+            </button>
+            <button type="button" onClick={() => { oublierSimulation(); setCommencee(null); }} className="mt-2 px-3 py-1.5 text-[14px] font-semibold text-[#1f4b7f] underline underline-offset-4">
+              Recommencer du début
+            </button>
+          </div>
+        ) : (
+        <>
         <h3 className={title}>Comment chauffez-vous votre logement&nbsp;?</h3>
         <p className="hidden lg:block text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
           Un clic pour estimer vos aides.
         </p>
-        {/* Téléphone : grille 2 × 2 sous la maison, comme dans une application. */}
+        {/* Téléphone : fioul et gaz en grand (les plus aidés), électrique et autre juste dessous, toujours visibles. */}
         <div className="lg:hidden mt-3 grid grid-cols-2 gap-2.5">
           {HEATING_OPTIONS.map(({ value, label, icon: Icon, doux, vif, anim }, i) => {
             const touche = choixEnCours === value;
+            const grand = value === "Fioul" || value === "Gaz";
             return (
               <button
                 key={value}
@@ -466,21 +508,24 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
                     if (value === "Fioul" || value === "Gaz") setMode("simulation");
                   }, 180);
                 }}
-                className="ip5-tuile-chauffage ip5-flotte flex flex-col items-center justify-center gap-1.5 rounded-xl border bg-white py-3 shadow-[0_1px_2px_rgba(15,42,71,0.06)] transition-[transform,box-shadow,border-color] duration-150 animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
+                className={`ip5-tuile-chauffage ip5-flotte flex items-center bg-white ${grand ? "flex-col justify-center gap-2 rounded-2xl border-2 py-3.5" : "gap-2.5 rounded-xl border border-slate-200 px-2.5 py-2 text-left"} shadow-[0_1px_2px_rgba(15,42,71,0.06)] transition-[transform,box-shadow,border-color] duration-150 animate-in fade-in slide-in-from-bottom-2 fill-mode-both`}
                 style={{
                   animationDelay: `${i * 50}ms`,
                   animationDuration: "300ms",
                   transform: touche ? "scale(0.96)" : undefined,
-                  borderColor: touche ? vif : undefined,
+                  borderColor: touche || grand ? vif : undefined,
                   boxShadow: touche ? `0 0 0 2px ${vif}55, 0 6px 18px -6px ${vif}` : undefined,
                 }}
                 data-choix-chauffage
               >
-                <span className={`relative w-11 h-11 rounded-xl bg-gradient-to-br ${doux} text-white flex items-center justify-center shadow-sm overflow-hidden`}>
+                <span className={`relative shrink-0 ${grand ? "w-14 h-14 rounded-2xl" : "w-9 h-9 rounded-lg"} bg-gradient-to-br ${doux} text-white flex items-center justify-center shadow-sm overflow-hidden`}>
                   {anim === "ip5-ico-reflet" && <span className="ip5-ico-reflet absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/50 to-transparent" aria-hidden="true"></span>}
-                  <Icon size={24} strokeWidth={2.2} className={anim === "ip5-ico-reflet" ? "" : anim} />
+                  <Icon size={grand ? 30 : 20} strokeWidth={2.2} className={anim === "ip5-ico-reflet" ? "" : anim} />
                 </span>
-                <span className="font-bold text-[16px] text-[#0f2a47]">{label}</span>
+                <span className={`font-bold text-[#0f2a47] ${grand ? "text-[18px]" : "text-[15px] leading-tight"}`}>
+                  {label}
+                  {!grand && <span className="block text-[11.5px] font-medium text-slate-500">{value === "Electrique" ? "radiateurs à eau" : "bois, propane…"}</span>}
+                </span>
               </button>
             );
           })}
@@ -505,7 +550,12 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
             </button>
           ))}
         </div>
-        <div className="mt-2.5 lg:mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
+        <p className="lg:hidden mt-2.5 text-center text-[13px] text-slate-600">
+          Résultat en <b className="text-[#0f2a47]">1 minute</b>, sans inscription pour commencer
+        </p>
+        </>
+        )}
+        <div className="mt-1.5 lg:mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
           <button type="button" onClick={() => setMode("rappel")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#1f4b7f] hover:bg-slate-100 transition-colors">
             <Clock size={15} /> Être rappelé(e)
           </button>
@@ -527,8 +577,9 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
     "w-full flex items-center gap-3.5 px-4 py-3.5 text-left rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-[#2b5a8f]/50 hover:bg-slate-50 active:bg-slate-100 transition-colors";
   const repondre = (r: "oui" | "nsp" | "non") => {
     compterEtape(source, `radiateurs_${r}`);
-    if (r === "non") setSansRadiateurs(true);
-    else setMode("simulation");
+    if (r === "non") return setSansRadiateurs(true);
+    setRadiateurs(r);
+    setMode("simulation");
   };
   if (sansRadiateurs) {
     return (
