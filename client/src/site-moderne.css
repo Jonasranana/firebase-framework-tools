@@ -2,9 +2,9 @@
    Tout est limité à html.ip5-site, posé par StyleTel : ni l'ordinateur, ni le CRM.
    Couleurs (--fond, --carte, --bord, --encre, --gris) : accueil-moderne.css. */
 @media (max-width:1023px) {
-  html.ip5-site section:not(.acc-hero):not(.acc-bloc) { background:none; border:0; padding:38px 0 0 }
-  html.ip5-site section:not(.acc-hero):not(.acc-bloc) > div:not(.fixed):not([aria-hidden]) { padding-inline:16px }
-  html.ip5-site section:not(.acc-hero):not(.acc-bloc):last-of-type { padding-bottom:36px }
+  html.ip5-site section:not(.acc-hero):not(.acc-bloc):where(:not(.pac-haut)) { background:none; border:0; padding:38px 0 0 }
+  html.ip5-site section:not(.acc-hero):not(.acc-bloc):where(:not(.pac-haut)) > div:not(.fixed):not([aria-hidden]) { padding-inline:16px }
+  html.ip5-site section:not(.acc-hero):not(.acc-bloc):where(:not(.pac-haut)):last-of-type { padding-bottom:36px }
   html.ip5-site .art-page section, html.ip5-site .site-legal section, html.ip5-site .art-page section > div.divide-y, html.ip5-site .site-legal section > div { padding:0!important }
   html.ip5-site .art-page section h2 { font-size:24px }
 
@@ -146,4 +146,12 @@
   /* Villes voisines */
   html.ip5-site .site-villes .flex-wrap { display:grid; grid-template-columns:1fr 1fr }
   html.ip5-site .site-villes a { border-radius:99px; display:flex; align-items:center; justify-content:center; padding:10px 6px; text-align:center; line-height:1.25; font-size:12.5px; letter-spacing:-.01em; background:var(--carte); border-color:var(--bord) }
+
+  /* /pac, sous le simulateur : les étapes sont déjà au-dessus, on garde l'essentiel sur les aides */
+  html.ip5-site .pac-haut ~ .site-aides .rounded-3xl { display:none }
+  html.ip5-site .pac-haut ~ .site-aides ul { margin-bottom:18px }
+  html.ip5-site .pac-details { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:16px; margin:10px -16px 0; padding:0 16px 14px; scrollbar-width:none }
+  html.ip5-site .pac-details figure { flex:0 0 42%; scroll-snap-align:start; border-radius:20px }
+  html.ip5-site .pac-details img { height:112px }
+  html.ip5-site .pac-details figcaption { padding:9px 6px 10px; font-size:13px }
 }
