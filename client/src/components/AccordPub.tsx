@@ -21,7 +21,7 @@ export default function AccordPub() {
     };
   }, []);
 
-  // Sur téléphone, la capsule WhatsApp / Appeler laisse sa place le temps de la réponse.
+  // Sur téléphone, la barre WhatsApp / Appeler laisse sa place le temps de la réponse.
   useEffect(() => {
     document.documentElement.classList.toggle("ip5-accord", visible);
     return () => document.documentElement.classList.remove("ip5-accord");

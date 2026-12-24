@@ -11,10 +11,10 @@ html.dark .ip5-accord-carte b { color:#fff }
 html.dark .ip5-accord-carte a { color:#93c5fd }
 html.dark .ip5-accord-carte button { background:#e2e8f0; color:#0f2a47 }
 @media (max-width:1023px) {
-  .ip5-accord-carte { left:14px; right:14px; bottom:calc(5px + env(safe-area-inset-bottom)); width:auto; display:flex; align-items:center; gap:10px; padding:4px 4px 4px 14px }
+  .ip5-accord-carte { left:0; right:0; bottom:0; width:auto; display:flex; align-items:center; gap:12px; padding:6px 14px calc(6px + env(safe-area-inset-bottom)) 16px; border-width:1px 0 0; border-radius:24px 24px 0 0 }
   .ip5-accord-carte p { flex:1; font-size:11.5px; line-height:1.25 }
   .ip5-accord-carte b { font-size:12.5px; line-height:1.25; margin:0 }
-  .ip5-accord-carte div { grid-template-columns:88px; gap:4px; margin:0 }
+  .ip5-accord-carte div { grid-template-columns:92px; gap:5px; margin:0 }
   .ip5-accord-carte button { height:32px; border-radius:14px; font-size:14px }
   html.ip5-accord .ip5-bandeau, html.ip5-question:not(.ip5-demande-faite) .ip5-accord-carte { display:none }
   html.ip5-question.ip5-demande-faite.ip5-accord #simulateur .ip5-corps { padding-bottom:96px }

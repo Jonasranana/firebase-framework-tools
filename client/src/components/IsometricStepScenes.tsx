@@ -10,6 +10,8 @@ import { Allee, Pelouse, Flocon, GLACIER, JardinDerriere, MaisonSurface, OR, Pav
 // s'efface au loin. Pur SVG + CSS ; seuls transform et opacity sont animés.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { CSS_FAMILLE, FAMILLE, OmbreGens, PLACES, Personnage, TAILLE_GENS } from "./FamilleSimu";
+
 export const REBOND = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 const TRANS = `transform 0.45s ${REBOND}, opacity 0.35s ease`;
 
@@ -61,11 +63,9 @@ const CSS = `
   @keyframes iso-flux { 0% { transform: translate(0,0); opacity: 0 } 20% { opacity: 1 } 100% { transform: translate(var(--fx), var(--fy)); opacity: 0 } }
   .iso-coeur { animation: iso-coeur 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes iso-coeur { 0%,100% { transform: scale(1) } 50% { transform: scale(1.12) } }
-  .iso-coucou { animation: iso-coucou 5.5s ease-in-out infinite; }
-  @keyframes iso-coucou { 0%, 62%, 100% { transform: rotate(-10deg) } 68% { transform: rotate(-155deg) } 72% { transform: rotate(-128deg) } 76% { transform: rotate(-155deg) } 80% { transform: rotate(-128deg) } 84% { transform: rotate(-150deg) } 92% { transform: rotate(-10deg) } }
   .iso-respire { animation: iso-respire 4.5s ease-in-out infinite; }
   @keyframes iso-respire { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
-  @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-cle, .iso-cle-entre, .iso-cle-tige, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire, .iso-coucou { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-cle, .iso-cle-entre, .iso-cle-tige, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire { animation: none !important; } }
 `;
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
@@ -407,111 +407,28 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
 }
 
 // ── « Combien de personnes composent votre foyer ? » ────────────────────────
-// Des personnages en relief, debout sur le sol quadrillé à droite de la
-// maison : ils apparaissent un par un (comme la maison qui grandit), et de
+// Une petite famille (FamilleSimu.tsx) debout sur le sol quadrillé à droite de la
+// maison : chacun arrive d'un petit saut, un par un, cligne des yeux et, de
 // temps en temps l'un d'eux fait coucou de la main. La maison s'allume avec le foyer.
-type Coiffure = "court" | "long" | "enfant" | "couettes";
-const FAMILLE: { s: number; haut: string; bas: string; cheveux: string; coiffure: Coiffure; peau: string; delai: string }[] = [
-  { s: 1, haut: "#3B82F6", bas: "#1E3A5F", cheveux: "#3B2A20", coiffure: "court", peau: "#F2C9A5", delai: "0s" },
-  { s: 0.95, haut: "#F59E0B", bas: "#334155", cheveux: "#6B3F1F", coiffure: "long", peau: "#F6D3B4", delai: "-2.1s" },
-  { s: 0.72, haut: "#10B981", bas: "#1E40AF", cheveux: "#3B2A20", coiffure: "enfant", peau: "#F2C9A5", delai: "-3.4s" },
-  { s: 0.68, haut: "#EC4899", bas: "#475569", cheveux: "#8A5A2B", coiffure: "couettes", peau: "#F6D3B4", delai: "-1.2s" },
-  { s: 0.58, haut: "#8B5CF6", bas: "#1E3A5F", cheveux: "#6B3F1F", coiffure: "enfant", peau: "#F2C9A5", delai: "-4.6s" },
-];
-// Place de chacun sur le sol : en quinconce, ceux du fond un peu plus haut.
-const PLACES: [number, number][] = [
-  [0, 0],
-  [27, -7],
-  [52, 1],
-  [-24, -6],
-  [74, -6],
-];
-// Les personnages restent à l'échelle de la maison (plus petits qu'elle).
-const TAILLE_GENS = 0.74;
-const ECART = 0.78;
-const Personne3D = ({ p, ids }: { p: (typeof FAMILLE)[number]; ids: { haut: string; bas: string; peau: string } }) => {
-  const s = p.s;
-  const Y = (v: number) => v * s;
-  const bras = (cote: 1 | -1, salue: boolean) => (
-    <g transform={`translate(${cote * 10.5 * s},${Y(-44)})`}>
-      <g className={salue ? "iso-coucou" : ""} style={{ transform: `rotate(${cote * -10}deg)`, transformBox: "fill-box", transformOrigin: "50% 8%", animationDelay: p.delai }}>
-        <rect x={-2.6 * s} y={0} width={5.2 * s} height={Y(19)} rx={2.6 * s} fill={`url(#${ids.haut})`} />
-        <circle cx={0} cy={Y(19.5)} r={2.9 * s} fill={`url(#${ids.peau})`} />
-      </g>
-    </g>
-  );
-  return (
-    <g>
-      <ellipse cx={1.5 * s} cy={0.5} rx={12 * s} ry={3.6 * s} fill="#0f2a47" opacity={0.16} />
-      {/* jambes et chaussures */}
-      <rect x={-6.2 * s} y={Y(-25)} width={5.4 * s} height={Y(24)} rx={2.5 * s} fill={`url(#${ids.bas})`} />
-      <rect x={0.8 * s} y={Y(-25)} width={5.4 * s} height={Y(24)} rx={2.5 * s} fill={`url(#${ids.bas})`} />
-      <ellipse cx={-3.6 * s} cy={Y(-1)} rx={3.8 * s} ry={2 * s} fill="#1F2937" />
-      <ellipse cx={3.6 * s} cy={Y(-1)} rx={3.8 * s} ry={2 * s} fill="#1F2937" />
-      {/* bras de gauche (au repos) */}
-      {bras(-1, false)}
-      {/* buste en relief : clair à gauche, plus sombre à droite */}
-      <rect x={-10.5 * s} y={Y(-48)} width={21 * s} height={Y(27)} rx={8 * s} fill={`url(#${ids.haut})`} />
-      <path d={`M${-4 * s} ${Y(-47.6)} L0 ${Y(-42.5)} L${4 * s} ${Y(-47.6)}`} fill="none" stroke="#fff" strokeWidth={1.1 * s} strokeLinecap="round" strokeLinejoin="round" opacity={0.75} />
-      <rect x={-7.5 * s} y={Y(-45)} width={3 * s} height={Y(18)} rx={1.5 * s} fill="#fff" opacity={0.18} />
-      {/* bras de droite : il fait coucou de temps en temps */}
-      {bras(1, true)}
-      {/* tête en relief */}
-      {p.coiffure === "long" && <path d={`M${-10.4 * s} ${Y(-58)} q0 ${Y(-12)} ${10.4 * s} ${Y(-12)} q${10.4 * s} 0 ${10.4 * s} ${Y(12)} v${Y(7)} q${-3 * s} ${Y(2.5)} ${-5.5 * s} 0 L${-4.9 * s} ${Y(-51)} q${-2.5 * s} ${Y(2.5)} ${-5.5 * s} 0 z`} fill={p.cheveux} />}
-      {p.coiffure === "couettes" && (
-        <>
-          <circle cx={-10.2 * s} cy={Y(-58)} r={3.8 * s} fill={p.cheveux} />
-          <circle cx={10.2 * s} cy={Y(-58)} r={3.8 * s} fill={p.cheveux} />
-        </>
-      )}
-      <rect x={-2.8 * s} y={Y(-51.5)} width={5.6 * s} height={Y(5)} rx={1.8 * s} fill={p.peau} />
-      <circle cx={0} cy={Y(-60)} r={9.2 * s} fill={`url(#${ids.peau})`} />
-      {p.coiffure === "court" && <path d={`M${-9.6 * s} ${Y(-61)} C${-10.5 * s} ${Y(-73)} ${10.5 * s} ${Y(-75)} ${9.6 * s} ${Y(-62)} C${6 * s} ${Y(-66)} ${-2 * s} ${Y(-67.5)} ${-9.6 * s} ${Y(-61)} Z`} fill={p.cheveux} />}
-      {(p.coiffure === "long" || p.coiffure === "couettes") && <path d={`M${-9.6 * s} ${Y(-60)} C${-9.6 * s} ${Y(-73)} ${9.6 * s} ${Y(-73)} ${9.6 * s} ${Y(-60)} C${5 * s} ${Y(-66)} ${-1 * s} ${Y(-64.5)} ${-9.6 * s} ${Y(-60)} Z`} fill={p.cheveux} />}
-      {p.coiffure === "enfant" && <path d={`M${-9 * s} ${Y(-62)} C${-8.5 * s} ${Y(-72)} ${8.5 * s} ${Y(-72)} ${9 * s} ${Y(-62)} C${4 * s} ${Y(-65.5)} ${-4 * s} ${Y(-65.5)} ${-9 * s} ${Y(-62)} Z`} fill={p.cheveux} />}
-      <circle cx={-3.2 * s} cy={Y(-59.5)} r={1.15 * s} fill="#2B1D14" />
-      <circle cx={3.2 * s} cy={Y(-59.5)} r={1.15 * s} fill="#2B1D14" />
-      <circle cx={-5.4 * s} cy={Y(-56.6)} r={1.8 * s} fill="#F472B6" opacity={0.3} />
-      <circle cx={5.4 * s} cy={Y(-56.6)} r={1.8 * s} fill="#F472B6" opacity={0.3} />
-      <path d={`M${-2.5 * s} ${Y(-56)} q${2.5 * s} ${2.5 * s} ${5 * s} 0`} fill="none" stroke="#9A3412" strokeWidth={1 * s} strokeLinecap="round" />
-    </g>
-  );
-};
 export function IsometricHouseholdIllustration({ count, surface }: { count: number | null; surface: number }) {
   const id = useId().replace(/:/g, "");
   const n = count ?? 0;
   const vide = count === null;
   const visibles = vide ? 2 : Math.min(5, n);
   // Le groupe reste centré à droite de la maison, quel que soit le nombre.
-  const xsVis = PLACES.slice(0, Math.max(1, visibles)).map(([x]) => x * ECART);
+  const xsVis = PLACES.slice(0, Math.max(1, visibles)).map(([x]) => x * TAILLE_GENS);
   const milieu = (Math.min(...xsVis) + Math.max(...xsVis)) / 2;
-  const OX = 236 - milieu;
-  const OY = 138;
+  const OX = 240 - milieu;
+  const OY = 140;
   // Ordre d'affichage : ceux du fond d'abord.
   const ordre = FAMILLE.map((_, i) => i).sort((a, b) => PLACES[a][1] - PLACES[b][1]);
   return (
     <Cadre>
+      <style>{CSS_FAMILLE}</style>
       <defs>
         <Halo id={`h-${id}`} couleur={OR} />
         <Lueur id={`l-${id}`} />
-        {FAMILLE.map((p, i) => (
-          <React.Fragment key={i}>
-            <linearGradient id={`ph${i}-${id}`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor={p.haut} stopOpacity="0.82" />
-              <stop offset="55%" stopColor={p.haut} />
-              <stop offset="100%" stopColor="#0f2a47" stopOpacity="0.9" />
-            </linearGradient>
-            <linearGradient id={`pb${i}-${id}`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor={p.bas} stopOpacity="0.85" />
-              <stop offset="100%" stopColor={p.bas} />
-            </linearGradient>
-            <radialGradient id={`pp${i}-${id}`} cx="35%" cy="30%" r="75%">
-              <stop offset="0%" stopColor="#FFF1E4" />
-              <stop offset="60%" stopColor={p.peau} />
-              <stop offset="100%" stopColor="#D9A47D" />
-            </radialGradient>
-          </React.Fragment>
-        ))}
+        <OmbreGens id={`og-${id}`} />
       </defs>
       <SolGrille />
       <Flocons />
@@ -521,17 +438,18 @@ export function IsometricHouseholdIllustration({ count, surface }: { count: numb
           const p = FAMILLE[i];
           const visible = i < visibles;
           return (
-            <g key={i} transform={`translate(${PLACES[i][0] * ECART},${OY + PLACES[i][1] * ECART}) scale(${TAILLE_GENS})`}>
+            <g key={i} transform={`translate(${PLACES[i][0] * TAILLE_GENS},${OY + PLACES[i][1] * TAILLE_GENS}) scale(${TAILLE_GENS})`}>
               <g
+                className={visible ? "gens-arrive" : undefined}
                 style={{
-                  opacity: visible ? (vide ? 0.35 : 1) : 0,
-                  transform: visible ? "scale(1)" : "scale(0)",
-                  transformBox: "fill-box",
-                  transformOrigin: "50% 100%",
-                  transition: `transform .5s ${REBOND} ${visible ? i * 40 : 0}ms, opacity .25s ease ${visible ? i * 40 : 0}ms`,
+                  opacity: visible ? 1 : 0,
+                  transform: visible ? "none" : "translateY(-8px) scale(0.3)",
+                  transformOrigin: "0 0",
+                  animationDelay: `${i * 45}ms`,
+                  transition: "transform .28s ease-in, opacity .24s ease-in",
                 }}
               >
-                <Personne3D p={p} ids={{ haut: `ph${i}-${id}`, bas: `pb${i}-${id}`, peau: `pp${i}-${id}` }} />
+                <Personnage p={p} ombre={`og-${id}`} />
               </g>
             </g>
           );

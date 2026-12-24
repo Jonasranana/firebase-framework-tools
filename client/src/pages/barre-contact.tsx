@@ -15,11 +15,12 @@ const LogoWhatsApp = () => (
 export const BarreContact = ({ onWhatsApp, onAppel }: { onWhatsApp?: () => void; onAppel?: () => void }) =>
   createPortal(
     <nav className="ip5-bandeau lg:hidden" aria-label="Nous contacter">
+      <p><b>Une question&nbsp;?</b><span>Un conseiller vous répond</span></p>
       <a href={whatsappSite} target="_blank" rel="noopener noreferrer" onClick={onWhatsApp} className="est-whatsapp">
-        <LogoWhatsApp /> WhatsApp
+        <i><LogoWhatsApp /></i>WhatsApp
       </a>
       <a href="tel:+33695920409" onClick={onAppel} aria-label="Appeler le 06 95 92 04 09">
-        <Phone strokeWidth={2.4} /> Appeler
+        <i><Phone strokeWidth={2.2} /></i>Appeler
       </a>
     </nav>,
     document.body,

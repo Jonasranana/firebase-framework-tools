@@ -1378,7 +1378,7 @@ const ChoixDepartement = ({ region, setRegion, value, touche, onChoisir }: {
   const tuile =
     "ip5-flotte bg-white border rounded-xl min-h-[46px] px-1.5 py-1 text-[13px] leading-[1.15] font-bold text-[#0f2a47] flex items-center justify-center text-center touch-manipulation select-none active:scale-[0.97] transition-[transform,border-color,opacity] duration-150 animate-in fade-in duration-200";
   return (
-    <div key={region} className="grid grid-cols-3 gap-1.5" role="group" aria-label={region ? `Départements : ${region}` : "Régions"}>
+    <div key={region} className="ip5-rep grid grid-cols-3 gap-1.5" role="group" aria-label={region ? `Départements : ${region}` : "Régions"}>
       {region
         ? deps.map((d) => {
             const [num, ...nom] = d.split(" - ");
@@ -1451,7 +1451,7 @@ const NumeroDepartement = ({ value, touche, onChoisir, onContinuer }: { value: s
     </span>
   );
   return (
-    <div>
+    <div className="ip5-col">
       <div className="flex items-center justify-center gap-2 mb-3 min-h-[50px]">
         {caseChiffre(0)}
         {caseChiffre(1)}
@@ -1470,7 +1470,7 @@ const NumeroDepartement = ({ value, touche, onChoisir, onContinuer }: { value: s
           <button type="button" onClick={onContinuer} className="h-11 rounded-xl bg-amber-300 px-3 text-[14px] font-bold !text-[#0b1a2c] whitespace-nowrap">Continuer →</button>
         ) : null}
       </div>
-      <div className="grid grid-cols-5 gap-2" role="group" aria-label="Numéro du département">
+      <div className="ip5-rep grid grid-cols-5 gap-2" role="group" aria-label="Numéro du département">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((c) => (
           <button
             key={c}
@@ -1732,7 +1732,7 @@ export const Simulator = ({
     housingType: 400,
     ownerStatus: 850,
     department: 400,
-    householdSize: 550,
+    householdSize: 850,
     incomeBracket: 550,
     projectTiming: 550,
   };
@@ -2077,7 +2077,7 @@ export const Simulator = ({
           <div>
             <h3 className={Q}><span className="lg:hidden">Maison ou appartement&nbsp;?</span><span className="max-lg:hidden">Quel est votre type de logement&nbsp;?</span></h3>
             <p className={SUB}>Pour adapter les aides à votre logement.</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="ip5-rep grid grid-cols-2 gap-3">
               <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("maison")} onPointerLeave={() => setSurvolLogement(null)}>
                 <Choice layout="tile" tint="gold" icon={Home} title="Maison" hint="Individuelle" {...pickProps("housingType", "Maison")} />
               </div>
@@ -2092,7 +2092,7 @@ export const Simulator = ({
           <div>
             <h3 className={Q}>Vous êtes…&nbsp;?</h3>
             <p className={SUB}>Les aides diffèrent selon votre situation.</p>
-            <div className="space-y-2.5">
+            <div className="ip5-rep space-y-2.5">
               {[
                 { value: "Propriétaire", hint: "Vous habitez votre logement", tint: "gold" as Tint, icon: KeyRound, accent: "#F59E0B" },
                 { value: "Bientôt propriétaire", hint: "Achat en cours ou prévu", tint: "blue" as Tint, icon: Home, accent: "#2563EB" },
@@ -2107,7 +2107,7 @@ export const Simulator = ({
         );
       case 3: {
         return (
-          <div className="text-center">
+          <div className="ip5-etale text-center">
             <h3 className={Q}><span className="lg:hidden">Quelle surface à chauffer&nbsp;?</span><span className="max-lg:hidden">Quelle est la surface à chauffer&nbsp;?</span></h3>
             <p className={SUB}>Une estimation suffit.</p>
             <SurfacePicker value={formData.surface} onChange={(v) => setFormData({ ...formData, surface: v })} />
@@ -2120,9 +2120,9 @@ export const Simulator = ({
       case 4:
         return (
           <div>
-            <h3 className={Q}>Quel est votre chauffage actuel&nbsp;?</h3>
+            <h3 className={Q}><span className="lg:hidden">Votre chauffage actuel&nbsp;?</span><span className="max-lg:hidden">Quel est votre chauffage actuel&nbsp;?</span></h3>
             <p className={SUB}>C'est lui qui détermine le montant de vos aides.</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="ip5-rep grid grid-cols-2 gap-3">
               <Choice layout="tile" tint="amber" icon={Droplets} title="Fioul" {...pickProps("currentHeating", "Fioul")} />
               <Choice layout="tile" tint="orange" icon={Flame} title="Gaz" delay={50} {...pickProps("currentHeating", "Gaz")} />
               <Choice layout="tile" tint="yellow" icon={Zap} title="Électrique" delay={100} {...pickProps("currentHeating", "Electrique")} />
@@ -2138,7 +2138,7 @@ export const Simulator = ({
               <span className="max-lg:hidden">Les aides varient selon votre département.</span>
               <span className="lg:hidden">{!parRegion ? "Votre numéro de département (ex. 33, 59, 75)." : region ? "Touchez votre département." : "Touchez votre région."}</span>
             </p>
-            <div className="lg:hidden">
+            <div className="ip5-col lg:hidden">
               {parRegion ? (
                 <ChoixDepartement region={region} setRegion={setRegion} value={formData.department} touche={picked} onChoisir={(d) => choose("department", d)} />
               ) : (
@@ -2176,7 +2176,7 @@ export const Simulator = ({
           <div className="text-center">
             <h3 className={Q}><span className="lg:hidden">Combien de personnes&nbsp;?</span><span className="max-lg:hidden">Combien de personnes composent votre foyer&nbsp;?</span></h3>
             <p className={SUB}>Pour calculer votre prime au plus juste.</p>
-            <div className="grid grid-cols-5 gap-2 mb-3">
+            <div className="ip5-rep ip5-rep-foyer grid grid-cols-5 gap-2 mb-3">
               {["1", "2", "3", "4", "5+"].map((num, i) => (
                 <div key={num} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(num)} onPointerLeave={() => setSurvol(null)}>
                   <Choice layout="number" tint="gold" title={num} hint="pers." delay={i * 50} {...pickProps("householdSize", num)} />
@@ -2202,7 +2202,7 @@ export const Simulator = ({
               <span className="lg:hidden">Revenu fiscal, sur votre <b className="text-slate-700">avis d'imposition</b>.</span>
               <span className="max-lg:hidden">Sur votre <b className="text-slate-700">avis d'imposition</b> (« revenu fiscal de référence »). Il détermine votre profil d'aides.</span>
             </p>
-            <div className="space-y-2.5 max-lg:space-y-1.5 mb-2 max-lg:mb-1.5">
+            <div className="ip5-rep space-y-2.5 max-lg:space-y-1.5 mb-2 max-lg:mb-1.5">
               {brackets.map((b, i) => (
                 <div key={b.value} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(b.value)} onPointerLeave={() => setSurvol(null)}>
                   <Choice
@@ -2229,7 +2229,7 @@ export const Simulator = ({
           <div>
             <h3 className={Q}>C'est pour quand&nbsp;?</h3>
             <p className={SUB}>Votre estimation est prête juste après.</p>
-            <div className="space-y-2.5">
+            <div className="ip5-rep space-y-2.5">
               {[
                 { value: "Dès que possible", hint: "Je veux avancer rapidement", icon: Zap, tint: "orange" as Tint, accent: "#F59E0B" },
                 { value: "Dans les 6 mois", hint: "Je prépare mon projet", icon: CalendarClock, tint: "blue" as Tint, accent: "#2563EB" },
@@ -2265,7 +2265,7 @@ export const Simulator = ({
             )}
             <h3 className={`${Q} max-lg:!text-[20px] ${fixe ? "max-lg:hidden" : ""}`}>On vérifie ensemble&nbsp;?</h3>
             <p className={`${SUB} !mb-3 ${fixe ? "max-lg:hidden" : ""}`}>{apercu.suite}</p>
-            <form onSubmit={handleSubmit} className="space-y-3 max-lg:space-y-2.5" noValidate>
+            <form onSubmit={handleSubmit} className="ip5-form space-y-3 max-lg:space-y-2.5" noValidate>
               {/* Choix du projet : seulement sur le simulateur général (PAC et solaire) ; sur /pac c'est la pompe à chaleur. */}
               {projetParDefaut.current === "Les deux" && (
                 <div>
