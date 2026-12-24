@@ -1202,4 +1202,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas. `functions/mailEquipe.js` (`htmlLead`) : pour une demande du simulateur, revenus, surface, foyer et échéance sans réponse affichent l'étiquette rouge « Pas répondu ». Rien de changé pour les demandes de rappel et les leads Facebook.
 - Défaut corrigé (`functions/metaLeadResume.js`) : sans code postal, le simulateur envoie « 59 - Nord », que le mail lisait mal (« 59 - NORD · ? ») ; l'alerte zone H3 ne sortait pas non plus. La fiche du CRM n'était pas touchée.
 - Vérifié : 70 tests (2 nouveaux), aperçu du mail à 390 et 320 px sans débordement. Aucun mail envoyé. Client non modifié.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « oui go mets le mail en ligne » de Jonas du 24/12, PR 548, version `e7ae81c`, déploiement n° 667 réussi. À voir en vrai au prochain lead du simulateur.
