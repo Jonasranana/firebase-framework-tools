@@ -1221,4 +1221,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Petits téléphones (`ip5-sections.tsx`, `reprendreEnHaut`) : chaque question s'ouvre en haut, même si la précédente avait défilé.
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; maison à 8 surfaces, même taille aux 5 écrans suivants (téléphone clair et sombre, 1440 et 1920 px) ; saisie, alerte du numéro, retour et rappel sur 5 téléphones ; accueil et /solaire en entier ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur. Non vérifié d'ici : le vrai clavier d'un téléphone.
 - Même jour, demande de Jonas (« le orange plus jovial ») : `pac-moderne.css`, orange plus vif et ensoleillé sur /pac au téléphone (boutons `#ffbe2e` → `#ff8a00`, barre, contour de la réponse, lueur du fond), icône Fioul plus claire. Aperçu clair et sombre, aucune erreur.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « oui mets tout en ligne » de Jonas du 24/12, PR 550, version `1bb966b`, déploiement n° 669. Contrôlé sur le vrai site sans envoyer de demande.
