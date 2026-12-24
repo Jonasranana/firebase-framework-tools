@@ -244,6 +244,25 @@ const pousse = (dx: number, dy = 0): React.CSSProperties => ({ transform: `trans
 export const JardinDerriere = ({ surface = 100 }: { surface?: number }) => (
   <g data-arbre style={pousse(-42 * ecart(surface))}><Arbre x={-48} y={-2} k={1.1} /></g>
 );
+// Brins d'herbe : toujours les mêmes places (pas de hasard à l'affichage), plus nombreux vers le bord,
+// regroupés en trois tracés pour rester légers. Coordonnées dans l'ellipse de la pelouse (rayon 1).
+const BRINS = (() => {
+  let g = 7;
+  const alea = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  const traces = ["", "", ""];
+  for (let i = 0; i < 210; i++) {
+    const bord = i % 5 < 3;
+    const r = bord ? 0.76 + alea() * 0.16 : Math.sqrt(alea()) * 0.76;
+    const angle = alea() * Math.PI * 2;
+    const x = Math.cos(angle) * r * 110;
+    const y = Math.sin(angle) * r * 46;
+    const h = 1.7 + alea() * 1.9;
+    const brin = (dx: number, k: number) => `M${(x + dx * 0.4).toFixed(1)} ${y.toFixed(1)}q${(dx * 0.2).toFixed(1)} ${(-h * k * 0.6).toFixed(1)} ${dx.toFixed(1)} ${(-h * k).toFixed(1)}`;
+    traces[i % 3] += brin(-1.1, 0.8) + brin(0.1, 1) + brin(1.2, 0.75);
+  }
+  return traces;
+})();
+const VERTS_BRINS = ["#4C8A3C", "#69A64E", "#A3CC74"];
 // Pelouse aux bords doux, petite clôture blanche au fond et quelques fleurs devant : posées sous la maison.
 const FLEURS: [number, number, string][] = [[-6, 78, "#F472B6"], [4, 88, "#FBBF24"], [62, 74, "#FBBF24"], [54, 82, "#F472B6"], [-24, 50, "#fff"], [82, 48, "#fff"]];
 export const Pelouse = ({ surface = 100 }: { surface?: number }) => {
@@ -267,14 +286,29 @@ export const Pelouse = ({ surface = 100 }: { surface?: number }) => {
     <g data-pelouse>
       <defs>
         <radialGradient id={`p-${id}`}>
-          <stop offset="0" stopColor="#86CF72" />
-          <stop offset="0.72" stopColor="#A5DC8C" stopOpacity="0.95" />
-          <stop offset="0.86" stopColor="#BDE8A6" stopOpacity="0.7" />
-          <stop offset="1" stopColor="#D3F1C2" stopOpacity="0" />
+          <stop offset="0" stopColor="#6FB155" />
+          <stop offset="0.7" stopColor="#84C067" stopOpacity="0.97" />
+          <stop offset="0.86" stopColor="#97CB79" stopOpacity="0.75" />
+          <stop offset="1" stopColor="#B5DB9B" stopOpacity="0" />
         </radialGradient>
+        {/* Bandes de tonte, dans le sens de la maison */}
+        <pattern id={`t-${id}`} width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="matrix(1 0.5 -1 0.5 0 0)">
+          <rect width="11" height="22" fill="#fff" />
+        </pattern>
+        <radialGradient id={`f-${id}`}>
+          <stop offset="0.6" stopColor="#fff" stopOpacity="0.13" />
+          <stop offset="0.92" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <mask id={`m-${id}`} maskUnits="userSpaceOnUse" x={cx - 110} y={cy - 46} width="220" height="92">
+          <ellipse cx={cx} cy={cy} rx="110" ry="46" fill={`url(#f-${id})`} />
+        </mask>
       </defs>
       <g style={{ transform: `scale(${(1 + e * 0.14).toFixed(3)})`, transformOrigin: `${cx.toFixed(1)}px ${cy.toFixed(1)}px`, transition: TRANS }}>
         <ellipse cx={cx} cy={cy} rx="110" ry="46" fill={`url(#p-${id})`} />
+        <rect x={cx - 110} y={cy - 46} width="220" height="92" fill={`url(#t-${id})`} mask={`url(#m-${id})`} />
+        <g transform={`translate(${cx.toFixed(1)} ${cy.toFixed(1)})`} fill="none" strokeWidth={0.6} strokeLinecap="round" opacity={0.75}>
+          {BRINS.map((d, i) => <path key={i} d={d} stroke={VERTS_BRINS[i]} />)}
+        </g>
         <g filter="drop-shadow(0 1px 0.6px rgba(15,42,71,.35))">
           {cloture([-34, -30], [-34, 34], 7)}
           {cloture([-34, -30], [66, -30], 10)}
