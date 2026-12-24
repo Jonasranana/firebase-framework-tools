@@ -63,7 +63,7 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
         aria-expanded={open}
         className="w-full flex items-center justify-between gap-4 text-left px-6 py-5 font-semibold text-[#0f2a47] dark:text-white hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
       >
-        <span>{q}</span>
+        <span>{q.replace(/ ([?!])/g, "\u00a0$1")}</span>
         <ChevronDown
           size={20}
           className={`flex-shrink-0 text-[#2b5a8f] dark:text-blue-400 transition-transform duration-300 ${

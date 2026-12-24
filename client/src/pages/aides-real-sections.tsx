@@ -174,7 +174,7 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
         aria-expanded={open}
         className="w-full flex items-center justify-between gap-4 text-left px-6 py-5 font-semibold text-[#0f2a47] dark:text-white hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
       >
-        <span>{q}</span>
+        <span>{q.replace(/ ([?!])/g, "\u00a0$1")}</span>
         <ChevronDown size={20} className={`flex-shrink-0 text-[#2b5a8f] transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && <p className="px-6 pb-6 -mt-1 text-slate-600 dark:text-slate-300 leading-relaxed">{a}</p>}

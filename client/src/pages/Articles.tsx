@@ -265,7 +265,7 @@ const renderBlock = (block: ContentBlock, i: number) => {
             {block.items.map((f, j) => (
               <details key={j} className="group py-4">
                 <summary className="cursor-pointer list-none flex items-center justify-between gap-4 font-semibold text-gray-900 dark:text-white">
-                  {f.q}
+                  {f.q.replace(/ ([?!])/g, "\u00a0$1")}
                   <span className="text-[#2b5a8f] text-xl group-open:rotate-45 transition-transform">+</span>
                 </summary>
                 <p className="mt-2 text-gray-700 dark:text-slate-300 leading-relaxed">{f.a}</p>
