@@ -1073,7 +1073,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 64 tests ; aperçu avec fiches fictives (1440, 1920 px, iPhone, sombre) : parcours complet, aucune erreur, rien ne déborde ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19). Non vérifié d'ici : Twilio réel (aucun SMS envoyé), plan des rues en zoomant (OpenStreetMap bloqué ici), chargement complet des fonctions serveur.
 - Statut : « Mets les trois en ligne » de Jonas du 23/12, PR 539, version `7c6f2dd`, déploiement n° 658 réussi (64 tests, `parrainageSms` créée).
 
-### 2026-12-23 — Carte des poseurs jusqu'à la maison, application du poseur (préparées, pas en ligne)
+### 2026-12-23 — Carte des poseurs jusqu'à la maison, application du poseur
 
 - Demande de Jonas (tourner la carte, zoomer très précisément, une application pour le poseur avec son lien et un bouton pour voir ce qu'il voit).
 - **Carte** (`client/src/components/CartePoseurs.tsx`) : boutons zoom, tourner, « Faire tourner », 3D / à plat, relief, plan / vue du ciel, tout voir, plein écran ; recherche d'une ville ou d'une adresse ; « Voir la maison ». Sources gratuites sans clé : IGN Géoplateforme (plan, photos aériennes, adresses), OpenFreeMap (bâtiments), Terrain Tiles (relief). `client/src/lib/adresses.ts` : position exacte d'une adresse (seule l'adresse est envoyée, jamais le nom).
@@ -1082,7 +1082,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Serveur** : `functions/poseurApp.js` (+ test, lancé avant chaque déploiement) : `poseurLien` (équipe) et `poseurPlan` (application). Jetons dans `crm_poseurs_acces` et `crm_poseurs` (serveur seulement). Le programme est écrit dans `crm_boards/poseurs_planning` (`programme`, `suivi`) quand la page « Nos poseurs » est ouverte.
 - Réseau de la session : data.geopf.fr et tiles.openfreemap.org ajoutés (accord de Jonas).
 - Vérifié : 67 tests, tsc 0 erreur, build OK ; aperçu ordinateur et iPhone avec clients fictifs et vraies cartes (Aix, Briançon), plein écran, aucun débordement ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19). Non vérifié d'ici : le vrai serveur (lien réel) et la fluidité sur un vrai téléphone.
-- Statut : en attente du go de Jonas (fusion + déploiement).
+- Statut : « Oui, dans cet ordre » de Jonas du 23/12, PR 540, version `a9c1141`, déploiement n° 659 réussi (67 tests, `poseurLien` et `poseurPlan` créées). Ensuite : déplacement du projet dans un dépôt privé (dépôt à créer par Jonas).
 
 ### 2026-12-14 — Article « Pompe à chaleur : ce que change la nouvelle prime CEE depuis le 11 décembre »
 
@@ -1212,4 +1212,34 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Dessins : maison à la même place et à la même taille à toutes les questions (surface comprise, avec un panneau « 100 m² ») ; dessin ajouté aux écrans des radiateurs ; plan du département sombre en mode sombre.
 - Changent aussi un peu ailleurs : la maison de la question « logement » et les titres courts sur téléphone (accueil, /solaire, pages villes) ; le panneau de surface sur /pac ordinateur.
 - Vérifié sur le site compilé (faux Firebase, aucune demande envoyée) : parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830 sombre, positions identiques à chaque question, rien ne défile ni ne déborde ; les deux titres du test A / B, page département, radiateurs, rappel, reprise, menu, retour du téléphone ; accueil, /solaire, page ville ; ordinateur 1440 et 1920 px ; tsc 0 erreur, build OK, 70 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone (Safari).
-- Statut : branche seulement, en attente du go de Jonas (fusion + déploiement).
+- Statut : « oui mets la simulation en ligne » de Jonas du 24/12, PR 549, version `64890d9`, déploiement n° 668 réussi. Vérifié en ligne sans envoyer de demande.
+
+### 2026-12-24 — Simulateur : la maison grandit de nouveau, clavier, petits téléphones (préparé, pas en ligne)
+
+- Remarque de Jonas (« la maison ne s'agrandit plus ») : depuis la PR 549, elle ne changeait plus qu'à 80, 115 et 155 m², sans grandir entre les deux. `IsometricStepScenes.tsx` (`tailleMaison`) : croissance continue de 30 à 250 m² depuis le sol, taille gardée dans toutes les questions suivantes. « Vous êtes… ? » reste à la taille normale (la clé est posée sur la porte).
+- Clavier (`CampagnePAC.tsx`, `pac-moderne.css`, classe `ip5-saisie`) : dès qu'on touche une case sur /pac au téléphone, le menu et le dessin se replient, les cases et « Confirmer mes aides » remontent (bas du bouton à 329 px au lieu de 590 sur 390 × 664). Rien ne rebouge à la fermeture du clavier.
+- Petits téléphones (`ip5-sections.tsx`, `reprendreEnHaut`) : chaque question s'ouvre en haut, même si la précédente avait défilé.
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; maison à 8 surfaces, même taille aux 5 écrans suivants (téléphone clair et sombre, 1440 et 1920 px) ; saisie, alerte du numéro, retour et rappel sur 5 téléphones ; accueil et /solaire en entier ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur. Non vérifié d'ici : le vrai clavier d'un téléphone.
+- Même jour, demande de Jonas (« le orange plus jovial ») : `pac-moderne.css`, orange plus vif et ensoleillé sur /pac au téléphone (boutons `#ffbe2e` → `#ff8a00`, barre, contour de la réponse, lueur du fond), icône Fioul plus claire. Aperçu clair et sombre, aucune erreur.
+- Statut : « oui mets tout en ligne » de Jonas du 24/12, PR 550, version `1bb966b`, déploiement n° 669. Contrôlé sur le vrai site sans envoyer de demande.
+
+### 2026-12-24 — Simulateur : repère qui vole, panneau « m² » retiré (préparé, pas en ligne)
+
+- Demandes de Jonas (captures de son téléphone). `client/src/components/IsometricStepScenes.tsx` : à « Où se trouve votre maison ? », le repère rouge flotte au-dessus de la maison sans pointillés, son ombre sur le toit suit le mouvement, petit saut quand le département est trouvé ; il reste nettement au-dessus du toit, même pour les plus grandes maisons (« faut que ça soit plus haut », Jonas). Pour lui laisser la place, « Plus que N questions » passe à droite sur /pac ; sur ordinateur et sur l'accueil, le dessin recule un peu pour les grandes maisons. À la surface, le petit panneau blanc avec l'échelle jaune est supprimé.
+- `client/src/pac-moderne.css` : « Continuer → » du département au même orange que les autres boutons.
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; maisons de 40 à 240 m², clair et sombre, /pac et accueil, parcours sur 5 téléphones et ordinateur, aucune erreur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19).
+- Statut : « oui mets le simulateur en ligne » de Jonas du 24/12, PR 551, version `0e9402c`, déploiement n° 670. Contrôlé sur le vrai site sans envoyer de demande.
+
+### 2026-12-24 — /pac sur téléphone : premier écran « maison ou appartement + chauffage », pelouse (essai, pas validé)
+
+- Demandes de Jonas : titre du haut retiré, dessin plus grand, maison ou appartement choisi avec le chauffage dès le premier écran ; la grande maison ne rentre plus dans l'arbre ; un peu de pelouse autour.
+- `CampagnePAC.tsx`, `ip5-sections.tsx` (`initialLogement` : la question du logement n'est pas reposée si elle a été répondue), `pac-moderne.css`, `index.css` ; `IsometricHouseIllustration.tsx` et `IsometricStepScenes.tsx` (`Pelouse`, `Allee`, jardin qui s'écarte ; pas de pelouse sur la carte du département). Le test A / B du titre ne mesure plus rien sur téléphone. Ordinateur : seuls les dessins changent.
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; parcours et retours sur 6 tailles d'écran, accueil, /solaire, ordinateur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur. Sur 320 × 568, il faut défiler un peu.
+- Statut : Jonas a répondu « Nan nan » pendant le travail ; en attente de savoir ce qui ne va pas. Branche seulement, ni PR ni mise en ligne.
+
+### 2026-12-24 — /pac sur téléphone : version retenue du premier écran (remplace l'essai ci-dessus)
+
+- Retours de Jonas : d'abord le chauffage, puis maison ou appartement comme avant (`initialLogement` retiré) ; maison seule en grand à la place du titre ; pompe à chaleur collée au mur, ventilateur face à nous, hélice qui tourne (`UnitePAC`) ; vrais cadres de fenêtre (`CadreFenetre`) ; buissons retirés ; pelouse, clôture et fleurs gardées ; plus de vide sous les choix.
+- « Être rappelé(e) » retiré du premier écran sur téléphone. Bandeau fixe en bas (`.ip5-bandeau`, /pac et départements, premier écran seulement, même en descendant) : WhatsApp (message déjà écrit qui dit que la personne vient du site, toujours le 07) et Appeler (06 de Carole). Absent pendant les questions et sur ordinateur (formulaire de rappel toujours sur ordinateur).
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; parcours sur 6 tailles d'écran, accueil, /solaire, ordinateur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur.
+- Statut : en attente du go de Jonas.

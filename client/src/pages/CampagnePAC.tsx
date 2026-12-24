@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import "@/pac-moderne.css";
 import { IsometricSurfaceIllustration } from "@/components/IsometricStepScenes";
@@ -41,6 +42,7 @@ import {
   simulationCommencee,
   oublierSimulation,
   questionsRestantes,
+  reprendreEnHaut,
   type CallbackRequest,
 } from "./ip5-sections";
 import { DEPARTEMENTS, trouverDepartement, type Departement } from "@/lib/departements";
@@ -128,7 +130,7 @@ const FaqItem = ({ q, a }: { q: string; a: string }) => {
 // Une couleur par énergie, au style des tuiles du simulateur (ordinateur).
 // Téléphone : `doux` = pastille claire et icône de couleur, bien distinctes entre elles.
 const HEATING_OPTIONS = [
-  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500", doux: "from-orange-400 to-orange-600", vif: "#f97316", energie: "fioul" as Energie, anim: "ip5-ico-reflet" },
+  { value: "Fioul", label: "Fioul", icon: Droplet, tint: "from-amber-300 to-amber-500", doux: "from-amber-400 to-orange-500", vif: "#f97316", energie: "fioul" as Energie, anim: "ip5-ico-reflet" },
   { value: "Gaz", label: "Gaz", icon: Flame, tint: "from-[#4a7fc1] to-[#1d4e89]", doux: "from-sky-400 to-sky-600", vif: "#0ea5e9", energie: "gaz" as Energie, anim: "ip5-ico-flamme" },
   { value: "Electrique", label: "Électrique", icon: Zap, tint: "from-yellow-300 to-yellow-500", doux: "from-violet-400 to-violet-600", vif: "#8b5cf6", energie: "electrique" as Energie, anim: "ip5-ico-eclair" },
   { value: "Autre", label: "Autre", icon: HelpCircle, tint: "from-slate-400 to-slate-600", doux: "from-slate-400 to-slate-600", vif: "#64748b", energie: "autre" as Energie, anim: "" },
@@ -167,8 +169,18 @@ const IdentiteIP5 = ({ className = "" }: { className?: string }) => (
 const useEcranFixe = (actif: boolean) => {
   useLayoutEffect(() => {
     if (!actif) return;
-    document.documentElement.classList.add("ip5-question");
-    return () => document.documentElement.classList.remove("ip5-question");
+    const html = document.documentElement;
+    html.classList.add("ip5-question");
+    // Dès qu'on touche une case à remplir, le dessin se replie pour que les cases et le bouton restent
+    // au-dessus du clavier. Il ne revient pas à la fermeture du clavier : le bouton bougerait sous le doigt.
+    const saisie = (e: FocusEvent) => {
+      if ((e.target as Element | null)?.matches?.('#simulateur input:not([type="range"])')) html.classList.add("ip5-saisie");
+    };
+    document.addEventListener("focusin", saisie);
+    return () => {
+      document.removeEventListener("focusin", saisie);
+      html.classList.remove("ip5-question", "ip5-saisie");
+    };
   }, [actif]);
 };
 
@@ -235,7 +247,15 @@ const TitrePac = () => {
   );
 };
 
-const QuickStart = ({ source, promesse }: { source: string; promesse: React.ReactNode }) => {
+// Message déjà écrit : l'équipe voit tout de suite que la personne vient du site.
+const whatsappSite = `https://wa.me/33749525267?text=${encodeURIComponent("Bonjour, je viens de votre site ip5energie.fr et j'aimerais avoir des informations sur la pompe à chaleur et les aides.")}`;
+const LogoWhatsApp = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.4-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.53.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.91-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.42.25-.69.25-1.29.18-1.41-.07-.13-.27-.2-.57-.35M12.04 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88M20.45 3.49A11.8 11.8 0 0 0 12.04 0C5.5 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9a11.8 11.8 0 0 0-3.49-8.41" />
+  </svg>
+);
+
+const QuickStart = ({ source }: { source: string }) => {
   const [heating, setHeating] = useState("");
   // Choix touché sur téléphone : 180 ms de pression et de couleur avant la suite.
   const [choixEnCours, setChoixEnCours] = useState<string | null>(null);
@@ -268,12 +288,16 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
 
   // Dès la première réponse (ou « Être rappelé »), et jusqu'au retour au premier écran.
   useEcranFixe(mode !== "" || heating !== "");
+  useLayoutEffect(reprendreEnHaut, [mode, heating, sansRadiateurs, done]);
   if (mode === "simulation") {
     return <Simulator fixe source={source} tone="pro" initialHeating={heating} radiateurs={radiateurs} reprise={reprendre ? commencee : null} onExit={() => { setMode(""); setHeating(""); setRadiateurs(""); setCommencee(null); setReprendre(false); }} />;
   }
 
   const trackCall = () => {
     compterEtape(source, "appel");
+    trackContact();
+  };
+  const trackContact = () => {
     try {
       if (!horsPub(source))
         (window as any).fbq?.("track", "Contact", { content_category: source });
@@ -442,18 +466,9 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
   if (!heating) {
     return (
       <QuickShell badge="C'est parti !" progress={choixEnCours ? 12 : 6}>
-        {/* Téléphone : la promesse de la pub et qui nous sommes, dans le ciel du dessin (le <h1> reste pour Google). */}
-        <div className="lg:hidden ip5-promesse">
-          <p aria-hidden="true">{promesse}<span className="ip5-asterisque">*</span></p>
-          <p>Pose par un artisan RGE QualiPAC</p>
-        </div>
-        <div className="lg:hidden ip5-scene ip5-scene-promesse">
-          <IsometricHouseIllustration
-            surface={100}
-            compact
-            solHaut
-            energie={HEATING_OPTIONS.find((o) => o.value === choixEnCours)?.energie ?? null}
-          />
+        {/* Téléphone : la maison en grand, puis le chauffage (le <h1> reste pour Google). */}
+        <div className="lg:hidden ip5-scene ip5-scene-accueil">
+          <IsometricHouseIllustration surface={100} compact energie={HEATING_OPTIONS.find((o) => o.value === choixEnCours)?.energie ?? null} />
         </div>
         {commencee ? (
           <div className="text-center" data-reprise>
@@ -489,7 +504,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
         ) : (
         <>
         <h3 className={title}><span className="lg:hidden">Votre chauffage actuel&nbsp;?</span><span className="max-lg:hidden">Comment chauffez-vous votre logement&nbsp;?</span></h3>
-        <p className="ip5-sous lg:hidden">Résultat en <b>1 minute</b>, sans inscription.</p>
+        <p className="ip5-sous lg:hidden"><b>1 minute</b> · Pose par un artisan RGE QualiPAC</p>
         <p className="hidden lg:block text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
           Un clic pour estimer vos aides.
         </p>
@@ -557,7 +572,19 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
         </div>
         </>
         )}
-        <div className="mt-1.5 lg:mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
+        {/* Téléphone : bandeau fixé en bas de l'écran, dessiné hors de la page (il reste là même si on descend). */}
+        {createPortal(
+          <nav className="ip5-bandeau lg:hidden" aria-label="Nous contacter">
+            <a href={whatsappSite} target="_blank" rel="noopener noreferrer" onClick={trackContact} className="est-whatsapp">
+              <LogoWhatsApp /> WhatsApp
+            </a>
+            <a href="tel:+33695920409" onClick={trackCall} aria-label="Appeler le 06 95 92 04 09">
+              <Phone size={19} strokeWidth={2.4} /> Appeler
+            </a>
+          </nav>,
+          document.body,
+        )}
+        <div className="max-lg:hidden mt-1.5 lg:mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
           <button type="button" onClick={() => setMode("rappel")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#1f4b7f] hover:bg-slate-100 transition-colors">
             <Clock size={15} /> Être rappelé(e)
           </button>
@@ -586,7 +613,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
   if (sansRadiateurs) {
     return (
       <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setSansRadiateurs(false)}>
-        <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} panneau={false} /></div>
+        <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} /></div>
         <div className="text-center lg:py-1">
           <h3 className={title}>La pompe à chaleur air/eau n'est pas adaptée à votre maison</h3>
           <p className="text-slate-600 dark:text-slate-300 mt-3 text-[15px] leading-relaxed">
@@ -606,7 +633,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
   }
   return (
     <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setHeating("")}>
-      <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} panneau={false} /></div>
+      <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} /></div>
       <h3 className={title}><span className="lg:hidden">Des radiateurs à eau&nbsp;?</span><span className="max-lg:hidden">Avez-vous des radiateurs à eau ou un plancher chauffant&nbsp;?</span></h3>
       <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5 mb-5">
         <span className="lg:hidden">Ou un plancher chauffant à eau.</span><span className="max-lg:hidden">La pompe à chaleur air/eau chauffe l'eau de vos radiateurs ou de votre plancher.</span>
@@ -847,7 +874,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
             </div>
 
             <div id="simulateur" className="lg:col-span-6 relative scroll-mt-24">
-              <QuickStart source={source} promesse={titre} />
+              <QuickStart source={source} />
             </div>
           </div>
 
@@ -865,8 +892,6 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
             ))}
           </ul>
           <IdentiteIP5 className="ip5-apres mt-4 max-lg:mx-4 lg:mt-10 lg:max-w-3xl lg:mx-auto" />
-          {/* Renvoi de l'étoile du titre (téléphone). */}
-          <p className="ip5-apres lg:hidden mt-3 px-4 text-center text-[11px] text-slate-400">* Aides soumises à conditions (revenus, logement).</p>
         </div>
       </section>
 
