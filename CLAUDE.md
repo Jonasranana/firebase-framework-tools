@@ -1195,4 +1195,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Aussi : écran d'attente « Calcul en cours » retiré, animations un peu plus courtes, ancien code des coordonnées en cours de route retiré. `CampagnePAC.tsx` : la reprise n'affiche pas une surface passée.
 - Chiffres (visiteurs de la pub, 9 au 15/12 et 17 au 24/12) : la surface fait partir 7 personnes sur 53. Reste à surveiller : 25 sur 57 s'arrêtent juste après le chauffage.
 - Vérifié : tsc 0 erreur, build OK, 68 tests ; parcours complets avec et sans réponses sur 360 × 740, 390 × 664, 412 × 740, 430 × 830 et ordinateur (fausse base) ; locataire, électrique, Rose, reprise, retours, accueil sombre ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
-- Statut : branche seulement (PR 547 ouverte), en attente du go de Jonas.
+- Statut : « ok » de Jonas du 24/12, PR 547, version `b794ac2`, déploiement n° 666 réussi. Vérifié en ligne sans envoyer de demande.
+
+### 2026-12-24 — Mail « Nouveau lead » : « Pas répondu » en rouge, département corrigé (préparé, pas en ligne)
+
+- Demande de Jonas. `functions/mailEquipe.js` (`htmlLead`) : pour une demande du simulateur, revenus, surface, foyer et échéance sans réponse affichent l'étiquette rouge « Pas répondu ». Rien de changé pour les demandes de rappel et les leads Facebook.
+- Défaut corrigé (`functions/metaLeadResume.js`) : sans code postal, le simulateur envoie « 59 - Nord », que le mail lisait mal (« 59 - NORD · ? ») ; l'alerte zone H3 ne sortait pas non plus. La fiche du CRM n'était pas touchée.
+- Vérifié : 70 tests (2 nouveaux), aperçu du mail à 390 et 320 px sans débordement. Aucun mail envoyé. Client non modifié.
+- Statut : branche seulement, en attente du go de Jonas.
