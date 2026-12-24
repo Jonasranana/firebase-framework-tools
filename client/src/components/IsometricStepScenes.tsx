@@ -32,6 +32,10 @@ const faitage = (surface: number) => {
   return VERS(px(30, 20), sol + (py(30, 20, 46) - (surface >= 115 ? 24 * 1.1 : 0) - sol) * tailleMaison(surface));
 };
 export const CENTRE_X = VERS(147, 0)[0];
+// Une fois « Maison » choisie, la maison passe au milieu et y reste (« Vous êtes… ? », surface) ;
+// elle reglisse à gauche à la question du département, quand il faut de la place à côté d'elle.
+export const VERS_MILIEU = 160 - CENTRE_X;
+const AuMilieu = ({ children }: { children: React.ReactNode }) => <g transform={`translate(${VERS_MILIEU.toFixed(1)},0)`}>{children}</g>;
 
 const CSS = `
   .iso-flocon { animation: iso-flotte 5s ease-in-out infinite; }
@@ -39,6 +43,10 @@ const CSS = `
   [data-recul] { transform: scale(var(--recul)); transform-origin: 50% 100%; }
   html.ip5-mod [data-recul] { transform: none; }
   @media (min-width: 1024px) { html.ip5-mod [data-recul] { transform: scale(var(--recul)); } }
+  .iso-revient { animation: iso-revient .6s cubic-bezier(.3,.9,.3,1) both; }
+  @keyframes iso-revient { from { transform: translateX(${VERS_MILIEU.toFixed(1)}px) } to { transform: translateX(0) } }
+  .iso-apres { animation: iso-apres .3s ease-out .45s both; }
+  @keyframes iso-apres { from { opacity: 0 } to { opacity: 1 } }
   .iso-pin-flotte { animation: iso-pin 2.4s ease-in-out infinite; }
   .iso-cle { animation: iso-cle 2.6s ease-in-out infinite; }
   @keyframes iso-cle { 0%,100% { transform: rotate(-7deg) translateY(-1px) } 50% { transform: rotate(7deg) translateY(1px) } }
@@ -65,7 +73,7 @@ const CSS = `
   @keyframes iso-coeur { 0%,100% { transform: scale(1) } 50% { transform: scale(1.12) } }
   .iso-respire { animation: iso-respire 4.5s ease-in-out infinite; }
   @keyframes iso-respire { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
-  @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-cle, .iso-cle-entre, .iso-cle-tige, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .iso-revient, .iso-apres, .iso-flocon, .iso-cle, .iso-cle-entre, .iso-cle-tige, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire { animation: none !important; } }
 `;
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
@@ -228,6 +236,7 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
       </defs>
       <SolGrille />
       <Flocons />
+      <AuMilieu>
       {/* Taille normale : la clé et la serrure sont posées sur la porte. */}
       <MaisonCadree surface={surface} taille={1} lueur={`l-${id}`} lumiere={proprio ? 1 : bientot ? 0.65 : loc ? 0.2 : 0.5} />
       {/* Serrure dorée sur la porte */}
@@ -269,6 +278,7 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
           </g>
         </g>
       </g>
+      </AuMilieu>
     </Cadre>
   );
 }
@@ -391,7 +401,10 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
           <ellipse className="iso-radar" cx={piedX} cy={piedY} rx="34" ry="16" style={{ animationDelay: ".5s" }} />
         </g>
       )}
-      <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={choisi ? 1 : 0.35} pelouse={false} />
+      <g className="iso-revient">
+        <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={choisi ? 1 : 0.35} pelouse={false} />
+      </g>
+      <g className="iso-apres">
       {/* Repère : il vole au-dessus de la maison, son ombre sur le toit suit le mouvement */}
       <ellipse className="iso-pin-ombre" cx={pinX} cy={toitY + 2} rx="8" ry="2.8" fill="#0b1a2c" />
       <g key={departement} className={choisi ? "iso-pin-saute" : undefined}>
@@ -401,6 +414,7 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
             <circle cx="0" cy="-19" r="3.8" fill="#fff" />
           </g>
         </g>
+      </g>
       </g>
     </Cadre>
   );
@@ -731,7 +745,9 @@ export function IsometricSurfaceIllustration({ surface }: { surface: number }) {
       </defs>
       <SolGrille />
       <Flocons />
-      <MaisonCadree surface={surface} lueur={`l-${id}`} />
+      <AuMilieu>
+        <MaisonCadree surface={surface} lueur={`l-${id}`} />
+      </AuMilieu>
     </Cadre>
   );
 }

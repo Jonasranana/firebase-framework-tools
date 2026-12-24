@@ -1720,7 +1720,7 @@ export const Simulator = ({
   // Temps laissé pour voir l'animation du dessin avant la question suivante
   // (la clé qui va à la porte, la famille qui apparaît, l'aiguille des aides…).
   const DELAI_ANIMATION: Partial<Record<keyof SimulatorData, number>> = {
-    housingType: 400,
+    housingType: 750, // le temps que la maison glisse au milieu
     ownerStatus: 850,
     department: 400,
     householdSize: 850,
@@ -2566,6 +2566,7 @@ export const Simulator = ({
                 ) : step === 1 ? (
                   <IsometricHousingTypeIllustration
                     surface={formData.surface}
+                    choisi={apartStop || !!picked?.startsWith("housingType:")}
                     activeType={
                       apartStop
                         ? survolLogement === "maison" ? "maison" : "appartement"

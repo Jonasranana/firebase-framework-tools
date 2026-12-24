@@ -1302,8 +1302,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; tous les écrans sur 360 × 640, 390 × 664 sombre, 412 × 736 et 430 × 830 (rien ne déborde) ; parcours complets depuis l'accueil, /pac, une ville et /solaire (fausse base) ; ordinateur 1440 et 1920 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
 - Statut : « mets en ligne avec la barre aux deux ronds » (style A) de Jonas, PR 558, version `d2d5358`, déploiement n° 677 réussi. Contrôlé sur le vrai site sans envoyer de demande : 12 pages sur téléphone et ordinateur, 5 simulations plein écran, barre collée en bas, aucune erreur.
 
-### 2026-12-25 — Simulateur : pompe à chaleur seulement, solaire seulement sur /solaire (préparé, pas en ligne)
+### 2026-12-25 — Simulateur : pompe à chaleur seulement, solaire seulement sur /solaire
 
 - Demande de Jonas (la pub ne parle que de la pompe à chaleur). `client/src/pages/ip5-sections.tsx` : question « Votre projet » (pompe à chaleur / panneaux solaires / les deux) retirée de l'accueil, téléphone et ordinateur ; la demande part avec « Pompe à chaleur », ou « Panneaux solaires » sur /solaire. Écran « appartement » : ne cite que l'équipement de la page. `CampagnePAC.tsx` : lien « Voir le chauffe-eau solaire » retiré de l'écran « sans radiateurs à eau ». La page /solaire et le menu ne changent pas.
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; parcours complets avec une fausse base sur accueil, /pac, une ville et /solaire (téléphone), accueil et /solaire (ordinateur) : plus de choix du projet, le résultat cite le bon équipement ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : « oui mets en ligne la pompe à chaleur seulement » de Jonas, PR 559, version `7d25f74`, déploiement n° 678 réussi. Contrôlé sur le vrai site sans envoyer de demande (accueil, /pac, une ville, /solaire, accueil sur ordinateur) : plus de choix du projet, aucune erreur.
+
+### 2026-12-25 — Simulateur : le bâtiment choisi glisse au milieu (préparé, pas en ligne)
+
+- Demande de Jonas. `client/src/components/IsometricHousingTypeIllustration.tsx` (`choisi`) : réponse touchée → la maison (ou l'immeuble) glisse au milieu, l'autre s'efface. `IsometricStepScenes.tsx` (`VERS_MILIEU`, `AuMilieu`) : la maison reste au milieu à « Vous êtes… ? » et à la surface, puis reglisse à gauche au département, où le repère arrive ensuite (la famille et les aides se mettent à sa droite). `ip5-sections.tsx` : temps avant la question suivante après le logement 400 → 750 ms. Téléphone et ordinateur, toutes les pages du simulateur ; coupé si l'appareil demande moins d'animations.
+- Vérifié : tsc 0 erreur, build OK, 71 tests ; images du mouvement sur 412 × 736, 360 × 640 sombre et 1440 px, maison de 100 et 240 m², appartement puis « c'est pour une maison » ; tous les écrans sur 4 téléphones, parcours complets ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
 - Statut : branche seulement, en attente du go de Jonas.
