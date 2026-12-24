@@ -1327,7 +1327,8 @@ const CodePostal = ({ value, codePostal, onChange }: { value: string; codePostal
   );
 };
 
-// Téléphone : le département se choisit du doigt, sans clavier (Jonas, 24/12). On touche sa région, puis son département.
+// Téléphone : le département se choisit du doigt, sans clavier (Jonas, 24/12). Les Français connaissent
+// leur numéro (« 33 ») : deux gros chiffres à toucher. La liste par région reste en secours.
 const REGIONS: [string, string][] = [
   ["Île-de-France", "75 77 78 91 92 93 94 95"],
   ["Hauts-de-France", "02 59 60 62 80"],
@@ -1384,6 +1385,81 @@ const ChoixDepartement = ({ region, setRegion, value, touche, onChoisir }: {
               {nom}
             </button>
           ))}
+    </div>
+  );
+};
+
+const NumeroDepartement = ({ value, touche, onChoisir, onContinuer }: { value: string; touche: string | null; onChoisir: (dep: string) => void; onContinuer: () => void }) => {
+  const [saisie, setSaisie] = useState("");
+  const minuteur = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(minuteur.current), []);
+  const trouves = saisie.length === 2 ? departementsDuCode(saisie) : [];
+  const dep = trouves.length === 1 ? trouves[0] : saisie ? "" : value;
+  const chiffres = saisie || value.slice(0, 2);
+  // On laisse un instant pour lire le nom. Si la personne continue (elle tape tout son code postal), on attend qu'elle ait fini :
+  // ses derniers appuis ne doivent pas répondre à la question suivante.
+  const valider = (d: string) => {
+    window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(() => onChoisir(d), 500);
+  };
+  const taper = (c: string) => {
+    if (touche) return;
+    if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(8);
+    if (saisie.length === 2) {
+      if (trouves.length === 1) valider(trouves[0]);
+      return;
+    }
+    const t = saisie + c;
+    setSaisie(t);
+    const l = t.length === 2 ? departementsDuCode(t) : [];
+    if (l.length === 1) valider(l[0]);
+  };
+  const effacer = () => {
+    if (touche) return;
+    window.clearTimeout(minuteur.current);
+    setSaisie("");
+  };
+  const possible = (c: string) => saisie.length !== 1 || departementsDuCode(saisie + c).length > 0;
+  const caseChiffre = (i: number) => (
+    <span
+      className={`ip5-flotte bg-white w-11 h-[50px] rounded-xl border-2 flex items-center justify-center text-[26px] font-extrabold text-[#0f2a47] tabular-nums ${dep ? "!border-amber-400" : i === saisie.length ? "border-[#2b5a8f]" : "border-slate-300"}`}
+    >
+      {chiffres[i] ?? ""}
+    </span>
+  );
+  return (
+    <div>
+      <div className="flex items-center justify-center gap-2 mb-3 min-h-[50px]">
+        {caseChiffre(0)}
+        {caseChiffre(1)}
+        {trouves.length > 1 ? (
+          trouves.map((d) => (
+            <button key={d} type="button" onClick={() => onChoisir(d)} className="ip5-flotte bg-white border border-slate-300 rounded-xl h-[50px] px-2.5 text-[13px] leading-tight font-bold text-[#0f2a47]">
+              {d.split(" - ")[1]}
+            </button>
+          ))
+        ) : dep ? (
+          <span role="status" className="ml-1 text-left text-[17px] leading-tight font-extrabold text-[#0f2a47] max-w-[150px]">{dep.split(" - ").slice(1).join(" - ")}</span>
+        ) : null}
+        {saisie ? (
+          <button type="button" onClick={effacer} className="ip5-lien h-11 px-2 text-[13px] font-semibold text-[#2b5a8f] underline underline-offset-2">Effacer</button>
+        ) : value && !touche ? (
+          <button type="button" onClick={onContinuer} className="h-11 rounded-xl bg-amber-300 px-3 text-[14px] font-bold !text-[#0b1a2c] whitespace-nowrap">Continuer →</button>
+        ) : null}
+      </div>
+      <div className="grid grid-cols-5 gap-2" role="group" aria-label="Numéro du département">
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-disabled={!possible(c)}
+            onClick={() => possible(c) && taper(c)}
+            className={`ip5-flotte bg-white border border-slate-300 rounded-2xl h-[54px] text-[23px] font-extrabold text-[#0f2a47] tabular-nums touch-manipulation select-none active:scale-[0.94] active:!border-amber-400 transition-[transform,opacity] duration-100 ${possible(c) ? "" : "opacity-30"}`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
     </div>
   );
 };
@@ -1495,9 +1571,9 @@ export const Simulator = ({
   // et sens de défilement des questions (avant / arrière).
   const [picked, setPicked] = useState<string | null>(null);
   const [goingBack, setGoingBack] = useState(false);
-  // Question du département, sur téléphone : région touchée, ou saisie du code postal au clavier.
+  // Question du département, sur téléphone : numéro à toucher, ou liste par région.
   const [region, setRegion] = useState("");
-  const [clavier, setClavier] = useState(false);
+  const [parRegion, setParRegion] = useState(false);
   const pickTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(pickTimer.current), []);
 
@@ -1626,10 +1702,10 @@ export const Simulator = ({
       setReward(null);
       return;
     }
-    // Code postal ou liste des départements (téléphone) : on revient d'abord aux régions.
-    if (step === 5 && (clavier || region) && !isCalculating && window.matchMedia?.("(max-width: 1023px)").matches) {
-      if (clavier) setClavier(false);
-      else setRegion("");
+    // Liste par région (téléphone) : on revient d'abord d'un cran dans la liste.
+    if (step === 5 && parRegion && !isCalculating && window.matchMedia?.("(max-width: 1023px)").matches) {
+      if (region) setRegion("");
+      else setParRegion(false);
       return;
     }
     if (step > 1 && !isCalculating) {
@@ -1643,7 +1719,7 @@ export const Simulator = ({
   const DELAI_ANIMATION: Partial<Record<keyof SimulatorData, number>> = {
     housingType: 500,
     ownerStatus: 850,
-    department: 700,
+    department: 650,
     householdSize: 900,
     incomeBracket: 900,
     projectTiming: 800,
@@ -2114,20 +2190,24 @@ export const Simulator = ({
             <h3 className={Q}>Où se trouve votre maison&nbsp;?</h3>
             <p className={`${SUB} max-lg:!mb-3`}>
               <span className="max-lg:hidden">Les aides varient selon votre département.</span>
-              <span className="lg:hidden">{clavier ? "Les aides varient selon votre département." : region ? "Touchez votre département." : "Touchez votre région."}</span>
+              <span className="lg:hidden">{!parRegion ? "Votre numéro de département (ex. 33, 59, 75)." : region ? "Touchez votre département." : "Touchez votre région."}</span>
             </p>
-            {!clavier && (
-              <div className="lg:hidden">
+            <div className="lg:hidden">
+              {parRegion ? (
                 <ChoixDepartement region={region} setRegion={setRegion} value={formData.department} touche={picked} onChoisir={(d) => choose("department", d)} />
-                <div className="mt-1.5 flex justify-center ip5-lien gap-6 text-[13px] font-semibold text-[#2b5a8f]">
-                  {region && (
-                    <button type="button" onClick={() => setRegion("")} className="py-2 underline underline-offset-2">Changer de région</button>
-                  )}
-                  <button type="button" onClick={() => setClavier(true)} className="py-2 underline underline-offset-2">Taper mon code postal</button>
-                </div>
+              ) : (
+                <NumeroDepartement value={formData.department} touche={picked} onChoisir={(d) => choose("department", d)} onContinuer={() => advance(null)} />
+              )}
+              <div className="ip5-lien mt-1.5 flex justify-center gap-6 text-[13px] font-semibold text-[#2b5a8f]">
+                {parRegion && region && (
+                  <button type="button" onClick={() => setRegion("")} className="py-2 underline underline-offset-2">Changer de région</button>
+                )}
+                <button type="button" onClick={() => { setRegion(""); setParRegion(!parRegion); }} className="py-2 underline underline-offset-2">
+                  {parRegion ? "Taper mon numéro" : "Chercher par région"}
+                </button>
               </div>
-            )}
-            <div className={clavier ? "" : "max-lg:hidden"}>
+            </div>
+            <div className="max-lg:hidden">
             <CodePostal
               value={formData.department}
               codePostal={formData.postalCode}
