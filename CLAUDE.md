@@ -1228,4 +1228,18 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demandes de Jonas (captures de son téléphone). `client/src/components/IsometricStepScenes.tsx` : à « Où se trouve votre maison ? », le repère rouge flotte au-dessus de la maison sans pointillés, son ombre sur le toit suit le mouvement, petit saut quand le département est trouvé ; il reste nettement au-dessus du toit, même pour les plus grandes maisons (« faut que ça soit plus haut », Jonas). Pour lui laisser la place, « Plus que N questions » passe à droite sur /pac ; sur ordinateur et sur l'accueil, le dessin recule un peu pour les grandes maisons. À la surface, le petit panneau blanc avec l'échelle jaune est supprimé.
 - `client/src/pac-moderne.css` : « Continuer → » du département au même orange que les autres boutons.
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; maisons de 40 à 240 m², clair et sombre, /pac et accueil, parcours sur 5 téléphones et ordinateur, aucune erreur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19).
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « oui mets le simulateur en ligne » de Jonas du 24/12, PR 551, version `0e9402c`, déploiement n° 670. Contrôlé sur le vrai site sans envoyer de demande.
+
+### 2026-12-24 — /pac sur téléphone : premier écran « maison ou appartement + chauffage », pelouse (essai, pas validé)
+
+- Demandes de Jonas : titre du haut retiré, dessin plus grand, maison ou appartement choisi avec le chauffage dès le premier écran ; la grande maison ne rentre plus dans l'arbre ; un peu de pelouse autour.
+- `CampagnePAC.tsx`, `ip5-sections.tsx` (`initialLogement` : la question du logement n'est pas reposée si elle a été répondue), `pac-moderne.css`, `index.css` ; `IsometricHouseIllustration.tsx` et `IsometricStepScenes.tsx` (`Pelouse`, `Allee`, jardin qui s'écarte ; pas de pelouse sur la carte du département). Le test A / B du titre ne mesure plus rien sur téléphone. Ordinateur : seuls les dessins changent.
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; parcours et retours sur 6 tailles d'écran, accueil, /solaire, ordinateur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur. Sur 320 × 568, il faut défiler un peu.
+- Statut : Jonas a répondu « Nan nan » pendant le travail ; en attente de savoir ce qui ne va pas. Branche seulement, ni PR ni mise en ligne.
+
+### 2026-12-24 — /pac sur téléphone : version retenue du premier écran (remplace l'essai ci-dessus)
+
+- Retours de Jonas : d'abord le chauffage, puis maison ou appartement comme avant (`initialLogement` retiré) ; maison seule en grand à la place du titre ; pompe à chaleur collée au mur, ventilateur face à nous, hélice qui tourne (`UnitePAC`) ; vrais cadres de fenêtre (`CadreFenetre`) ; buissons retirés ; pelouse, clôture et fleurs gardées ; plus de vide sous les choix.
+- « Être rappelé(e) » retiré du premier écran sur téléphone. Bandeau fixe en bas (`.ip5-bandeau`, /pac et départements, premier écran seulement, même en descendant) : WhatsApp (message déjà écrit qui dit que la personne vient du site, toujours le 07) et Appeler (06 de Carole). Absent pendant les questions et sur ordinateur (formulaire de rappel toujours sur ordinateur).
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; parcours sur 6 tailles d'écran, accueil, /solaire, ordinateur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur.
+- Statut : en attente du go de Jonas.

@@ -81,6 +81,31 @@ const HE = 24;
 
 const VITRE = "#DCE8F5";
 type Fen = { c: "g" | "d"; p: number; a: number; b: number; z0: number; z1: number };
+// Vrai cadre de fenêtre : contour fin et croisillon (les deux traverses), posé sur la vitre.
+const CadreFenetre = ({ f }: { f: Fen }) => {
+  const m = (f.a + f.b) / 2;
+  const zm = (f.z0 + f.z1) / 2;
+  const cadre = "#7C8CA3";
+  if (f.c === "g") {
+    const p = (x: number, z: number) => pt(x, f.p, z);
+    return (
+      <g fill="none" stroke={cadre} strokeWidth={0.7} strokeLinejoin="round" strokeLinecap="round">
+        <polygon points={poly([f.a, f.p, f.z0], [f.b, f.p, f.z0], [f.b, f.p, f.z1], [f.a, f.p, f.z1])} />
+        <polyline points={`${p(m, f.z0)} ${p(m, f.z1)}`} />
+        <polyline points={`${p(f.a, zm)} ${p(f.b, zm)}`} />
+      </g>
+    );
+  }
+  const p = (y: number, z: number) => pt(f.p, y, z);
+  return (
+    <g fill="none" stroke={cadre} strokeWidth={0.7} strokeLinejoin="round" strokeLinecap="round">
+      <polygon points={poly([f.p, f.a, f.z0], [f.p, f.b, f.z0], [f.p, f.b, f.z1], [f.p, f.a, f.z1])} />
+      <polyline points={`${p(m, f.z0)} ${p(m, f.z1)}`} />
+      <polyline points={`${p(f.a, zm)} ${p(f.b, zm)}`} />
+    </g>
+  );
+};
+
 const Fenetres = ({ liste, lueur, lumiere }: { liste: Fen[]; lueur: string; lumiere: number }) => (
   <>
     {liste.map((f, i) =>
@@ -91,6 +116,7 @@ const Fenetres = ({ liste, lueur, lumiere }: { liste: Fen[]; lueur: string; lumi
         f.c === "g" ? <FenetreG key={`o${i}`} y={f.p} x0={f.a} x1={f.b} z0={f.z0} z1={f.z1} /> : <FenetreD key={`o${i}`} x={f.p} y0={f.a} y1={f.b} z0={f.z0} z1={f.z1} />,
       )}
     </g>
+    {liste.map((f, i) => <CadreFenetre key={`c${i}`} f={f} />)}
   </>
 );
 
@@ -108,7 +134,7 @@ export const MaisonSurface = ({ surface, lueur, lumiere = 1 }: { surface: number
       <g id="house-base">
         <Pave b={{ x0: 0, x1: 60, y0: 0, y1: 40, z0: 0, z1: H }} dessus={false} />
         <FenetreG y={40} x0={12} x1={22} z0={0} z1={20} fill={PORTE} />
-        <Fenetres lueur={lueur} lumiere={lumiere} liste={[{ c: "g", p: 40, a: 34, b: 48, z0: 11, z1: 23 }, { c: "d", p: 60, a: 12, b: 22, z0: 11, z1: 23 }]} />
+        <Fenetres lueur={lueur} lumiere={lumiere} liste={[{ c: "g", p: 40, a: 34, b: 48, z0: 11, z1: 23 }, { c: "d", p: 60, a: 5, b: 14, z0: 11, z1: 23 }]} />
       </g>
       <g id="house-second-floor" style={{ opacity: etage ? 1 : 0, transform: `translateY(${etage ? 0 : 6}px)`, transition: TRANS }}>
         <Pave b={{ x0: 0, x1: 60, y0: 0, y1: 40, z0: H, z1: H + HE }} dessus={false} />
@@ -125,7 +151,7 @@ export const MaisonSurface = ({ surface, lueur, lumiere = 1 }: { surface: number
         <polygon fill={TOIT} stroke={TRAIT} strokeWidth={0.6} points={poly([-2, 20, H + 16], [62, 20, H + 16], [62, 43, H], [-2, 43, H])} />
       </g>
       <g id="house-villa-extras" style={{ opacity: villa ? 1 : 0, transition: TRANS }}>
-        <Fenetres lueur={lueur} lumiere={lumiere} liste={[{ c: "d", p: 60, a: 26, b: 38, z0: 3, z1: 22 }]} />
+        <Fenetres lueur={lueur} lumiere={lumiere} liste={[{ c: "d", p: 60, a: 3, b: 16, z0: 3, z1: 24 }]} />
       </g>
       {/* Extension sur le côté : elle glisse depuis la maison */}
       <g
@@ -163,31 +189,110 @@ const Arbre = ({ x, y, k = 1 }: { x: number; y: number; k?: number }) => {
     </g>
   );
 };
-const Buisson = ({ x, y }: { x: number; y: number }) => {
-  const bx = px(x, y);
-  const by = py(x, y, 0);
+// Unité extérieure : dos collé au mur, ventilateur face à nous. À dessiner dans le même groupe
+// que la maison, pour rester contre le mur quand elle grandit.
+const PAC = { x0: 61, x1: 69, y0: 20, y1: 38, z0: 2, z1: 18 };
+export const UnitePAC = ({ tour = "2.4s" }: { tour?: string }) => {
+  // Façade avant dessinée à plat (18 de large, 16 de haut), puis posée en perspective.
+  const plan = `matrix(${C30 * K} ${-0.5 * K} 0 ${K} ${px(PAC.x1, PAC.y1)} ${py(PAC.x1, PAC.y1, PAC.z1)})`;
   return (
-    <g>
-      <ellipse cx={bx} cy={by + 1} rx="12" ry="4" fill="#0f2a47" opacity={0.1} />
-      <circle cx={bx - 6} cy={by - 5} r="7" fill="#5DAA52" />
-      <circle cx={bx + 5} cy={by - 5} r="7.5" fill="#4E9A45" />
-      <circle cx={bx} cy={by - 10} r="7" fill="#6DBB5E" />
-      <circle cx={bx - 3} cy={by - 12} r="2" fill="#FBCFE8" />
-      <circle cx={bx + 5} cy={by - 8} r="1.8" fill="#FDE68A" />
+    <g data-pac>
+      <style>{`
+        .iso-helice { transform-box: view-box; transform-origin: 7.2px 8px; animation: iso-helice 2.4s linear infinite; }
+        @keyframes iso-helice { to { transform: rotate(360deg) } }
+        @media (prefers-reduced-motion: reduce) { .iso-helice { animation: none } }
+      `}</style>
+      {/* Ombre au sol, goulotte le long du mur et socle */}
+      <polygon points={poly([60, 17, 0], [73, 17, 0], [73, 41, 0], [60, 41, 0])} fill="#0f2a47" opacity={0.16} />
+      <polygon points={poly([60.3, 17.4, 0], [60.3, 19, 0], [60.3, 19, 27], [60.3, 17.4, 27])} fill="#fff" stroke={TRAIT} strokeWidth={0.4} />
+      <Pave b={{ x0: 61, x1: 70, y0: 21, y1: 24, z0: 0, z1: 2 }} />
+      <Pave b={{ x0: 61, x1: 70, y0: 34, y1: 37, z0: 0, z1: 2 }} />
+      {/* Caisson */}
+      <g stroke="#7C8CA3" strokeWidth={0.6} strokeLinejoin="round">
+        <polygon fill="#DDE5EE" points={poly([PAC.x0, PAC.y1, PAC.z0], [PAC.x1, PAC.y1, PAC.z0], [PAC.x1, PAC.y1, PAC.z1], [PAC.x0, PAC.y1, PAC.z1])} />
+        <polygon fill="#fff" points={poly([PAC.x0, PAC.y0, PAC.z1], [PAC.x1, PAC.y0, PAC.z1], [PAC.x1, PAC.y1, PAC.z1], [PAC.x0, PAC.y1, PAC.z1])} />
+      </g>
+      <g transform={plan}>
+        <rect width="18" height="16" rx="0.6" fill="#F4F7FA" stroke="#7C8CA3" strokeWidth={0.55} />
+        <circle cx="7.2" cy="8" r="6.4" fill="#334B68" stroke="#B6C2D1" strokeWidth={0.7} />
+        <svg x="0" y="0" width="18" height="16" viewBox="0 0 18 16" overflow="visible">
+          <g className="iso-helice" style={{ animationDuration: tour }}>
+            {[0, 120, 240].map((a) => (
+              <path key={a} transform={`rotate(${a} 7.2 8)`} d="M7.2 8C5 6.4 5 3.6 7.6 2.3 10.2 3 10.2 6 7.2 8Z" fill="#9FB3CA" />
+            ))}
+          </g>
+        </svg>
+        <g fill="none" stroke="#E8EEF5" strokeWidth={0.3} opacity={0.75}>
+          <circle cx="7.2" cy="8" r="4.7" />
+          <circle cx="7.2" cy="8" r="3" />
+        </g>
+        <circle cx="7.2" cy="8" r="1.3" fill="#F4F7FA" stroke="#7C8CA3" strokeWidth={0.3} />
+        <g stroke="#A9B7C8" strokeWidth={0.45} strokeLinecap="round">
+          {[8, 9.6, 11.2, 12.8].map((y) => <line key={y} x1="14.9" x2="16.9" y1={y} y2={y} />)}
+        </g>
+        <circle cx="15.9" cy="3.2" r="0.75" fill="#22C55E" />
+      </g>
     </g>
   );
 };
-export const UnitePAC = () => (
-  <g>
-    <Pave b={{ x0: 80, x1: 96, y0: 8, y1: 22, z0: 0, z1: 15 }} />
-    <ellipse cx={px(88, 22)} cy={py(88, 22, 7.5)} rx="4.6" ry="4.8" fill="#CBD5E1" stroke={TRAIT} strokeWidth={0.6} />
-    <ellipse cx={px(88, 22)} cy={py(88, 22, 7.5)} rx="1.4" ry="1.4" fill={TRAIT} />
-  </g>
+// Le jardin s'écarte quand la maison grandit : elle ne passe jamais devant l'arbre ni le buisson.
+const ecart = (surface: number) => {
+  const s = Math.min(250, Math.max(100, Number.isFinite(surface) ? surface : 100));
+  return s < 115 ? (s - 100) / 15 * 0.68 : 0.68 + ((s - 115) / 135) * 0.32; // 0 (≤ 100 m²) → 1 (250 m²)
+};
+const pousse = (dx: number, dy = 0): React.CSSProperties => ({ transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`, transition: TRANS });
+export const JardinDerriere = ({ surface = 100 }: { surface?: number }) => (
+  <g data-arbre style={pousse(-42 * ecart(surface))}><Arbre x={-48} y={-2} k={1.1} /></g>
 );
-export const JardinDerriere = () => <Arbre x={-48} y={-2} k={1.1} />;
+// Pelouse aux bords doux, petite clôture blanche au fond et quelques fleurs devant : posées sous la maison.
+const FLEURS: [number, number, string][] = [[-6, 78, "#F472B6"], [4, 88, "#FBBF24"], [62, 74, "#FBBF24"], [54, 82, "#F472B6"], [-24, 50, "#fff"], [82, 48, "#fff"]];
+export const Pelouse = ({ surface = 100 }: { surface?: number }) => {
+  const id = useId().replace(/:/g, "");
+  const cx = px(28, 34);
+  const cy = py(28, 34, 0);
+  const cloture = (de: [number, number], a: [number, number], n: number) => {
+    const p = (t: number, z: number) => pt(de[0] + (a[0] - de[0]) * t, de[1] + (a[1] - de[1]) * t, z);
+    return (
+      <g stroke="#fff" strokeLinecap="round">
+        <polyline points={`${p(0, 3)} ${p(1, 3)}`} strokeWidth={1.3} />
+        <polyline points={`${p(0, 7)} ${p(1, 7)}`} strokeWidth={1.3} />
+        {Array.from({ length: n + 1 }, (_, i) => (
+          <polyline key={i} points={`${p(i / n, 0)} ${p(i / n, 9.5)}`} strokeWidth={2} />
+        ))}
+      </g>
+    );
+  };
+  const e = ecart(surface);
+  return (
+    <g data-pelouse>
+      <defs>
+        <radialGradient id={`p-${id}`}>
+          <stop offset="0" stopColor="#86CF72" />
+          <stop offset="0.72" stopColor="#A5DC8C" stopOpacity="0.95" />
+          <stop offset="0.86" stopColor="#BDE8A6" stopOpacity="0.7" />
+          <stop offset="1" stopColor="#D3F1C2" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <g style={{ transform: `scale(${(1 + e * 0.14).toFixed(3)})`, transformOrigin: `${cx.toFixed(1)}px ${cy.toFixed(1)}px`, transition: TRANS }}>
+        <ellipse cx={cx} cy={cy} rx="110" ry="46" fill={`url(#p-${id})`} />
+        <g filter="drop-shadow(0 1px 0.6px rgba(15,42,71,.35))">
+          {cloture([-34, -30], [-34, 34], 7)}
+          {cloture([-34, -30], [66, -30], 10)}
+        </g>
+        {FLEURS.map(([x, y, c], i) => (
+          <g key={i}>
+            <path d={`M${px(x, y)} ${py(x, y, 0)}v-4`} stroke="#4E9A45" strokeWidth={0.9} />
+            <circle cx={px(x, y)} cy={py(x, y, 5)} r="2" fill={c} />
+            <circle cx={px(x, y)} cy={py(x, y, 5)} r="0.7" fill="#B45309" />
+          </g>
+        ))}
+      </g>
+    </g>
+  );
+};
 // Allée de pierres : elle part de la porte vers l'avant (porte de l'extension
 // quand la maison en a une), sans jamais passer sous la maison.
-export const JardinDevant = ({ surface = 100 }: { surface?: number }) => {
+export const Allee = ({ surface = 100 }: { surface?: number }) => {
   const ext = surface >= 80;
   const dx = ext ? 27.5 : 17;
   const y0 = ext ? 71 : 45;
@@ -196,12 +301,9 @@ export const JardinDevant = ({ surface = 100 }: { surface?: number }) => {
       {[0, 8, 16].map((d, i) => (
         <ellipse key={i} cx={px(dx, y0 + d)} cy={py(dx, y0 + d, 0)} rx="4.6" ry="2.2" fill="#E2E8F0" stroke="#CBD5E1" strokeWidth={0.6} />
       ))}
-      <Buisson x={72} y={58} />
-      <Buisson x={-16} y={62} />
     </g>
   );
 };
-
 // Couleur de l'énergie choisie à la 1re question (halo et fenêtres).
 export type Energie = "fioul" | "gaz" | "electrique" | "autre";
 const TEINTES: Record<Energie, string> = {
@@ -216,17 +318,14 @@ export default function IsometricHouseIllustration({
   energie = null,
   compact = false,
   fete = false,
-  solHaut = false,
 }: {
   surface: number;
   energie?: Energie | null;
   compact?: boolean;
   // Écran final : halo doré et vert, pompe à chaleur à fond, confettis qui jaillissent.
   fete?: boolean;
-  // Premier écran de /pac : le sol quadrillé continue au-dessus du cadre, derrière le titre.
-  solHaut?: boolean;
 }) {
-  const d0 = solHaut ? -600 : -240; // début des lignes du sol, au loin
+  const d0 = -240; // début des lignes du sol, au loin
   const lignes = Array.from({ length: (640 - d0) / 20 + 1 }, (_, i) => d0 + i * 20);
   const id = useId().replace(/:/g, "");
   const s = Number.isFinite(surface) ? surface : 100;
@@ -249,11 +348,9 @@ export default function IsometricHouseIllustration({
       <style>{`
         .iso-flocon { animation: iso-flotte 5s ease-in-out infinite; }
         @keyframes iso-flotte { 0%,100% { transform: translateY(-3px); opacity: .35 } 50% { transform: translateY(4px); opacity: 1 } }
-        .iso-vague { animation-name: iso-onde; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
-        @keyframes iso-onde { 0% { transform: translate(3px, 1.5px); opacity: 0 } 40% { opacity: .95 } 100% { transform: translate(-4px, -2px); opacity: 0 } }
         .iso-confetti { animation: iso-jaillit 1.6s cubic-bezier(.2,.7,.3,1) both; }
         @keyframes iso-jaillit { 0% { transform: translate(0,0) rotate(0); opacity: 0 } 12% { opacity: 1 } 100% { transform: translate(var(--cx), var(--cy)) rotate(var(--cr)); opacity: 0 } }
-        @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-vague, .iso-confetti { animation: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-confetti { animation: none !important; } }
       `}</style>
       <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
         <defs>
@@ -272,8 +369,8 @@ export default function IsometricHouseIllustration({
             </radialGradient>
           ))}
           <linearGradient id={`solv-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="660">
-            <stop offset="0" stopColor="#fff" stopOpacity={solHaut ? 0.7 : 0} />
-            <stop offset="0.12" stopColor="#fff" stopOpacity={solHaut ? 0.85 : 0.55} />
+            <stop offset="0" stopColor="#fff" stopOpacity={0} />
+            <stop offset="0.12" stopColor="#fff" stopOpacity={0.55} />
             <stop offset="0.27" stopColor="#fff" stopOpacity="1" />
             <stop offset="0.55" stopColor="#fff" stopOpacity="0.75" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
@@ -291,8 +388,8 @@ export default function IsometricHouseIllustration({
             <stop offset="0.75" stopColor="#38BDF8" />
             <stop offset="1" stopColor="#34D399" />
           </linearGradient>
-          <mask id={`sol-${id}`} maskUnits="userSpaceOnUse" x="-400" y={solHaut ? -300 : -50} width="1120" height={solHaut ? 990 : 740}>
-            <rect x="-400" y={solHaut ? -300 : 0} width="1120" height={solHaut ? 960 : 660} fill={`url(#solv-${id})`} />
+          <mask id={`sol-${id}`} maskUnits="userSpaceOnUse" x="-400" y={-50} width="1120" height={740}>
+            <rect x="-400" y={0} width="1120" height={660} fill={`url(#solv-${id})`} />
             
           </mask>
           <radialGradient id={`vert-${id}`} cx="50%" cy="50%" r="50%">
@@ -330,35 +427,11 @@ export default function IsometricHouseIllustration({
         </g>
 
         <g style={{ transform: `scale(${echelle.toFixed(3)})`, transformOrigin: `${hx.toFixed(1)}px ${py(40, 40, 0).toFixed(1)}px`, transition: TRANS }}>
-          <JardinDerriere />
-          <MaisonSurface surface={s} lueur={`lueur-${id}`} />
-          <JardinDevant surface={surface} />
-
-          {/* 2. Unité extérieure de la pompe à chaleur + ondes de chaleur */}
-          <g id="pac-unit">
-            <g>
-              {[0, 1, 2].map((i) => (
-                <path
-                  key={i}
-                  className="iso-vague"
-                  d={`M ${px(70 - i * 4, 14)} ${py(70 - i * 4, 14, 14)} q -3 5 0 10`}
-                  fill="none"
-                  stroke={OR}
-                  strokeWidth={1.4}
-                  strokeLinecap="round"
-                  style={{ animationDuration: vagues, animationDelay: `${(i * 0.25).toFixed(2)}s`, opacity: 0.6 + t * 0.4 }}
-                />
-              ))}
-            </g>
-            <Pave b={{ x0: 80, x1: 96, y0: 8, y1: 22, z0: 0, z1: 15 }} />
-            <ellipse cx={px(88, 22)} cy={py(88, 22, 7.5)} rx="4.6" ry="4.8" fill="#CBD5E1" stroke={TRAIT} strokeWidth={0.6} />
-            <ellipse cx={px(88, 22)} cy={py(88, 22, 7.5)} rx="1.4" ry="1.4" fill={TRAIT} />
-            <g stroke="#E2E8F0" strokeWidth={0.6}>
-              {[-3, 0, 3].map((d) => (
-                <line key={d} x1={px(88, 22) - 4} y1={py(88, 22, 7.5) + d} x2={px(88, 22) + 4} y2={py(88, 22, 7.5) + d} />
-              ))}
-            </g>
-          </g>
+          <Pelouse surface={s} />
+          <JardinDerriere surface={s} />
+          <g data-maison><MaisonSurface surface={s} lueur={`lueur-${id}`} /></g>
+          <UnitePAC tour={vagues} />
+          <Allee surface={s} />
         </g>
         {fete && (
           <g>
