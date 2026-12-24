@@ -504,7 +504,7 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
           Un clic pour estimer vos aides.
         </p>
         {/* Téléphone : fioul et gaz en grand (les plus aidés), électrique et autre juste dessous, toujours visibles. */}
-        <div className="lg:hidden grid grid-cols-2 gap-2.5">
+        <div className="ip5-rep ip5-rep-chauffage lg:hidden grid grid-cols-2 gap-2.5">
           {HEATING_OPTIONS.map(({ value, label, icon: Icon, doux, vif, anim }, i) => {
             const touche = choixEnCours === value;
             const grand = value === "Fioul" || value === "Gaz";
@@ -628,7 +628,7 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
       <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5 mb-5">
         <span className="lg:hidden">Ou un plancher chauffant à eau.</span><span className="max-lg:hidden">La pompe à chaleur air/eau chauffe l'eau de vos radiateurs ou de votre plancher.</span>
       </p>
-      <div className="space-y-2.5">
+      <div className="ip5-rep space-y-2.5">
         <button type="button" onClick={() => repondre("oui")} className={choix}>
           <CheckCircle2 size={20} className="text-emerald-600 flex-shrink-0" />
           <span className="flex-1 font-bold text-[#0f2a47] dark:text-white">Oui</span>

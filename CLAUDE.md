@@ -1281,7 +1281,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; 36 écrans du simulateur comparés avant / après (412, 390 sombre, 360 px) : identiques, sauf deux petits textes gris plus foncés ; bas de page en clair, en sombre et sur /pac/essonne, rien ne déborde, textes lisibles ; bouton du bas et questions ; accueil, autres pages et ordinateur 1440 et 1920 px inchangés ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
 - Statut : « oui mets le bas de /pac en ligne » de Jonas du 24/12, PR 556, version `bbf595d`, déploiement n° 675 réussi. Contrôlé sur le vrai site (/pac et /pac/essonne, téléphone clair et sombre, ordinateur 1440 px ; accueil et /solaire sur téléphone) sans envoyer de demande.
 
-### 2026-12-24 — Accord des visiteurs pour le Pixel Meta, page Confidentialité (préparé, pas en ligne)
+### 2026-12-24 — Accord des visiteurs pour le Pixel Meta, page Confidentialité
 
 - Demande de Jonas. Constat : le Pixel se chargeait pour tous sans accord, y compris sur le CRM et les pages personnelles des clients (adresse avec lien secret), et la page Confidentialité disait « pas de cookies publicitaires ».
 - `client/src/lib/accordPub.ts` (nouveau) : seule règle. Rien n'est chargé ni envoyé à Meta avant « Accepter » ; choix gardé 6 mois ; sans réponse, les événements attendent en mémoire (envoyés si la personne accepte pendant sa visite, effacés si elle refuse) ; accord retiré : cookies effacés et page rechargée. Jamais sur le CRM, `/mon-espace`, `/creneau`, `/suivi`, `/poseur`, `/espace-pro`… Pixel retiré de `client/index.html`.
@@ -1291,4 +1291,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `Legal.tsx` : données, prestataires et cookies mis à jour, choix modifiable dans la page.
 - Conséquence : Meta comptera moins de prospects du site qu'avant ; comparer avec Pac Pac, pas avec les chiffres Meta d'avant.
 - Vérifié : tsc 0 erreur, build OK, 71 tests (1 nouveau) ; carte sur 4 téléphones (clair, sombre) et ordinateur 1440 et 1920 px, aucun choix du chauffage caché ; accepter, refuser, répondre à la fin, changer d'avis ; 6 pages privées sans Pixel ; parcours complets (fausse base) ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : la réception réelle chez Meta, un vrai iPhone.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Oui » de Jonas du 24/12, PR 557, version `ea3cf12`, déploiement n° 676 réussi (71 tests). Contrôlé sur le vrai site sans envoyer de demande : rien n'est demandé à Meta sans réponse ni après « Refuser » ; après « Accepter », le Pixel se charge ; jamais sur /admin, /mon-espace et /poseur.
+
+### 2026-12-25 — Simulateur sur téléphone : plein écran, famille redessinée, barre du bas (préparé, pas en ligne)
+
+- Demandes de Jonas (captures de son téléphone). Site en ligne contrôlé avant : 12 pages sur téléphone et ordinateur, 5 simulations, carte cookies, aucune erreur.
+- **Plein écran** (`pac-moderne.css`, classes `ip5-rep`, `ip5-col`, `ip5-etale`, `ip5-form`) : pendant les questions, les réponses se partagent toute la place jusqu'en bas ; le dessin et le titre gardent la même hauteur partout. Foyer : 1, 2, 3 puis 4 et 5+ en grand. Avant : 45 à 185 px vides en bas sur un écran de 412 × 736. Ordinateur : mise en page inchangée.
+- **Famille** (`client/src/components/FamilleSimu.tsx`, nouveau) : cinq personnages redessinés (père, mère, garçon, fille à couettes, tout-petit avec son doudou), qui arrivent d'un petit saut, clignent des yeux et saluent. Temps laissé avant la question suivante : 550 → 850 ms. Aussi sur ordinateur.
+- **Barre WhatsApp / Appeler** (`barre-contact.tsx`, `pac-moderne.css`) : posée tout en bas, d'un bord à l'autre ; la carte cookies aussi. Premier essai (deux gros boutons de couleur) abandonné ; trois styles proposés à Jonas, le style A est dans le code en attendant son choix.
+- Vérifié : tsc 0 erreur, build OK, 71 tests ; tous les écrans sur 360 × 640, 390 × 664 sombre, 412 × 736 et 430 × 830 (rien ne déborde) ; parcours complets depuis l'accueil, /pac, une ville et /solaire (fausse base) ; ordinateur 1440 et 1920 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
+- Statut : branche seulement, en attente du choix de la barre et du go de Jonas.
