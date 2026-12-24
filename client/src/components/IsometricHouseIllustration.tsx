@@ -189,20 +189,6 @@ const Arbre = ({ x, y, k = 1 }: { x: number; y: number; k?: number }) => {
     </g>
   );
 };
-const Buisson = ({ x, y }: { x: number; y: number }) => {
-  const bx = px(x, y);
-  const by = py(x, y, 0);
-  return (
-    <g>
-      <ellipse cx={bx} cy={by + 1} rx="12" ry="4" fill="#0f2a47" opacity={0.1} />
-      <circle cx={bx - 6} cy={by - 5} r="7" fill="#5DAA52" />
-      <circle cx={bx + 5} cy={by - 5} r="7.5" fill="#4E9A45" />
-      <circle cx={bx} cy={by - 10} r="7" fill="#6DBB5E" />
-      <circle cx={bx - 3} cy={by - 12} r="2" fill="#FBCFE8" />
-      <circle cx={bx + 5} cy={by - 8} r="1.8" fill="#FDE68A" />
-    </g>
-  );
-};
 // Unité extérieure : dos collé au mur, ventilateur face à nous. À dessiner dans le même groupe
 // que la maison, pour rester contre le mur quand elle grandit.
 const PAC = { x0: 61, x1: 69, y0: 20, y1: 38, z0: 2, z1: 18 };
@@ -318,13 +304,6 @@ export const Allee = ({ surface = 100 }: { surface?: number }) => {
     </g>
   );
 };
-export const JardinDevant = ({ surface = 100 }: { surface?: number }) => (
-  <g>
-    <g style={pousse(3 * ecart(surface), 5 * ecart(surface))}><Buisson x={72} y={58} /></g>
-    <g data-buisson style={pousse(-17 * ecart(surface))}><Buisson x={-16} y={62} /></g>
-  </g>
-);
-
 // Couleur de l'énergie choisie à la 1re question (halo et fenêtres).
 export type Energie = "fioul" | "gaz" | "electrique" | "autre";
 const TEINTES: Record<Energie, string> = {

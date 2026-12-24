@@ -1236,3 +1236,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `CampagnePAC.tsx`, `ip5-sections.tsx` (`initialLogement` : la question du logement n'est pas reposée si elle a été répondue), `pac-moderne.css`, `index.css` ; `IsometricHouseIllustration.tsx` et `IsometricStepScenes.tsx` (`Pelouse`, `Allee`, jardin qui s'écarte ; pas de pelouse sur la carte du département). Le test A / B du titre ne mesure plus rien sur téléphone. Ordinateur : seuls les dessins changent.
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; parcours et retours sur 6 tailles d'écran, accueil, /solaire, ordinateur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur. Sur 320 × 568, il faut défiler un peu.
 - Statut : Jonas a répondu « Nan nan » pendant le travail ; en attente de savoir ce qui ne va pas. Branche seulement, ni PR ni mise en ligne.
+
+### 2026-12-24 — /pac sur téléphone : version retenue du premier écran (remplace l'essai ci-dessus)
+
+- Retours de Jonas : d'abord le chauffage, puis maison ou appartement comme avant (`initialLogement` retiré) ; maison seule en grand à la place du titre ; pompe à chaleur collée au mur, ventilateur face à nous, hélice qui tourne (`UnitePAC`) ; vrais cadres de fenêtre (`CadreFenetre`) ; buissons retirés ; pelouse, clôture et fleurs gardées ; plus de vide sous les choix.
+- « Être rappelé(e) » retiré du premier écran sur téléphone. Bandeau fixe en bas (`.ip5-bandeau`, /pac et départements, premier écran seulement, même en descendant) : WhatsApp (message déjà écrit qui dit que la personne vient du site, toujours le 07) et Appeler (06 de Carole). Absent pendant les questions et sur ordinateur (formulaire de rappel toujours sur ordinateur).
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; parcours sur 6 tailles d'écran, accueil, /solaire, ordinateur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur.
+- Statut : en attente du go de Jonas.

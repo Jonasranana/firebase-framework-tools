@@ -12,7 +12,9 @@
   /* Zone 1 : le dessin, même hauteur à chaque question */
   html.ip5-mod #simulateur .ip5-corps { padding:0 16px }
   html.ip5-mod #simulateur .ip5-etape { display:block; min-height:0; transform:none!important; animation:none }
-  html.ip5-mod #simulateur .ip5-etape:has(> .ip5-scene-accueil) { min-height:calc(100svh - 132px) }
+  /* Premier écran : pas de vide sous les choix, la suite du site commence juste après */
+  html.ip5-mod:not(.ip5-question) #simulateur > div { min-height:0!important }
+  html.ip5-mod #simulateur .ip5-etape:has(> .ip5-scene-accueil) { min-height:0; padding-bottom:18px }
   html.ip5-mod #simulateur .ip5-scene { height:var(--dessin); min-height:0; max-height:none; margin:0 }
   html.ip5-mod #simulateur .ip5-scene > .ip5-stage { top:34px; bottom:4px; background:none!important }
   html.ip5-mod #simulateur .ip5-scene svg { filter:saturate(1.15) contrast(1.04) }
@@ -92,4 +94,14 @@
   html.ip5-mod #simulateur .ip5-tuile-chauffage.border-2 { padding-block:8px; gap:5px }
   html.ip5-mod #simulateur .space-y-1\.5 > * + * { margin-top:4px }
   html.ip5-mod #simulateur .ip5-etape h3 + p { margin-bottom:9px!important }
+}
+
+/* /pac, premier écran sur téléphone : WhatsApp ou Appeler, toujours en bas de l'écran */
+@media (max-width:1023px) {
+  .ip5-bandeau { position:fixed; left:0; right:0; bottom:0; z-index:40; display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); background:#fffffff0; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-top:1px solid #e3e6ea; box-shadow:0 -12px 30px -18px #0f2a4766 }
+  .ip5-bandeau a { display:flex; align-items:center; justify-content:center; gap:9px; height:48px; border-radius:16px; background:#1f4b7f; color:#fff; font-size:16.5px; font-weight:700; letter-spacing:-.01em }
+  .ip5-bandeau a.est-whatsapp { background:#128c4a }
+  .ip5-bandeau a:active { transform:scale(.97) }
+  html.dark .ip5-bandeau { background:#0d1626f0; border-top-color:#22304a }
+  body:has(> .ip5-bandeau) { padding-bottom:calc(69px + env(safe-area-inset-bottom)) }
 }
