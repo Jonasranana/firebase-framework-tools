@@ -1181,6 +1181,7 @@ export const GLASS_CSS = String.raw`
 .ip5-glass{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;width:100vw!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important}
 .ip5-glass .ip5-entete-mobile.ip5-entete-mobile{background:#0b1a2c!important}
 .ip5-glass .ip5-entete-mobile button{color:#93c5fd!important}
+.ip5-glass .ip5-lien{color:#93c5fd!important}
 .ip5-glass .ip5-scene > .ip5-stage{background:transparent!important}
 .ip5-glass .ip5-scene ~ * input,.ip5-glass .ip5-flotte:not([class*="!bg-"]){background-color:rgba(30,46,68,.92)!important}
 }
@@ -1326,6 +1327,67 @@ const CodePostal = ({ value, codePostal, onChange }: { value: string; codePostal
   );
 };
 
+// Téléphone : le département se choisit du doigt, sans clavier (Jonas, 24/12). On touche sa région, puis son département.
+const REGIONS: [string, string][] = [
+  ["Île-de-France", "75 77 78 91 92 93 94 95"],
+  ["Hauts-de-France", "02 59 60 62 80"],
+  ["Normandie", "14 27 50 61 76"],
+  ["Grand Est", "08 10 51 52 54 55 57 67 68 88"],
+  ["Bretagne", "22 29 35 56"],
+  ["Pays de la Loire", "44 49 53 72 85"],
+  ["Centre-Val de Loire", "18 28 36 37 41 45"],
+  ["Bourgogne Franche-Comté", "21 25 39 58 70 71 89 90"],
+  ["Nouvelle-Aquitaine", "16 17 19 23 24 33 40 47 64 79 86 87"],
+  ["Auvergne Rhône-Alpes", "01 03 07 15 26 38 42 43 63 69 73 74"],
+  ["Occitanie", "09 11 12 30 31 32 34 46 48 65 66 81 82"],
+  ["Provence, Côte d'Azur, Corse", "04 05 06 13 83 84 2A 2B"],
+];
+const ChoixDepartement = ({ region, setRegion, value, touche, onChoisir }: {
+  region: string;
+  setRegion: (r: string) => void;
+  value: string;
+  touche: string | null; // réponse en cours de validation
+  onChoisir: (dep: string) => void;
+}) => {
+  const codes = REGIONS.find(([nom]) => nom === region)?.[1].split(" ");
+  const deps = codes ? codes.map((c) => DEPARTMENTS.find((d) => d.startsWith(`${c} - `))).filter((d): d is string => !!d) : [];
+  const tuile =
+    "ip5-flotte bg-white border rounded-xl min-h-[46px] px-1.5 py-1 text-[13px] leading-[1.15] font-bold text-[#0f2a47] flex items-center justify-center text-center touch-manipulation select-none active:scale-[0.97] transition-[transform,border-color,opacity] duration-150 animate-in fade-in duration-200";
+  return (
+    <div key={region} className="grid grid-cols-3 gap-1.5" role="group" aria-label={region ? `Départements : ${region}` : "Régions"}>
+      {region
+        ? deps.map((d) => {
+            const [num, ...nom] = d.split(" - ");
+            const choisi = d === value;
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={choisi}
+                onClick={() => onChoisir(d)}
+                className={`${tuile} [overflow-wrap:anywhere] ${choisi ? "!border-amber-400 ring-2 ring-amber-400 !bg-amber-50" : "border-slate-300"} ${touche && !choisi ? "opacity-50" : ""}`}
+              >
+                <span><span className="ip5-lien text-[#2b5a8f]">{num}</span> <span className="font-semibold">{nom.join(" - ")}</span></span>
+              </button>
+            );
+          })
+        : REGIONS.map(([nom]) => (
+            <button
+              key={nom}
+              type="button"
+              onClick={() => {
+                if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(8);
+                setRegion(nom);
+              }}
+              className={`${tuile} border-slate-300`}
+            >
+              {nom}
+            </button>
+          ))}
+    </div>
+  );
+};
+
 // Simulation commencée puis quittée : les réponses restent sur l'appareil du visiteur (14 jours), pour lui proposer
 // de reprendre. Jamais les coordonnées, le foyer ni les revenus : on reprend au plus tard à la question du foyer.
 export type SimulationCommencee = {
@@ -1433,6 +1495,9 @@ export const Simulator = ({
   // et sens de défilement des questions (avant / arrière).
   const [picked, setPicked] = useState<string | null>(null);
   const [goingBack, setGoingBack] = useState(false);
+  // Question du département, sur téléphone : région touchée, ou saisie du code postal au clavier.
+  const [region, setRegion] = useState("");
+  const [clavier, setClavier] = useState(false);
   const pickTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(pickTimer.current), []);
 
@@ -1561,6 +1626,12 @@ export const Simulator = ({
       setReward(null);
       return;
     }
+    // Code postal ou liste des départements (téléphone) : on revient d'abord aux régions.
+    if (step === 5 && (clavier || region) && !isCalculating && window.matchMedia?.("(max-width: 1023px)").matches) {
+      if (clavier) setClavier(false);
+      else setRegion("");
+      return;
+    }
     if (step > 1 && !isCalculating) {
       setReward(null);
       setStep(heatingPreset && step - 1 === HEATING_STEP ? step - 2 : step - 1);
@@ -1572,6 +1643,7 @@ export const Simulator = ({
   const DELAI_ANIMATION: Partial<Record<keyof SimulatorData, number>> = {
     housingType: 500,
     ownerStatus: 850,
+    department: 700,
     householdSize: 900,
     incomeBracket: 900,
     projectTiming: 800,
@@ -1580,6 +1652,7 @@ export const Simulator = ({
     if (picked) return; // une réponse est déjà en cours de validation
     const next = { ...formData, [key]: value };
     if (key === "housingType") setApartChoix("");
+    if (key === "department") next.postalCode = "";
     setFormData(next);
     setPicked(`${key}:${value}`);
     if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(10);
@@ -2039,7 +2112,22 @@ export const Simulator = ({
         return (
           <div className="text-center">
             <h3 className={Q}>Où se trouve votre maison&nbsp;?</h3>
-            <p className={SUB}>Les aides varient selon votre département.</p>
+            <p className={`${SUB} max-lg:!mb-3`}>
+              <span className="max-lg:hidden">Les aides varient selon votre département.</span>
+              <span className="lg:hidden">{clavier ? "Les aides varient selon votre département." : region ? "Touchez votre département." : "Touchez votre région."}</span>
+            </p>
+            {!clavier && (
+              <div className="lg:hidden">
+                <ChoixDepartement region={region} setRegion={setRegion} value={formData.department} touche={picked} onChoisir={(d) => choose("department", d)} />
+                <div className="mt-1.5 flex justify-center ip5-lien gap-6 text-[13px] font-semibold text-[#2b5a8f]">
+                  {region && (
+                    <button type="button" onClick={() => setRegion("")} className="py-2 underline underline-offset-2">Changer de région</button>
+                  )}
+                  <button type="button" onClick={() => setClavier(true)} className="py-2 underline underline-offset-2">Taper mon code postal</button>
+                </div>
+              </div>
+            )}
+            <div className={clavier ? "" : "max-lg:hidden"}>
             <CodePostal
               value={formData.department}
               codePostal={formData.postalCode}
@@ -2054,6 +2142,7 @@ export const Simulator = ({
             >
               Continuer <ArrowRight size={18} />
             </Button>
+            </div>
           </div>
         );
       case 6:

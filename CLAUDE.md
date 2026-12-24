@@ -1170,3 +1170,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Non modifié, à décider par Jonas : « jusqu'à 100 % » (titres de l'accueil, /pac, /aides, villes), « sans avancer d'argent », bandeau « avant le 31 décembre » (ordinateur), « certifié RGE QualiPAC » sur plusieurs pages alors qu'IP5 ne l'est pas encore. CRM interne non touché.
 - Vérifié : tsc 0 erreur, build OK, 68 tests ; 12 pages à 390, 1440 et 1920 px (aucune erreur, rien ne déborde) ; parcours du simulateur ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30). Aucun mail envoyé.
 - Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-24 — Simulateur sur téléphone : département choisi du doigt, sans clavier (préparé, pas en ligne)
+
+- Demande de Jonas (capture de l'étape « Où se trouve votre maison ? »). `client/src/pages/ip5-sections.tsx` (`REGIONS`, `ChoixDepartement`) : 12 régions en boutons, puis les départements de la région ; toucher le département passe tout seul à la suite (0,7 s). « Taper mon code postal » garde l'ancienne case ; « Changer de région » ; « Retour » (page et téléphone) revient d'abord aux régions. Ordinateur inchangé (code postal). Toutes les pages du simulateur.
+- Conséquence : sans code postal tapé, la demande contient seulement le département (`postalCode` vide, comme avant le 24/12) : la ville est à demander au téléphone.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; 96 départements dans 12 régions, aucun nom coupé à 360 px, tout tient sans défiler ; parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830, ordinateur 1440 px ; accueil et /solaire ; 1920 px ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : branche seulement, en attente du go de Jonas.
