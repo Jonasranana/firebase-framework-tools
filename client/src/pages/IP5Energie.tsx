@@ -1,5 +1,6 @@
-import React from "react";
-import { ShieldCheck, CheckCircle2, ArrowRight, Phone, ClipboardCheck, Home, FileText, Wrench, HandCoins, Users } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ShieldCheck, CheckCircle2, ArrowRight, Phone, ClipboardCheck, Home, FileText, Wrench } from "lucide-react";
+import AccueilTel from "./AccueilTel";
 import {
   PageLayout,
   Simulator,
@@ -13,7 +14,21 @@ import {
 // Page d'accueil d'IP5 Énergie : accroche + simulateur (capture de leads),
 // gages de confiance, avantages de la pompe à chaleur, et raccourcis vers les
 // pages détaillées (nos pompes à chaleur, aides de l'État, réalisations).
+const TELEPHONE = "(max-width: 1023px)";
+
 const IP5Energie = () => {
+  const [tel, setTel] = useState(() => window.matchMedia(TELEPHONE).matches);
+  useEffect(() => {
+    const m = window.matchMedia(TELEPHONE);
+    const suivre = () => setTel(m.matches);
+    m.addEventListener("change", suivre);
+    return () => m.removeEventListener("change", suivre);
+  }, []);
+  return tel ? <AccueilTel /> : <AccueilOrdinateur />;
+};
+
+// Ordinateur : présentation d'origine. Le téléphone a la sienne (AccueilTel).
+const AccueilOrdinateur = () => {
   return (
     <PageLayout title="IP5 Énergie — Pompes à chaleur, prime déduite du devis" hideFloatingWhileVisible="simulateur">
       {/* Hero Section : sobre, factuel, orienté confiance */}
@@ -22,64 +37,10 @@ const IP5Energie = () => {
             pour le texte ; le simulateur est posé à droite. */}
         <div className="hidden lg:block absolute inset-0" aria-hidden="true">
           <picture>
-            {/* Téléphone : pas de téléchargement de la grande photo ordinateur */}
-            <source media="(max-width: 1023px)" srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />
             <img src="/images/hero-accueil-pac.jpg" alt="" className="absolute inset-0 w-full h-full object-cover object-[30%_60%]" fetchPriority="high" />
           </picture>
           <div className="absolute inset-0 bg-gradient-to-r from-[#0b1a2c] from-25% via-[#0b1a2c]/60 to-[#0b1a2c]/25"></div>
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0b1a2c]/80 to-transparent"></div>
-        </div>
-        {/* Téléphone : grande photo avec le titre posé dessus, comme les sites
-            des grands installateurs. Sur ordinateur, la mise en page reste en
-            deux colonnes (texte + simulateur). */}
-        <div className="lg:hidden relative h-[420px] overflow-hidden bg-[#0b1a2c]">
-          <picture>
-            <source media="(min-width: 1024px)" srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />
-            <img
-              src="/images/hero-accueil.jpg"
-              alt="Un couple étudie son projet de rénovation avec un ordinateur"
-              className="absolute inset-0 w-full h-full object-cover object-[50%_22%]"
-              fetchPriority="high"
-            />
-          </picture>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0b1a2c]/0 via-[#0b1a2c]/10 to-[#0b1a2c]"></div>
-          <div className="absolute inset-x-0 bottom-0 px-5 pb-6 text-white animate-in fade-in slide-in-from-bottom-3 duration-700">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[12px] font-semibold mb-3">
-              <ShieldCheck size={14} className="text-amber-200" /> Pose par un artisan RGE QualiPAC
-            </span>
-            <h1 className="text-[31px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm">
-              Votre pompe à chaleur avec la{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">prime déduite du devis</span>
-            </h1>
-            <p className="mt-2.5 text-[15px] leading-snug text-white/85">
-              Étude, aides et installation&nbsp;: on s'occupe de tout.
-            </p>
-          </div>
-        </div>
-        {/* Téléphone : bouton principal visible sans faire défiler + 3 gages. */}
-        <div className="lg:hidden px-5 pt-5">
-          <a
-            href="#simulateur"
-            onClick={(e) => {
-              e.preventDefault();
-              document.getElementById("simulateur")?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}
-            className="flex items-center justify-center gap-2.5 w-full rounded-2xl py-4 text-[17px] font-bold text-[#0b1a2c] bg-gradient-to-r from-amber-200 via-amber-300 to-amber-200 shadow-lg shadow-amber-500/30 active:scale-[0.99] transition-transform"
-          >
-            Estimer mes aides gratuitement <ArrowRight size={19} />
-          </a>
-          <ul className="mt-4 grid grid-cols-3 gap-2 text-center">
-            {[
-              { icon: ShieldCheck, label: "Pose par un artisan RGE" },
-              { icon: HandCoins, label: "Aides déduites du devis" },
-              { icon: Users, label: "Entreprise familiale" },
-            ].map((g) => (
-              <li key={g.label} className="flex flex-col items-center gap-1.5 rounded-xl bg-white/5 border border-white/10 px-1.5 py-2.5">
-                <g.icon size={18} className="text-amber-200" />
-                <span className="text-[11.5px] font-semibold leading-tight text-white/85">{g.label}</span>
-              </li>
-            ))}
-          </ul>
         </div>
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 relative z-10 pt-8 lg:pt-0">
           <div className="lg:grid lg:grid-cols-12 gap-14 items-center">
