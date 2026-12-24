@@ -447,6 +447,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
           <IsometricHouseIllustration
             surface={100}
             compact
+            solHaut
             energie={HEATING_OPTIONS.find((o) => o.value === choixEnCours)?.energie ?? null}
           />
         </div>
