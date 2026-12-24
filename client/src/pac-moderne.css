@@ -1,5 +1,5 @@
 /* /pac sur téléphone, style du 24/12/2026 (maquette validée par Jonas).
-   Tout est limité à html.ip5-mod, posé par CampagnePAC : ni l'accueil, ni l'ordinateur, ni le CRM.
+   Tout est limité à html.ip5-mod, posé par CampagnePAC et par l'accueil du téléphone (AccueilTel) : ni l'ordinateur, ni le CRM.
    html.ip5-question : pendant les questions, le simulateur occupe exactement l'écran. */
 @media (max-width: 1023px) {
   /* ── Formes et textes (clair et sombre) ── */
@@ -96,12 +96,17 @@
   html.ip5-mod #simulateur .ip5-etape h3 + p { margin-bottom:9px!important }
 }
 
-/* /pac, premier écran sur téléphone : WhatsApp ou Appeler, toujours en bas de l'écran */
+/* Téléphone, /pac (premier écran) et accueil : WhatsApp ou Appeler, dans une capsule qui flotte en bas de l'écran */
 @media (max-width:1023px) {
-  .ip5-bandeau { position:fixed; left:0; right:0; bottom:0; z-index:40; display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); background:#fffffff0; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-top:1px solid #e3e6ea; box-shadow:0 -12px 30px -18px #0f2a4766 }
-  .ip5-bandeau a { display:flex; align-items:center; justify-content:center; gap:9px; height:48px; border-radius:16px; background:#1f4b7f; color:#fff; font-size:16.5px; font-weight:700; letter-spacing:-.01em }
-  .ip5-bandeau a.est-whatsapp { background:#128c4a }
-  .ip5-bandeau a:active { transform:scale(.97) }
-  html.dark .ip5-bandeau { background:#0d1626f0; border-top-color:#22304a }
-  body:has(> .ip5-bandeau) { padding-bottom:calc(69px + env(safe-area-inset-bottom)) }
+  .ip5-bandeau { position:fixed; left:14px; right:14px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:40; display:grid; grid-template-columns:1fr 1fr; padding:6px; border:1px solid #ffffffd9; border-radius:26px; background:#fffffff2; -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6); box-shadow:0 1px 2px #0f2a471a,0 18px 36px -14px #0f2a4773 }
+  .ip5-bandeau a { position:relative; display:flex; align-items:center; justify-content:center; gap:10px; height:46px; border-radius:20px; color:#0f2a47; font-size:16px; font-weight:700; letter-spacing:-.01em }
+  .ip5-bandeau a + a::before { content:""; position:absolute; left:0; top:11px; bottom:11px; width:1px; background:#0f2a471f }
+  .ip5-bandeau a:active { background:#0f2a470d; transform:scale(.97) }
+  .ip5-bandeau svg { box-sizing:border-box; width:36px; height:36px; padding:8px; border-radius:13px; color:#fff; background:linear-gradient(145deg,#4a7fc1,#1d4e89); box-shadow:inset 0 1.5px 1px #ffffff80,inset 0 -4px 7px #0000001a,0 6px 12px -6px #0f2a4780 }
+  .ip5-bandeau .est-whatsapp svg { background:linear-gradient(145deg,#3ddb78,#12a150) }
+  html.dark .ip5-bandeau { border-color:#ffffff24; background:#1a2740f2; box-shadow:0 18px 36px -12px #000c }
+  html.dark .ip5-bandeau a { color:#fff }
+  html.dark .ip5-bandeau a + a::before { background:#ffffff2b }
+  /* La place de la capsule est prise dans le pied de page, pas en bande blanche dessous */
+  body:has(> .ip5-bandeau) footer { padding-bottom:calc(92px + env(safe-area-inset-bottom)) }
 }

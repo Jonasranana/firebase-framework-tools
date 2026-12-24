@@ -152,7 +152,7 @@ const inputClass =
 // d'aides 2026 ») : le passage de la question rapide au simulateur complet
 // se fait sans changement visuel.
 // Qui nous sommes : la vraie société, joignable, avec son adresse (confiance).
-const IdentiteIP5 = ({ className = "" }: { className?: string }) => (
+export const IdentiteIP5 = ({ className = "" }: { className?: string }) => (
   <div className={`ip5-simu rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-[13px] text-slate-600 shadow-sm lg:border-white/15 lg:bg-white/5 lg:text-white/75 ${className}`}>
     <p className="font-bold text-[#0f2a47] lg:text-white">Qui sommes-nous ?</p>
     <p className="mt-1 leading-relaxed">
@@ -255,7 +255,22 @@ const LogoWhatsApp = () => (
   </svg>
 );
 
-const QuickStart = ({ source }: { source: string }) => {
+// Barre du bas sur téléphone (/pac et accueil), dessinée hors de la page : elle reste là même si on descend.
+export const BarreContact = ({ onWhatsApp, onAppel }: { onWhatsApp?: () => void; onAppel?: () => void }) =>
+  createPortal(
+    <nav className="ip5-bandeau lg:hidden" aria-label="Nous contacter">
+      <a href={whatsappSite} target="_blank" rel="noopener noreferrer" onClick={onWhatsApp} className="est-whatsapp">
+        <LogoWhatsApp /> WhatsApp
+      </a>
+      <a href="tel:+33695920409" onClick={onAppel} aria-label="Appeler le 06 95 92 04 09">
+        <Phone strokeWidth={2.4} /> Appeler
+      </a>
+    </nav>,
+    document.body,
+  );
+
+// `onQuitter` : ouvert depuis l'accueil (téléphone), en plein écran dès la 1re question ; « Retour » ramène à l'accueil.
+export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: () => void }) => {
   const [heating, setHeating] = useState("");
   // Choix touché sur téléphone : 180 ms de pression et de couleur avant la suite.
   const [choixEnCours, setChoixEnCours] = useState<string | null>(null);
@@ -287,7 +302,7 @@ const QuickStart = ({ source }: { source: string }) => {
   }, [done, source]);
 
   // Dès la première réponse (ou « Être rappelé »), et jusqu'au retour au premier écran.
-  useEcranFixe(mode !== "" || heating !== "");
+  useEcranFixe(!!onQuitter || mode !== "" || heating !== "");
   useLayoutEffect(reprendreEnHaut, [mode, heating, sansRadiateurs, done]);
   if (mode === "simulation") {
     return <Simulator fixe source={source} tone="pro" initialHeating={heating} radiateurs={radiateurs} reprise={reprendre ? commencee : null} onExit={() => { setMode(""); setHeating(""); setRadiateurs(""); setCommencee(null); setReprendre(false); }} />;
@@ -465,7 +480,7 @@ const QuickStart = ({ source }: { source: string }) => {
 
   if (!heating) {
     return (
-      <QuickShell badge="C'est parti !" progress={choixEnCours ? 12 : 6}>
+      <QuickShell badge="C'est parti !" onBack={onQuitter} progress={choixEnCours ? 12 : 6}>
         {/* Téléphone : la maison en grand, puis le chauffage (le <h1> reste pour Google). */}
         <div className="lg:hidden ip5-scene ip5-scene-accueil">
           <IsometricHouseIllustration surface={100} compact energie={HEATING_OPTIONS.find((o) => o.value === choixEnCours)?.energie ?? null} />
@@ -572,18 +587,7 @@ const QuickStart = ({ source }: { source: string }) => {
         </div>
         </>
         )}
-        {/* Téléphone : bandeau fixé en bas de l'écran, dessiné hors de la page (il reste là même si on descend). */}
-        {createPortal(
-          <nav className="ip5-bandeau lg:hidden" aria-label="Nous contacter">
-            <a href={whatsappSite} target="_blank" rel="noopener noreferrer" onClick={trackContact} className="est-whatsapp">
-              <LogoWhatsApp /> WhatsApp
-            </a>
-            <a href="tel:+33695920409" onClick={trackCall} aria-label="Appeler le 06 95 92 04 09">
-              <Phone size={19} strokeWidth={2.4} /> Appeler
-            </a>
-          </nav>,
-          document.body,
-        )}
+        {!onQuitter && <BarreContact onWhatsApp={trackContact} onAppel={trackCall} />}
         <div className="max-lg:hidden mt-1.5 lg:mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
           <button type="button" onClick={() => setMode("rappel")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#1f4b7f] hover:bg-slate-100 transition-colors">
             <Clock size={15} /> Être rappelé(e)
@@ -627,6 +631,12 @@ const QuickStart = ({ source }: { source: string }) => {
           <button type="button" onClick={() => setSansRadiateurs(false)} className="mt-3 text-[14px] font-semibold text-[#1f4b7f] underline underline-offset-4">
             Je me suis trompé, j'ai des radiateurs à eau
           </button>
+          {/* L'accueil s'adresse aussi aux projets solaires : ils ne s'arrêtent pas ici. */}
+          {onQuitter && (
+            <a href="/solaire" className="mt-2 block py-1.5 text-[14px] font-semibold text-[#1f4b7f] underline underline-offset-4">
+              Voir le chauffe-eau solaire
+            </a>
+          )}
         </div>
       </QuickShell>
     );

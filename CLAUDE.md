@@ -1243,3 +1243,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - « Être rappelé(e) » retiré du premier écran sur téléphone. Bandeau fixe en bas (`.ip5-bandeau`, /pac et départements, premier écran seulement, même en descendant) : WhatsApp (message déjà écrit qui dit que la personne vient du site, toujours le 07) et Appeler (06 de Carole). Absent pendant les questions et sur ordinateur (formulaire de rappel toujours sur ordinateur).
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; parcours sur 6 tailles d'écran, accueil, /solaire, ordinateur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19), aucune erreur.
 - Statut : en attente du go de Jonas.
+
+### 2026-12-24 — Accueil sur téléphone au style de /pac, nouvelle barre WhatsApp / Appeler (préparé, pas en ligne)
+
+- Maquette validée par Jonas (« oui prépare l'accueil et la barre de /pac, sans mettre en ligne »). Son choix : l'accueil d'abord, la simulation seulement quand on touche le bouton orange.
+- `client/src/pages/AccueilTel.tsx` et `client/src/accueil-moderne.css` (nouveaux, moins de 1 024 px) : titre, maison 3D, « Estimer mes aides », puis chiffres en couleur (plus de texte noir sur orange), 4 étapes, 3 pages, vidéos à faire glisser. Page de 4 250 px au lieu de 7 300. `IP5Energie.tsx` choisit téléphone ou ordinateur ; l'ordinateur ne change pas.
+- La simulation est celle de /pac en plein écran (`QuickStart`, option `onQuitter`), source `simulateur-landing` inchangée ; elle commence donc par le chauffage et demande toujours « Pompe à chaleur / Panneaux solaires / Les deux ». Sans radiateurs à eau : lien « Voir le chauffe-eau solaire ». Les liens `/#simulateur` des autres pages l'ouvrent directement. « Retour » (page et téléphone) ramène à l'accueil.
+- Barre du bas (`BarreContact`, `.ip5-bandeau` dans `pac-moderne.css`), /pac et accueil : capsule qui flotte, petites icônes de couleur.
+- `scripts/generate-og-pages.mjs` : la photo d'ordinateur de l'accueil n'est plus préchargée sur téléphone.
+- Vérifié : tsc 0 erreur, build OK, 70 tests ; accueil et parcours complet sur 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830 sombre (faux Firebase, aucune demande envoyée) ; /pac, page département, page ville, /solaire, /aides, /contact ; ordinateur 1440 et 1920 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
+- Statut : branche seulement, en attente du go de Jonas.
