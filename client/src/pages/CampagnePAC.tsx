@@ -1,8 +1,7 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import "@/pac-moderne.css";
 import { IsometricSurfaceIllustration } from "@/components/IsometricStepScenes";
-import IsometricHousingTypeIllustration from "@/components/IsometricHousingTypeIllustration";
-import { type Energie } from "@/components/IsometricHouseIllustration";
+import IsometricHouseIllustration, { type Energie } from "@/components/IsometricHouseIllustration";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -22,8 +21,6 @@ import {
   Sparkles,
   Users,
   Zap,
-  Home,
-  Building,
 } from "lucide-react";
 import {
   PageLayout,
@@ -284,7 +281,7 @@ const QuickStart = ({ source }: { source: string }) => {
   useEcranFixe(mode !== "" || heating !== "");
   useLayoutEffect(reprendreEnHaut, [mode, heating, sansRadiateurs, done]);
   if (mode === "simulation") {
-    return <Simulator fixe source={source} tone="pro" initialHeating={heating} initialLogement={reprendre ? "" : housing} radiateurs={radiateurs} reprise={reprendre ? commencee : null} onExit={() => { setMode(""); setHeating(""); setRadiateurs(""); setCommencee(null); setReprendre(false); }} />;
+    return <Simulator fixe source={source} tone="pro" initialHeating={heating} radiateurs={radiateurs} reprise={reprendre ? commencee : null} onExit={() => { setMode(""); setHeating(""); setRadiateurs(""); setCommencee(null); setReprendre(false); }} />;
   }
 
   const trackCall = () => {
@@ -457,9 +454,9 @@ const QuickStart = ({ source }: { source: string }) => {
   if (!heating) {
     return (
       <QuickShell badge="C'est parti !" progress={choixEnCours ? 12 : 6}>
-        {/* Téléphone : le logement se choisit sous le dessin, puis le chauffage (le <h1> reste pour Google). */}
+        {/* Téléphone : la maison en grand, puis le chauffage (le <h1> reste pour Google). */}
         <div className="lg:hidden ip5-scene ip5-scene-accueil">
-          <IsometricHousingTypeIllustration activeType={housing === "Maison" ? "maison" : housing === "Appartement" ? "appartement" : null} />
+          <IsometricHouseIllustration surface={100} compact energie={HEATING_OPTIONS.find((o) => o.value === choixEnCours)?.energie ?? null} />
         </div>
         {commencee ? (
           <div className="text-center" data-reprise>
@@ -494,23 +491,6 @@ const QuickStart = ({ source }: { source: string }) => {
           </div>
         ) : (
         <>
-        <div className="lg:hidden ip5-logement grid grid-cols-2 gap-2.5" role="group" aria-label="Votre logement">
-          {(["Maison", "Appartement"] as const).map((h) => (
-            <button
-              key={h}
-              type="button"
-              aria-pressed={housing === h}
-              data-logement={h}
-              onClick={() => {
-                if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(10);
-                setHousing(h);
-              }}
-              className={`ip5-flotte flex items-center justify-center gap-2 rounded-xl border-2 py-2.5 text-[15.5px] font-bold transition-colors ${housing === h ? "is-choisi border-amber-400 bg-amber-50 text-[#0f2a47]" : "border-slate-200 bg-white text-[#0f2a47]"}`}
-            >
-              {h === "Maison" ? <Home size={18} /> : <Building size={18} />} {h}
-            </button>
-          ))}
-        </div>
         <h3 className={title}><span className="lg:hidden">Votre chauffage actuel&nbsp;?</span><span className="max-lg:hidden">Comment chauffez-vous votre logement&nbsp;?</span></h3>
         <p className="ip5-sous lg:hidden"><b>1 minute</b> · Pose par un artisan RGE QualiPAC</p>
         <p className="hidden lg:block text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -536,7 +516,7 @@ const QuickStart = ({ source }: { source: string }) => {
                     if (value === "Fioul" || value === "Gaz") setMode("simulation");
                   }, 180);
                 }}
-                className={`ip5-tuile-chauffage ip5-flotte flex items-center bg-white ${grand ? "gap-3 rounded-2xl border-2 px-3 py-2.5 text-left" : "gap-2.5 rounded-xl border border-slate-200 px-2.5 py-2 text-left"} shadow-[0_1px_2px_rgba(15,42,71,0.06)] transition-[transform,box-shadow,border-color] duration-150 animate-in fade-in slide-in-from-bottom-2 fill-mode-both`}
+                className={`ip5-tuile-chauffage ip5-flotte flex items-center bg-white ${grand ? "flex-col justify-center gap-2 rounded-2xl border-2 py-3.5" : "gap-2.5 rounded-xl border border-slate-200 px-2.5 py-2 text-left"} shadow-[0_1px_2px_rgba(15,42,71,0.06)] transition-[transform,box-shadow,border-color] duration-150 animate-in fade-in slide-in-from-bottom-2 fill-mode-both`}
                 style={{
                   animationDelay: `${i * 50}ms`,
                   animationDuration: "300ms",
@@ -546,9 +526,9 @@ const QuickStart = ({ source }: { source: string }) => {
                 }}
                 data-choix-chauffage
               >
-                <span className={`relative shrink-0 ${grand ? "w-11 h-11 rounded-xl" : "w-9 h-9 rounded-lg"} bg-gradient-to-br ${doux} text-white flex items-center justify-center shadow-sm overflow-hidden`}>
+                <span className={`relative shrink-0 ${grand ? "w-14 h-14 rounded-2xl" : "w-9 h-9 rounded-lg"} bg-gradient-to-br ${doux} text-white flex items-center justify-center shadow-sm overflow-hidden`}>
                   {anim === "ip5-ico-reflet" && <span className="ip5-ico-reflet absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/50 to-transparent" aria-hidden="true"></span>}
-                  <Icon size={grand ? 25 : 20} strokeWidth={2.2} className={anim === "ip5-ico-reflet" ? "" : anim} />
+                  <Icon size={grand ? 30 : 20} strokeWidth={2.2} className={anim === "ip5-ico-reflet" ? "" : anim} />
                 </span>
                 <span className={`font-bold text-[#0f2a47] ${grand ? "text-[18px]" : "text-[15px] leading-tight"}`}>
                   {label}

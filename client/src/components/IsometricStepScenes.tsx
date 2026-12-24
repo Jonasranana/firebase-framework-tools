@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { Allee, Pelouse, Flocon, GLACIER, JardinDerriere, JardinDevant, MaisonSurface, OR, Pave, TRAIT, UnitePAC, poly, px, py } from "./IsometricHouseIllustration";
+import { Allee, Pelouse, Flocon, GLACIER, JardinDerriere, MaisonSurface, OR, Pave, TRAIT, UnitePAC, poly, px, py } from "./IsometricHouseIllustration";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dessins en 3D légère des questions du simulateur (logement, statut,
@@ -159,10 +159,9 @@ export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, pelouse = t
     <g data-maison style={{ transform: `scale(${taille.toFixed(3)})`, transformOrigin: `${px(30, 20).toFixed(1)}px ${py(30, 20, 0).toFixed(1)}px`, transition: TRANS }}>
       <ellipse cx={px(32, 40)} cy={py(32, 40, 0) + 4} rx="64" ry="20" fill="#0f2a47" opacity={0.07} />
       <MaisonSurface surface={surface} lueur={lueur} lumiere={lumiere} />
+      <UnitePAC />
       <Allee surface={surface} />
     </g>
-    <UnitePAC />
-    <JardinDevant surface={surface} />
   </g>
 );
 

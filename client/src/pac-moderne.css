@@ -16,12 +16,12 @@
   html.ip5-mod #simulateur .ip5-scene { height:var(--dessin); min-height:0; max-height:none; margin:0 }
   html.ip5-mod #simulateur .ip5-scene > .ip5-stage { top:34px; bottom:4px; background:none!important }
   html.ip5-mod #simulateur .ip5-scene svg { filter:saturate(1.15) contrast(1.04) }
-  html.ip5-mod #simulateur .ip5-scene.ip5-scene-accueil { height:clamp(150px,calc(100svh - 484px),250px) }
+  html.ip5-mod #simulateur .ip5-scene.ip5-scene-accueil { height:clamp(170px,calc(100svh - 468px),300px) }
   html.ip5-mod #simulateur .ip5-scene-accueil > .ip5-stage { top:6px; bottom:0 }
-  html.ip5-mod #simulateur .ip5-logement { margin:2px 0 14px }
-  html.ip5-mod #simulateur .ip5-logement .ip5-flotte { border-radius:14px }
-  html.ip5-mod #simulateur .ip5-logement .is-choisi { border-color:#ff8a00!important; background-color:#fff8e8; color:#0f2a47!important; box-shadow:0 0 0 2px #ff8a00!important }
-  html.ip5-mod.dark #simulateur .ip5-logement .is-choisi { background-color:#4a3210!important; color:#fff!important }
+  html.ip5-mod #simulateur .ip5-scene-accueil .iso-flocon { display:none }
+  /* Premier écran : la maison en grand, posée juste au-dessus de la question */
+  html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.16); transform-origin:45% 96% }
+  @media (min-height:700px) { html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.28); transform-origin:44% 100% } }
   html.ip5-mod #simulateur .ip5-pastille { position:absolute; z-index:2; top:4px; right:0; white-space:nowrap; border-radius:99px; background:#fff; padding:5px 14px; font-size:13px; font-weight:500; color:#0f2a47; box-shadow:0 1px 2px #0f2a4714,0 8px 20px -10px #0f2a4740 }
   /* Écrans sans dessin (« On vous rappelle ») : un peu d'air au-dessus du titre */
   html.ip5-mod #simulateur .ip5-etape:not(:has(.ip5-scene)) { padding-top: 24px; }
