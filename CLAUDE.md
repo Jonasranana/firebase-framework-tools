@@ -1274,9 +1274,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - À décider par Jonas : la page Confidentialité dit « pas de cookies publicitaires ni d'outil de traçage » alors que le Pixel Meta est sur le site.
 - Statut : « oui mets les corrections en ligne » de Jonas du 24/12, PR 555, version `bb55b46`, déploiement n° 674 réussi. Titres vérifiés sur le vrai site.
 
-### 2026-12-24 — Bas de /pac au style de l'accueil, sur téléphone (préparé, pas en ligne)
+### 2026-12-24 — Bas de /pac au style de l'accueil, sur téléphone
 
 - Demande de Jonas (« refais le bas de /pac »), aussi pour les pages départements. Téléphone seulement, ordinateur inchangé. Sous le simulateur : 3 gages (« Entreprise familiale » retiré), avant / après et photos à faire glisser, chiffres en couleur, 4 étapes, aides (sans la carte « Votre projet clé en main », qui répétait les étapes), avis Google, questions, département, « Qui sommes-nous ? », dernier bloc.
 - `CampagnePAC.tsx` utilise `StyleTel`, `GagesTel`, `EtapesTel` et `ChiffresTel` (sorti de `AccueilTel.tsx`) de `style-tel.tsx` ; `BarreContact` est maintenant dans `client/src/pages/barre-contact.tsx`. Styles dans `site-moderne.css` ; `.pac-haut` garde le simulateur en dehors de ces styles.
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; 36 écrans du simulateur comparés avant / après (412, 390 sombre, 360 px) : identiques, sauf deux petits textes gris plus foncés ; bas de page en clair, en sombre et sur /pac/essonne, rien ne déborde, textes lisibles ; bouton du bas et questions ; accueil, autres pages et ordinateur 1440 et 1920 px inchangés ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « oui mets le bas de /pac en ligne » de Jonas du 24/12, PR 556, version `bbf595d`, déploiement n° 675 réussi. Contrôlé sur le vrai site (/pac et /pac/essonne, téléphone clair et sombre, ordinateur 1440 px ; accueil et /solaire sur téléphone) sans envoyer de demande.
