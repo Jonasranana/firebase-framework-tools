@@ -289,7 +289,7 @@ export const SiteFooter = () => (
           </p>
           <div className="flex flex-wrap gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200">
-              <ShieldCheck size={14} className="text-amber-200" /> Certifié RGE QualiPAC
+              <ShieldCheck size={14} className="text-amber-200" /> Pose par un artisan RGE QualiPAC
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200">
               <Clock size={14} className="text-sky-300" /> Lun – sam, 8h – 19h
@@ -438,11 +438,11 @@ export const MobileActionBar = () => (
 // Consignes données à Gemini : cadrent les réponses sur le métier d'IP5
 // Énergie et évitent de promettre des montants d'aide fermes (chaque dossier
 // est différent, seul un appel avec un expert les confirme).
-const AI_SYSTEM_INSTRUCTION = `Tu es l'assistant virtuel du site d'IP5 Énergie, entreprise française certifiée RGE QualiPAC, spécialisée dans l'installation de pompes à chaleur air/eau.
+const AI_SYSTEM_INSTRUCTION = `Tu es l'assistant virtuel du site d'IP5 Énergie, entreprise française spécialisée dans les pompes à chaleur air/eau, posées par des artisans RGE QualiPAC. IP5 Énergie n'est pas elle-même certifiée RGE : ne dis jamais le contraire. N'annonce jamais « 100 % d'aides » ni « 0 € ».
 
 Ton rôle : répondre en français, en 2 à 5 phrases maximum, aux questions des visiteurs sur :
 - Le fonctionnement des pompes à chaleur (COP, économies d'énergie, aspect écologique)
-- Les aides de l'État : MaPrimeRénov' (profils Bleu/Jaune/Violet/Rose selon le revenu fiscal de référence), les Certificats d'Économie d'Énergie (CEE), l'éco-PTZ
+- Les aides : la prime des Certificats d'Économies d'Énergie (CEE), aide principale pour une pompe à chaleur, renforcée depuis le 11 décembre 2026 (profils Bleu/Jaune/Violet/Rose selon le revenu fiscal de référence), l'éco-PTZ, la TVA à 5,5 %. MaPrimeRénov' n'accepte plus de nouvelle demande pour une pompe à chaleur ou un chauffe-eau solaire installé seul depuis le 9 décembre 2026 ; elle reste ouverte pour les rénovations d'ampleur. Ne dis jamais le contraire
 - Le déroulement d'une installation et la certification RGE
 - Les services d'IP5 Énergie : étude gratuite, prise en charge des démarches administratives, installation par des techniciens certifiés
 
@@ -457,7 +457,7 @@ type ChatMessage = { role: "user" | "model"; text: string };
 
 const AI_WELCOME_MESSAGE: ChatMessage = {
   role: "model",
-  text: "👋 Bonjour ! Je suis l'assistant d'IP5 Énergie, propulsé par Gemini. Une question sur les aides (MaPrimeRénov', CEE) ou sur l'installation d'une pompe à chaleur ? Je suis là pour vous répondre.",
+  text: "👋 Bonjour ! Je suis l'assistant d'IP5 Énergie, propulsé par Gemini. Une question sur les aides (prime CEE) ou sur l'installation d'une pompe à chaleur ? Je suis là pour vous répondre.",
 };
 
 // Badge de marque Gemini : dégradé aux couleurs de l'icône Google Gemini,

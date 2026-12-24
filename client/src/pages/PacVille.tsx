@@ -43,14 +43,14 @@ const ZONE_TEXT: Record<"H1" | "H2", string> = {
 const STEPS = [
   { icon: ClipboardCheck, title: "Étude de votre projet", text: "Vous répondez à quelques questions. Un conseiller vous rappelle pour vérifier votre éligibilité aux aides." },
   { icon: Home, title: "Visite technique", text: "Un professionnel étudie votre logement et définit la pompe à chaleur adaptée." },
-  { icon: FileText, title: "Dossiers d'aides", text: "Nous montons vos dossiers MaPrimeRénov' et CEE. Les aides sont déduites de votre devis." },
+  { icon: FileText, title: "Dossiers d'aides", text: "Nous montons votre dossier de prime CEE. La prime est déduite de votre devis." },
   { icon: Wrench, title: "Installation certifiée", text: "La pose est réalisée par un artisan certifié RGE, puis nous restons votre interlocuteur." },
 ];
 
 function PageVille({ v }: { v: Ville }) {
   // Description et lien canonique propres à la ville (référencement).
   useEffect(() => {
-    const desc = `Pompe à chaleur à ${v.nom} (${v.depNom}) : étude gratuite, aides MaPrimeRénov' et CEE gérées par IP5 Énergie, installation par des artisans certifiés RGE QualiPAC.`;
+    const desc = `Pompe à chaleur à ${v.nom} (${v.depNom}) : étude gratuite, prime CEE gérée par IP5 Énergie, installation par des artisans certifiés RGE QualiPAC.`;
     let m = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
     if (!m) {
       m = document.createElement("meta");
@@ -78,12 +78,11 @@ function PageVille({ v }: { v: Ville }) {
                 <MapPin size={16} className="text-[#2b5a8f] dark:text-blue-300" /> {v.nom} et {v.depNom}
               </div>
               <h1 className="text-4xl md:text-5xl font-bold tracking-tight leading-[1.12] mb-6 text-[#0f2a47] dark:text-white">
-                Pompe à chaleur à {v.nom} : jusqu'à 100&nbsp;% d'aides
+                Pompe à chaleur à {v.nom} : votre prime déduite du devis
               </h1>
               <p className="text-lg text-slate-600 dark:text-slate-300 mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                IP5 Énergie étudie votre projet à {v.nom}, prépare vos dossiers{" "}
-                <b className="font-semibold text-slate-800 dark:text-slate-100">MaPrimeRénov'</b> et{" "}
-                <b className="font-semibold text-slate-800 dark:text-slate-100">CEE</b>, puis fait installer votre pompe à chaleur par des
+                IP5 Énergie étudie votre projet à {v.nom}, prépare votre dossier de{" "}
+                <b className="font-semibold text-slate-800 dark:text-slate-100">prime CEE</b>, puis fait installer votre pompe à chaleur par des
                 artisans certifiés RGE. Un seul interlocuteur du début à la fin.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
@@ -131,7 +130,7 @@ function PageVille({ v }: { v: Ville }) {
             </p>
           </div>
           <p className="text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
-            Les aides de l'État — MaPrimeRénov' et les Certificats d'Économies d'Énergie (CEE) — peuvent financer une grande partie de
+            La prime des Certificats d'Économies d'Énergie (CEE) peut financer une partie de
             l'installation d'une pompe à chaleur en remplacement d'une chaudière fioul ou gaz. Le montant dépend de votre foyer, de vos revenus et de votre
             logement : notre simulateur vous donne une estimation gratuite en quelques questions, et un conseiller vous rappelle pour la confirmer.
           </p>

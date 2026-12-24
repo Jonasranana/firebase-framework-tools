@@ -1237,7 +1237,7 @@ export default function RentaMeta({ email }: { email: string }) {
         <div className="grid gap-2 md:grid-cols-2">
           {(
             [
-              ["A", "Jusqu'à 100 % d'aides pour votre pompe à chaleur"],
+              ["A", "Votre pompe à chaleur, prime déduite du devis (jusqu'au 24/12 : « Jusqu'à 100 % d'aides… »)"],
               ["B", "Remplacez votre chaudière fioul ou gaz, sans avancer d'argent"],
             ] as const
           ).map(([v, titre]) => {

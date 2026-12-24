@@ -591,7 +591,7 @@ export const ARTICLES: Article[] = [
         "Se méfier des offres pressantes au téléphone ou au porte-à-porte.",
         "Ne rien signer le jour même d'un démarchage.",
       ] },
-      { type: "tip", title: "Notre engagement", text: "IP5 Énergie est certifiée RGE QualiPAC : nos installations ouvrent droit aux aides de l'État et nous nous chargeons de tout le dossier administratif." },
+      { type: "tip", title: "Notre engagement", text: "Chez IP5 Énergie, la pose est faite par un artisan RGE QualiPAC : nos installations ouvrent droit aux aides de l'État et nous nous chargeons de tout le dossier administratif." },
       { type: "p", text: "Pour vérifier votre éligibilité, appelez le 06 95 92 04 09 ou utilisez notre simulateur." },
     ],
   },
