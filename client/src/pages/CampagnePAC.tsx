@@ -449,7 +449,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
               {[
                 `Chauffage : ${HEATING_OPTIONS.find((o) => o.value === commencee.currentHeating)?.label ?? commencee.currentHeating}`,
                 `${commencee.housingType}, ${commencee.ownerStatus.toLowerCase()}`,
-                ...(commencee.step > 3 ? [`${commencee.surface} m²${commencee.department ? ` · ${commencee.department.split(" - ").slice(1).join(" - ")}` : ""}`] : []),
+                ...(commencee.step > 3 ? [[commencee.surface > 0 ? `${commencee.surface} m²` : "", commencee.department.split(" - ").slice(1).join(" - ")].filter(Boolean).join(" · ")].filter(Boolean) : []),
               ].map((l) => (
                 <li key={l} className="flex items-center gap-2.5 font-semibold">
                   <CheckCircle2 size={18} className="shrink-0 text-emerald-600" /> {l}
