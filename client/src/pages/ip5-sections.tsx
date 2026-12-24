@@ -2888,7 +2888,7 @@ export const AvantagesSection = () => (
 // Les vidéos pédagogiques de la page d'accueil. Faciles à remplacer : il
 // suffit de changer l'identifiant YouTube (`id`) — la partie après « v= »
 // dans l'URL de la vidéo.
-const VIDEOS = [
+export const VIDEOS = [
   {
     id: "dZHY7DnotGA",
     title: "Comment fonctionne une pompe à chaleur ?",
@@ -2914,7 +2914,7 @@ const VIDEOS = [
 // Lecteur vidéo « respect de la vie privée » : on n'affiche qu'une vignette
 // tant que le visiteur n'a pas cliqué. La vidéo YouTube (sans cookie) ne se
 // charge qu'au clic, ce qui évite tout traceur avant consentement (RGPD).
-const VideoCard = ({
+export const VideoCard = ({
   id,
   title,
   caption,
