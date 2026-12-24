@@ -470,6 +470,9 @@ html.dark .ip5-simu .border-gray-200 { border-color: #334155 !important; }
      le titre et les boutons descendent d'autant. */
   .ip5-etape { display: flex; flex-direction: column; min-height: calc(100svh - 250px); }
   .ip5-scene { position: relative; flex: 0 1 min(calc((100vw + 32px) * 0.469 - 16px), calc(100svh - 500px)); min-height: 118px; max-height: 196px; margin-bottom: 6px; }
+  /* Bandeau « Plus que 3 questions » dans l'en-tête (46 px) : le dessin cède exactement cette place. */
+  .ip5-etape.ip5-etape-reste { min-height: calc(100svh - 296px); }
+  .ip5-etape-reste > .ip5-scene { flex-basis: min(calc((100vw + 32px) * 0.469 - 16px), calc(100svh - 546px)); min-height: 100px; }
   .ip5-etape > .ip5-scene ~ :last-child { margin-bottom: 8px; }
   /* Écran des coordonnées : plus de champs, le dessin cède de la place sur les écrans courts. */
   .ip5-scene.ip5-scene-court { flex-basis: min(calc((100vw + 32px) * 0.469 - 16px), calc(100svh - 560px)); }
@@ -481,13 +484,15 @@ html.dark .ip5-simu .border-gray-200 { border-color: #334155 !important; }
   html.dark .ip5-simu .ip5-promesse { background: #16233a; }
   html.dark .ip5-simu .ip5-promesse > :first-child { color: #fff; }
   html.dark .ip5-simu .ip5-promesse > :last-child { color: #cbd5e1; }
-  .ip5-scene.ip5-scene-promesse { min-height: 108px; margin-bottom: 16px; flex-basis: min(calc((100vw + 32px) * 0.469 - 16px), calc(100svh - 570px)); }
+  .ip5-scene.ip5-scene-promesse { min-height: 108px; margin-bottom: 16px; flex-basis: min(calc((100vw + 32px) * 0.469 - 16px), calc(100svh - 580px)); }
   .ip5-scene > .ip5-stage {
     position: absolute !important; left: -16px; right: -16px; top: -16px; bottom: -10px;
     height: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
     overflow: visible !important; z-index: 0;
     background: linear-gradient(to bottom, #e6f0fb 0%, rgba(239, 245, 252, 0.6) 60%, rgba(255, 255, 255, 0) 100%) !important;
   }
+  /* Le dessin dépasse sous l'en-tête (invisible) : il ne doit jamais prendre le doigt à la place de « Retour ». */
+  .ip5-scene > * { pointer-events: none; }
   .ip5-scene ~ * { position: relative; z-index: 1; }
   .ip5-flotte:not([class*="!bg-"]) { background-color: rgba(255, 255, 255, 0.86); }
   html.dark .ip5-simu .ip5-scene > .ip5-stage {
