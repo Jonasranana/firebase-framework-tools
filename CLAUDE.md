@@ -1225,7 +1225,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 ### 2026-12-24 — Simulateur : repère qui vole, panneau « m² » retiré (préparé, pas en ligne)
 
-- Demandes de Jonas (captures de son téléphone). `client/src/components/IsometricStepScenes.tsx` : à « Où se trouve votre maison ? », le repère rouge flotte au-dessus de la maison sans pointillés, son ombre sur le toit suit le mouvement, petit saut quand le département est trouvé ; il suit la hauteur de la maison (sur les très grandes, il passe devant le toit pour rester dans le dessin). À la surface, le petit panneau blanc avec l'échelle jaune est supprimé.
+- Demandes de Jonas (captures de son téléphone). `client/src/components/IsometricStepScenes.tsx` : à « Où se trouve votre maison ? », le repère rouge flotte au-dessus de la maison sans pointillés, son ombre sur le toit suit le mouvement, petit saut quand le département est trouvé ; il reste nettement au-dessus du toit, même pour les plus grandes maisons (« faut que ça soit plus haut », Jonas). Pour lui laisser la place, « Plus que N questions » passe à droite sur /pac ; sur ordinateur et sur l'accueil, le dessin recule un peu pour les grandes maisons. À la surface, le petit panneau blanc avec l'échelle jaune est supprimé.
 - `client/src/pac-moderne.css` : « Continuer → » du département au même orange que les autres boutons.
 - Vérifié : tsc 0 erreur, build OK, 70 tests ; maisons de 40 à 240 m², clair et sombre, /pac et accueil, parcours sur 5 téléphones et ordinateur, aucune erreur ; Pac Pac Tableau (vert 2), Liste (vert 21, orange 19).
 - Statut : branche seulement, en attente du go de Jonas.

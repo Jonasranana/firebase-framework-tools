@@ -21,7 +21,7 @@
   html.ip5-mod #simulateur .ip5-promesse > :last-child { font-size:13.5px; margin-top:6px }
   html.ip5-mod #simulateur .ip5-scene.ip5-scene-promesse { height:calc(var(--dessin) - var(--promesse)) }
   html.ip5-mod #simulateur .ip5-scene-promesse > .ip5-stage { top:0; bottom:2px }
-  html.ip5-mod #simulateur .ip5-pastille { position:absolute; z-index:2; top:4px; left:50%; transform:translateX(-50%); white-space:nowrap; border-radius:99px; background:#fff; padding:5px 14px; font-size:13px; font-weight:500; color:#0f2a47; box-shadow:0 1px 2px #0f2a4714,0 8px 20px -10px #0f2a4740 }
+  html.ip5-mod #simulateur .ip5-pastille { position:absolute; z-index:2; top:4px; right:0; white-space:nowrap; border-radius:99px; background:#fff; padding:5px 14px; font-size:13px; font-weight:500; color:#0f2a47; box-shadow:0 1px 2px #0f2a4714,0 8px 20px -10px #0f2a4740 }
   /* Écrans sans dessin (« On vous rappelle ») : un peu d'air au-dessus du titre */
   html.ip5-mod #simulateur .ip5-etape:not(:has(.ip5-scene)) { padding-top: 24px; }
   /* Zone 2 : une ligne de titre, une ligne d'aide */

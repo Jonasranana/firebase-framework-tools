@@ -34,6 +34,9 @@ export const CENTRE_X = VERS(147, 0)[0];
 const CSS = `
   .iso-flocon { animation: iso-flotte 5s ease-in-out infinite; }
   @keyframes iso-flotte { 0%,100% { transform: translateY(-3px); opacity: .35 } 50% { transform: translateY(4px); opacity: 1 } }
+  [data-recul] { transform: scale(var(--recul)); transform-origin: 50% 100%; }
+  html.ip5-mod [data-recul] { transform: none; }
+  @media (min-width: 1024px) { html.ip5-mod [data-recul] { transform: scale(var(--recul)); } }
   .iso-pin-flotte { animation: iso-pin 2.4s ease-in-out infinite; }
   .iso-cle { animation: iso-cle 2.6s ease-in-out infinite; }
   @keyframes iso-cle { 0%,100% { transform: rotate(-7deg) translateY(-1px) } 50% { transform: rotate(7deg) translateY(1px) } }
@@ -66,10 +69,10 @@ const CSS = `
 `;
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
-export const Cadre = ({ children, dessus }: { children: React.ReactNode; dessus?: React.ReactNode }) => (
+export const Cadre = ({ children, dessus, recul = 1 }: { children: React.ReactNode; dessus?: React.ReactNode; recul?: number }) => (
   <div className="ip5-stage relative !h-[135px] mb-3 rounded-2xl bg-gradient-to-b from-[#eaf2fb] to-white border border-slate-100 overflow-hidden" style={{ ["--iso-fenetre" as string]: OR } as React.CSSProperties}>
     <style>{CSS}</style>
-    <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+    <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" style={recul < 1 ? ({ ["--recul" as string]: recul.toFixed(3) } as React.CSSProperties) : undefined} data-recul={recul < 1 ? "" : undefined} aria-hidden="true">
       {children}
     </svg>
     {dessus}
@@ -286,8 +289,10 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
   const id = useId().replace(/:/g, "");
   const choisi = !!departement;
   const [pinX, toitY] = faitage(surface);
-  // Pointe du repère : il vole au-dessus du toit, sans sortir du dessin pour les grandes maisons.
-  const pinY = Math.max(toitY - 11, 33);
+  // Pointe du repère : toujours nettement au-dessus du toit. Cadre fermé (ordinateur) : si la maison est
+  // trop haute, tout le dessin est un peu réduit (--recul) pour que le repère y tienne.
+  const pinY = toitY - 13;
+  const recul = Math.min(1, 144 / (150 - (pinY - 40)));
   const [nomNum, ...nomReste] = departement.split(" - ");
   const nom = nomReste.join(" - ");
   const [piedX, piedY] = VERS(px(30, 34), py(30, 34, 0));
@@ -299,6 +304,7 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
   );
   return (
     <Cadre
+      recul={recul}
       dessus={
         // Étiquette du département (HTML : la carte s'adapte toujours à la longueur du nom).
         <div
