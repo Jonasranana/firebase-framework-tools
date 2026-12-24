@@ -216,13 +216,18 @@ export default function IsometricHouseIllustration({
   energie = null,
   compact = false,
   fete = false,
+  solHaut = false,
 }: {
   surface: number;
   energie?: Energie | null;
   compact?: boolean;
   // Écran final : halo doré et vert, pompe à chaleur à fond, confettis qui jaillissent.
   fete?: boolean;
+  // Premier écran de /pac : le sol quadrillé continue au-dessus du cadre, derrière le titre.
+  solHaut?: boolean;
 }) {
+  const d0 = solHaut ? -600 : -240; // début des lignes du sol, au loin
+  const lignes = Array.from({ length: (640 - d0) / 20 + 1 }, (_, i) => d0 + i * 20);
   const id = useId().replace(/:/g, "");
   const s = Number.isFinite(surface) ? surface : 100;
   const t = Math.min(1, Math.max(0, (s - 30) / (250 - 30)));
@@ -267,8 +272,8 @@ export default function IsometricHouseIllustration({
             </radialGradient>
           ))}
           <linearGradient id={`solv-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="660">
-            <stop offset="0" stopColor="#fff" stopOpacity="0" />
-            <stop offset="0.12" stopColor="#fff" stopOpacity="0.55" />
+            <stop offset="0" stopColor="#fff" stopOpacity={solHaut ? 0.7 : 0} />
+            <stop offset="0.12" stopColor="#fff" stopOpacity={solHaut ? 0.85 : 0.55} />
             <stop offset="0.27" stopColor="#fff" stopOpacity="1" />
             <stop offset="0.55" stopColor="#fff" stopOpacity="0.75" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
@@ -286,8 +291,8 @@ export default function IsometricHouseIllustration({
             <stop offset="0.75" stopColor="#38BDF8" />
             <stop offset="1" stopColor="#34D399" />
           </linearGradient>
-          <mask id={`sol-${id}`} maskUnits="userSpaceOnUse" x="-400" y="-50" width="1120" height="740">
-            <rect x="-400" y="0" width="1120" height="660" fill={`url(#solv-${id})`} />
+          <mask id={`sol-${id}`} maskUnits="userSpaceOnUse" x="-400" y={solHaut ? -300 : -50} width="1120" height={solHaut ? 990 : 740}>
+            <rect x="-400" y={solHaut ? -300 : 0} width="1120" height={solHaut ? 960 : 660} fill={`url(#solv-${id})`} />
             
           </mask>
           <radialGradient id={`vert-${id}`} cx="50%" cy="50%" r="50%">
@@ -308,11 +313,11 @@ export default function IsometricHouseIllustration({
           {/* Sol quadrillé sur tout le cadre, qui s'efface au loin et sur les bords */}
           <g mask={`url(#sol-${id})`}>
             <g stroke={`url(#arc-${id})`} strokeWidth={0.7} opacity={0.4}>
-              {Array.from({ length: 45 }, (_, i) => -240 + i * 20).map((v) => (
-                <line key={`gx${v}`} x1={px(v, -240)} y1={py(v, -240, 0)} x2={px(v, 640)} y2={py(v, 640, 0)} />
+              {lignes.map((v) => (
+                <line key={`gx${v}`} x1={px(v, d0)} y1={py(v, d0, 0)} x2={px(v, 640)} y2={py(v, 640, 0)} />
               ))}
-              {Array.from({ length: 45 }, (_, i) => -240 + i * 20).map((v) => (
-                <line key={`gy${v}`} x1={px(-240, v)} y1={py(-240, v, 0)} x2={px(640, v)} y2={py(640, v, 0)} />
+              {lignes.map((v) => (
+                <line key={`gy${v}`} x1={px(d0, v)} y1={py(d0, v, 0)} x2={px(640, v)} y2={py(640, v, 0)} />
               ))}
             </g>
           </g>
