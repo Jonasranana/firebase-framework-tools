@@ -274,9 +274,8 @@ type SimulatorData = {
   householdSize: string;
   incomeBracket: string;
   projectTiming: string;
-  // Produit qui intéresse le prospect : « Pompe à chaleur », « Panneaux
-  // solaires » ou « Les deux ». Un seul formulaire couvre les deux offres
-  // (mêmes critères d'aides).
+  // Produit qui intéresse le prospect : « Panneaux solaires » sur /solaire,
+  // « Pompe à chaleur » partout ailleurs (Jonas, 25/12).
   projectType: string;
   firstName: string;
   lastName: string;
@@ -1651,17 +1650,9 @@ export const Simulator = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
-  const projetParDefaut = useRef("");
-  // Pré-sélection du projet selon l'origine : PAC sur la landing PAC, solaire
-  // sur la landing solaire, « Les deux » sur le simulateur générique (site, SMS).
+  // La pub ne parle que de la pompe à chaleur : on ne demande plus le projet. Solaire seulement sur /solaire.
   useEffect(() => {
-    const s = effectiveSource.toLowerCase();
-    const def = s.includes("solaire")
-      ? "Panneaux solaires"
-      : s.includes("pac")
-        ? "Pompe à chaleur"
-        : "Les deux";
-    projetParDefaut.current = def;
+    const def = effectiveSource.toLowerCase().includes("solaire") ? "Panneaux solaires" : "Pompe à chaleur";
     setFormData((d) => (d.projectType ? d : { ...d, projectType: def }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -2037,8 +2028,8 @@ export const Simulator = ({
         <div className="text-center py-1">
           <h3 className={Q}>Nos installations sont réservées aux maisons</h3>
           <p className={`${SUB} max-w-sm mx-auto`}>
-            Une pompe à chaleur ou un chauffe-eau solaire demande de la place à l'extérieur et l'accord de la
-            copropriété : nous ne les installons donc pas en appartement.
+            {formData.projectType === "Panneaux solaires" ? "Un chauffe-eau solaire" : "Une pompe à chaleur"} demande de la place à l'extérieur et l'accord de la
+            copropriété : nous ne l'installons donc pas en appartement.
           </p>
           <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("maison")} onPointerLeave={() => setSurvolLogement(null)}>
           <Button
@@ -2266,29 +2257,6 @@ export const Simulator = ({
             <h3 className={`${Q} max-lg:!text-[20px] ${fixe ? "max-lg:hidden" : ""}`}>On vérifie ensemble&nbsp;?</h3>
             <p className={`${SUB} !mb-3 ${fixe ? "max-lg:hidden" : ""}`}>{apercu.suite}</p>
             <form onSubmit={handleSubmit} className="ip5-form space-y-3 max-lg:space-y-2.5" noValidate>
-              {/* Choix du projet : seulement sur le simulateur général (PAC et solaire) ; sur /pac c'est la pompe à chaleur. */}
-              {projetParDefaut.current === "Les deux" && (
-                <div>
-                  <p className="text-sm font-semibold text-gray-700 mb-2 text-center">Votre projet</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {["Pompe à chaleur", "Panneaux solaires", "Les deux"].map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setFormData({ ...formData, projectType: p })}
-                        aria-pressed={formData.projectType === p}
-                        className={`px-2 py-2.5 rounded-xl border-2 text-xs font-bold leading-tight transition-all ${
-                          formData.projectType === p
-                            ? "border-transparent bg-gradient-to-r from-[#173a5e] to-[#2b5a8f] text-white shadow-md scale-[1.03]"
-                            : "border-slate-200 bg-white text-gray-700 hover:border-slate-400"
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
               {contactFields(false)}
               {errors.submit && (
                 <p className="text-red-600 text-sm text-center bg-red-50 border border-red-200 rounded-xl px-4 py-3">{errors.submit}</p>
@@ -2316,7 +2284,7 @@ export const Simulator = ({
           result.kind === "aides"
             ? `profil ${result.profile} et votre département`
             : "";
-        // Le résultat parle de l'équipement choisi (« Les deux » reste sur la pompe à chaleur).
+        // Le résultat parle de l'équipement de la page (pompe à chaleur ou solaire).
         const equipement =
           formData.projectType === "Panneaux solaires" ? "votre chauffe-eau solaire" : "votre pompe à chaleur";
         const smallPrint =

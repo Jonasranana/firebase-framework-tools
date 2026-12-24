@@ -611,12 +611,6 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
           <button type="button" onClick={() => setSansRadiateurs(false)} className="mt-3 text-[14px] font-semibold text-[#1f4b7f] underline underline-offset-4">
             Je me suis trompé, j'ai des radiateurs à eau
           </button>
-          {/* L'accueil s'adresse aussi aux projets solaires : ils ne s'arrêtent pas ici. */}
-          {onQuitter && (
-            <a href="/solaire" className="mt-2 block py-1.5 text-[14px] font-semibold text-[#1f4b7f] underline underline-offset-4">
-              Voir le chauffe-eau solaire
-            </a>
-          )}
         </div>
       </QuickShell>
     );

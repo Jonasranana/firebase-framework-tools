@@ -1293,11 +1293,17 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 71 tests (1 nouveau) ; carte sur 4 téléphones (clair, sombre) et ordinateur 1440 et 1920 px, aucun choix du chauffage caché ; accepter, refuser, répondre à la fin, changer d'avis ; 6 pages privées sans Pixel ; parcours complets (fausse base) ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : la réception réelle chez Meta, un vrai iPhone.
 - Statut : « Oui » de Jonas du 24/12, PR 557, version `ea3cf12`, déploiement n° 676 réussi (71 tests). Contrôlé sur le vrai site sans envoyer de demande : rien n'est demandé à Meta sans réponse ni après « Refuser » ; après « Accepter », le Pixel se charge ; jamais sur /admin, /mon-espace et /poseur.
 
-### 2026-12-25 — Simulateur sur téléphone : plein écran, famille redessinée, barre du bas (préparé, pas en ligne)
+### 2026-12-25 — Simulateur sur téléphone : plein écran, famille redessinée, barre du bas
 
 - Demandes de Jonas (captures de son téléphone). Site en ligne contrôlé avant : 12 pages sur téléphone et ordinateur, 5 simulations, carte cookies, aucune erreur.
 - **Plein écran** (`pac-moderne.css`, classes `ip5-rep`, `ip5-col`, `ip5-etale`, `ip5-form`) : pendant les questions, les réponses se partagent toute la place jusqu'en bas ; le dessin et le titre gardent la même hauteur partout. Foyer : 1, 2, 3 puis 4 et 5+ en grand. Avant : 45 à 185 px vides en bas sur un écran de 412 × 736. Ordinateur : mise en page inchangée.
 - **Famille** (`client/src/components/FamilleSimu.tsx`, nouveau) : cinq personnages redessinés (père, mère, garçon, fille à couettes, tout-petit avec son doudou), qui arrivent d'un petit saut, clignent des yeux et saluent. Temps laissé avant la question suivante : 550 → 850 ms. Aussi sur ordinateur.
 - **Barre WhatsApp / Appeler** (`barre-contact.tsx`, `pac-moderne.css`) : posée tout en bas, d'un bord à l'autre ; la carte cookies aussi. Premier essai (deux gros boutons de couleur) abandonné ; trois styles proposés à Jonas, le style A est dans le code en attendant son choix.
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; tous les écrans sur 360 × 640, 390 × 664 sombre, 412 × 736 et 430 × 830 (rien ne déborde) ; parcours complets depuis l'accueil, /pac, une ville et /solaire (fausse base) ; ordinateur 1440 et 1920 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
-- Statut : branche seulement, en attente du choix de la barre et du go de Jonas.
+- Statut : « mets en ligne avec la barre aux deux ronds » (style A) de Jonas, PR 558, version `d2d5358`, déploiement n° 677 réussi. Contrôlé sur le vrai site sans envoyer de demande : 12 pages sur téléphone et ordinateur, 5 simulations plein écran, barre collée en bas, aucune erreur.
+
+### 2026-12-25 — Simulateur : pompe à chaleur seulement, solaire seulement sur /solaire (préparé, pas en ligne)
+
+- Demande de Jonas (la pub ne parle que de la pompe à chaleur). `client/src/pages/ip5-sections.tsx` : question « Votre projet » (pompe à chaleur / panneaux solaires / les deux) retirée de l'accueil, téléphone et ordinateur ; la demande part avec « Pompe à chaleur », ou « Panneaux solaires » sur /solaire. Écran « appartement » : ne cite que l'équipement de la page. `CampagnePAC.tsx` : lien « Voir le chauffe-eau solaire » retiré de l'écran « sans radiateurs à eau ». La page /solaire et le menu ne changent pas.
+- Vérifié : tsc 0 erreur, build OK, 71 tests ; parcours complets avec une fausse base sur accueil, /pac, une ville et /solaire (téléphone), accueil et /solaire (ordinateur) : plus de choix du projet, le résultat cite le bon équipement ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : branche seulement, en attente du go de Jonas.
