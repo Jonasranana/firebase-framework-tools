@@ -81,6 +81,31 @@ const HE = 24;
 
 const VITRE = "#DCE8F5";
 type Fen = { c: "g" | "d"; p: number; a: number; b: number; z0: number; z1: number };
+// Vrai cadre de fenêtre : contour fin et croisillon (les deux traverses), posé sur la vitre.
+const CadreFenetre = ({ f }: { f: Fen }) => {
+  const m = (f.a + f.b) / 2;
+  const zm = (f.z0 + f.z1) / 2;
+  const cadre = "#7C8CA3";
+  if (f.c === "g") {
+    const p = (x: number, z: number) => pt(x, f.p, z);
+    return (
+      <g fill="none" stroke={cadre} strokeWidth={0.7} strokeLinejoin="round" strokeLinecap="round">
+        <polygon points={poly([f.a, f.p, f.z0], [f.b, f.p, f.z0], [f.b, f.p, f.z1], [f.a, f.p, f.z1])} />
+        <polyline points={`${p(m, f.z0)} ${p(m, f.z1)}`} />
+        <polyline points={`${p(f.a, zm)} ${p(f.b, zm)}`} />
+      </g>
+    );
+  }
+  const p = (y: number, z: number) => pt(f.p, y, z);
+  return (
+    <g fill="none" stroke={cadre} strokeWidth={0.7} strokeLinejoin="round" strokeLinecap="round">
+      <polygon points={poly([f.p, f.a, f.z0], [f.p, f.b, f.z0], [f.p, f.b, f.z1], [f.p, f.a, f.z1])} />
+      <polyline points={`${p(m, f.z0)} ${p(m, f.z1)}`} />
+      <polyline points={`${p(f.a, zm)} ${p(f.b, zm)}`} />
+    </g>
+  );
+};
+
 const Fenetres = ({ liste, lueur, lumiere }: { liste: Fen[]; lueur: string; lumiere: number }) => (
   <>
     {liste.map((f, i) =>
@@ -91,6 +116,7 @@ const Fenetres = ({ liste, lueur, lumiere }: { liste: Fen[]; lueur: string; lumi
         f.c === "g" ? <FenetreG key={`o${i}`} y={f.p} x0={f.a} x1={f.b} z0={f.z0} z1={f.z1} /> : <FenetreD key={`o${i}`} x={f.p} y0={f.a} y1={f.b} z0={f.z0} z1={f.z1} />,
       )}
     </g>
+    {liste.map((f, i) => <CadreFenetre key={`c${i}`} f={f} />)}
   </>
 );
 
