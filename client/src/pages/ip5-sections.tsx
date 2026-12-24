@@ -48,7 +48,7 @@ import {
   StepIllustration,
   IllustrationStyles,
 } from "./simulator-illustrations";
-import { IsometricOwnerIllustration, type Statut, IsometricLocationIllustration, IsometricHouseholdIllustration, IsometricIncomeIllustration, IsometricTimelineIllustration, type Delai, IsometricContactIllustration, COULEURS_PROFIL, type ProfilAides } from "@/components/IsometricStepScenes";
+import { IsometricOwnerIllustration, type Statut, IsometricLocationIllustration, IsometricHouseholdIllustration, IsometricIncomeIllustration, IsometricSurfaceIllustration, IsometricTimelineIllustration, type Delai, IsometricContactIllustration, COULEURS_PROFIL, type ProfilAides } from "@/components/IsometricStepScenes";
 import SurfacePicker from "@/components/SurfacePicker";
 import IsometricHousingTypeIllustration, { type TypeLogement } from "@/components/IsometricHousingTypeIllustration";
 
@@ -1519,7 +1519,10 @@ export const Simulator = ({
   onExit,
   radiateurs = "",
   reprise = null,
+  fixe = false,
 }: {
+  // Téléphone : simulateur calé sur l'écran, sans aucun mouvement entre les questions (/pac).
+  fixe?: boolean;
   source?: string;
   // Réponse à « Avez-vous des radiateurs à eau ? » (chauffage électrique ou autre, /pac).
   radiateurs?: "" | "oui" | "nsp";
@@ -1613,7 +1616,7 @@ export const Simulator = ({
       return;
     }
     const haut = carteRef.current?.getBoundingClientRect().top;
-    if (haut !== undefined && haut < 72) window.scrollBy({ top: haut - 80, behavior: "smooth" });
+    if (!(fixe && window.innerWidth < 1024) && haut !== undefined && haut < 72) window.scrollBy({ top: haut - 80, behavior: "smooth" });
   }, [step]);
   useEffect(() => {
     compterEtape(effectiveSource, step >= COORDONNEES ? "resultat" : `q${step}`);
@@ -2058,7 +2061,7 @@ export const Simulator = ({
       case 1:
         return (
           <div>
-            <h3 className={Q}>Quel est votre type de logement&nbsp;?</h3>
+            <h3 className={Q}><span className="lg:hidden">Maison ou appartement&nbsp;?</span><span className="max-lg:hidden">Quel est votre type de logement&nbsp;?</span></h3>
             <p className={SUB}>Pour adapter les aides à votre logement.</p>
             <div className="grid grid-cols-2 gap-3">
               <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("maison")} onPointerLeave={() => setSurvolLogement(null)}>
@@ -2091,7 +2094,7 @@ export const Simulator = ({
       case 3: {
         return (
           <div className="text-center">
-            <h3 className={Q}>Quelle est la surface à chauffer&nbsp;?</h3>
+            <h3 className={Q}><span className="lg:hidden">Quelle surface à chauffer&nbsp;?</span><span className="max-lg:hidden">Quelle est la surface à chauffer&nbsp;?</span></h3>
             <p className={SUB}>Une estimation suffit.</p>
             <SurfacePicker value={formData.surface} onChange={(v) => setFormData({ ...formData, surface: v })} />
             <Button onClick={() => { setSurfacePassee(false); advance(`${formData.surface} m², c'est noté !`); }} className={`w-full ${CTA}`}>
@@ -2157,7 +2160,7 @@ export const Simulator = ({
       case 6:
         return (
           <div className="text-center">
-            <h3 className={Q}>Combien de personnes composent votre foyer&nbsp;?</h3>
+            <h3 className={Q}><span className="lg:hidden">Combien de personnes&nbsp;?</span><span className="max-lg:hidden">Combien de personnes composent votre foyer&nbsp;?</span></h3>
             <p className={SUB}>Pour calculer votre prime au plus juste.</p>
             <div className="grid grid-cols-5 gap-2 mb-3">
               {["1", "2", "3", "4", "5+"].map((num, i) => (
@@ -2180,9 +2183,9 @@ export const Simulator = ({
         const couleurOf = (profil: string) => COULEURS_PROFIL[profil.toLowerCase() as ProfilAides];
         return (
           <div className="text-center">
-            <h3 className={Q}>Quel est le revenu fiscal de votre foyer&nbsp;?</h3>
+            <h3 className={Q}><span className="lg:hidden">Vos revenus de l'année&nbsp;?</span><span className="max-lg:hidden">Quel est le revenu fiscal de votre foyer&nbsp;?</span></h3>
             <p className={`${SUB} max-lg:mb-2.5 max-lg:text-[13px]`}>
-              <span className="lg:hidden">Indiqué sur votre <b className="text-slate-700">avis d'imposition</b>.</span>
+              <span className="lg:hidden">Revenu fiscal, sur votre <b className="text-slate-700">avis d'imposition</b>.</span>
               <span className="max-lg:hidden">Sur votre <b className="text-slate-700">avis d'imposition</b> (« revenu fiscal de référence »). Il détermine votre profil d'aides.</span>
             </p>
             <div className="space-y-2.5 max-lg:space-y-1.5 mb-2 max-lg:mb-1.5">
@@ -2200,7 +2203,7 @@ export const Simulator = ({
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-gray-400">
+            <p className={`text-[11px] text-gray-400 ${fixe ? "max-lg:hidden" : ""}`}>
               Barème indicatif pour un foyer de {formData.householdSize}{" "}
               personne(s) dans votre département.
             </p>
@@ -2232,15 +2235,22 @@ export const Simulator = ({
             {(() => {
               const vert = apercu.ton === "vert";
               return (
-                <div className={`mb-3.5 rounded-2xl border px-4 py-3 text-center animate-in fade-in zoom-in-95 duration-300 ${vert ? "bg-emerald-50 border-emerald-200" : "bg-blue-50 border-blue-100"}`} data-apercu-resultat>
+                <div className={`${fixe ? "max-lg:hidden " : ""}mb-3.5 rounded-2xl border px-4 py-3 text-center animate-in fade-in zoom-in-95 duration-300 ${vert ? "bg-emerald-50 border-emerald-200" : "bg-blue-50 border-blue-100"}`} data-apercu-resultat>
                   <p className={`text-[13px] font-semibold ${vert ? "text-emerald-800" : "text-slate-600"}`}>{apercu.haut}</p>
                   <p className="mt-0.5 text-[23px] leading-tight font-extrabold tracking-tight text-[#0f2a47]">{apercu.titre}</p>
                   <p className="mt-1 text-[14px] leading-snug text-slate-600">{apercu.bas}</p>
                 </div>
               );
             })()}
-            <h3 className={`${Q} max-lg:!text-[20px]`}>On vérifie ensemble&nbsp;?</h3>
-            <p className={`${SUB} !mb-3`}>{apercu.suite}</p>
+            {/* Écran calé : le résultat prend la place du titre. */}
+            {fixe && (
+              <>
+                <h3 className={`${Q} lg:hidden`} data-apercu-court>{apercu.titre}</h3>
+                <p className={`${SUB} lg:hidden ip5-bas`}>{apercu.bas}</p>
+              </>
+            )}
+            <h3 className={`${Q} max-lg:!text-[20px] ${fixe ? "max-lg:hidden" : ""}`}>On vérifie ensemble&nbsp;?</h3>
+            <p className={`${SUB} !mb-3 ${fixe ? "max-lg:hidden" : ""}`}>{apercu.suite}</p>
             <form onSubmit={handleSubmit} className="space-y-3 max-lg:space-y-2.5" noValidate>
               {/* Choix du projet : seulement sur le simulateur général (PAC et solaire) ; sur /pac c'est la pompe à chaleur. */}
               {projetParDefaut.current === "Les deux" && (
@@ -2277,7 +2287,7 @@ export const Simulator = ({
                 )}
               </Button>
               <p className="flex items-center justify-center gap-1.5 text-[12px] text-slate-500">
-                <Lock size={12} aria-hidden /> Vos données restent chez IP5 · rappel sous 24&nbsp;h ouvrées
+                <Lock size={12} aria-hidden /> Vos données restent chez IP5 · rappel sous 24&nbsp;h{fixe ? <span className="max-lg:hidden">&nbsp;ouvrées</span> : " ouvrées"}
               </p>
               {apercu.estimation && (
                 <p className="text-center text-[11px] leading-snug text-slate-500">* Estimation indicative selon vos réponses, sous réserve d'éligibilité.</p>
@@ -2473,7 +2483,7 @@ export const Simulator = ({
       className={`rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] w-full mx-auto relative overflow-hidden max-lg:!border-0 max-lg:!shadow-none ${
         glass
           ? "ip5-glass bg-gradient-to-b from-white/[0.14] to-[#0b1a2c]/40 backdrop-blur-2xl border border-white/20 text-white shadow-[0_30px_90px_-30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.25)]"
-          : "ip5-simu bg-white border border-slate-200/80 shadow-[0_28px_80px_-24px_rgba(11,26,44,0.55),0_10px_40px_-18px_rgba(251,191,36,0.35)]"
+          : `${fixe ? "ip5-carte " : ""}ip5-simu bg-white border border-slate-200/80 shadow-[0_28px_80px_-24px_rgba(11,26,44,0.55),0_10px_40px_-18px_rgba(251,191,36,0.35)]`
       }`}
     >
       {glass && <style>{GLASS_CSS}</style>}
@@ -2488,7 +2498,7 @@ export const Simulator = ({
       {/* Téléphone : en-tête sobre (retour, fine progression). */}
       <EnteteSimuMobile
         progress={progressPct}
-        reste={reste}
+        reste={fixe ? 0 : reste}
         onPasser={facultative ? passer : undefined}
         onBack={surCoordonnees ? retourCoordonnees : step > 1 && inQuestions ? prevStep : inQuestions && onExit ? onExit : undefined}
       />
@@ -2544,7 +2554,7 @@ export const Simulator = ({
         )}
       </div>
 
-      <div className="p-5 pt-5 max-lg:px-4 max-lg:pt-4 md:p-7">
+      <div className="ip5-corps p-5 pt-5 max-lg:px-4 max-lg:pt-4 md:p-7">
         {!pro && inQuestions && !reste && (
           <p className="text-center text-xs font-bold text-slate-400 -mt-1 mb-3">{step <= 2 ? "🚀 C'est parti !" : "💪 Vous êtes à mi-chemin"}</p>
         )}
@@ -2606,7 +2616,12 @@ export const Simulator = ({
                     return v ? m[v] ?? null : null;
                   })()} />
                 ) : (
-                  <StepIllustration step={step} surface={formData.surface} />
+                  fixe && step === 3 ? <IsometricSurfaceIllustration surface={formData.surface} /> : <StepIllustration step={step} surface={formData.surface} />
+                )}
+                {fixe && (reste > 0 || surCoordonnees) && (
+                  <p className="ip5-pastille lg:hidden" role="status">
+                    {surCoordonnees ? apercu.haut : reste > 1 ? <>Plus que <b>{reste} questions</b></> : <b>Dernière question</b>}
+                  </p>
                 )}
               </div>
             {renderStep()}

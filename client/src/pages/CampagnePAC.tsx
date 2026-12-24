@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
+import "@/pac-moderne.css";
+import { IsometricSurfaceIllustration } from "@/components/IsometricStepScenes";
 import IsometricHouseIllustration, { type Energie } from "@/components/IsometricHouseIllustration";
 import {
   ShieldCheck,
@@ -160,6 +162,16 @@ const IdentiteIP5 = ({ className = "" }: { className?: string }) => (
   </div>
 );
 
+// /pac sur téléphone (24/12) : pendant les questions, le simulateur occupe exactement l'écran.
+// Rien ne défile, le dessin, le titre et les réponses gardent leur place (styles : pac-moderne.css).
+const useEcranFixe = (actif: boolean) => {
+  useLayoutEffect(() => {
+    if (!actif) return;
+    document.documentElement.classList.add("ip5-question");
+    return () => document.documentElement.classList.remove("ip5-question");
+  }, [actif]);
+};
+
 const QuickShell = ({
   children,
   onBack,
@@ -171,7 +183,7 @@ const QuickShell = ({
   badge: string;
   progress?: number;
 }) => (
-  <div className="rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left ip5-simu bg-white border border-slate-200/80 max-lg:border-0 shadow-[0_24px_60px_-28px_rgba(11,26,44,0.45)] max-lg:shadow-none">
+  <div className="rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left ip5-carte ip5-simu bg-white border border-slate-200/80 max-lg:border-0 shadow-[0_24px_60px_-28px_rgba(11,26,44,0.45)] max-lg:shadow-none">
     <EnteteSimuMobile onBack={onBack} progress={progress} />
     <div className="hidden lg:block relative bg-gradient-to-br from-[#173a5e] via-[#1d4e89] to-[#2b5a8f] px-5 pt-3 pb-3 sm:pt-4 sm:pb-4 text-white">
       <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" aria-hidden="true"></div>
@@ -199,7 +211,7 @@ const QuickShell = ({
         <span className="flex items-center gap-1"><ShieldCheck size={12} /> Sans engagement</span>
       </p>
     </div>
-    <div className="ip5-etape px-4 pt-4 pb-6 sm:p-7">{children}</div>
+    <div className="ip5-etape ip5-corps px-4 pt-4 pb-6 sm:p-7">{children}</div>
   </div>
 );
 
@@ -254,8 +266,10 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
     if (done) compterEtape(source, "rappel_envoye");
   }, [done, source]);
 
+  // Dès la première réponse (ou « Être rappelé »), et jusqu'au retour au premier écran.
+  useEcranFixe(mode !== "" || heating !== "");
   if (mode === "simulation") {
-    return <Simulator source={source} tone="pro" initialHeating={heating} radiateurs={radiateurs} reprise={reprendre ? commencee : null} onExit={() => { setMode(""); setHeating(""); setRadiateurs(""); setCommencee(null); setReprendre(false); }} />;
+    return <Simulator fixe source={source} tone="pro" initialHeating={heating} radiateurs={radiateurs} reprise={reprendre ? commencee : null} onExit={() => { setMode(""); setHeating(""); setRadiateurs(""); setCommencee(null); setReprendre(false); }} />;
   }
 
   const trackCall = () => {
@@ -474,12 +488,13 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
           </div>
         ) : (
         <>
-        <h3 className={title}>Comment chauffez-vous votre logement&nbsp;?</h3>
+        <h3 className={title}><span className="lg:hidden">Votre chauffage actuel&nbsp;?</span><span className="max-lg:hidden">Comment chauffez-vous votre logement&nbsp;?</span></h3>
+        <p className="ip5-sous lg:hidden">Résultat en <b>1 minute</b>, sans inscription.</p>
         <p className="hidden lg:block text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
           Un clic pour estimer vos aides.
         </p>
         {/* Téléphone : fioul et gaz en grand (les plus aidés), électrique et autre juste dessous, toujours visibles. */}
-        <div className="lg:hidden mt-3 grid grid-cols-2 gap-2.5">
+        <div className="lg:hidden grid grid-cols-2 gap-2.5">
           {HEATING_OPTIONS.map(({ value, label, icon: Icon, doux, vif, anim }, i) => {
             const touche = choixEnCours === value;
             const grand = value === "Fioul" || value === "Gaz";
@@ -540,9 +555,6 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
             </button>
           ))}
         </div>
-        <p className="lg:hidden mt-2.5 text-center text-[13px] text-slate-600">
-          Résultat en <b className="text-[#0f2a47]">1 minute</b>, sans inscription pour commencer
-        </p>
         </>
         )}
         <div className="mt-1.5 lg:mt-4 flex items-center justify-center gap-2 text-[13.5px] font-semibold">
@@ -564,7 +576,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
 
   // Électrique ou autre : une seule question en plus, les radiateurs.
   const choix =
-    "w-full flex items-center gap-3.5 px-4 py-3.5 text-left rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-[#2b5a8f]/50 hover:bg-slate-50 active:bg-slate-100 transition-colors";
+    "ip5-flotte bg-white w-full flex items-center gap-3.5 px-4 py-3.5 text-left rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-[#2b5a8f]/50 hover:bg-slate-50 active:bg-slate-100 transition-colors";
   const repondre = (r: "oui" | "nsp" | "non") => {
     compterEtape(source, `radiateurs_${r}`);
     if (r === "non") return setSansRadiateurs(true);
@@ -574,7 +586,8 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
   if (sansRadiateurs) {
     return (
       <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setSansRadiateurs(false)}>
-        <div className="text-center py-1">
+        <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} panneau={false} /></div>
+        <div className="text-center lg:py-1">
           <h3 className={title}>La pompe à chaleur air/eau n'est pas adaptée à votre maison</h3>
           <p className="text-slate-600 dark:text-slate-300 mt-3 text-[15px] leading-relaxed">
             Elle remplace une chaudière : elle chauffe l'eau qui circule dans des radiateurs ou un plancher
@@ -593,9 +606,10 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
   }
   return (
     <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setHeating("")}>
-      <h3 className={title}>Avez-vous des radiateurs à eau ou un plancher chauffant&nbsp;?</h3>
+      <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} panneau={false} /></div>
+      <h3 className={title}><span className="lg:hidden">Des radiateurs à eau&nbsp;?</span><span className="max-lg:hidden">Avez-vous des radiateurs à eau ou un plancher chauffant&nbsp;?</span></h3>
       <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5 mb-5">
-        La pompe à chaleur air/eau chauffe l'eau de vos radiateurs ou de votre plancher.
+        <span className="lg:hidden">Ou un plancher chauffant à eau.</span><span className="max-lg:hidden">La pompe à chaleur air/eau chauffe l'eau de vos radiateurs ou de votre plancher.</span>
       </p>
       <div className="space-y-2.5">
         <button type="button" onClick={() => repondre("oui")} className={choix}>
@@ -774,6 +788,11 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
     }
     c.href = `https://ip5energie.fr/pac/${dep.slug}`;
   }, [dep]);
+  // Style de la page sur téléphone (pac-moderne.css), retiré en quittant la page.
+  useLayoutEffect(() => {
+    document.documentElement.classList.add("ip5-mod");
+    return () => document.documentElement.classList.remove("ip5-mod");
+  }, []);
   const titre = dep ? <TitreDepartement d={dep} /> : <TitrePac />;
   return (
     <PageLayout
@@ -833,7 +852,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
           </div>
 
           {/* Téléphone : 3 gages sous le formulaire, puis qui nous sommes. */}
-          <ul className="lg:hidden mt-5 px-4 grid grid-cols-3 gap-2 text-center">
+          <ul className="ip5-apres lg:hidden mt-5 px-4 grid grid-cols-3 gap-2 text-center">
             {[
               { icon: HandCoins, label: "Aides déduites du devis" },
               { icon: ShieldCheck, label: "On monte tous les dossiers" },
@@ -845,9 +864,9 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
               </li>
             ))}
           </ul>
-          <IdentiteIP5 className="mt-4 max-lg:mx-4 lg:mt-10 lg:max-w-3xl lg:mx-auto" />
+          <IdentiteIP5 className="ip5-apres mt-4 max-lg:mx-4 lg:mt-10 lg:max-w-3xl lg:mx-auto" />
           {/* Renvoi de l'étoile du titre (téléphone). */}
-          <p className="lg:hidden mt-3 px-4 text-center text-[11px] text-slate-400">* Aides soumises à conditions (revenus, logement).</p>
+          <p className="ip5-apres lg:hidden mt-3 px-4 text-center text-[11px] text-slate-400">* Aides soumises à conditions (revenus, logement).</p>
         </div>
       </section>
 
