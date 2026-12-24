@@ -56,3 +56,11 @@ test("site : bon profil, locataire, électrique, rose, rappel sans réponses", (
   assert.equal(resumeSite({ requestType: "Rappel" }).avis.detail, "réponses incomplètes : à demander au téléphone");
   assert.equal(resumeSite({ ownerStatus: "Bientôt propriétaire", housingType: "Maison", currentHeating: "Gaz" }).avis.niveau, "verifier");
 });
+
+test("demande du site : département choisi sans code postal (« 59 - Nord »)", () => {
+  const base = { housingType: "Maison", ownerStatus: "Propriétaire", currentHeating: "Gaz", postalCode: "" };
+  assert.deepEqual(resumeSite({ ...base, department: "59 - Nord" }).rows, [["Département", "59 · Nord"]]);
+  assert.equal(resumeSite({ ...base, department: "59 - Nord" }).avis.niveau, "bon");
+  assert.match(resumeSite({ ...base, department: "13 - Bouches-du-Rhône" }).avis.detail, /zone H3/);
+  assert.match(resumeSite({ ...base, department: "2A - Corse-du-Sud" }).rows[0][1], /Corse-du-Sud.*zone H3/);
+});
