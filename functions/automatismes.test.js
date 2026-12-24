@@ -121,3 +121,21 @@ test("idées : tout le monde écrit et voit, Jonas marque faite ou retire", asyn
   assert.strictEqual((await appel(db, { action: "ideeRetirer", id })).idees.length, 0);
   await assert.rejects(appel(db, { action: "ideeFaite", id: "zz", actif: true }), /introuvable/);
 });
+
+test("dernier passage : noté quand la tâche tourne, pas quand elle est coupée, retard signalé", async () => {
+  const vieux = new Date(Date.now() - 40 * 3600_000).toISOString();
+  const db = fauxDb({ "crm_automatismes/etat": { actif: { rapportLundi: false } }, "crm_automatismes/passages": { sauvegardeCrm: vieux } });
+  await appel(db, { action: "liste" }); // vide le cache
+  assert.strictEqual(await estActif(db, "pushPlanningDemain"), true);
+  assert.strictEqual(await estActif(db, "rapportLundi"), false);
+  assert.strictEqual(await estActif(db, "journalAidesMail", true, false), true);
+  const p = db.docs["crm_automatismes/passages"];
+  assert.ok(Date.now() - Date.parse(p.pushPlanningDemain) < 5000);
+  assert.strictEqual(p.rapportLundi, undefined);
+  assert.strictEqual(p.journalAidesMail, undefined);
+  const t = (await appel(db, { action: "liste" })).taches;
+  assert.strictEqual(t.find((x) => x.id === "sauvegardeCrm").enRetard, true);
+  assert.strictEqual(t.find((x) => x.id === "pushPlanningDemain").enRetard, false);
+  assert.strictEqual(t.find((x) => x.id === "copieDrive").dernier, "");
+  for (const id of Object.keys(build.ATTENDU_H)) assert.ok(LISTE.some((x) => x.id === id), id);
+});

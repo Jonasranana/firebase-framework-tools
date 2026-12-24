@@ -1222,25 +1222,38 @@ const PourcentAnime = ({ cible }: { cible: number }) => {
   return <span className="tabular-nums">{v}&nbsp;%</span>;
 };
 
-// Recherche du département : on tape le numéro (« 95 », « 06 ») ou le nom (« Paris », « Val »),
-// la liste se filtre tout de suite (5 lignes visibles, le reste défile).
-const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: string) => void }) => {
+// Code postal du projet : 5 chiffres, et le département est trouvé tout seul. Deux chiffres (« 95 ») ou un nom
+// (« Val ») marchent aussi : la liste des départements se filtre en dessous.
+const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-'’]/g, " ").toLowerCase();
+// « 33000 » → « 33 - Gironde ». Corse : 20000 à 20199 en Corse-du-Sud, le reste en Haute-Corse (même règle que le serveur).
+const departementsDuCode = (chiffres: string) => {
+  const deux = chiffres.slice(0, 2);
+  if (deux !== "20") return DEPARTMENTS.filter((d) => d.startsWith(deux));
+  const corse = chiffres.length < 3 ? ["2A", "2B"] : [chiffres[2] < "2" ? "2A" : "2B"];
+  return DEPARTMENTS.filter((d) => corse.includes(d.slice(0, 2)));
+};
+const CodePostal = ({ value, codePostal, onChange }: { value: string; codePostal: string; onChange: (dep: string, cp: string) => void }) => {
   const [saisie, setSaisie] = useState("");
   const [ouvert, setOuvert] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   // Position de la page avant que la case remonte pour le clavier : on y revient après le choix.
   const avantClavier = useRef<number | null>(null);
+  // Département reconnu mais code pas fini : si la personne ferme le clavier après « 33 », on garde la Gironde.
+  const enAttente = useRef("");
   const q = sansAccent(saisie.trim());
+  const chiffres = /^\d+$/.test(q);
   const liste = !q
-    ? DEPARTMENTS
-    : DEPARTMENTS.filter((d) => {
-        const [num, ...nom] = d.split(" - ");
-        const n = sansAccent(nom.join(" - "));
-        return num.toLowerCase().startsWith(q) || n.startsWith(q) || n.split(/[\s-]+/).some((m) => m.startsWith(q)) || n.includes(q);
-      });
-  const choisir = (d: string) => {
-    onChange(d);
+    ? []
+    : chiffres
+      ? departementsDuCode(q)
+      : DEPARTMENTS.filter((d) => {
+          const [num, ...nom] = d.split(" - ");
+          const n = sansAccent(nom.join(" - "));
+          return num.toLowerCase().startsWith(q) || n.startsWith(q) || n.split(/\s+/).some((m) => m.startsWith(q)) || n.includes(q);
+        });
+  const choisir = (d: string, cp = "") => {
+    enAttente.current = "";
+    onChange(d, cp);
     setSaisie("");
     setOuvert(false);
     inputRef.current?.blur();
@@ -1249,6 +1262,16 @@ const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: 
     const y = avantClavier.current;
     avantClavier.current = null;
     if (y !== null) window.setTimeout(() => window.scrollTo({ top: y, behavior: "smooth" }), 120);
+  };
+  const saisir = (texte: string) => {
+    const net = texte.replace(/\s/g, "");
+    const t = /^\d+$/.test(net) ? net.slice(0, 5) : texte;
+    setSaisie(t);
+    setOuvert(true);
+    const trouves = /^\d{2,5}$/.test(t) ? departementsDuCode(t) : [];
+    enAttente.current = trouves.length === 1 ? trouves[0] : "";
+    // Code postal complet : le département est trouvé, rien d'autre à toucher.
+    if (t.length === 5 && trouves.length === 1) choisir(trouves[0], t);
   };
   return (
     <div className="relative mb-4 text-left">
@@ -1259,20 +1282,24 @@ const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: 
         ref={inputRef}
         type="text"
         role="combobox"
-        aria-expanded={ouvert}
+        aria-expanded={ouvert && !!q}
         aria-controls="liste-departements"
-        aria-label="Département du projet"
-        autoComplete="off"
-        placeholder="Numéro ou nom du département"
-        value={ouvert ? saisie : value}
+        aria-label="Code postal du projet"
+        inputMode="numeric"
+        autoComplete="postal-code"
+        placeholder="Votre code postal"
+        value={ouvert ? saisie : codePostal ? `${codePostal} · ${value.split(" - ").slice(1).join(" - ")}` : value}
         onFocus={() => {
           setSaisie("");
+          enAttente.current = "";
           setOuvert(true);
           // Téléphone : le clavier cache le bas de l'écran. On remonte la case juste sous le menu,
           // pour que la liste des départements reste visible au-dessus du clavier.
           if (window.matchMedia?.("(max-width: 1023px)").matches) {
             if (avantClavier.current === null) avantClavier.current = window.scrollY;
             const remonter = () => {
+              // Code rempli d'un coup par le téléphone : la case est déjà validée, on ne remonte plus.
+              if (document.activeElement !== inputRef.current) return;
               const r = inputRef.current?.getBoundingClientRect();
               if (r && Math.abs(r.top - 76) > 8) window.scrollBy({ top: r.top - 76, behavior: "smooth" });
             };
@@ -1280,11 +1307,11 @@ const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: 
             window.setTimeout(remonter, 350);
           }
         }}
-        onBlur={() => window.setTimeout(() => setOuvert(false), 150)}
-        onChange={(e) => {
-          setSaisie(e.target.value);
-          setOuvert(true);
+        onBlur={() => {
+          if (enAttente.current) choisir(enAttente.current);
+          else window.setTimeout(() => setOuvert(false), 150);
         }}
+        onChange={(e) => saisir(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && liste.length > 0) {
             e.preventDefault();
@@ -1293,10 +1320,10 @@ const DepartementCombo = ({ value, onChange }: { value: string; onChange: (dep: 
         }}
         className={`w-full h-[52px] pl-16 pr-4 rounded-2xl border-2 outline-none bg-white font-semibold text-gray-800 placeholder:text-slate-400 placeholder:font-medium transition-all focus:border-[#2b5a8f] focus:ring-4 focus:ring-blue-100 ${value ? "border-[#2b5a8f]" : "border-slate-200"}`}
       />
-      {ouvert && (
+      {ouvert && q && (
         <ul id="liste-departements" role="listbox" className="absolute z-30 left-0 right-0 mt-1.5 max-h-[220px] max-lg:max-h-[176px] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-xl py-1">
           {liste.length === 0 ? (
-            <li className="px-4 py-3 text-sm text-slate-400">Aucun département trouvé</li>
+            <li className="px-4 py-3 text-sm text-slate-400">{chiffres ? "Code postal introuvable : vérifiez les chiffres" : "Aucun département trouvé"}</li>
           ) : (
             liste.map((d) => {
               const [num, ...nom] = d.split(" - ");
@@ -1973,10 +2000,11 @@ export const Simulator = ({
           <div className="text-center">
             <h3 className={Q}>Où se trouve votre maison&nbsp;?</h3>
             <p className={SUB}>Les aides varient selon votre département.</p>
-
-
-
-            <DepartementCombo value={formData.department} onChange={(dep) => setFormData({ ...formData, department: dep })} />
+            <CodePostal
+              value={formData.department}
+              codePostal={formData.postalCode}
+              onChange={(department, postalCode) => setFormData({ ...formData, department, postalCode })}
+            />
 
             <div className="mb-5" />
             <Button

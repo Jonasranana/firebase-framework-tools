@@ -1,3 +1,4 @@
+import { ouvrirClient } from "@/lib/ficheClient";
 import { useEffect, useState } from "react";
 import { getEspaceProApp } from "@/lib/espacePro";
 
@@ -91,13 +92,8 @@ export function notifTime(iso: string) {
 // Ouvre ce dont parle la notification : la fiche dans Pac Pac (ou le planning).
 export function openNotifTarget(n: CrmNotif, navigate?: (page: string) => void) {
   if (n.leadId) {
-    try {
-      sessionStorage.setItem("crm-open-lead", n.leadId);
-    } catch {
-      /* non essentiel */
-    }
-    window.dispatchEvent(new CustomEvent("crm-open-lead", { detail: { id: n.leadId, updates: n.kind === "messages" || n.kind === "tags" } }));
-    navigate?.("leads");
+    // Par-dessus la page affichée : on ne perd pas ce qu'on faisait.
+    ouvrirClient(n.leadId, { bulle: n.kind === "messages" || n.kind === "tags" });
   } else if (n.url.includes("#planning")) {
     navigate?.("planning");
   }

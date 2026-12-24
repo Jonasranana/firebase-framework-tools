@@ -1,3 +1,4 @@
+import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Target, PhoneCall, MapPin, Users, CalendarDays, Receipt, FlaskConical, Download, Siren, AlertTriangle, BarChart3, Globe, Settings } from "lucide-react";
@@ -344,17 +345,27 @@ export default function RentaMeta({ email }: { email: string }) {
   };
   const benef = tot.marge - tot.depense;
   // Entonnoir du formulaire sur la période (toutes sources du site, hors réactivation).
-  const ETAPES_FORM: [string, string][] = [["arrivee", "Arrivent sur le simulateur"], ["q1", "Maison ou appartement"], ["q2", "Propriétaire"], ["q3", "Surface"], ["coordonnees", "Coordonnées"], ["q4", "Chauffage"], ["q5", "Département / adresse"], ["q6", "Foyer"], ["q7", "Revenus"], ["q8", "Échéance"], ["resultat", "Voient leur résultat"]];
-  const vus = (() => {
+  // Depuis le 16/12 les coordonnées sont demandées tout à la fin : le compteur « resultat » compte cet écran.
+  // « q4 » (chauffage) n'est pas suivi ici : sur /pac il est demandé avant le simulateur.
+  const ETAPES_FORM: [string, string][] = [["arrivee", "Arrivent sur le simulateur"], ["q2", "Propriétaire"], ["q3", "Surface"], ["q5", "Code postal"], ["q6", "Foyer"], ["q7", "Revenus"], ["q8", "Échéance"], ["resultat", "Coordonnées"], ["simu_envoyee", "Demande envoyée"]];
+  // `vus` : tout le site ; `vusPac` : seulement la page /pac (et ses pages par département).
+  const [vus, vusPac] = (() => {
     const t: Record<string, number> = {};
+    const pac: Record<string, number> = {};
     for (const j of entonnoir) {
       if (j.id < du || j.id > au) continue;
       for (const [src, c] of Object.entries(j.data)) {
         if (src.startsWith("reactivation") || src.startsWith("ab_")) continue;
-        for (const [k, n] of Object.entries(c ?? {})) t[k] = (t[k] ?? 0) + (Number(n) || 0);
+        for (const [k, v] of Object.entries(c ?? {})) {
+          const n = Number(v) || 0;
+          t[k] = (t[k] ?? 0) + n;
+          // Demandes envoyées par le simulateur : les demandes de rappel ont leur propre source (« …-rappel »).
+          if (k === "lead" && !src.endsWith("-rappel")) t.simu_envoyee = (t.simu_envoyee ?? 0) + n;
+          if (/^(landing-pac|whatsapp-pac)/.test(src)) pac[k] = (pac[k] ?? 0) + n;
+        }
       }
     }
-    return t;
+    return [t, pac];
   })();
   // Test des deux titres de /pac sur la période : visites et demandes envoyées par titre.
   const abTitre = (() => {
@@ -583,7 +594,7 @@ export default function RentaMeta({ email }: { email: string }) {
     return (
       <tr key={l.id} className="border-b border-gray-100 align-middle">
         <td className="py-3 px-2">
-          <p className={`font-bold ${fort}`}>{l.name}</p>
+          <p className={`font-bold ${fort}`}><NomClient id={l.id} nom={l.name} /></p>
           <p className="text-xs text-gray-500">{origine(l)}</p>
           <button onClick={() => basculerMeta(l, !compte)} className="text-[11px] text-gray-400 underline hover:text-gray-700">
             {compte ? "ne pas compter ce client" : "➕ il vient de la pub, le compter"}
@@ -1250,7 +1261,7 @@ export default function RentaMeta({ email }: { email: string }) {
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-base font-black text-gray-900">Ce que font les visiteurs de la page /pac</h2>
         <p className="text-sm text-gray-600 mb-3">Compteur anonyme, une fois par visite. Le pourcentage est calculé sur les visiteurs arrivés sur la page.</p>
-        {!vus.page ? (
+        {!vusPac.page ? (
           <p className="text-sm text-gray-500">Pas encore de chiffres sur cette période (le compteur de la page démarre avec la mise à jour du 27 novembre).</p>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -1261,19 +1272,27 @@ export default function RentaMeta({ email }: { email: string }) {
                 ["choix_rappel", "Veulent être rappelés"],
                 ["rappel_envoye", "Envoient la demande de rappel"],
                 ["choix_simulation", "Lancent la simulation"],
-                ["resultat", "Voient leur résultat"],
+                ["resultat", "Arrivent aux coordonnées"],
+                ["lead", "Envoient une demande (en tout)"],
                 ["appel", "Appellent directement"],
               ] as [string, string][]
             ).map(([k, label]) => (
               <div key={k} className="rounded-xl border border-[#e6eaf2] bg-[#f7f9fc] px-3 py-2">
                 <p className="text-xs text-gray-600">{label}</p>
                 <p className="text-xl font-black text-gray-900">
-                  {vus[k] ?? 0}
-                  {k !== "page" && <span className="ml-1.5 text-xs font-bold text-[#1f4b7f]">{Math.round(((vus[k] ?? 0) / vus.page) * 100)} %</span>}
+                  {vusPac[k] ?? 0}
+                  {k !== "page" && <span className="ml-1.5 text-xs font-bold text-[#1f4b7f]">{Math.round(((vusPac[k] ?? 0) / vusPac.page) * 100)} %</span>}
                 </p>
               </div>
             ))}
           </div>
+        )}
+        {/* Chauffage « Électrique » ou « Autre » : réponse à la question des radiateurs. */}
+        {["oui", "nsp", "non"].some((r) => vusPac[`radiateurs_${r}`]) && (
+          <p className="mt-3 text-sm text-gray-700">
+            Chauffage électrique ou autre : <b>{vusPac.radiateurs_oui ?? 0}</b> ont des radiateurs à eau, <b>{vusPac.radiateurs_nsp ?? 0}</b> ne savent pas,{" "}
+            <b>{vusPac.radiateurs_non ?? 0}</b> n'en ont pas (la simulation s'arrête là).
+          </p>
         )}
       </div>
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">

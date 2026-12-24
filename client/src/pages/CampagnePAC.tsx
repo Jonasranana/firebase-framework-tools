@@ -230,7 +230,7 @@ const Bandeau31 = ({ className = "" }: { className?: string }) =>
     </p>
   ) : null;
 
-const QuickStart = ({ source }: { source: string }) => {
+const QuickStart = ({ source, promesse }: { source: string; promesse: React.ReactNode }) => {
   const [heating, setHeating] = useState("");
   // Choix touché sur téléphone : 180 ms de pression et de couleur avant la suite.
   const [choixEnCours, setChoixEnCours] = useState<string | null>(null);
@@ -431,7 +431,12 @@ const QuickStart = ({ source }: { source: string }) => {
   if (!heating) {
     return (
       <QuickShell badge="C'est parti !" progress={choixEnCours ? 12 : 6}>
-        <div className="lg:hidden ip5-scene">
+        {/* Téléphone : la promesse de la pub et qui nous sommes, dans le ciel du dessin (le <h1> reste pour Google). */}
+        <div className="lg:hidden ip5-promesse">
+          <p aria-hidden="true">{promesse}*</p>
+          <p>Pose par un artisan RGE QualiPAC</p>
+        </div>
+        <div className="lg:hidden ip5-scene ip5-scene-promesse">
           <IsometricHouseIllustration
             surface={100}
             compact
@@ -439,7 +444,7 @@ const QuickStart = ({ source }: { source: string }) => {
           />
         </div>
         <h3 className={title}>Comment chauffez-vous votre logement&nbsp;?</h3>
-        <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <p className="hidden lg:block text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
           Un clic pour estimer vos aides.
         </p>
         {/* Téléphone : grille 2 × 2 sous la maison, comme dans une application. */}
@@ -786,7 +791,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
             </div>
 
             <div id="simulateur" className="lg:col-span-6 relative scroll-mt-24">
-              <QuickStart source={source} />
+              <QuickStart source={source} promesse={titre} />
             </div>
           </div>
 
@@ -804,6 +809,8 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
             ))}
           </ul>
           <IdentiteIP5 className="mt-4 max-lg:mx-4 lg:mt-10 lg:max-w-3xl lg:mx-auto" />
+          {/* Renvoi de l'étoile du titre (téléphone). */}
+          <p className="lg:hidden mt-3 px-4 text-center text-[11px] text-slate-400">* Aides soumises à conditions (revenus, logement).</p>
         </div>
       </section>
 

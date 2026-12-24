@@ -1,12 +1,10 @@
 name: Sync boîte mail
 
-# Toutes les 15 minutes (de 6 h à 22 h, heure de Paris environ) : demande à la
-# fonction syncMailbox de ranger les nouveaux mails de contact@ dans les
-# fiches du CRM. Le bouton « Actualiser » du CRM fait la même demande à la
-# main. Lancement manuel possible depuis l'onglet Actions.
+# Lancement à la main seulement : demande à la fonction syncMailbox de ranger les
+# nouveaux mails de contact@ dans les fiches du CRM. Le passage automatique toutes les
+# 15 minutes est fait par la fonction syncMailboxProgramme (functions/crmMail.js),
+# car GitHub ne lançait ce workflow qu'environ 3 fois par jour.
 on:
-  schedule:
-    - cron: "*/15 5-20 * * *"
   workflow_dispatch:
 
 concurrency:

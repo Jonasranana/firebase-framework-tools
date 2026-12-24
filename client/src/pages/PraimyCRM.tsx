@@ -1,3 +1,5 @@
+import NomClient from "@/components/NomClient";
+import { useRechercheDemandee } from "@/lib/ficheClient";
 import React, { lazy, Suspense, useEffect, useState, useMemo, type ReactNode } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import {
@@ -301,6 +303,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  useRechercheDemandee("praimy", setQuery);
   const [filterStatut, setFilterStatut] = useState<string>("all");
   const [fermes, setFermes] = useState<Set<string>>(new Set());
   const basculer = (k: string) =>
@@ -532,7 +535,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
                                 <div className="pl-2 min-w-0">
                                   <div className="flex items-center gap-1.5 font-semibold text-gray-900 truncate">
                                     {d.is_urgent && <Flame size={14} className="shrink-0 text-[#dc2626] fill-[#dc2626]" />}
-                                    <span className="truncate">{d.client_nom || "Client sans nom"}</span>
+                                    {lead ? <NomClient id={lead.id} nom={d.client_nom || lead.name} /> : <span className="truncate">{d.client_nom || "Client sans nom"}</span>}
                                     {lead?.phone && (
                                       <a href={`tel:${lead.phone.replace(/\s/g, "")}`} title={`Appeler ${lead.phone}`} className="ml-auto shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#edf2f8] text-[#1f4b7f] hover:bg-[#dde6f1]">
                                         <Phone size={12} />

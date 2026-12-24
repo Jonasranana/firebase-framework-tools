@@ -338,7 +338,7 @@ exports.compterEtape = onRequest({ region: "europe-west9", cors: true, maxInstan
     let src = String(b?.src ?? "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "site";
     if (src.startsWith("ab_")) src = "site";
     const etape = String(b?.etape ?? "");
-    if (!/^(page|chauffage|choix_rappel|choix_simulation|rappel_envoye|appel|arrivee|q[1-9]|q1[0-2]|coordonnees|resultat|lead)$/.test(etape)) {
+    if (!/^(page|chauffage|choix_rappel|choix_simulation|rappel_envoye|appel|arrivee|q[1-9]|q1[0-2]|coordonnees|resultat|lead|radiateurs_(oui|non|nsp))$/.test(etape)) {
       res.status(204).send("");
       return;
     }

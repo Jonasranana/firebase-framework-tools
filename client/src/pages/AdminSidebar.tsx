@@ -24,14 +24,15 @@ import {
   UserPlus,
   ExternalLink,
   BadgeCheck,
+  Zap,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { allItems, newId, type AdminPageKey, type MenuGroupe, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Menu de gauche, pensé pour la PAC : des groupes rangés selon l'usage
-// (Tableau, BETS, PRAIMY, Loan · Chantiers, Rentabilité, LED), et en bas « Paramètres »
-// (documents, corbeille, archives…). Rangement à la souris (Jonas, 8/12) : glisser un tableau
+// (Tableau, BETS, PRAIMY, Loan · Chantiers, Rentabilité, LED). « Archives » et « Paramètres » sont
+// deux boutons fixes en bas du menu (AdminShell.tsx). Rangement à la souris (Jonas, 8/12) : glisser un tableau
 // dans un autre groupe ou à une autre place, glisser un groupe par son titre ; « Nouveau groupe »
 // crée un titre de groupe vide ; « ⋯ » d'un groupe : renommer, ajouter un tableau, supprimer.
 // La configuration reste partagée (crm_boards/sidebar, champ « menu ») : toute l'équipe voit le même menu.
@@ -59,6 +60,9 @@ const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
   parrainage: Handshake,
   rge: BadgeCheck,
   terrain: ClipboardCheck,
+  archivage: Archive,
+  automatismes: Zap,
+  parametres: Settings,
 };
 
 // Groupes fixes du menu, dans l'ordre d'usage.
@@ -76,8 +80,8 @@ const GROUPES: { id: string; titre: string; couleur: string; pages: AdminPageKey
 ];
 // Rubriques créées après que le menu a été rangé à la souris : elles s'ajoutent seules.
 const GROUPES_NOUVEAUX = ["g_terrain"];
-// Rangé dans « Paramètres » (en bas à gauche).
-const PARAMETRES: AdminPageKey[] = ["activite", "actus", "documents", "corbeille", "pacarchive", "archives", "clients", "gonflage", "artisans"];
+// Pages qui ont leur place dans un groupe du menu d'origine (les autres : voir « Paramètres », lib/pagesCrm.ts).
+export const PAGES_DU_MENU: AdminPageKey[] = GROUPES.flatMap((g) => g.pages);
 const COULEURS_GROUPES = ["#0ea5e9", "#6366f1", "#c026d3", "#0e7490", "#475569"]; // jamais vert, ambre ni rouge (réservés aux statuts)
 
 const POP = "bg-white text-gray-900 border border-gray-200 shadow-xl";
@@ -164,12 +168,6 @@ export default function AdminSidebar({
     liste: g.items.map((id) => parId.get(id)).filter((i): i is SideItem => !!i && visible(i, hiddenPages)),
   }));
   const rangees = new Set(groupes.flatMap((g) => g.liste.map((i) => i.id)));
-  // Paramètres : la liste prévue, puis toute page d'origine qui n'a pas trouvé de groupe.
-  const parametres = [
-    ...PARAMETRES.map(page).filter((i) => i && !rangees.has(i.id)),
-    ...items.filter((i) => i.core && visible(i, hiddenPages) && !PARAMETRES.includes(i.page) && !rangees.has(i.id)),
-  ].filter((i, n, a): i is SideItem => !!i && a.indexOf(i) === n);
-
   const [ferme, setFerme] = useState<Record<string, boolean>>(() => Object.fromEntries(groupes.map((g) => [g.id, replie(g.id)])));
   const basculer = (id: string) =>
     setFerme((m) => {
@@ -280,9 +278,6 @@ export default function AdminSidebar({
             </div>
           ))}
         </nav>
-        <div className="p-2 border-t border-gray-100">
-          <Parametres items={parametres} activeId={activeId} onSelect={onSelect} compact />
-        </div>
       </div>
     );
   }
@@ -372,7 +367,7 @@ export default function AdminSidebar({
                           onRename={(t) => renommer(it.id, t)}
                           onDelete={it.core ? undefined : () => supprimer([it.id])}
                           onOverlay={() => onOverlay(it)}
-                          confirmation={`Supprimer le tableau « ${it.title} » ? Il va dans la Corbeille (Paramètres) pendant 30 jours ; ses fiches ne sont pas effacées.`}
+                          confirmation={`Supprimer le tableau « ${it.title} » ? Il va dans la Corbeille (Archives) pendant 30 jours ; ses fiches ne sont pas effacées.`}
                         />
                       </div>
                     </li>
@@ -389,9 +384,6 @@ export default function AdminSidebar({
           <NouveauGroupe onCreate={creerGroupe} />
         </div>
       </nav>
-      <div className="px-2 py-1.5 border-t border-gray-100">
-        <Parametres items={parametres} activeId={activeId} onSelect={onSelect} />
-      </div>
     </div>
   );
 }
@@ -546,57 +538,6 @@ function MenuPerso({
             )}
           </>
         )}
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-// « Paramètres » en bas à gauche : documents, corbeille, archives…
-function Parametres({
-  items,
-  activeId,
-  onSelect,
-  compact,
-}: {
-  items: SideItem[];
-  activeId: string;
-  onSelect: (it: SideItem) => void;
-  compact?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const dedans = items.some((i) => i.id === activeId);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          title="Paramètres"
-          className={`w-full flex items-center gap-2.5 rounded-lg text-sm font-semibold ${compact ? "justify-center py-2.5" : "px-3 py-2"} ${
-            dedans ? "bg-[#fff0e6] text-[#c2410c]" : "text-gray-600 hover:bg-gray-100"
-          }`}
-        >
-          <Settings size={18} className="shrink-0" />
-          {!compact && <span className="flex-1 text-left">Paramètres</span>}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent dir="ltr" side="right" align="end" className={`w-64 p-1.5 ${POP}`}>
-        <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">Paramètres</p>
-        {items.map((it) => {
-          const Icon = it.kind === "view" ? BoardIcon : ICONS[it.page] ?? BoardIcon;
-          const actif = it.id === activeId;
-          return (
-            <button
-              key={it.id}
-              onClick={() => {
-                setOpen(false);
-                onSelect(it);
-              }}
-              className={`w-full flex items-center gap-2.5 text-left text-sm font-semibold px-2.5 py-1.5 rounded-md ${actif ? "bg-[#fff0e6] text-[#c2410c]" : "text-gray-700 hover:bg-gray-100"}`}
-            >
-              <Icon size={16} className="shrink-0 text-gray-400" />
-              <span className="truncate">{nom(it)}</span>
-            </button>
-          );
-        })}
       </PopoverContent>
     </Popover>
   );

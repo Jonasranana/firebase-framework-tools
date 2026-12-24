@@ -1,34 +1,18 @@
-import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/lib/crm";
-// Menu allégé pour les personnes qui ne sont pas de la direction (ex. Mebarek, premiers appels) :
-// ces pages ne leur servent pas au quotidien. Demande de Jonas du 5/12.
-const EQUIPE_DIRECTION = [...STATS_VIEWERS];
-const PAGES_DIRECTION = ["praimy", "bets"];
-// Pages que personne d'autre n'a ouvertes en 30 jours (audit du 14/12) : visibles pour Jonas seulement.
-// « Archives Monday » : tout l'historique Monday copié dans le CRM (Jonas n'a plus accès à Monday, 15/12).
-const PAGES_JONAS = ["stats", "actus", "documents", "pacarchive", "archives"];
-// Retirées du menu pour tout le monde (audit, « go » de Jonas du 15/12) : rien n'est effacé, il suffit de les retirer d'ici.
-const PAGES_RETIREES = ["clients", "gonflage", "artisans"];
-import AutomatismesBouton from "@/components/AutomatismesBouton";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Archive,
   Camera,
-  BarChart3,
-  Calculator,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
-  FolderOpen,
-  Gauge,
   Globe,
-  HardHat,
   UserPlus,
   LogOut,
   Menu,
   Moon,
-  Percent,
+  Settings,
   Sun,
-  Users,
+  Zap,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LogoIP5 } from "./site-chrome";
@@ -52,11 +36,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useTeam } from "@/lib/crmTeam";
 import Avatar from "@/components/Avatar";
 import ProfileDialog from "./ProfileDialog";
-import AdminSidebar from "./AdminSidebar";
+import AdminSidebar, { PAGES_DU_MENU } from "./AdminSidebar";
+import RechercheClient from "@/components/RechercheClient";
+import { pagesCachees, pagesHorsMenu } from "@/lib/pagesCrm";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import AideRubrique from "@/components/AideRubrique";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useAdminTheme } from "@/lib/crmTheme";
+import { useAdminTheme, type Theme } from "@/lib/crmTheme";
 import { allItems, useSidebar, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -88,7 +74,10 @@ export type AdminPage =
   | "activite"
   | "parrainage"
   | "rge"
-  | "terrain";
+  | "terrain"
+  | "archivage"
+  | "automatismes"
+  | "parametres";
 
 export const PAGE_TITLES: Record<AdminPage, string> = {
   leads: "Pac Pac",
@@ -113,6 +102,9 @@ export const PAGE_TITLES: Record<AdminPage, string> = {
   parrainage: "Parrainage",
   rge: "Dossier RGE",
   terrain: "Terrain",
+  archivage: "Archives",
+  automatismes: "Automatismes",
+  parametres: "Paramètres",
 };
 
 // Petit nom gris sous le titre de la barre du haut : dit ce qu'est la page (demande de Jonas du 11/12).
@@ -139,6 +131,9 @@ export const PAGE_KINDS: Record<AdminPage, string> = {
   parrainage: "Programme de parrainage",
   rge: "Liste des pièces",
   terrain: "Formulaires de chantier",
+  archivage: "Anciens clients, corbeille, doublons",
+  automatismes: "Ce que le CRM fait tout seul",
+  parametres: "Les réglages du CRM",
 };
 
 const PAGES = Object.keys(PAGE_TITLES) as AdminPage[];
@@ -177,17 +172,17 @@ const UserChip = ({ name, email, onNavigate, onSignOut, sombre, onTheme }: { nam
     <>
       <Popover>
         <PopoverTrigger asChild>
-          <button className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full border border-orange-200 bg-orange-50/60 hover:bg-orange-100 hover:border-orange-300 transition-colors data-[state=open]:bg-orange-100">
+          <button className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full border border-[#e6eaf2] bg-white hover:bg-[#f6f8fb] transition-colors data-[state=open]:bg-[#f1f5fa]">
             <span className="rounded-full ring-2 ring-white shadow-sm"><Avatar name={shownName} photoUrl={me?.photoUrl} size={32} /></span>
             <span className="hidden md:block text-left leading-tight max-w-[11rem]">
               <span className="block text-sm font-bold text-gray-900 truncate">{shownName}</span>
-              <span className="block text-[11px] text-[#c2410c] truncate">{me?.title || "Équipe IP5"}</span>
+              <span className="block text-[11px] text-gray-500 truncate">{me?.title || "Équipe IP5"}</span>
             </span>
-            <ChevronDown size={14} className="text-[#c2410c] hidden md:block" />
+            <ChevronDown size={14} className="text-gray-400 hidden md:block" />
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-72 p-0 bg-white text-gray-900 border border-gray-200 shadow-xl overflow-hidden">
-          <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-orange-50 to-pink-50 border-b border-orange-100">
+          <div className="flex items-center gap-3 p-4 bg-[#f6f8fb] border-b border-[#e6eaf2]">
             <Avatar name={shownName} photoUrl={me?.photoUrl} size={56} />
             <div className="min-w-0">
               <p className="text-[11px] text-gray-400">Vous êtes connecté en tant que</p>
@@ -212,6 +207,12 @@ const UserChip = ({ name, email, onNavigate, onSignOut, sombre, onTheme }: { nam
               <UserPlus size={15} /> Équipe et accès
             </button>
             <button
+              onClick={() => onNavigate("parametres")}
+              className="w-full flex items-center gap-2 text-left text-sm font-semibold text-gray-700 hover:bg-gray-100 rounded-lg px-2.5 py-2"
+            >
+              <Settings size={15} /> Paramètres
+            </button>
+            <button
               onClick={onTheme}
               className="w-full flex items-center gap-2 text-left text-sm font-semibold text-gray-700 hover:bg-gray-100 rounded-lg px-2.5 py-2"
             >
@@ -231,7 +232,15 @@ const UserChip = ({ name, email, onNavigate, onSignOut, sombre, onTheme }: { nam
   );
 };
 
-export type PageTools = { updateItem: (id: string, patch: Partial<SideItem>) => void };
+export type PageTools = {
+  updateItem: (id: string, patch: Partial<SideItem>) => void;
+  // Pour la page « Paramètres ».
+  theme: Theme;
+  basculerTheme: () => void;
+  compact: boolean;
+  setCompact: (v: boolean) => void;
+  pagesHorsMenu: SideItem[];
+};
 
 // Corps du menu de gauche : espace de travail, dossiers, pied de page.
 const SidebarBody = ({
@@ -245,7 +254,11 @@ const SidebarBody = ({
   compact,
   email,
   onSignOut,
+  page,
+  onPage,
 }: {
+  page: AdminPage;
+  onPage: (p: AdminPage) => void;
   config: SideConfig;
   save: (c: SideConfig) => void;
   error: string;
@@ -259,9 +272,33 @@ const SidebarBody = ({
 }) => (
   <div className="flex flex-col h-full">
     <div className="flex-1 min-h-0">
-      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={["loan", "stats", ...PAGES_RETIREES, ...(TOTALS_VIEWERS.includes(email.toLowerCase()) ? [] : ["marges"]), ...(NEWS_VIEWERS.includes(email.toLowerCase()) ? [] : ["actus", "planning", "rge"]), ...(RENTA_VIEWERS.includes(email.toLowerCase()) ? [] : ["renta"]), ...(STATS_VIEWERS.includes(email.toLowerCase()) ? [] : ["stats"]), ...(email.toLowerCase() === "jonassitbon8@gmail.com" ? [] : ["activite", ...PAGES_JONAS]), ...(EQUIPE_DIRECTION.includes(email.toLowerCase()) ? [] : PAGES_DIRECTION)]} />
+      <AdminSidebar config={config} save={save} activeId={activeId} onSelect={onSelect} onOverlay={onOverlay} compact={compact} onManage={onManage} hiddenPages={pagesCachees(email)} />
     </div>
     {error && !compact && <p className="px-3 py-1 text-[11px] text-red-600">{error}</p>}
+    <div className="border-t border-gray-100 p-2 space-y-0.5">
+      {(
+        [
+          ["automatismes", Zap, "Automatismes", "md:hidden"],
+          ["archivage", Archive, "Archives", ""],
+          ["parametres", Settings, "Paramètres", ""],
+        ] as const
+      ).map(([p, Icon, label, cls]) => {
+        const actif = page === p || (p === "archivage" && ["corbeille", "archives", "pacarchive"].includes(page));
+        return (
+          <button
+            key={p}
+            type="button"
+            data-menu={p}
+            onClick={() => onPage(p)}
+            title={label}
+            className={`flex w-full items-center gap-3 rounded-lg text-sm font-semibold ${cls} ${compact ? "justify-center py-2.5" : "px-3 py-2"} ${actif ? "bg-[#edf2f8] text-[#1f4b7f]" : "text-gray-700 hover:bg-gray-100"}`}
+          >
+            <Icon size={18} className="shrink-0" />
+            {!compact && label}
+          </button>
+        );
+      })}
+    </div>
     <div className="border-t border-gray-100 p-2 space-y-0.5">
       <a
         href="/"
@@ -429,6 +466,11 @@ export default function AdminShell({
   const tools: PageTools = {
     updateItem: (id, patch) =>
       save({ ...config, folders: config.folders.map((f) => ({ ...f, items: f.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) })) }),
+    theme,
+    basculerTheme,
+    compact,
+    setCompact,
+    pagesHorsMenu: pagesHorsMenu(config, email, PAGES_DU_MENU),
   };
   const activeId = activeItem?.id ?? items.find((i) => i.kind === "page" && i.page === page)?.id ?? "";
   const titleBrut = activeItem?.title ?? items.find((i) => i.kind === "page" && i.page === page)?.title ?? PAGE_TITLES[page];
@@ -445,6 +487,22 @@ export default function AdminShell({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
+
+  // « Voir ce client dans telle page » (recherche, fiche, bulle) : voir lib/ficheClient.ts.
+  const allerRef = useRef((_p: string, _b: string) => {});
+  allerRef.current = (p, board) => {
+    setOverlay(null);
+    const it = board && board !== "leads" ? items.find((i) => i.board === board && !i.deletedAt) : undefined;
+    onNavigate(p as AdminPage, it);
+  };
+  useEffect(() => {
+    const f = (e: Event) => {
+      const d = (e as CustomEvent<{ page: string; board?: string }>).detail;
+      if ((PAGES as string[]).includes(d?.page)) allerRef.current(d.page, d.board ?? "");
+    };
+    window.addEventListener("crm-aller", f);
+    return () => window.removeEventListener("crm-aller", f);
+  }, []);
 
   const select = (it: SideItem) => {
     import("@/lib/chrono").then(({ chrono }) => chrono.debut("changement-page"));
@@ -469,6 +527,11 @@ export default function AdminShell({
       compact={c}
       email={email}
       onSignOut={onSignOut}
+      page={page}
+      onPage={(p) => {
+        setDrawer(false);
+        onNavigate(p);
+      }}
     />
   );
 
@@ -585,16 +648,27 @@ export default function AdminShell({
             {headerExtra}
             {/* Téléphone : seulement l'essentiel dans la barre, pour lire le titre en entier. */}
             <span className="hidden sm:contents"><AideRubrique page={activeItem?.kind === "view" ? "view" : page} /></span>
-            <AutomatismesBouton email={email} />
+            <RechercheClient email={email} />
+            <button
+              type="button"
+              data-haut="automatismes"
+              onClick={() => onNavigate("automatismes")}
+              title="Automatismes : ce que le CRM fait tout seul"
+              className={`hidden md:inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold ${page === "automatismes" ? "bg-[#dde6f1] text-[#1f4b7f]" : "bg-[#eef3fa] text-[#1f4b7f] hover:bg-[#e1eaf5]"}`}
+            >
+              <Zap size={16} />
+              <span className="hidden xl:inline">Automatismes</span>
+            </button>
             <MailSyncStatus email={email} />
             <button
               type="button"
-              onClick={basculerTheme}
-              title={theme === "sombre" ? "Passer en mode clair" : "Passer en mode sombre"}
-              aria-label={theme === "sombre" ? "Passer en mode clair" : "Passer en mode sombre"}
-              className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full text-[#1f4b7f] hover:bg-[#eef3fa]"
+              data-haut="parametres"
+              onClick={() => onNavigate("parametres")}
+              title="Paramètres"
+              aria-label="Paramètres"
+              className={`hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full ${page === "parametres" ? "bg-[#dde6f1] text-[#1f4b7f]" : "text-[#1f4b7f] hover:bg-[#eef3fa]"}`}
             >
-              {theme === "sombre" ? <Sun size={18} /> : <Moon size={18} />}
+              <Settings size={18} />
             </button>
             <PushBell email={email} onNavigate={(p) => onNavigate(p as AdminPage)} />
             <UserChip name={userName || email} email={email} onNavigate={onNavigate} onSignOut={onSignOut} sombre={theme === "sombre"} onTheme={basculerTheme} />

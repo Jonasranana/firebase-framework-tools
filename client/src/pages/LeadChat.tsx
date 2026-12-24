@@ -1,12 +1,13 @@
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Send, ExternalLink, X, Paperclip, MessageSquareText } from "lucide-react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronUp, IdCard, Paperclip, Phone, Send, MessageSquareText, X } from "lucide-react";
+import { LieuxClient } from "@/components/NomClient";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { APPEL_SLOTS, LEAD_COLUMNS } from "@/lib/crmColumns";
 import { IaAnalyseButton, IaBubble, isIaNote, useIaFiches } from "@/components/RelanceIA";
 import { findEtapeColumn } from "./DossiersBoard";
 import { RAPPEL_HEURE_KEY, rappelShort } from "@/lib/rappel";
-import { NEWS_VIEWERS, formatDateTime, formatPhone, statusInfo, whatsappHref, type Lead, type LeadNote } from "@/lib/crm";
+import { NEWS_VIEWERS, formatDateTime, formatPhone, statusInfo, telHref, whatsappHref, type Lead, type LeadNote } from "@/lib/crm";
 
 // Prénom lisible à partir d'une adresse e-mail (« jonas.sitbon@… » → « Jonas »).
 export const authorName = (by: string) => {
@@ -111,8 +112,223 @@ export const dayLabel = (iso: string) => {
 export const isChat = (n: LeadNote) => (n.kind === undefined || n.kind === "note") && n.by !== "automation";
 export const isMailReceived = (n: LeadNote) => n.kind === "mail" && n.text.startsWith("📥");
 
+type Modele = { key: string; subject: string; sms?: string; name?: string; perso?: boolean };
+// Modèles et crédit SMS gardés d'une bulle à l'autre : le serveur n'est plus interrogé à chaque ouverture.
+let modelesGardes: Modele[] = [];
+let creditGarde: { balance: number; currency: string } | null = null;
+
+const estMessage = (n: LeadNote) => isChat(n) || isMailReceived(n) || isIaNote(n);
+const PAR_PAGE = 40;
+
+type Bloc = { type: "jour"; id: string; label: string } | { type: "note"; id: string; note: LeadNote; suite: boolean } | { type: "plis"; id: string; notes: LeadNote[] };
+
+// Range les notes affichées : un séparateur par jour, et les mouvements qui se suivent
+// (changements d'étiquette, de colonne…) repliés sur une ligne pour laisser la place aux messages.
+function enBlocs(notes: LeadNote[], replier: boolean): Bloc[] {
+  const out: Bloc[] = [];
+  let jour = "";
+  let avant: LeadNote | null = null;
+  for (let i = 0; i < notes.length; i++) {
+    const n = notes[i];
+    const j = dayLabel(n.at);
+    if (j !== jour) {
+      out.push({ type: "jour", id: `j-${n.id}`, label: j });
+      jour = j;
+      avant = null;
+    }
+    if (replier && !estMessage(n)) {
+      let k = i;
+      while (k + 1 < notes.length && !estMessage(notes[k + 1]) && dayLabel(notes[k + 1].at) === j) k++;
+      if (k - i >= 2) {
+        out.push({ type: "plis", id: `p-${n.id}`, notes: notes.slice(i, k + 1) });
+        i = k;
+        avant = null;
+        continue;
+      }
+    }
+    out.push({ type: "note", id: n.id, note: n, suite: !!avant && isChat(avant) && isChat(n) && avant.by === n.by });
+    avant = n;
+  }
+  return out;
+}
+
+const Mouvement = ({ n }: { n: LeadNote }) => {
+  const t = movementText(n);
+  return (
+    <p className="mx-auto max-w-[92%] px-3 py-0.5 text-center text-[11.5px] leading-snug text-gray-500 break-words">
+      {t.length > 200 ? t.slice(0, 200) + "…" : t}
+      <span className="text-gray-400"> · {hhmm(n.at)}</span>
+    </p>
+  );
+};
+
+// La discussion, à part et mémorisée : écrire un message ou ouvrir un canal ne la redessine pas.
+// Les 40 dernières lignes seulement à l'ouverture, le reste à la demande.
+const Discussion = memo(function Discussion({ lead, email, tab, canIa }: { lead: Lead; email: string; tab: "tout" | "messages" | "mouvements"; canIa: boolean }) {
+  const zone = useRef<HTMLDivElement>(null);
+  const [max, setMax] = useState(PAR_PAGE);
+  const [ouverts, setOuverts] = useState<string[]>([]);
+  const etapeCol = useMemo(() => findEtapeColumn(LEAD_COLUMNS), []);
+  const notes = useMemo(() => {
+    const triees = [...lead.notes].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    return tab === "tout" ? triees : triees.filter((n) => estMessage(n) === (tab === "messages"));
+  }, [lead.notes, tab]);
+  const blocs = useMemo(() => enBlocs(notes.slice(-max), tab === "tout"), [notes, max, tab]);
+  const reste = Math.max(0, notes.length - max);
+
+  // Toujours en bas à l'ouverture et à chaque nouveau message, sans attente ni saut.
+  useLayoutEffect(() => {
+    if (zone.current) zone.current.scrollTop = zone.current.scrollHeight;
+  }, [lead.id, notes.length, tab]);
+  // Messages plus anciens ajoutés au-dessus : on reste sur la ligne qu'on lisait.
+  const hauteur = useRef(0);
+  useLayoutEffect(() => {
+    if (!hauteur.current || !zone.current) return;
+    zone.current.scrollTop += zone.current.scrollHeight - hauteur.current;
+    hauteur.current = 0;
+  }, [max]);
+
+  return (
+    <div ref={zone} data-discussion="" className="flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+      {notes.length === 0 && (
+        <p className="mt-10 text-center text-[13px] text-gray-500">
+          {tab === "mouvements" ? "Aucun mouvement pour l'instant." : "Aucun message pour l'instant. Écrivez le premier ci-dessous."}
+        </p>
+      )}
+      {reste > 0 && (
+        <div className="flex justify-center pb-2">
+          <button
+            type="button"
+            onClick={() => {
+              hauteur.current = zone.current?.scrollHeight ?? 0;
+              setMax((x) => x + 80);
+            }}
+            className="inline-flex items-center gap-1 rounded-full border border-[#dfe5ee] bg-white px-3 py-1 text-[12px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8]"
+          >
+            <ChevronUp size={13} /> Voir plus ancien ({reste})
+          </button>
+        </div>
+      )}
+      {blocs.map((b) => {
+        if (b.type === "jour")
+          return (
+            <div key={b.id} className="flex items-center gap-3 py-2.5">
+              <span className="h-px flex-1 bg-[#e3e8f0]" />
+              <span className="text-[11px] font-semibold text-gray-500 first-letter:uppercase">{b.label}</span>
+              <span className="h-px flex-1 bg-[#e3e8f0]" />
+            </div>
+          );
+        if (b.type === "plis") {
+          const ouvert = ouverts.includes(b.id);
+          return (
+            <div key={b.id} className="py-0.5">
+              <button
+                type="button"
+                onClick={() => setOuverts((o) => (ouvert ? o.filter((x) => x !== b.id) : [...o, b.id]))}
+                aria-expanded={ouvert}
+                className="mx-auto flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold text-gray-500 hover:bg-white hover:text-gray-800"
+              >
+                {ouvert ? <ChevronUp size={12} /> : <ChevronDown size={12} />} {ouvert ? "Replier" : `${b.notes.length} changements`}
+              </button>
+              {(ouvert ? b.notes : b.notes.slice(-1)).map((n) => (
+                <Mouvement key={n.id} n={n} />
+              ))}
+            </div>
+          );
+        }
+        const n = b.note;
+        // Proposition de l'assistant IA (bulle violette, avec Valider).
+        if (isIaNote(n)) return <div key={b.id} className="py-1"><IaBubble lead={lead} note={n} email={email} etapeCol={etapeCol} /></div>;
+        if (!estMessage(n)) return <Mouvement key={b.id} n={n} />;
+        // Message d'équipe, ou mail reçu du client.
+        const client = isMailReceived(n);
+        const mine = !client && n.by === email;
+        const nom = client ? lead.name || "Le client" : authorName(n.by);
+        return (
+          <div key={b.id} className={`flex items-end gap-2 ${b.suite ? "pt-0.5" : "pt-2"} ${mine ? "justify-end" : "justify-start"}`}>
+            {!mine &&
+              (b.suite ? (
+                <span className="w-7 shrink-0" />
+              ) : (
+                <span className={`mb-0.5 flex h-7 w-7 shrink-0 self-start items-center justify-center rounded-full text-[11px] font-bold ${client ? "bg-[#fde3b0] text-[#8a4b00]" : "bg-[#dde6f1] text-[#1f4b7f]"}`}>
+                  {nom.charAt(0).toUpperCase()}
+                </span>
+              ))}
+            <div
+              className={`max-w-[78%] rounded-2xl px-3.5 py-2 shadow-[0_1px_1px_rgba(16,24,40,0.05)] ${
+                mine ? "rounded-br-md bg-[#1f4b7f] text-white" : client ? "rounded-tl-md bg-[#fff4de] text-gray-900" : "rounded-tl-md bg-white text-gray-900"
+              }`}
+            >
+              {!mine && !b.suite && <p className={`mb-0.5 text-[11.5px] font-bold ${client ? "text-[#a35b00]" : "text-[#1f4b7f]"}`}>{client ? `${nom} · mail reçu` : nom}</p>}
+              <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{client ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : <MentionText text={n.text} light={mine} />}</p>
+              <TaggedLine note={n} light={mine} />
+              {isChat(n) && canIa && <IaAnalyseButton lead={lead} note={n} etapeCol={etapeCol} light={mine} />}
+              <p className={`mt-0.5 text-right text-[10px] ${mine ? "text-white/70" : "text-gray-400"}`}>{hhmm(n.at)}</p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+});
+
+// La zone où on écrit garde son texte pour elle : la frappe ne redessine rien d'autre.
+function Composeur({ onEnvoyer, canIa, zoneRef }: { onEnvoyer: (t: string) => Promise<void>; canIa: boolean; zoneRef: React.RefObject<HTMLTextAreaElement> }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const send = async () => {
+    const t = text.trim();
+    if (!t || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await onEnvoyer(t);
+      setText("");
+    } catch {
+      setError("Message non envoyé. Réessayez.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="border-t border-[#eceef3] bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+      {error && <p className="mb-1 px-1 text-xs text-red-600">{error}</p>}
+      <MentionPicker text={text} onPick={setText} />
+      <div className="flex items-end gap-1 rounded-2xl border border-[#dfe5ee] bg-white p-1 pl-3 shadow-[0_1px_2px_rgba(16,24,40,0.05)] focus-within:border-[#1f4b7f]">
+        <textarea
+          ref={zoneRef}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          rows={1}
+          placeholder="Écrire un message à l'équipe…"
+          className="max-h-40 flex-1 resize-none bg-transparent py-2 text-[14px] text-gray-900 outline-none max-sm:text-[16px]"
+          style={{ fieldSizing: "content" } as React.CSSProperties}
+        />
+        <button
+          onClick={send}
+          disabled={!text.trim() || busy}
+          aria-label="Envoyer"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1f4b7f] text-white transition-colors hover:bg-[#173a5e] disabled:bg-gray-200 disabled:text-gray-400"
+        >
+          <Send size={16} />
+        </button>
+      </div>
+      <p className="mt-1.5 px-1 text-[11px] text-gray-500">
+        <b className="font-semibold">@</b> pour prévenir quelqu'un sur son mail · Entrée pour envoyer{canIa ? " · 🤖 l'IA peut analyser chaque message envoyé" : ""}
+      </p>
+    </div>
+  );
+}
+
 export default function LeadChat({
-  lead,
+  lead: leadOuvert,
   email,
   onClose,
   onSend,
@@ -137,41 +353,32 @@ export default function LeadChat({
   // Aperçu exact du mail (fabriqué par le serveur, comme l'envoi) : objet, HTML, pièces jointes.
   onPreviewMail?: (leadId: string, mail: { template?: string; subject?: string; body?: string }) => Promise<MailPreview>;
 }) {
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  // Pendant la fermeture, on garde le dernier client affiché (sinon la fenêtre se vide en glissant).
+  const dernier = useRef<Lead | null>(null);
+  if (leadOuvert) dernier.current = leadOuvert;
+  const lead = leadOuvert ?? dernier.current;
+  const zoneRef = useRef<HTMLTextAreaElement>(null);
   const [tab, setTab] = useState<"tout" | "messages" | "mouvements">("tout");
   const [mailOpen, setMailOpen] = useState(false);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [tpl, setTpl] = useState("");
-  const [templates, setTemplates] = useState<{ key: string; subject: string; sms?: string; name?: string; perso?: boolean }[]>([]);
+  const [templates, setTemplates] = useState<Modele[]>(modelesGardes);
   const [smsOpen, setSmsOpen] = useState(false);
   // Assistant de relance (direction seulement) : bouton « 🤖 » sous chaque message.
   const iaFiches = useIaFiches();
   const canIa = NEWS_VIEWERS.includes(email.toLowerCase()) && iaFiches;
-  const etapeCol = findEtapeColumn(LEAD_COLUMNS);
   const [smsText, setSmsText] = useState("");
   const [smsTpl, setSmsTpl] = useState("");
   const [smsBusy, setSmsBusy] = useState(false);
   const [smsMsg, setSmsMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [balance, setBalance] = useState<{ balance: number; currency: string } | "err" | null>(null);
+  const [balance, setBalance] = useState<{ balance: number; currency: string } | "err" | null>(creditGarde);
   const [files, setFiles] = useState<MailFile[]>([]);
   const [waOpen, setWaOpen] = useState(false);
   const [waText, setWaText] = useState("");
   const [mailBusy, setMailBusy] = useState(false);
   const [mailMsg, setMailMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const count = lead?.notes.length ?? 0;
-
-  const notes = useMemo(
-    () => (lead ? [...lead.notes].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)) : []),
-    [lead?.notes], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-
   useEffect(() => {
-    setText("");
-    setError("");
     setMailOpen(false);
     setSubject("");
     setBody("");
@@ -188,15 +395,22 @@ export default function LeadChat({
     setEditId(null);
   }, [lead?.id]);
 
-  const loadBalance = () => onLoadBalance().then(setBalance).catch(() => setBalance("err"));
+  // Crédit SMS : demandé seulement quand on ouvre les SMS.
+  const loadBalance = () =>
+    onLoadBalance()
+      .then((b) => setBalance((creditGarde = b)))
+      .catch(() => setBalance("err"));
   useEffect(() => {
-    if (lead?.id) loadBalance();
+    if (smsOpen) loadBalance();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lead?.id]);
+  }, [smsOpen]);
 
-  // Modèles chargés dès l'ouverture de la fiche : ils s'affichent tout de suite en cliquant sur Gmail / SMS / WhatsApp.
+  // Modèles : une seule fois, juste après la première ouverture (ils sont prêts quand on clique sur Gmail / SMS / WhatsApp).
+  const poserModeles = (t: Modele[]) => setTemplates((modelesGardes = Array.isArray(t) ? t : []));
   useEffect(() => {
-    if (lead?.id && templates.length === 0) onLoadTemplates().then(setTemplates).catch(() => {});
+    if (!lead?.id || modelesGardes.length) return;
+    const t = setTimeout(() => onLoadTemplates().then(poserModeles).catch(() => {}), 400);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead?.id]);
 
@@ -205,7 +419,7 @@ export default function LeadChat({
   const canManage = NEWS_VIEWERS.includes(email.toLowerCase());
   const [editId, setEditId] = useState<string | null>(null);
   const [masques, setMasques] = useState(0);
-  const reloadTemplates = () => onLoadTemplates().then(setTemplates).catch(() => {});
+  const reloadTemplates = () => onLoadTemplates().then(poserModeles).catch(() => {});
   const modelesDoc = async () => {
     const { crmFirestore } = await import("@/lib/crmDb");
     const { m, db } = await crmFirestore();
@@ -363,35 +577,19 @@ export default function LeadChat({
     }
   };
 
-  useEffect(() => {
-    const t = setTimeout(() => endRef.current?.scrollIntoView({ block: "end" }), 60);
-    return () => clearTimeout(t);
-  }, [lead?.id, count]);
-
-  const send = async () => {
-    const t = text.trim();
-    if (!lead || !t || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await onSend(lead.id, t);
-      setText("");
-    } catch {
-      setError("Message non envoyé. Réessayez.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const envoyerRef = useRef(onSend);
+  envoyerRef.current = onSend;
+  const leadId = lead?.id ?? "";
+  const envoyer = useCallback((t: string) => envoyerRef.current(leadId, t), [leadId]);
 
   const st = lead ? statusInfo(lead.status) : null;
   const appels = lead ? APPEL_SLOTS.filter((s) => lead.fields[s.key]) : [];
   const chips: { k: string; v: string }[] = [];
   if (lead?.rappelLe) chips.push({ k: "Rappel", v: rappelShort(lead.rappelLe, lead.fields[RAPPEL_HEURE_KEY] ?? "") });
   appels.forEach((s) => chips.push({ k: s.short + " appel", v: lead!.fields[s.key] }));
-  const lastSent = [...notes].reverse().find((n) => n.text.startsWith("📤") || n.text.startsWith("✉️"));
+  const lastSent = (lead?.notes ?? []).filter((n) => n.text.startsWith("📤") || n.text.startsWith("✉️")).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
   if (lastSent) chips.push({ k: "Dernier mail", v: formatDateTime(lastSent.at) });
 
-  let lastDay = "";
   const composing = mailOpen || smsOpen || waOpen;
   const closeAll = () => {
     setMailOpen(false);
@@ -432,84 +630,82 @@ export default function LeadChat({
     </div>
   );
   const channelBtn = (on: boolean) =>
-    `flex-1 inline-flex items-center justify-center gap-2 text-[13px] font-bold rounded-xl px-3 py-2 border transition disabled:opacity-40 disabled:cursor-not-allowed ${
-      on ? "bg-[#1f2430] text-white border-[#1f2430]" : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+    `flex-1 inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-xl px-2 py-2 text-[12px] sm:text-[13px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+      on ? "bg-[#dde6f1] text-[#1f4b7f]" : "bg-[#f4f6fa] text-gray-700 hover:bg-[#e9eef5]"
     }`;
+  const tel = lead ? telHref(lead.phone) : "";
 
   return (
-    <Sheet open={!!lead} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl xl:max-w-3xl p-0 flex flex-col gap-0 bg-[#f4f6fa]" dir="ltr">
+    <Sheet open={!!leadOuvert} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent
+        side="right"
+        dir="ltr"
+        overlayClassName="bg-black/40"
+        onOpenAutoFocus={(e) => {
+          // Ordinateur : on peut écrire tout de suite. Téléphone : le clavier ne s'ouvre pas tout seul.
+          e.preventDefault();
+          if (window.matchMedia?.("(pointer: fine)").matches) zoneRef.current?.focus({ preventScroll: true });
+        }}
+        className="flex w-full flex-col gap-0 bg-[#f4f6fa] p-0 data-[state=open]:duration-200 data-[state=closed]:duration-150 sm:max-w-xl xl:max-w-2xl"
+      >
         {/* ── En-tête : client, coordonnées, statut ─────────────────────────── */}
-        <SheetHeader className="text-left bg-white border-b border-[#eceef3] px-5 pt-4 pb-3 space-y-3 shrink-0">
-          <div className="flex items-center gap-3 pr-6">
-            <span className="shrink-0 w-11 h-11 rounded-full bg-[#edf2f8] text-[#1f4b7f] font-extrabold flex items-center justify-center">{initiales}</span>
+        <SheetHeader className="shrink-0 space-y-2.5 border-b border-[#eceef3] bg-white px-4 pb-2.5 pt-4 text-left sm:px-5">
+          <div className="flex items-center gap-3 pr-7">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#1f4b7f] font-bold text-white">{initiales}</span>
             <div className="min-w-0 flex-1">
-              <SheetTitle className="truncate text-lg font-extrabold text-gray-900">{lead?.name || "Sans nom"}</SheetTitle>
-              <SheetDescription className="text-[13px] truncate text-gray-500">
-                {lead?.phone ? formatPhone(lead.phone) : "Pas de téléphone"}
-                {lead?.email ? ` · ${lead.email}` : ""}
+              <div className="flex min-w-0 items-center gap-2">
+                <SheetTitle className="truncate text-[17px] font-bold text-gray-900">{lead?.name || "Sans nom"}</SheetTitle>
+                {st && st.label && (!lead?.board || lead.board === "leads") && (
+                  <span className="max-w-[45%] shrink-0 truncate rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: st.hex }}>
+                    {st.label}
+                  </span>
+                )}
+              </div>
+              <SheetDescription className="truncate text-[13px] text-gray-500">
+                {[lead?.phone ? formatPhone(lead.phone) : "Pas de téléphone", lead?.city, lead?.email].filter(Boolean).join(" · ")}
               </SheetDescription>
             </div>
-            <button
-              onClick={() => lead && onOpenFiche(lead.id)}
-              className="shrink-0 inline-flex items-center gap-1.5 text-[12px] font-bold text-gray-700 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50"
-            >
-              <ExternalLink size={13} /> Fiche complète
-            </button>
           </div>
-          {/* Petit résumé en lecture seule : on ne modifie rien depuis ici. */}
-          <div className="flex flex-wrap gap-1.5">
-            {st && (!lead?.board || lead.board === "leads") && (
-              <span className="text-[11.5px] font-bold text-white rounded-full px-2.5 py-0.5" style={{ background: st.hex }}>
-                {st.label}
-              </span>
-            )}
-            {chips.map((c) => (
-              <span key={c.k} className="text-[11.5px] rounded-full bg-gray-100 text-gray-700 px-2.5 py-0.5">
-                <span className="text-gray-400">{c.k} </span>
-                <span className="font-semibold">{c.v}</span>
-              </span>
-            ))}
-          </div>
-          {/* Canaux : un clic ouvre la grande fenêtre d'envoi avec les modèles. */}
-          <div className="flex items-center gap-2">
-            <button onClick={() => { setMailOpen((o) => !o); setSmsOpen(false); setWaOpen(false); }} className={channelBtn(mailOpen)}>
-              <GmailLogo size={17} /> Gmail
-            </button>
-            <button
-              onClick={() => { setWaOpen((o) => !o); setMailOpen(false); setSmsOpen(false); }}
-              disabled={!lead || !whatsappHref(lead.phone)}
-              title={lead && whatsappHref(lead.phone) ? undefined : "Pas de numéro"}
-              className={channelBtn(waOpen)}
-            >
+          {/* Un clic : appeler, écrire (grande fenêtre avec les modèles) ou voir la fiche. */}
+          <div className="flex items-stretch gap-1.5">
+            {tel ? (
+              <a href={tel} className={channelBtn(false)}>
+                <Phone size={16} className="text-[#059669]" /> Appeler
+              </a>
+            ) : null}
+            <button onClick={() => { setWaOpen((o) => !o); setMailOpen(false); setSmsOpen(false); }} disabled={!lead || !whatsappHref(lead.phone)} title={lead && whatsappHref(lead.phone) ? undefined : "Pas de numéro"} className={channelBtn(waOpen)}>
               <WhatsAppLogo size={17} /> WhatsApp
             </button>
-            <button
-              onClick={() => { setSmsOpen((o) => !o); setMailOpen(false); setWaOpen(false); }}
-              disabled={!lead?.phone}
-              title={lead?.phone ? undefined : "Pas de numéro"}
-              className={channelBtn(smsOpen)}
-            >
-              <MessageSquareText size={16} className={smsOpen ? "" : "text-[#c8102e]"} /> SMS
+            <button onClick={() => { setSmsOpen((o) => !o); setMailOpen(false); setWaOpen(false); }} disabled={!lead?.phone} title={lead?.phone ? undefined : "Pas de numéro"} className={channelBtn(smsOpen)}>
+              <MessageSquareText size={16} className="text-[#1f4b7f]" /> SMS
+            </button>
+            <button onClick={() => { setMailOpen((o) => !o); setSmsOpen(false); setWaOpen(false); }} className={channelBtn(mailOpen)}>
+              <GmailLogo size={17} /> Mail
+            </button>
+            <button onClick={() => lead && onOpenFiche(lead.id)} className={channelBtn(false)}>
+              <IdCard size={16} className="text-[#1f4b7f]" /> Fiche
             </button>
           </div>
           {!composing && (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-gray-500" title="Crédits restants sur le compte Twilio">
-                {balance === null ? "Crédits SMS : …" : balance === "err" ? "Crédits SMS : indisponible" : (
-                  <>
-                    Crédits SMS : <span className={balance.balance < 5 ? "text-red-600" : "text-green-700"}>{balance.balance.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {balance.currency === "USD" ? "$" : balance.currency === "EUR" ? "€" : balance.currency}</span>
-                  </>
-                )}
-              </span>
-              <div className="inline-flex rounded-lg bg-gray-100 p-0.5 text-[11.5px] font-semibold">
-                {([["tout", "Tout"], ["messages", "Messages"], ["mouvements", "Mouvements"]] as const).map(([k, l]) => (
-                  <button key={k} onClick={() => setTab(k)} className={`px-2.5 py-1 rounded-md ${tab === k ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>
-                    {l}
-                  </button>
-                ))}
+            <>
+              {lead && <LieuxClient lead={lead} email={email} />}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                  {chips.map((c) => (
+                    <span key={c.k} className="text-[11.5px] text-gray-500">
+                      {c.k} <b className="font-semibold text-gray-800">{c.v}</b>
+                    </span>
+                  ))}
+                </div>
+                <div className="ml-auto inline-flex rounded-lg bg-gray-100 p-0.5 text-[12px] font-semibold">
+                  {([["tout", "Tout"], ["messages", "Messages"], ["mouvements", "Mouvements"]] as const).map(([k, l]) => (
+                    <button key={k} onClick={() => setTab(k)} className={`rounded-md px-2.5 py-1 ${tab === k ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            </>
           )}
         </SheetHeader>
 
@@ -719,112 +915,10 @@ export default function LeadChat({
         )}
 
         {/* ── Discussion ──────────────────────────────────────────────────── */}
-        {!composing && (
+        {!composing && lead && (
           <>
-            <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1.5">
-              {notes.length === 0 && <p className="text-center text-xs text-gray-500 mt-8">Aucun message pour l'instant. Écrivez le premier ci-dessous.</p>}
-              {notes
-                .filter((n) => tab === "tout" || (tab === "messages" ? isChat(n) || isMailReceived(n) || isIaNote(n) : !(isChat(n) || isMailReceived(n) || isIaNote(n))))
-                .map((n) => {
-                  const day = dayLabel(n.at);
-                  const sep =
-                    day !== lastDay ? (
-                      <div key={`d-${n.id}`} className="flex justify-center py-2">
-                        <span className="text-[11px] font-semibold text-gray-500 bg-white rounded-full px-3 py-0.5 border border-[#eceef3]">{day}</span>
-                      </div>
-                    ) : null;
-                  lastDay = day;
-
-                  // Proposition de l'assistant IA (bulle violette, avec Valider).
-                  if (isIaNote(n) && lead) {
-                    return (
-                      <div key={n.id}>
-                        {sep}
-                        <IaBubble lead={lead} note={n} email={email} etapeCol={etapeCol} />
-                      </div>
-                    );
-                  }
-                  // Grande bulle : un message d'équipe ou un mail reçu du client.
-                  if (isChat(n) || isMailReceived(n)) {
-                    const mine = isChat(n) && n.by === email;
-                    const client = isMailReceived(n);
-                    return (
-                      <div key={n.id}>
-                        {sep}
-                        <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                          <div
-                            className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${
-                              mine
-                                ? "bg-[#1f4b7f] text-white rounded-br-md"
-                                : client
-                                  ? "bg-[#fff4de] text-gray-900 rounded-bl-md border border-[#fde3b0]"
-                                  : "bg-white text-gray-900 rounded-bl-md border border-[#eceef3]"
-                            }`}
-                          >
-                            {!mine && (
-                              <p className={`text-[11px] font-bold mb-0.5 ${client ? "text-[#a35b00]" : "text-[#1f4b7f]"}`}>
-                                {client ? `${lead?.name || "Le client"} (mail reçu)` : authorName(n.by)}
-                              </p>
-                            )}
-                            <p className="text-[14px] leading-snug whitespace-pre-wrap break-words">{client ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : <MentionText text={n.text} light={mine} />}</p>
-                            <TaggedLine note={n} light={mine} />
-                            {isChat(n) && canIa && lead && <IaAnalyseButton lead={lead} note={n} etapeCol={etapeCol} light={mine} />}
-                            <p className={`text-[10px] mt-0.5 text-right ${mine ? "text-white/70" : "text-gray-400"}`}>{hhmm(n.at)}</p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  // Petite ligne : mouvement sur la ligne (qui a changé quoi), mail/SMS envoyé, automatisation.
-                  return (
-                    <div key={n.id}>
-                      {sep}
-                      <div className="flex justify-center">
-                        <p className="max-w-[92%] text-center text-[11.5px] leading-snug text-gray-500 px-3 py-0.5 break-words">
-                          {(() => {
-                            const t = movementText(n);
-                            return t.length > 200 ? t.slice(0, 200) + "…" : t;
-                          })()}
-                          <span className="text-gray-400"> · {hhmm(n.at)}</span>
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              <div ref={endRef} />
-            </div>
-
-            <div className="bg-white border-t border-[#eceef3] p-3">
-              {error && <p className="text-xs text-red-600 mb-1 px-1">{error}</p>}
-              <MentionPicker text={text} onPick={setText} />
-              <div className="flex items-end gap-2">
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      send();
-                    }
-                  }}
-                  rows={1}
-                  placeholder="Écrire un message à l'équipe…"
-                  className="flex-1 resize-none max-h-40 text-[14px] bg-gray-100 text-gray-900 rounded-2xl px-4 py-2.5 outline-none focus:bg-gray-50 focus:ring-2 focus:ring-[#1f4b7f]/30"
-                  style={{ fieldSizing: "content" } as React.CSSProperties}
-                />
-                <button
-                  onClick={send}
-                  disabled={!text.trim() || busy}
-                  aria-label="Envoyer"
-                  className="shrink-0 h-10 w-10 rounded-full bg-[#1f4b7f] text-white flex items-center justify-center disabled:opacity-40"
-                >
-                  <Send size={17} />
-                </button>
-              </div>
-              {canIa && <p className="text-[11px] text-violet-700 font-semibold mt-1 px-1">🤖 Après l'envoi, le bouton « Analyser et planifier la relance » sous le message demande à l'IA la marche à suivre.</p>}
-              <p className="text-[10.5px] text-gray-400 mt-1 px-1">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · tapez @ pour taguer (Carole, Mebarek, Alexis, Jonas) : la personne reçoit aussi le message sur son mail perso</p>
-            </div>
+            <Discussion key={lead.id} lead={lead} email={email} tab={tab} canIa={canIa} />
+            <Composeur key={`c-${lead.id}`} onEnvoyer={envoyer} canIa={canIa} zoneRef={zoneRef} />
           </>
         )}
       </SheetContent>
