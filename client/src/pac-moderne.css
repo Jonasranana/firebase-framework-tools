@@ -109,4 +109,5 @@
   html.dark .ip5-bandeau a + a::before { background:#ffffff2b }
   /* La place de la capsule est prise dans le pied de page, pas en bande blanche dessous */
   body:has(> .ip5-bandeau) footer { padding-bottom:calc(92px + env(safe-area-inset-bottom)) }
+  html.ip5-mod:not(.dark) :is(p,span)[class~="text-slate-400"]:is([class*="text-[11px]"],[class*="text-[12.5px]"]) { color:#64748b }
 }

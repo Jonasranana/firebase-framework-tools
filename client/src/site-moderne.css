@@ -8,11 +8,14 @@
   html.ip5-site .art-page section, html.ip5-site .site-legal section, html.ip5-site .art-page section > div.divide-y, html.ip5-site .site-legal section > div { padding:0!important }
   html.ip5-site .art-page section h2 { font-size:24px }
 
+  /* Petits textes : gris assez foncé pour être lus */
+  html.ip5-site:not(.dark) section:not(.site-fin *) :is(p,span,div)[class~="text-slate-400"]:not(.site-fin *), html.ip5-site:not(.dark) section p[class~="text-gray-400"] { color:#5f6f84 }
+
   /* Titres : à gauche, sans petite étiquette au-dessus */
   html.ip5-site .site-kicker { display:none }
   html.ip5-site .site-tete { text-align:left; margin-bottom:18px }
   html.ip5-site .site-tete p { margin:8px 0 0; font-size:15px; line-height:1.4; color:var(--gris) }
-  html.ip5-site section h2:not(.acc-bloc *) { color:var(--encre) }
+  html.ip5-site section h2:where(:not(.acc-bloc *)) { color:var(--encre) }
 
   /* Haut de page : clair, titre centré, photo, bouton orange */
   html.ip5-site .site-hero, html.ip5-site section.site-hero:not(.acc-hero) { background:linear-gradient(#dcebfb,var(--fond) 320px); padding:86px 0 0; color:var(--encre); overflow:visible }
@@ -85,8 +88,8 @@
   /* Aides */
   html.ip5-site .site-aides.site-hero > [aria-hidden] { display:none }
   html.ip5-site .site-aides h2 { margin-bottom:10px; font-size:min(36px,9vw); line-height:1.02 }
-  html.ip5-site .site-aides h2 span { color:#e8590c }
-  html.ip5-site.dark .site-aides h2 span { color:#ffab2e }
+  html.ip5-site .site-aides :is(h1,h2) span { color:#e8590c!important }
+  html.ip5-site.dark .site-aides :is(h1,h2) span { color:#ffab2e!important }
   html.ip5-site .site-aides ul { margin:22px 0 }
   html.ip5-site .site-aides .rounded-3xl { padding:22px 20px; border:1px solid var(--bord); box-shadow:0 1px 1px #0f2a470d,0 16px 30px -20px #0f2a4740 }
   html.ip5-site .site-aides .rounded-3xl > div { border-color:var(--bord); margin-bottom:20px; padding-bottom:16px }
@@ -142,5 +145,5 @@
 
   /* Villes voisines */
   html.ip5-site .site-villes .flex-wrap { display:grid; grid-template-columns:1fr 1fr }
-  html.ip5-site .site-villes a { border-radius:99px; padding:10px 6px; text-align:center; font-size:12.5px; letter-spacing:-.01em; background:var(--carte); border-color:var(--bord) }
+  html.ip5-site .site-villes a { border-radius:99px; display:flex; align-items:center; justify-content:center; padding:10px 6px; text-align:center; line-height:1.25; font-size:12.5px; letter-spacing:-.01em; background:var(--carte); border-color:var(--bord) }
 }
