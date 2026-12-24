@@ -16,16 +16,16 @@ const villes = [...fs.readFileSync(path.join(ROOT, "client/src/pages/PacVille.ts
 const articles = [...fs.readFileSync(path.join(ROOT, "client/src/pages/articles-data.ts"), "utf8").matchAll(/slug: "([^"]+)",[\s\S]*?category: "([^"]+)"/g)].map((m) => ({ slug: m[1], category: m[2] }));
 
 const pages = [
-  { name: "accueil", photo: "photo-03.png", pos: "50% 50%", title: "Pompe à chaleur<br>& solaire", sub: "Installateur RGE · Aides de l'État · Étude gratuite" },
+  { name: "accueil", photo: "photo-03.png", pos: "50% 50%", title: "Pompe à chaleur<br>& solaire", sub: "Pose par un artisan RGE · Prime CEE · Étude gratuite" },
   { name: "pompe-a-chaleur", photo: "photo-03.png", pos: "50% 50%", title: "Nos pompes<br>à chaleur", sub: "Installation RGE QualiPAC · Aides déduites du devis" },
-  { name: "simulateur", photo: "photo-03.png", pos: "50% 50%", title: "Simulez vos aides<br>en 2 minutes", sub: "MaPrimeRénov' · Primes CEE · Gratuit" },
+  { name: "simulateur", photo: "photo-03.png", pos: "50% 50%", title: "Simulez vos aides<br>en 2 minutes", sub: "Prime CEE · Gratuit" },
   { name: "solaire", photo: "photo-07.png", pos: "50% 45%", title: "Chauffe-eau<br>solaire", sub: "Eau chaude grâce au soleil · Aides de l'État" },
-  { name: "aides", photo: "photo-06.png", pos: "50% 50%", title: "MaPrimeRénov'<br>& primes CEE", sub: "Vos aides calculées et gérées par IP5 Énergie" },
+  { name: "aides", photo: "photo-06.png", pos: "50% 50%", title: "Votre prime CEE<br>pompe à chaleur", sub: "Calculée et gérée par IP5 Énergie" },
   { name: "realisations", photo: "../../client/public/images/realisations/interieur-pac-ballon.jpg", pos: "50% 40%", title: "Nos<br>réalisations", sub: "Des installations réelles, posées par nos équipes" },
   { name: "contact", photo: "photo-02.png", pos: "50% 35%", title: "Parlons de<br>votre projet", sub: "07 49 52 52 67 · Étude gratuite" },
   { name: "mon-projet", photo: "photo-01.png", pos: "50% 30%", title: "Votre projet<br>de pompe à chaleur", sub: "2 minutes · Gratuit · Sans engagement" },
   { name: "conseils", photo: "photo-01.png", pos: "50% 40%", title: "Conseils<br>& actus", sub: "Pompe à chaleur, aides, solaire : nos articles" },
-  ...villes.map((v) => ({ name: `pac-${v.slug}`, photo: "photo-03.png", pos: "50% 50%", title: `Pompe à chaleur<br>à ${v.nom}`, sub: "Installateur RGE · Aides de l'État · Étude gratuite" })),
+  ...villes.map((v) => ({ name: `pac-${v.slug}`, photo: "photo-03.png", pos: "50% 50%", title: `Pompe à chaleur<br>à ${v.nom}`, sub: "Pose par un artisan RGE · Prime CEE · Étude gratuite" })),
 ];
 
 const logo = "file://" + path.join(PUB, "images/email/logo-ip5-energie.png");

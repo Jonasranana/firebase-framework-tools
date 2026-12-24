@@ -37,6 +37,16 @@ test("revenus : étiquette à la couleur du profil, texte simple sinon", () => {
   assert.match(M.htmlLead({ incomeBracket: "Je ne sais pas" }), /">Je ne sais pas<\/td>/);
 });
 
+test("simulateur : question passée → « Pas répondu » en rouge, jamais ailleurs", () => {
+  const n = (d) => (M.htmlLead({ name: "X", avis, ...d }).match(/background-color:#d92d20[^>]*>Pas répondu</g) ?? []).length;
+  const tout = { simulationResult: "Bleu H1", incomeBracket: "Très modeste (bleu)", surface: 100, householdSize: "2", projectTiming: "Dès que possible" };
+  assert.equal(n(tout), 0);
+  assert.equal(n({ ...tout, surface: undefined, projectTiming: "" }), 2);
+  assert.equal(n({ simulationResult: "Zone H1" }), 4);
+  assert.equal(n({ requestType: "Demande de rappel" }), 0);
+  assert.equal(n({ via: "facebook", simulationResult: "x" }), 0);
+});
+
 test("rendez-vous : heure, pas avant, un seul bouton agenda", () => {
   const h = M.htmlLead({ name: "Marie", phone: "0600000000", avis, creneau, ficheUrl: "https://s.fr", icsUrl: "https://x/agendaRdv?lead=abc" });
   assert.match(h, />Demain</);

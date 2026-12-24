@@ -17,7 +17,7 @@ export type ClientView = {
 
 const STAGES = [
   { key: "etude", label: "Étude de votre projet", text: "Nous étudions votre situation et vérifions votre éligibilité aux aides." },
-  { key: "dossier", label: "Constitution du dossier", text: "Nous rassemblons vos pièces et préparons vos demandes MaPrimeRénov' et CEE." },
+  { key: "dossier", label: "Constitution du dossier", text: "Nous rassemblons vos pièces et préparons votre demande de prime CEE." },
   { key: "visite", label: "Visite technique", text: "Un professionnel vient étudier votre logement et valide la pompe à chaleur adaptée." },
   { key: "pose", label: "Installation", text: "Votre pompe à chaleur est posée par un artisan certifié RGE." },
   { key: "termine", label: "Mise en service", text: "Votre installation est terminée. Nous restons à votre disposition." },

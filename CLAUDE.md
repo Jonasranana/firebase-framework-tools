@@ -1150,4 +1150,56 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - À confirmer avec Jonas : les restes à charge affichés (`RESTE_A_CHARGE`) datent de l'ancien barème (MaPrimeRénov' + CEE), pas de celui du 11/12.
 - Même jour, retour de Jonas (capture de son téléphone) : titre du premier écran plus haut et plus gros (17 → 21 px au plus, selon la largeur), plus d'espace avant la maison, étoile toute petite en exposant (`.ip5-promesse`, `.ip5-asterisque` dans `index.css`). Vérifié : tsc 0 erreur, build OK, 360 × 740, 390 × 664, 412 × 740 (clair et sombre), 430 × 830, les deux titres du test A / B sur deux lignes, tout visible sans défiler sur /pac.
 - Même jour, retour de Jonas : le titre cachait le sol 3D. Le quadrillage monte maintenant derrière le titre jusqu'à l'en-tête, le texte est posé par-dessus (`solHaut` dans `IsometricHouseIllustration.tsx`, `index.css`). Les autres étapes ne changent pas. Mêmes vérifications, Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30).
+- Statut : « oui » de Jonas du 24/12, PR 544, version `c443b9d`, déploiement n° 663 réussi. Vérifié en ligne, sans envoyer de demande : titre, « Plus que 4 questions », résultat avant le téléphone, « Bon retour », accueil, /solaire et connexion du CRM sans erreur. À comparer le 31/12 : part des visiteurs de /pac qui choisissent leur chauffage (avant : 57 sur 455, du 17 au 24/12).
+
+### 2026-12-24 — /pac : clé juste devant la porte, question plus rapide (préparé, pas en ligne) ; restes à charge vérifiés
+
+- Demande de Jonas (« trop long, la clé tout proche de la porte »). `client/src/components/IsometricStepScenes.tsx` : la clé attend juste devant la serrure, dans l'axe, à toutes les réponses ; `client/src/pages/ip5-sections.tsx` : `DELAI_ANIMATION.ownerStatus` 1 550 → 850 ms.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; question suivante après 0,87 s (3 réponses, 360, 412 clair et sombre, ordinateur 1440 px), parcours complet 390 × 664 (fausse base, une demande), images de l'animation ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- **Restes à charge** (`RESTE_A_CHARGE`, rien modifié) : l'arrêté du 8/12/2026 fixe des volumes (kWh cumac), pas des euros ; 8 sites professionnels concordent avec le barème 2027 du CRM, texte officiel non lisible d'ici. La prime dépend du prix du MWh cumac payé par le délégataire : 13 / 7 € dans les réglages d'origine du CRM, 10 à 11,5 / 7 à 7,8 € dans les prix publiés. À confirmer avec Praimy avant de changer les montants.
+- Même jour, « oui mets la clé en ligne et remplace les montants » (Jonas) : plus aucun montant de reste à charge dans le simulateur (`RESTE_A_CHARGE` retiré ; résultats « zero » et « rac » réunis en « aides » dans `ip5-sections.tsx`). Bleu, Jaune et Violet voient « Vous avez droit aux aides* » et « Votre reste à charge exact, calculé avec un conseiller », avant le téléphone et sur l'écran final (prime CEE seule citée). Résumé dans la fiche : « droit aux aides annoncé, reste à charge à calculer avec le conseiller ». Rose, H3, locataire et cas à étudier inchangés.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, ordinateur 1440 et 1920 px, 4 profils (fausse base) ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Reste à corriger avec l'accord de Jonas : textes du site qui citent encore MaPrimeRénov', et la question fréquente de /pac « parfois quelques centaines d'euros ».
+- Statut : go de Jonas du 24/12, PR 545, version `a3d6e37`, déploiement n° 664 réussi. Vérifié en ligne, sans envoyer de demande : résultat sans montant, accueil, /solaire et connexion du CRM sans erreur.
+
+### 2026-12-24 — Textes MaPrimeRénov' du site corrigés (préparé, pas en ligne)
+
+- Demande de Jonas. Demandes « par geste » fermées depuis le 9/12/2026 (ToutSurMesFinances, Solteo, Hellio ; texte officiel non lu) : le site ne promet plus MaPrimeRénov' pour un équipement seul, l'aide citée est la prime CEE. Pages : accueil, /pac et départements, /pompe-a-chaleur et villes, /aides (carte MaPrimeRénov' « rénovation d'ampleur seulement » en dernier, nouvelle question), /solaire (« à partir de 0 € » retiré), /contact, simulateur, assistant du site, espace artisan. Logo MaPrimeRénov' retiré.
+- Aussi : descriptions Google (`client/index.html`, `scripts/generate-og-pages.mjs`), images de partage `og/simulateur.jpg` et `og/aides.jpg`, note du mail de bienvenue (`functions/bienvenue.js`), consignes de l'assistant du CRM (`relanceIA.js`), suivi client (`clientSpace`), modèle du mail LED (`index.js`).
+- Anciens articles non réécrits : encadré « Les règles ont changé depuis cet article » en haut de ceux d'avant le 9/12 qui citent MaPrimeRénov' (`Articles.tsx`).
+- Non modifié, à décider par Jonas : « jusqu'à 100 % » (titres de l'accueil, /pac, /aides, villes), « sans avancer d'argent », bandeau « avant le 31 décembre » (ordinateur), « certifié RGE QualiPAC » sur plusieurs pages alors qu'IP5 ne l'est pas encore. CRM interne non touché.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; 12 pages à 390, 1440 et 1920 px (aucune erreur, rien ne déborde) ; parcours du simulateur ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30). Aucun mail envoyé.
+- Statut : « oui mets tout en ligne et change les trois phrase » de Jonas du 24/12, PR 546, version `ea08b3a`, déploiement n° 665 réussi.
+
+### 2026-12-24 — Simulateur sur téléphone : département choisi du doigt, sans clavier (préparé, pas en ligne)
+
+- Demande de Jonas (capture de l'étape « Où se trouve votre maison ? »). `client/src/pages/ip5-sections.tsx` (`REGIONS`, `ChoixDepartement`) : 12 régions en boutons, puis les départements de la région ; toucher le département passe tout seul à la suite (0,7 s). « Taper mon code postal » garde l'ancienne case ; « Changer de région » ; « Retour » (page et téléphone) revient d'abord aux régions. Ordinateur inchangé (code postal). Toutes les pages du simulateur.
+- Conséquence : sans code postal tapé, la demande contient seulement le département (`postalCode` vide, comme avant le 24/12) : la ville est à demander au téléphone.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; 96 départements dans 12 régions, aucun nom coupé à 360 px, tout tient sans défiler ; parcours complets 360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830, ordinateur 1440 px ; accueil et /solaire ; 1920 px ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Même jour, doute de Jonas (« les Français et ce qu'ils savent ») : première question = **numéro de département** (`NumeroDepartement`), 10 gros chiffres dans la page, 2 touches, le nom s'affiche puis la suite arrive seule ; chiffres impossibles grisés ; 20 → choix entre les deux Corses ; un code postal tapé en entier ne répond pas à la question suivante. La liste par région reste derrière « Chercher par région » (remplace le lien du code postal). Mêmes vérifications refaites (4 téléphones, accueil, /solaire, ordinateur, retours, Pac Pac), aucune erreur.
+- Statut : « oui mets tout en ligne et change les trois phrase » de Jonas du 24/12, PR 546, version `ea08b3a`, déploiement n° 665 réussi.
+
+### 2026-12-24 — Trois phrases changées partout sur le site (go de Jonas)
+
+- « Jusqu'à 100 % d'aides » → « prime déduite du devis » (accueil, /pac et départements, villes, /aides, messages du locataire, espace client, mails de bienvenue et LED, descriptions Google). Titre A du test de /pac changé ce jour : ne pas comparer ses chiffres avec ceux d'avant. « Sans avancer d'argent » (titre B) gardé.
+- « Certifié RGE QualiPAC » à propos d'IP5 → « Pose par un artisan RGE QualiPAC » (site, assistant du site avec consigne de ne jamais dire le contraire, images de partage).
+- Bandeau « avant le 31 décembre » (`Bandeau31`) supprimé.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; 12 pages à 390, 1440 et 1920 px ; premier écran de /pac avec les deux titres sur 4 téléphones ; parcours complets ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : go de Jonas du 24/12, PR 546, version `ea08b3a`, déploiement n° 665 réussi. Hors code : les pubs Meta et le formulaire Facebook peuvent encore dire « 100 % » ou « 31 décembre » (à vérifier par Jonas).
+
+### 2026-12-24 — Simulateur : « Passer cette question » (préparé, pas en ligne)
+
+- Version courte (4 questions) préparée puis refusée par Jonas : il garde toutes les questions, mais on doit pouvoir continuer sans répondre à celles qui ne sont pas indispensables.
+- `client/src/pages/ip5-sections.tsx` (toutes les pages du simulateur) : lien « Passer cette question » en haut à droite (toujours visible, téléphone et ordinateur) sur la surface, le foyer, les revenus et le délai. Foyer passé → les revenus sont passés aussi (les tranches dépendent du foyer). Chauffage, logement, statut et département restent obligatoires.
+- Réponse passée : rien d'inventé dans la fiche (surface absente, autres champs vides). Sans revenus : nouveau résultat « Une prime est possible, son montant dépend de vos revenus » (fiche : « prime possible, revenus non donnés : à demander au téléphone »).
+- Aussi : écran d'attente « Calcul en cours » retiré, animations un peu plus courtes, ancien code des coordonnées en cours de route retiré. `CampagnePAC.tsx` : la reprise n'affiche pas une surface passée.
+- Chiffres (visiteurs de la pub, 9 au 15/12 et 17 au 24/12) : la surface fait partir 7 personnes sur 53. Reste à surveiller : 25 sur 57 s'arrêtent juste après le chauffage.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; parcours complets avec et sans réponses sur 360 × 740, 390 × 664, 412 × 740, 430 × 830 et ordinateur (fausse base) ; locataire, électrique, Rose, reprise, retours, accueil sombre ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : « ok » de Jonas du 24/12, PR 547, version `b794ac2`, déploiement n° 666 réussi. Vérifié en ligne sans envoyer de demande.
+
+### 2026-12-24 — Mail « Nouveau lead » : « Pas répondu » en rouge, département corrigé (préparé, pas en ligne)
+
+- Demande de Jonas. `functions/mailEquipe.js` (`htmlLead`) : pour une demande du simulateur, revenus, surface, foyer et échéance sans réponse affichent l'étiquette rouge « Pas répondu ». Rien de changé pour les demandes de rappel et les leads Facebook.
+- Défaut corrigé (`functions/metaLeadResume.js`) : sans code postal, le simulateur envoie « 59 - Nord », que le mail lisait mal (« 59 - NORD · ? ») ; l'alerte zone H3 ne sortait pas non plus. La fiche du CRM n'était pas touchée.
+- Vérifié : 70 tests (2 nouveaux), aperçu du mail à 390 et 320 px sans débordement. Aucun mail envoyé. Client non modifié.
 - Statut : branche seulement, en attente du go de Jonas.

@@ -66,7 +66,8 @@ function resumeFacebook(details, postalCode) {
 // Même avis pour une demande du site (simulateur ou rappel), à partir des champs de ip5_leads.
 function resumeSite(d) {
   const dep = departement(d?.postalCode) || (d?.department ? (() => {
-    const code = String(d.department).trim().toUpperCase().padStart(2, "0");
+    // Le simulateur envoie « 59 - Nord » ; l'ancien format était « 59 ».
+    const code = String(d.department).split(" - ")[0].trim().toUpperCase().padStart(2, "0");
     return H3[code] ? { code, nom: H3[code], h3: true } : { code, nom: NOMS[code] ?? "", h3: false };
   })() : null);
   const rows = dep ? [["Département", `${dep.code} · ${dep.nom || "?"}${dep.h3 ? " (zone H3, bord de la Méditerranée)" : ""}`]] : [];

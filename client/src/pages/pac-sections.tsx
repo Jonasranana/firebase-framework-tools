@@ -376,7 +376,7 @@ const PAC_FAQ = [
   },
   {
     q: "Combien coûte une pompe à chaleur, aides déduites ?",
-    a: "Tout dépend de votre logement et de vos revenus. Avec MaPrimeRénov' et la prime CEE, le reste à charge est souvent bien plus faible qu'on ne l'imagine. Le simulateur vous donne une estimation gratuite en 2 minutes.",
+    a: "Tout dépend de votre logement et de vos revenus. La prime CEE est déduite directement de votre devis. Le simulateur vous dit gratuitement si vous y avez droit, puis un conseiller calcule votre reste à charge exact avec vous.",
   },
   {
     q: "Combien de temps dure l'installation ?",

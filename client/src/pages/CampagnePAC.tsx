@@ -49,7 +49,7 @@ import { DEPARTEMENTS, trouverDepartement, type Departement } from "@/lib/depart
 //
 // Objectif unique : convertir le clic d'une publicité en LEAD qualifié.
 // Le message du hero est calé (« message match ») sur l'angle des annonces :
-// l'ÉLIGIBILITÉ AUX AIDES (MaPrimeRénov' + CEE). On réutilise le simulateur
+// l'ÉLIGIBILITÉ AUX AIDES (prime CEE). On réutilise le simulateur
 // de captation de l'accueil : les leads partent dans la même collection
 // Firestore « ip5_leads » (puis sync Monday), avec source « landing-pac-meta »
 // enregistrée par le simulateur, et l'événement Meta Pixel « Lead » est
@@ -72,7 +72,7 @@ const scrollToSimulateur = (e: React.MouseEvent) => {
 const FAQ_ITEMS = [
   {
     q: "Combien coûte une pompe à chaleur, aides déduites ?",
-    a: "Tout dépend de votre logement et de vos revenus. Grâce à MaPrimeRénov' et à la prime CEE cumulées, le reste à charge est souvent bien plus faible qu'on ne l'imagine — parfois quelques centaines d'euros pour les foyers les plus modestes. Le simulateur vous donne une première estimation gratuite, et un conseiller la valide ensuite avec vous.",
+    a: "Tout dépend de votre logement et de vos revenus. La prime CEE, plus élevée depuis décembre 2026, est déduite directement de votre devis. Le simulateur vous dit gratuitement si vous y avez droit, puis un conseiller calcule votre reste à charge exact avec vous.",
   },
   {
     q: "Le simulateur m'engage-t-il à quelque chose ?",
@@ -80,7 +80,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Qui s'occupe des démarches administratives ?",
-    a: "Nous. Le montage des dossiers d'aides (MaPrimeRénov', CEE) est géré de A à Z par nos équipes. Les aides sont déduites directement de votre devis : vous ne faites pas l'avance de trésorerie.",
+    a: "Nous. Le montage du dossier de prime CEE est géré de A à Z par nos équipes. Les aides sont déduites directement de votre devis : vous ne faites pas l'avance de trésorerie.",
   },
   {
     q: "Suis-je éligible si je suis locataire ou en copropriété ?",
@@ -218,20 +218,10 @@ const TitrePac = () => {
     </>
   ) : (
     <>
-      Jusqu'à <span className={fort}>100&nbsp;% d'aides</span> pour votre pompe à chaleur
+      Votre pompe à chaleur, <span className={fort}>prime déduite du devis</span>
     </>
   );
 };
-
-// Bandeau « 31 décembre » (même message que les pubs Meta de décembre). Disparaît tout seul le 1er janvier 2027.
-const FIN_AIDES_2026 = Date.parse("2027-01-01T00:00:00+01:00");
-const Bandeau31 = ({ className = "" }: { className?: string }) =>
-  Date.now() < FIN_AIDES_2026 ? (
-    <p className={`inline-flex items-start gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-yellow-200 text-[#0b1a2c] font-bold shadow-lg shadow-amber-500/25 px-3.5 py-2 leading-snug ${className}`}>
-      <span aria-hidden="true">⏳</span>
-      <span>Les aides peuvent changer au 1er janvier : faites votre demande avant le 31 décembre</span>
-    </p>
-  ) : null;
 
 const QuickStart = ({ source, promesse }: { source: string; promesse: React.ReactNode }) => {
   const [heating, setHeating] = useState("");
@@ -459,7 +449,7 @@ const QuickStart = ({ source, promesse }: { source: string; promesse: React.Reac
               {[
                 `Chauffage : ${HEATING_OPTIONS.find((o) => o.value === commencee.currentHeating)?.label ?? commencee.currentHeating}`,
                 `${commencee.housingType}, ${commencee.ownerStatus.toLowerCase()}`,
-                ...(commencee.step > 3 ? [`${commencee.surface} m²${commencee.department ? ` · ${commencee.department.split(" - ").slice(1).join(" - ")}` : ""}`] : []),
+                ...(commencee.step > 3 ? [[commencee.surface > 0 ? `${commencee.surface} m²` : "", commencee.department.split(" - ").slice(1).join(" - ")].filter(Boolean).join(" · ")].filter(Boolean) : []),
               ].map((l) => (
                 <li key={l} className="flex items-center gap-2.5 font-semibold">
                   <CheckCircle2 size={18} className="shrink-0 text-emerald-600" /> {l}
@@ -684,7 +674,7 @@ const ChantierPreuve = () => (
 const METHODE = [
   { title: "Simulation", text: "Vos aides estimées en 1 minute." },
   { title: "Visite technique", text: "Un conseiller valide votre projet." },
-  { title: "Dossiers d'aides", text: "On monte MaPrimeRénov' et CEE." },
+  { title: "Dossiers d'aides", text: "On monte votre prime CEE." },
   { title: "Installation", text: "Pose par un artisan RGE QualiPAC." },
 ];
 
@@ -720,8 +710,7 @@ const SectionDepartement = ({ d }: { d: Departement }) => {
         </p>
         <p className="mb-4">
           IP5 Énergie accompagne les propriétaires de maison {d.dans}, à {d.chef} comme dans toutes les communes du département : étude gratuite,
-          calcul de vos aides <b className="font-semibold text-slate-800 dark:text-slate-100">MaPrimeRénov'</b> et{" "}
-          <b className="font-semibold text-slate-800 dark:text-slate-100">CEE</b>, montage des dossiers, puis installation par un artisan certifié
+          calcul de votre <b className="font-semibold text-slate-800 dark:text-slate-100">prime CEE</b>, montage du dossier, puis installation par un artisan certifié
           RGE QualiPAC. Les aides sont déduites directement de votre devis.
         </p>
         {voisins.length > 0 && (
@@ -758,8 +747,8 @@ const SectionDepartement = ({ d }: { d: Departement }) => {
 
 const TitreDepartement = ({ d }: { d: Departement }) => (
   <>
-    Pompe à chaleur {d.dans} : jusqu'à{" "}
-    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e8590c] to-[#f59f00] lg:from-amber-300 lg:to-yellow-200">100&nbsp;% d'aides</span>
+    Pompe à chaleur {d.dans},{" "}
+    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#e8590c] to-[#f59f00] lg:from-amber-300 lg:to-yellow-200">prime déduite du devis</span>
   </>
 );
 
@@ -769,7 +758,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
   // Département : description et adresse de référence propres à la page (Google).
   React.useEffect(() => {
     if (!dep) return;
-    const desc = `Pompe à chaleur ${dep.dans} (${dep.code}) : jusqu'à 100 % d'aides MaPrimeRénov' et CEE. Étude gratuite, dossiers gérés par IP5 Énergie, pose par un artisan RGE.`;
+    const desc = `Pompe à chaleur ${dep.dans} (${dep.code}) : prime CEE déduite du devis. Étude gratuite, dossier de prime CEE géré par IP5 Énergie, pose par un artisan RGE.`;
     let m = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
     if (!m) {
       m = document.createElement("meta");
@@ -808,16 +797,13 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
           <div className="lg:grid lg:grid-cols-12 gap-14 2xl:gap-20 items-center">
             <div className="hidden lg:block lg:col-span-6 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
-                <ShieldCheck size={16} className="text-amber-200" /> {dep ? `${dep.nom} (${dep.code}) · Aides 2026 : MaPrimeRénov' et prime CEE` : "Aides 2026 : MaPrimeRénov' et prime CEE"}
+                <ShieldCheck size={16} className="text-amber-200" /> {dep ? `${dep.nom} (${dep.code}) · Aides 2026 : prime CEE` : "Aides 2026 : prime CEE"}
               </div>
               <h1 className="text-[3.4rem] xl:text-[3.9rem] 2xl:text-[4.6rem] min-[2200px]:text-[5.4rem] font-extrabold tracking-tight leading-[1.05] mb-6 text-white">
                 {titre}
-              </h1>
-              <Bandeau31 className="mb-6 text-lg" />
-              <p className="text-xl 2xl:text-2xl text-white/80 mb-9 max-w-xl 2xl:max-w-2xl leading-relaxed">
-                Remplacez votre ancienne chaudière et divisez votre facture de chauffage. Avec{" "}
-                <b className="font-semibold text-white">MaPrimeRénov'</b> et la{" "}
-                <b className="font-semibold text-white">prime CEE</b> cumulées, découvrez en 1 minute vos aides.
+              </h1><p className="text-xl 2xl:text-2xl text-white/80 mb-9 max-w-xl 2xl:max-w-2xl leading-relaxed">
+                Remplacez votre ancienne chaudière et divisez votre facture de chauffage. Avec la{" "}
+                <b className="font-semibold text-white">prime CEE</b>, découvrez en 1 minute vos aides.
               </p>
               <div className="flex flex-row gap-3">
                 <a

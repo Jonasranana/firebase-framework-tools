@@ -21,7 +21,7 @@ export const SolarStatsBand = () => (
         {[
           { stat: "70 %", title: "de votre eau chaude par le soleil", text: "Jusqu'à 70 % des besoins en eau chaude, selon la région et l'installation." },
           { stat: "2 en 1", title: "eau chaude et chauffage", text: "Avec un système solaire combiné, le soleil aide aussi à chauffer la maison." },
-          { stat: "2 aides", title: "cumulables pour financer le projet", text: "MaPrimeRénov' et prime CEE, déduites de votre devis selon éligibilité." },
+          { stat: "Prime CEE", title: "pour financer le projet", text: "Déduite de votre devis, selon éligibilité." },
         ].map((a, i) => (
           <div
             key={a.stat}
@@ -188,7 +188,7 @@ const OFFERS = [
       "Quelques mètres carrés de capteurs sur le toit",
       "Un ballon solaire qui remplace votre chauffe-eau",
       "Jusqu'à 70 % de votre eau chaude par le soleil",
-      "Éligible à MaPrimeRénov' et à la prime CEE",
+      "Éligible à la prime CEE",
     ],
   },
   {
@@ -200,7 +200,7 @@ const OFFERS = [
       "Une surface de capteurs plus grande",
       "Un ballon qui alimente aussi le chauffage",
       "Idéal avec un plancher chauffant ou des radiateurs basse température",
-      "Éligible à MaPrimeRénov' et à la prime CEE",
+      "Éligible à la prime CEE",
     ],
   },
 ];

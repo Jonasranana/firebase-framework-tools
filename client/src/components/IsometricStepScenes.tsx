@@ -34,11 +34,11 @@ const CSS = `
   .iso-pin-flotte { animation: iso-pin 2.4s ease-in-out infinite; }
   .iso-cle { animation: iso-cle 2.6s ease-in-out infinite; }
   @keyframes iso-cle { 0%,100% { transform: rotate(-7deg) translateY(-1px) } 50% { transform: rotate(7deg) translateY(1px) } }
-  .iso-cle-entre { animation: iso-cle-entre .2s ease-in .5s both; }
+  .iso-cle-entre { animation: iso-cle-entre .14s ease-in .16s both; }
   @keyframes iso-cle-entre { from { transform: translateX(0) } to { transform: translateX(3.2px) } }
-  .iso-cle-tige { animation: iso-cle-tige .2s ease-in .5s both; }
+  .iso-cle-tige { animation: iso-cle-tige .14s ease-in .16s both; }
   @keyframes iso-cle-tige { from { transform: scaleX(1) } to { transform: scaleX(.2) } }
-  .iso-cle-tourne { animation: iso-cle-tourne .22s ease-in-out .74s both; }
+  .iso-cle-tourne { animation: iso-cle-tourne .15s ease-in-out .3s both; }
   @keyframes iso-cle-tourne { from { transform: scaleY(1) } to { transform: scaleY(.22) } }
   @keyframes iso-pin { 0%,100% { transform: translateY(-4px) } 50% { transform: translateY(2px) } }
   .iso-radar { animation: iso-radar 1.6s ease-out 2 both; transform-box: fill-box; transform-origin: center; }
@@ -153,9 +153,9 @@ export const Flocons = () => (
 );
 
 // ── « Vous êtes… ? » : la maison et sa clé dorée ─────────────────────────────
-//   propriétaire         → la clé vient devant la porte, la maison s'allume
-//   bientôt propriétaire → panneau « Vendu » devant la maison, la clé s'approche
-//   locataire            → la clé reste à l'écart, grisée
+//   propriétaire         → la clé, déjà devant la porte, tourne et la porte s’ouvre
+//   bientôt propriétaire → panneau « Vendu », la clé attend devant la porte
+//   locataire            → la clé recule un peu, grisée
 export type Statut = "proprietaire" | "bientot" | "locataire";
 export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut | null; surface: number }) {
   const id = useId().replace(/:/g, "");
@@ -172,14 +172,14 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
   const AXE = -30;
   const RECUL = 2.4;
   const approche: [number, number] = [serX - RECUL * 0.866, serY + RECUL * 0.5];
-  const repos: [number, number] = [224, 86];
+  // Au repos, la clé attend juste devant la serrure, déjà dans l'axe : au
+  // toucher elle n'a presque pas de chemin à faire.
+  const devant = (d: number, e: number) => `translate(${(serX - d * 0.866).toFixed(1)}px, ${(serY + d * 0.5).toFixed(1)}px) rotate(${AXE}deg) scale(${e})`;
   const cle = proprio
     ? `translate(${approche[0].toFixed(1)}px, ${approche[1].toFixed(1)}px) rotate(${AXE}deg) scale(.75)`
-    : bientot
-      ? `translate(${repos[0] - 18}px, ${repos[1] + 2}px) rotate(-10deg) scale(1.7)`
-      : loc
-        ? `translate(${repos[0] + 12}px, ${repos[1] + 10}px) scale(1.55)`
-        : `translate(${repos[0]}px, ${repos[1]}px) scale(1.8)`;
+    : loc
+      ? devant(14, 1.2)
+      : devant(7, 1.3);
   // Porte ouverte : ouverture éclairée + battant tourné vers l'extérieur (gonds en x0).
   const w = P.x1 - P.x0;
   const ang = (72 * Math.PI) / 180;
@@ -211,7 +211,7 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
       {/* Serrure dorée sur la porte */}
       <circle cx={serX} cy={serY} r={0.9} fill={OR} stroke="#92400E" strokeWidth={0.3} />
       {/* Porte qui s'ouvre (propriétaire), une fois la clé tournée */}
-      <g style={{ opacity: proprio ? 1 : 0, transition: `opacity .25s ease ${proprio ? ".98s" : "0s"}` }}>
+      <g style={{ opacity: proprio ? 1 : 0, transition: `opacity .2s ease ${proprio ? ".45s" : "0s"}` }}>
         <polygon points={flaque} fill={OR} opacity={0.35} filter={`url(#l-${id})`} />
         <polygon points={ouverture} fill={`url(#int-${id})`} />
         <polygon points={battant} fill="#2B4C75" stroke={TRAIT} strokeWidth={0.5} strokeLinejoin="round" />
@@ -226,7 +226,7 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
         </text>
       </g>
       {/* La clé : elle va à la serrure, entre, tourne, puis la porte s'ouvre. */}
-      <g style={{ transform: cle, transformBox: "view-box", transformOrigin: "0 0", transition: `transform .5s cubic-bezier(.45,.05,.25,1), opacity .2s ease ${proprio ? "1s" : "0s"}`, opacity: proprio ? 0 : loc ? 0.65 : 1 }}>
+      <g style={{ transform: cle, transformBox: "view-box", transformOrigin: "0 0", transition: `transform .16s ease-out, opacity .15s ease ${proprio ? ".45s" : "0s"}`, opacity: proprio ? 0 : loc ? 0.65 : 1 }}>
         <g className={proprio ? "iso-cle-entre" : "iso-cle"} style={{ transformBox: "fill-box", transformOrigin: "20% 50%" }}>
           {/* Anneau et collet (restent dehors, tournent d'un quart de tour) */}
           <g className={proprio ? "iso-cle-tourne" : undefined} style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}>

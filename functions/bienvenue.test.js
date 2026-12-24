@@ -29,11 +29,11 @@ test("mail : Carole, appel de 5 minutes, lien espace seulement s'il est fourni, 
   assert.doesNotMatch(avec, /pac-chappee|pac-daikin|pac-hiver/);
   assert.match(avec, /de A à Z/);
   assert.match(avec, /mon-espace\?d=abc/);
-  assert.match(avec, /MaPrimeRénov' ne financera plus/);
+  assert.match(avec, /MaPrimeRénov' ne finance plus/);
   assert.doesNotMatch(avec, /pac-atlantic-isilia/);
   const sans = B.htmlBienvenue({ prenom: "<b>x</b>", maintenant: Date.parse("2027-01-02T10:00:00Z") });
   assert.doesNotMatch(sans, /mon-espace/);
-  assert.doesNotMatch(sans, /MaPrimeRénov' ne financera plus/);
+  assert.doesNotMatch(sans, /MaPrimeRénov' ne finance plus/);
   assert.match(sans, /avis d'imposition/);
   assert.match(sans, /&lt;b&gt;x&lt;\/b&gt;/);
 });

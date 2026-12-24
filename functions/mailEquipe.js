@@ -113,8 +113,14 @@ const valeurHtml = (libelle, v) => {
   return p ? etiquetteHtml(esc(v), p[1], p[2]) : esc(v);
 };
 
+// Questions que le client peut passer dans le simulateur : « Pas répondu » en rouge, pour les demander au téléphone (Jonas, 24/12).
+const FACULTATIVES = ["Revenus", "Surface", "Foyer", "Échéance"];
+const PAS_REPONDU = etiquetteHtml("Pas répondu", ROUGE);
+
 // Nouveau lead (site, demande de rappel ou formulaire Facebook). d : champs bruts de la demande.
 function htmlLead(d) {
+  const simulateur = !!d.simulationResult && !d.requestType && d.via !== "facebook";
+  const rempli = (v) => (typeof v === "string" || typeof v === "number") && !!String(v).trim();
   const lignes = [
     ["Revenus", d.incomeBracket],
     ["Projet", d.projectType],
@@ -128,10 +134,10 @@ function htmlLead(d) {
     ...(d.extraRows ?? []),
     ["E-mail", d.email],
     ["Résultat affiché", d.simulationResult],
-  ].filter(([, v]) => (typeof v === "string" || typeof v === "number") && String(v).trim());
+  ].filter(([l, v]) => rempli(v) || (simulateur && FACULTATIVES.includes(l)));
   const origine = d.via === "facebook" ? "formulaire Facebook" : "site";
   const etiquette = d.creneau ? "Nouveau lead avec rendez-vous" : /rappel/i.test(d.requestType || "") ? "Nouveau lead, demande de rappel" : "Nouveau lead";
-  const infos = [...lignes, ["Vient du", origine]].map(([l, v]) => [l, valeurHtml(l, v)]);
+  const infos = [...lignes, ["Vient du", origine]].map(([l, v]) => [l, rempli(v) ? valeurHtml(l, v) : PAS_REPONDU]);
   return coque({
     type: "lead",
     etiquette,
