@@ -1137,3 +1137,15 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 68 tests. Premier écran à 360 × 740, 390 × 664, 412 × 740 (clair et sombre), 430 × 830 : tout visible sans défiler. 13 saisies de code postal ; parcours complet jusqu'au résultat avec une fausse base (une demande, 33000 et 33 - Gironde) ; accueil et /solaire en sombre ; ordinateur 1440 px ; Pub Meta à 1440, 1920 px et iPhone ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30) ; aucune erreur. Non vérifié : le vrai serveur du compteur (seulement sa règle).
 - Statut : « Ok top » de Jonas du 24/12, PR 543, version `f585889`, déploiement n° 662 réussi. Vérifié en ligne : /pac (phrase, 33000 → Gironde), accueil, /solaire et connexion du CRM sans erreur ; nouvelles pages du CRM publiées (non ouvertes avec un vrai compte).
 - Idées proposées à Jonas en maquettes (rien de fait) : 1) fioul et gaz en grand au premier écran, 2) « Plus que 3 questions », 3) résultat affiché avant le téléphone, 4) reprendre une simulation commencée.
+
+### 2026-12-24 — Simulateur : les 4 idées des maquettes (préparé, pas en ligne)
+
+- Demande de Jonas : mettre en place les 4 maquettes, garder l'électrique (radiateurs à eau : ils peuvent aussi).
+- **Premier écran de /pac, téléphone** (`CampagnePAC.tsx`) : Fioul et Gaz en grand, « Électrique · radiateurs à eau » et « Autre · bois, propane… » juste dessous ; « Résultat en 1 minute, sans inscription pour commencer ».
+- **« Plus que N questions »** (`ip5-sections.tsx`, `questionsRestantes`) : à partir du code postal (4, 3, 2, dernière) ; bandeau sur téléphone, pastille de l'en-tête sur ordinateur.
+- **Résultat avant le téléphone** (`apercu`, même calcul que l'écran final), puis prénom et téléphone seulement : plus de nom de famille. Textes à part pour Rose, H3, locataire, électrique avec radiateurs à eau. « Radiateurs à eau : oui / ne sait pas » ajouté au « Résultat affiché » de la demande.
+- **Reprendre** (/pac seulement) : premières réponses gardées 14 jours sur l'appareil du visiteur (`ip5-simu-reprise`), jamais les coordonnées, le foyer ni les revenus ; effacé après l'envoi ou « Recommencer du début ».
+- Défaut corrigé : à la question du code postal, sur téléphone, le dessin de la carte passait par-dessus « Retour », qui ne réagissait pas.
+- Vérifié : tsc 0 erreur, build OK, 68 tests ; parcours complets avec une fausse base (360 × 740, 390 × 664 sombre, 412 × 740, 430 × 830, ordinateur 1440 px), une seule demande à chaque fois ; électrique, Violet, Rose, H3, locataire ; reprise, retours, recommencer ; accueil et /solaire ; règles Firestore lues (`ip5_leads` : création libre, prénom seul accepté) ; Pac Pac Tableau (vert 7, orange 5) et Liste (vert 20, orange 30), aucune erreur.
+- À confirmer avec Jonas : les restes à charge affichés (`RESTE_A_CHARGE`) datent de l'ancien barème (MaPrimeRénov' + CEE), pas de celui du 11/12.
+- Statut : branche seulement, en attente du go de Jonas.
