@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ShieldCheck, CheckCircle2, ArrowRight, Phone, ClipboardCheck, Home, FileText, Wrench } from "lucide-react";
 import AccueilTel from "./AccueilTel";
+import { useTelephone } from "./style-tel";
 import {
   PageLayout,
   Simulator,
@@ -14,16 +15,8 @@ import {
 // Page d'accueil d'IP5 Énergie : accroche + simulateur (capture de leads),
 // gages de confiance, avantages de la pompe à chaleur, et raccourcis vers les
 // pages détaillées (nos pompes à chaleur, aides de l'État, réalisations).
-const TELEPHONE = "(max-width: 1023px)";
-
 const IP5Energie = () => {
-  const [tel, setTel] = useState(() => window.matchMedia(TELEPHONE).matches);
-  useEffect(() => {
-    const m = window.matchMedia(TELEPHONE);
-    const suivre = () => setTel(m.matches);
-    m.addEventListener("change", suivre);
-    return () => m.removeEventListener("change", suivre);
-  }, []);
+  const tel = useTelephone();
   return tel ? <AccueilTel /> : <AccueilOrdinateur />;
 };
 

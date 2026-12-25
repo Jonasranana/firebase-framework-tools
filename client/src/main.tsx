@@ -2,9 +2,12 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import { notePub } from "./lib/pubOrigine";
+import { accordPub, demarrerSuivi } from "./lib/accordPub";
 
-// Garde la pub d'origine du visiteur (paramètres utm du lien) pour la joindre à sa demande.
-notePub();
+// Pub d'origine du visiteur (paramètres utm du lien), pour la joindre à sa demande.
+notePub(accordPub() === "oui");
+// Pixel Meta : seulement si le visiteur a accepté.
+demarrerSuivi();
 
 // Après une mise en ligne, un visiteur dont la page était déjà ouverte peut
 // demander un morceau de code qui n'existe plus (nom changé) : la page

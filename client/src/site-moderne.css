@@ -1,0 +1,157 @@
+/* Pages intérieures sur téléphone (24/12/2026), au style de l'accueil et de /pac.
+   Tout est limité à html.ip5-site, posé par StyleTel : ni l'ordinateur, ni le CRM.
+   Couleurs (--fond, --carte, --bord, --encre, --gris) : accueil-moderne.css. */
+@media (max-width:1023px) {
+  html.ip5-site section:not(.acc-hero):not(.acc-bloc):where(:not(.pac-haut)) { background:none; border:0; padding:38px 0 0 }
+  html.ip5-site section:not(.acc-hero):not(.acc-bloc):where(:not(.pac-haut)) > div:not(.fixed):not([aria-hidden]) { padding-inline:16px }
+  html.ip5-site section:not(.acc-hero):not(.acc-bloc):where(:not(.pac-haut)):last-of-type { padding-bottom:36px }
+  html.ip5-site .art-page section, html.ip5-site .site-legal section, html.ip5-site .art-page section > div.divide-y, html.ip5-site .site-legal section > div { padding:0!important }
+  html.ip5-site .art-page section h2 { font-size:24px }
+
+  /* Petits textes : gris assez foncé pour être lus */
+  html.ip5-site:not(.dark) section:not(.site-fin *) :is(p,span,div)[class~="text-slate-400"]:not(.site-fin *), html.ip5-site:not(.dark) section p[class~="text-gray-400"] { color:#5f6f84 }
+
+  /* Titres : à gauche, sans petite étiquette au-dessus */
+  html.ip5-site .site-kicker { display:none }
+  html.ip5-site .site-tete { text-align:left; margin-bottom:18px }
+  html.ip5-site .site-tete p { margin:8px 0 0; font-size:15px; line-height:1.4; color:var(--gris) }
+  html.ip5-site section h2:where(:not(.acc-bloc *)) { color:var(--encre) }
+
+  /* Haut de page : clair, titre centré, photo, bouton orange */
+  html.ip5-site .site-hero, html.ip5-site section.site-hero:not(.acc-hero) { background:linear-gradient(#dcebfb,var(--fond) 320px); padding:86px 0 0; color:var(--encre); overflow:visible }
+  html.ip5-site.dark .site-hero, html.ip5-site.dark section.site-hero:not(.acc-hero) { background:linear-gradient(#16304f,var(--fond) 320px) }
+  html.ip5-site .site-hero h1 { margin:0; text-align:center; font-size:clamp(28px,8.4vw,36px); line-height:1.06; letter-spacing:-.045em; font-weight:780; color:var(--encre); text-wrap:balance }
+  html.ip5-site .site-hero h1 span { color:#e8590c }
+  html.ip5-site.dark .site-hero h1 span { color:#ffab2e }
+  html.ip5-site .site-hero h1 + p { margin:10px auto 0; max-width:22em; text-align:center; font-size:16px; line-height:1.35; color:var(--gris) }
+  html.ip5-site .site-hero h1 + p b { color:var(--encre) }
+  html.ip5-site .site-hero h1 ~ div, html.ip5-site .site-hero h1 ~ div .acc-action { margin-top:18px }
+  html.ip5-site .site-hero .mt-8 { margin-top:18px }
+  html.ip5-site .site-hero img.object-cover { height:clamp(190px,calc(100svh - 500px),300px); border-radius:28px; box-shadow:0 22px 40px -24px #0f2a4780 }
+  html.ip5-site .site-hero .acc-action { padding:0; margin-top:34px }
+  html.ip5-site .site-hero h1 ~ .acc-action { margin-top:20px }
+  html.ip5-site .acc-action a.acc-orange { color:#1c0d04 }
+  .site-photo { position:absolute; left:16px; top:14px; width:calc(100% - 32px); height:calc(100% - 34px); object-fit:cover; object-position:50% 45%; border-radius:28px; box-shadow:0 22px 40px -24px #0f2a4780 }
+
+  /* Anciens blocs bleu nuit : clairs */
+  html.ip5-site .site-nuit { color:var(--encre) }
+  html.ip5-site .site-nuit .text-white:not([class*="bg-"]), html.ip5-site .site-nuit h1, html.ip5-site .site-nuit h2, html.ip5-site .site-nuit h3, html.ip5-site .site-nuit h4 { color:var(--encre) }
+  html.ip5-site .site-nuit [class*="text-blue-100"], html.ip5-site .site-nuit [class*="text-white/"], html.ip5-site .site-nuit .text-slate-500 { color:var(--gris) }
+  html.ip5-site .site-nuit .text-amber-200 { color:#f97316 }
+  html.ip5-site .site-carte { background:var(--carte); border:1px solid var(--bord); box-shadow:0 1px 1px #0f2a470d,0 16px 30px -20px #0f2a4740 }
+  html.ip5-site .site-pale { background:linear-gradient(135deg,#f3f9ff,#cfe6fd); border:1px solid #0f2a470f; border-radius:26px }
+  html.ip5-site.dark .site-pale { background:linear-gradient(135deg,#142238,#17395f); border-color:#ffffff14 }
+
+  /* Chiffres : chacun sa couleur, comme sur l'accueil */
+  html.ip5-site .site-chiffres { grid-template-columns:1fr 1fr; gap:10px; border:0 }
+  html.ip5-site .site-chiffres > div { display:block; border:1px solid #0f2a470f; border-radius:26px; padding:20px 18px; background:linear-gradient(135deg,#f3f9ff,#cfe6fd) }
+  html.ip5-site .site-chiffres dt { width:max-content; padding-right:.06em; font-size:46px; line-height:1; letter-spacing:-.045em; font-weight:800; color:transparent!important; background:linear-gradient(100deg,#4a9be8,#1d4e89); -webkit-background-clip:text; background-clip:text }
+  html.ip5-site .site-chiffres dd { margin-top:10px }
+  html.ip5-site .site-chiffres dd p { font-size:14px; line-height:1.4; color:#4b5d74 }
+  html.ip5-site .site-chiffres dd p:first-child { font-size:16.5px; line-height:1.2; color:#0f2a47 }
+  html.ip5-site .site-chiffres > div:first-child { grid-column:1/-1; background:linear-gradient(135deg,#fffaf0,#ffe2ae) }
+  html.ip5-site .site-chiffres > div:first-child dt { font-size:clamp(68px,21vw,88px); background-image:linear-gradient(100deg,#ffa81f,#f4600c) }
+  html.ip5-site .site-chiffres > div:last-child { background:linear-gradient(135deg,#f2fcf5,#cbefd7) }
+  html.ip5-site .site-chiffres > div:last-child dt { background-image:linear-gradient(100deg,#35c072,#12804a) }
+  html.ip5-site .site-chiffres.est-long > div:not(:first-child) dt { font-size:min(29px,7vw) }
+  html.ip5-site.dark .site-chiffres > div { border-color:#ffffff14; background:linear-gradient(135deg,#142238,#17395f) }
+  html.ip5-site.dark .site-chiffres dt { background-image:linear-gradient(100deg,#a9d5ff,#4a9be8) }
+  html.ip5-site.dark .site-chiffres dd p { color:#c6d2e0 }
+  html.ip5-site.dark .site-chiffres dd p:first-child { color:#fff }
+  html.ip5-site.dark .site-chiffres > div:first-child { background:linear-gradient(135deg,#1b2436,#4d3210) }
+  html.ip5-site.dark .site-chiffres > div:first-child dt { background-image:linear-gradient(100deg,#ffd05c,#ff8a00) }
+  html.ip5-site.dark .site-chiffres > div:last-child { background:linear-gradient(135deg,#13242a,#134430) }
+  html.ip5-site.dark .site-chiffres > div:last-child dt { background-image:linear-gradient(100deg,#a4f0c2,#35c072) }
+
+  html.ip5-site section ul.-mt-2, html.ip5-site section .grid.-mt-2 { margin-top:0 }
+
+  /* Cartes, pastilles d'icône, numéros */
+  html.ip5-site section .bg-white:not(#simulateur *):not(span):not(.absolute):not(.site-aides .inline-flex), html.ip5-site section [class~="dark:bg-slate-900"]:not(#simulateur *) { background-color:var(--carte); border-color:var(--bord) }
+  html.ip5-site section [class*="from-[#2b5a8f]"], html.ip5-site section span[class~="bg-[#0b1a2c]"][class*="rounded-full"], html.ip5-site section span[class~="bg-[#173a5e]"] { border-radius:15px; color:#fff; background:linear-gradient(145deg,#4a7fc1,#1d4e89); box-shadow:inset 0 1.5px 1px #ffffff8c,inset 0 -5px 9px #0000001f }
+  html.ip5-site section span[class~="bg-amber-300"][class*="rounded"]:not([class*="absolute"]) { border-radius:15px; color:#1c0d04; background:linear-gradient(145deg,#ffbe2e,#ff8a00) }
+  html.ip5-site .site-ligne { display:grid; grid-template-columns:48px 1fr; column-gap:14px; padding:16px; align-items:start }
+  html.ip5-site .site-ligne > span { grid-row:1 / span 4; margin:0; width:46px; height:46px }
+  html.ip5-site .site-ligne > :not(span) { grid-column:2 }
+
+  html.ip5-site.dark section :is(p,svg)[class~="text-[#2b5a8f]"] { color:#93c5fd }
+
+  html.ip5-site.dark section span.text-slate-600 { color:var(--gris) }
+  html.ip5-site .site-aides .rounded-3xl > a { font-size:15px }
+
+  /* Rangées à faire glisser */
+  html.ip5-site .site-glisse { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:16px; margin-inline:-16px; padding:0 16px 14px; scrollbar-width:none }
+  html.ip5-site .site-glisse > * { flex:0 0 84%; scroll-snap-align:start; opacity:1!important; transform:none!important }
+  html.ip5-site .site-glisse.est-petit > * { flex-basis:58% }
+  html.ip5-site #marques .mt-12 { margin-top:24px; margin-bottom:12px; text-align:left }
+  html.ip5-site #marques .mt-10 { margin-top:14px }
+
+  /* Aides */
+  html.ip5-site .site-aides.site-hero > [aria-hidden] { display:none }
+  html.ip5-site .site-aides h2 { margin-bottom:10px; font-size:min(36px,9vw); line-height:1.02 }
+  html.ip5-site .site-aides :is(h1,h2) span { color:#e8590c!important }
+  html.ip5-site.dark .site-aides :is(h1,h2) span { color:#ffab2e!important }
+  html.ip5-site .site-aides ul { margin:22px 0 }
+  html.ip5-site .site-aides .rounded-3xl { padding:22px 20px; border:1px solid var(--bord); box-shadow:0 1px 1px #0f2a470d,0 16px 30px -20px #0f2a4740 }
+  html.ip5-site .site-aides .rounded-3xl > div { border-color:var(--bord); margin-bottom:20px; padding-bottom:16px }
+  html.ip5-site .site-aides .gap-10 { gap:26px }
+
+  /* Contact */
+  html.ip5-site #rappel { padding:22px 18px; margin-bottom:34px }
+  html.ip5-site #rappel > p:first-child { display:none }
+  html.ip5-site #rappel h2 { margin:0 }
+  html.ip5-site #rappel input { border-radius:18px; min-height:54px; color:var(--encre); background:var(--fond); border:1px solid var(--bord) }
+  html.ip5-site #rappel input::placeholder { color:var(--gris) }
+  html.ip5-site #rappel .text-red-300 { color:#d92d20 }
+  html.ip5-site.dark #rappel .text-red-300 { color:#fca5a5 }
+  html.ip5-site section a.site-lien.site-lien.site-lien:not(#simulateur *) { background:linear-gradient(135deg,#fffaf0,#ffe2ae); border:1px solid #0f2a470f; box-shadow:none }
+  html.ip5-site.dark section a.site-lien.site-lien.site-lien:not(#simulateur *) { background:linear-gradient(135deg,#1b2436,#4d3210) }
+
+  /* Dernier bloc */
+  html.ip5-site .site-fin { padding:32px 20px 24px; border-radius:30px; text-align:center; background:radial-gradient(90% 80% at 85% 110%,#7a4a08 0,transparent 100%),#0f2a47 }
+  html.ip5-site .site-fin h2, html.ip5-site .site-fin h3 { color:#fff }
+  html.ip5-site .site-fin a[class*="amber-300"] { min-height:58px; border-radius:20px; font-size:17.5px; color:#1c0d04; background:linear-gradient(100deg,#ffbe2e,#ff8a00) }
+  html.ip5-site .site-fin a:not([class*="amber-300"]) { min-height:44px; padding-block:6px; border:0; background:none }
+
+  /* Conseils : une ligne par article */
+  html.ip5-site .art-filtres { flex-wrap:nowrap; overflow-x:auto; margin-inline:-16px; padding:0 16px 4px; scrollbar-width:none }
+  html.ip5-site .art-filtres button { flex:none; min-height:40px; color:var(--encre); background:var(--carte); border-color:var(--bord) }
+  html.ip5-site .art-filtres button[class*="bg-amber-300"] { color:#fff; background:#0f2a47; border-color:#0f2a47 }
+  html.ip5-site.dark .art-filtres button[class*="bg-amber-300"] { color:#0f2a47; background:#fff }
+  html.ip5-site .art-liste { padding:20px 16px 36px }
+  html.ip5-site .art-liste h2, html.ip5-site .art-liste h3 { color:var(--encre); letter-spacing:-.03em }
+  html.ip5-site .art-liste > a { display:block; margin:0 0 12px; padding:9px 9px 18px; border-radius:26px; background:var(--carte); border:1px solid var(--bord) }
+  html.ip5-site .art-liste > a > div:first-child { border-radius:19px; margin-bottom:14px }
+  html.ip5-site .art-liste > a > div + div { padding:0 9px }
+  html.ip5-site .art-liste > a h2 { margin:8px 0; font-size:24px; line-height:1.1 }
+  html.ip5-site .art-liste > a p { font-size:15px; line-height:1.4; margin-bottom:12px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden }
+  html.ip5-site .art-liste > .grid { gap:10px; border:0; padding:0 }
+  html.ip5-site .art-liste > .grid > a { display:grid; grid-template-columns:96px 1fr; column-gap:14px; align-items:center; padding:9px 14px 9px 9px; border-radius:24px; background:var(--carte); border:1px solid var(--bord) }
+  html.ip5-site .art-liste > .grid > a > div:first-child { margin:0; height:92px; border-radius:17px; grid-row:1 / span 2 }
+  html.ip5-site .art-liste > .grid > a > div:first-child > * { height:100%; aspect-ratio:auto }
+  html.ip5-site .art-liste > .grid > a > span, html.ip5-site .art-liste > .grid > a > p { display:none }
+  html.ip5-site .art-liste > .grid > a > h3 { margin:0; align-self:end; font-size:16px; line-height:1.2 }
+  html.ip5-site .art-liste > .grid > a > div:last-child { margin-top:6px; align-self:start }
+
+  /* Article et mentions légales */
+  html.ip5-site .art-page h1 { font-size:clamp(28px,8vw,34px); line-height:1.08; letter-spacing:-.04em; color:var(--encre) }
+  html.ip5-site .art-page h1 + p { font-size:18px; line-height:1.45; font-weight:400 }
+  html.ip5-site .art-page h2, html.ip5-site .art-page > div > h3 { letter-spacing:-.035em; line-height:1.12; color:var(--encre) }
+  html.ip5-site .art-page figure img { border-radius:28px; margin-inline:16px; width:calc(100% - 32px) }
+  html.ip5-site .art-page aside { border-radius:26px }
+  html.ip5-site .site-legal { padding:92px 0 36px }
+  html.ip5-site .site-legal h1 { margin-bottom:18px; font-size:32px; letter-spacing:-.045em; color:var(--encre) }
+  html.ip5-site .site-legal h1 + div { padding:22px 20px; border-radius:26px; background:var(--carte); border-color:var(--bord) }
+  html.ip5-site .site-legal h2 { font-size:19px; letter-spacing:-.025em }
+
+  /* Villes voisines */
+  html.ip5-site .site-villes .flex-wrap { display:grid; grid-template-columns:1fr 1fr }
+  html.ip5-site .site-villes a { border-radius:99px; display:flex; align-items:center; justify-content:center; padding:10px 6px; text-align:center; line-height:1.25; font-size:12.5px; letter-spacing:-.01em; background:var(--carte); border-color:var(--bord) }
+
+  /* /pac, sous le simulateur : les étapes sont déjà au-dessus, on garde l'essentiel sur les aides */
+  html.ip5-site .pac-haut ~ .site-aides .rounded-3xl { display:none }
+  html.ip5-site .pac-haut ~ .site-aides ul { margin-bottom:18px }
+  html.ip5-site .pac-details { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:16px; margin:10px -16px 0; padding:0 16px 14px; scrollbar-width:none }
+  html.ip5-site .pac-details figure { flex:0 0 42%; scroll-snap-align:start; border-radius:20px }
+  html.ip5-site .pac-details img { height:112px }
+  html.ip5-site .pac-details figcaption { padding:9px 6px 10px; font-size:13px }
+}

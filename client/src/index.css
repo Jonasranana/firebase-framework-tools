@@ -488,3 +488,9 @@ html.dark .ip5-simu .border-gray-200 { border-color: #334155 !important; }
   }
   html.dark .ip5-simu .ip5-flotte:not([class*="!bg-"]) { background-color: rgba(15, 23, 42, 0.86) !important; }
 }
+
+/* Numéro du département : case vide creuse (on ne la prend pas pour une touche), orange pour celle à remplir. */
+.ip5-vide { border-color: rgba(100, 130, 165, 0.45); border-style: dashed; }
+.ip5-vide-ici { border-color: #ff9d1c; border-style: solid; background-color: rgba(255, 157, 28, 0.14); }
+.ip5-vide-ici::after { content: ""; width: 2px; height: 24px; border-radius: 1px; background: #ff9d1c; animation: ip5-curseur 1.1s steps(1) infinite; }
+@keyframes ip5-curseur { 50% { opacity: 0; } }

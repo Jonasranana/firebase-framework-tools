@@ -8,6 +8,7 @@ import {
   submitCallbackRequest,
   type CallbackRequest,
 } from "./ip5-sections";
+import { StyleTel } from "./style-tel";
 import { FACEBOOK_URL, whatsappHref } from "./site-chrome";
 
 // Page « Contact » : demande de rappel (même circuit que le rappel de /pac :
@@ -133,12 +134,15 @@ const NEXT_STEPS = [
 
 const Contact = () => (
   <PageLayout title="Contact — IP5 Énergie" hideFloatingWhileVisible="rappel">
+    <StyleTel />
     <PageHero
       kicker="Contact"
       kickerIcon={Phone}
       title="Parlons de votre"
       highlight="projet"
       subtitle="Une question, un devis, un rendez-vous ? Notre équipe familiale vous répond directement. Choisissez simplement le moyen qui vous convient."
+      court="Une question, un devis, un rendez-vous ? Notre équipe vous répond."
+      bouton={false}
       image="/images/site/contact-conseillere.jpg"
       imageAlt="Une conseillère souriante, avec son casque téléphonique"
       imagePosition="50% 30%"
@@ -148,7 +152,7 @@ const Contact = () => (
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="lg:grid lg:grid-cols-12 lg:gap-10 items-start">
           {/* Demande de rappel */}
-          <div id="rappel" className="lg:col-span-5 mb-10 lg:mb-0 rounded-[1.75rem] bg-[#0b1a2c] text-white p-6 md:p-8 shadow-2xl scroll-mt-24">
+          <div id="rappel" className="lg:col-span-5 mb-10 lg:mb-0 site-nuit site-carte rounded-[1.75rem] bg-[#0b1a2c] text-white p-6 md:p-8 shadow-2xl scroll-mt-24">
             <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-amber-200">Rappel gratuit</p>
             <h2 className="text-2xl md:text-3xl font-extrabold mt-2">On vous rappelle</h2>
             <p className="text-white/70 mt-2 mb-6">Laissez vos coordonnées, un conseiller vous appelle pour parler de votre projet.</p>
@@ -188,7 +192,7 @@ const Contact = () => (
             </div>
             <a
               href="/#simulateur"
-              className="mt-4 flex items-center gap-4 rounded-2xl border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/20 p-5 hover:shadow-lg transition-shadow"
+              className="site-lien mt-4 flex items-center gap-4 rounded-2xl border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/20 p-5 hover:shadow-lg transition-shadow"
             >
               <span className="w-12 h-12 rounded-2xl bg-amber-300 text-[#0b1a2c] flex items-center justify-center flex-shrink-0">
                 <Calculator size={22} />
@@ -223,7 +227,7 @@ const Contact = () => (
         </ol>
         <p className="mt-12 text-center text-sm text-slate-400 max-w-2xl mx-auto">
           IP5 Énergie, entreprise familiale spécialiste des pompes à chaleur air/eau, posées par des
-          artisans RGE QualiPAC. Nous gérons vos démarches d'aides (prime CEE) de A à Z.
+          artisans RGE QualiPAC. Nous gérons vos démarches d'aides (prime CEE) de A à Z.
         </p>
       </div>
     </section>

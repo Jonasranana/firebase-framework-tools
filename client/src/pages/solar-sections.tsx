@@ -9,7 +9,7 @@ import { SectionHead } from "./ip5-sections";
 // ─────────────────────────────────────────────────────────────────────────
 
 export const SolarStatsBand = () => (
-  <section className="py-14 md:py-24 bg-[#0b1a2c] text-white">
+  <section className="site-nuit py-14 md:py-24 bg-[#0b1a2c] text-white">
     <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
       <SectionHead
         onDark
@@ -17,7 +17,7 @@ export const SolarStatsBand = () => (
         title="Le soleil chauffe votre eau"
         subtitle="Une énergie gratuite et inépuisable, captée sur votre toit."
       />
-      <dl className="grid md:grid-cols-3 md:divide-x divide-white/10 border-y border-white/10 md:border-y-0">
+      <dl className="site-chiffres est-long grid md:grid-cols-3 md:divide-x divide-white/10 border-y border-white/10 md:border-y-0">
         {[
           { stat: "70 %", title: "de votre eau chaude par le soleil", text: "Jusqu'à 70 % des besoins en eau chaude, selon la région et l'installation." },
           { stat: "2 en 1", title: "eau chaude et chauffage", text: "Avec un système solaire combiné, le soleil aide aussi à chauffer la maison." },
@@ -217,7 +217,7 @@ export const SolarOffersSection = () => (
         {OFFERS.map((o, i) => (
           <div
             key={o.short}
-            className={`relative rounded-2xl p-6 md:p-8 border ${
+            className={`${i ? "site-nuit site-pale" : ""} relative rounded-2xl p-6 md:p-8 border ${
               i === 0 ? "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800" : "bg-[#0b1a2c] text-white border-[#0b1a2c]"
             }`}
           >

@@ -74,60 +74,7 @@
     }
     </script>
 
-    <!-- ─── Meta Pixel (Facebook / Instagram Ads) ─────────────────────────
-         Mesure les conversions des campagnes publicitaires Meta.
-         Pixel « IP5 Énergie » — ID 1241790268079116, plus un second pixel
-         « IP5 Énergie - site » — ID 2258957188215331 (compte publicitaire
-         « Jonas PAC », pour tester une campagne sur un 2e compte). Chaque
-         événement ci-dessous est envoyé aux deux. Suit :
-           • PageView  → sur chaque page (ci-dessous)
-           • Lead      → à la soumission du simulateur (voir submitLead)
-         Pour changer de Pixel un jour : remplacez la valeur de META_PIXEL_ID.
-         La garde « REMPLACER » désactive proprement le bloc si on la remet.
-    ------------------------------------------------------------------------ -->
-    <script>
-      (function () {
-        var META_PIXEL_ID = "1241790268079116";
-        if (!META_PIXEL_ID || META_PIXEL_ID.indexOf("REMPLACER") === 0) return;
-        !(function (f, b, e, v, n, t, s) {
-          if (f.fbq) return;
-          n = f.fbq = function () {
-            n.callMethod
-              ? n.callMethod.apply(n, arguments)
-              : n.queue.push(arguments);
-          };
-          if (!f._fbq) f._fbq = n;
-          n.push = n;
-          n.loaded = !0;
-          n.version = "2.0";
-          n.queue = [];
-          // Le script Meta (lourd) est chargé une fois la page affichée :
-          // les événements sont mis en file d'attente d'ici là, rien n'est perdu.
-          var load = function () {
-            t = b.createElement(e);
-            t.async = !0;
-            t.src = v;
-            s = b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t, s);
-          };
-          var later = function () {
-            if (f.requestIdleCallback) f.requestIdleCallback(load, { timeout: 4000 });
-            else setTimeout(load, 1500);
-          };
-          if (b.readyState === "complete") later();
-          else f.addEventListener("load", later);
-        })(
-          window,
-          document,
-          "script",
-          "https://connect.facebook.net/en_US/fbevents.js",
-        );
-        window.fbq("init", META_PIXEL_ID);
-        window.fbq("init", "2258957188215331");
-        window.fbq("track", "PageView");
-      })();
-    </script>
-    <!-- ─── Fin Meta Pixel ─────────────────────────────────────────────── -->
+    <!-- Pixel Meta : chargé seulement si le visiteur accepte (src/lib/accordPub.ts). -->
   </head>
   <body>
     <div id="root"></div>

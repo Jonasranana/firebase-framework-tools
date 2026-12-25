@@ -1,3 +1,4 @@
+import { StyleTel } from "./style-tel";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "wouter";
 import {
@@ -142,17 +143,18 @@ export const ArticlesList = () => {
 
   return (
     <div dir="ltr" className="font-sans text-gray-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 min-h-screen">
+      <StyleTel barre />
       <SiteHeader />
 
-      <header className="pt-28 lg:pt-36 pb-10 lg:pb-14 bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white">
+      <header className="site-hero pt-28 lg:pt-36 pb-10 lg:pb-14 bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="inline-flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.18em] text-amber-200 mb-3"><span className="w-6 h-px bg-current opacity-70"></span>Le magazine d'IP5 Énergie</p>
+          <p className="site-kicker inline-flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.18em] text-amber-200 mb-3"><span className="w-6 h-px bg-current opacity-70"></span>Le magazine d'IP5 Énergie</p>
           <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-tight">Conseils <span className="text-amber-200">&amp; actus</span></h1>
           <p className="text-lg text-blue-100/80 max-w-2xl mt-3">
             Pompe à chaleur, aides de l'État, solaire : nos conseils et les dernières nouveautés de la rénovation
             énergétique, expliqués simplement.
           </p>
-          <div className="flex flex-wrap gap-2 mt-6">
+          <div className="art-filtres flex flex-wrap gap-2 mt-6">
             {["", ...categories].map((c) => (
               <button
                 key={c || "tout"}
@@ -170,7 +172,7 @@ export const ArticlesList = () => {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <main className="art-liste max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {hero && (
           <a href={`${SECTION_PATH}/${hero.slug}`} className="group grid md:grid-cols-5 gap-6 md:gap-10 items-center mb-14">
             <div className="md:col-span-3 overflow-hidden rounded-2xl">
@@ -263,7 +265,7 @@ const renderBlock = (block: ContentBlock, i: number) => {
             {block.items.map((f, j) => (
               <details key={j} className="group py-4">
                 <summary className="cursor-pointer list-none flex items-center justify-between gap-4 font-semibold text-gray-900 dark:text-white">
-                  {f.q}
+                  {f.q.replace(/ ([?!])/g, "\u00a0$1")}
                   <span className="text-[#2b5a8f] text-xl group-open:rotate-45 transition-transform">+</span>
                 </summary>
                 <p className="mt-2 text-gray-700 dark:text-slate-300 leading-relaxed">{f.a}</p>
@@ -356,9 +358,10 @@ export const ArticleDetail = () => {
 
   return (
     <div dir="ltr" className="font-sans text-gray-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 min-h-screen">
+      <StyleTel barre />
       <SiteHeader />
 
-      <article className="pt-24 lg:pt-32 pb-20">
+      <article className="art-page pt-24 lg:pt-32 pb-20">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="text-sm text-gray-500 dark:text-slate-400 mb-6 flex items-center gap-2">
             <a href="/" className="hover:text-[#2b5a8f]">Accueil</a>
@@ -402,7 +405,7 @@ export const ArticleDetail = () => {
             </aside>
           )}
           {article.keyPoints && article.keyPoints.length > 0 && (
-            <aside className="rounded-2xl bg-[#0f2b4a] text-white p-6 mb-8">
+            <aside className="site-nuit site-pale rounded-2xl bg-[#0f2b4a] text-white p-6 mb-8">
               <p className="text-xs font-extrabold uppercase tracking-wider text-amber-200 mb-3">L'essentiel</p>
               <ul className="space-y-2">
                 {article.keyPoints.map((k, j) => (
@@ -417,7 +420,7 @@ export const ArticleDetail = () => {
 
           <div>{article.content.map(renderBlock)}</div>
 
-          <div className="mt-12 rounded-3xl p-8 text-center text-white bg-[#0b1a2c]">
+          <div className="mt-12 site-fin rounded-3xl p-8 text-center text-white bg-[#0b1a2c]">
             <h3 className="tracking-tight text-2xl font-extrabold mb-2">Un projet de pompe à chaleur ou de solaire ?</h3>
             <p className="text-white/85 mb-5">Calculez vos aides en 2 minutes ou parlez directement à un conseiller IP5 Énergie.</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">

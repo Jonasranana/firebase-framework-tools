@@ -17,6 +17,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useLocation } from "wouter";
+import { EVT_REGLER } from "@/lib/accordPub";
 import { LOGO_FULL_D, LOGO_FULL_VIEWBOX } from "./ip5-logo";
 
 // Éléments d'en-tête, de pied de page et l'assistant IA, partagés entre la
@@ -361,6 +362,7 @@ export const SiteFooter = () => (
         <p className="flex flex-wrap gap-x-4 gap-y-2">
           <a href="/mentions-legales" className="hover:text-slate-300 transition-colors">Mentions légales</a>
           <a href="/confidentialite" className="hover:text-slate-300 transition-colors">Confidentialité</a>
+          <button type="button" onClick={() => window.dispatchEvent(new Event(EVT_REGLER))} className="hover:text-slate-300 transition-colors">Gérer mes cookies</button>
           <a href="/espace-pro" className="hover:text-slate-300 transition-colors">Espace artisans</a>
         </p>
       </div>

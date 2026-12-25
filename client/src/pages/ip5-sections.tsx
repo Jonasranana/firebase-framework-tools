@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pubOrigine } from "@/lib/pubOrigine";
+import { accordPub, signalerMeta } from "@/lib/accordPub";
 import {
   KeyRound,
   CalendarClock,
@@ -109,7 +110,7 @@ export const Kicker = ({
   onDark?: boolean;
 }) => (
   <span
-    className={`inline-flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.18em] mb-4 ${
+    className={`site-kicker inline-flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.18em] mb-4 ${
       onDark ? "text-amber-200" : "text-[#2b5a8f] dark:text-blue-300"
     }`}
   >
@@ -132,7 +133,7 @@ export const SectionHead = ({
   onDark?: boolean;
   align?: "center" | "left";
 }) => (
-  <div className={`${align === "center" ? "text-center mx-auto" : ""} max-w-3xl mb-10 md:mb-14`}>
+  <div className={`${align === "center" ? "text-center mx-auto" : ""} max-w-3xl mb-10 md:mb-14 site-tete`}>
     <Kicker onDark={onDark}>{kicker}</Kicker>
     <h2 className={`text-[28px] md:text-[2.5rem] leading-[1.15] font-extrabold tracking-tight ${onDark ? "text-white" : "text-[#0f2a47] dark:text-white"}`}>
       {title}
@@ -273,9 +274,8 @@ type SimulatorData = {
   householdSize: string;
   incomeBracket: string;
   projectTiming: string;
-  // Produit qui intéresse le prospect : « Pompe à chaleur », « Panneaux
-  // solaires » ou « Les deux ». Un seul formulaire couvre les deux offres
-  // (mêmes critères d'aides).
+  // Produit qui intéresse le prospect : « Panneaux solaires » sur /solaire,
+  // « Pompe à chaleur » partout ailleurs (Jonas, 25/12).
   projectType: string;
   firstName: string;
   lastName: string;
@@ -607,10 +607,10 @@ function getIncomeBrackets(department: string, householdSize: string) {
   const sizeIndex = Math.min(parseInt(householdSize, 10) || 1, 5) - 1;
   const [t1, t2, t3] = MPR_PLAFONDS[isIdf ? "idf" : "province"][sizeIndex];
   return [
-    { value: "Très modeste (bleu)", profile: "Bleu", dot: "bg-blue-600", label: "Revenus très modestes", range: `Moins de ${euros(t1)}` },
-    { value: "Modeste (jaune)", profile: "Jaune", dot: "bg-yellow-400", label: "Revenus modestes", range: `De ${euros(t1)} à ${euros(t2)}` },
-    { value: "Intermédiaire (violet)", profile: "Violet", dot: "bg-violet-500", label: "Revenus intermédiaires", range: `De ${euros(t2)} à ${euros(t3)}` },
-    { value: "Supérieur (rose)", profile: "Rose", dot: "bg-pink-500", label: "Revenus supérieurs", range: `Plus de ${euros(t3)}` },
+    { value: "Très modeste (bleu)", profile: "Bleu", dot: "bg-blue-600", range: `Moins de ${euros(t1)}` },
+    { value: "Modeste (jaune)", profile: "Jaune", dot: "bg-yellow-400", range: `De ${euros(t1)} à ${euros(t2)}` },
+    { value: "Intermédiaire (violet)", profile: "Violet", dot: "bg-violet-500", range: `De ${euros(t2)} à ${euros(t3)}` },
+    { value: "Supérieur (rose)", profile: "Rose", dot: "bg-pink-500", range: `Plus de ${euros(t3)}` },
   ];
 }
 
@@ -657,6 +657,7 @@ async function submitLead(
     // l'accueil, « landing-pac-meta » pour la campagne publicitaire Meta.
     // Utile pour mesurer le retour sur investissement des pubs.
     source,
+    accordPub: accordPub() || "non", // cookies de pub acceptés ? Sinon le serveur n'envoie rien à Meta
     ...extra,
     createdAt: fsMod.serverTimestamp(),
     // Passe à true quand le robot de synchronisation a copié le lead dans
@@ -677,7 +678,7 @@ async function submitLead(
     // qu'il apprenne à viser les propriétaires.
     // Appartement (« continuer quand même ») : même règle, Meta ne le compte pas.
     if (!horsPub(source) && data.ownerStatus !== "Locataire" && data.housingType !== "Appartement")
-      (window as any).fbq?.("track", "Lead", { content_category: source });
+      signalerMeta("Lead", source);
   } catch {
     /* le tracking ne doit jamais casser l'enregistrement du lead */
   }
@@ -730,6 +731,7 @@ export async function submitCallbackRequest(
     projectType: "Pompe à chaleur",
     consent: true,
     source,
+    accordPub: accordPub() || "non",
     createdAt: fsMod.serverTimestamp(),
     mondaySynced: false,
   });
@@ -737,7 +739,7 @@ export async function submitCallbackRequest(
   compterEtape(source, "lead");
   try {
     if (!horsPub(source))
-      (window as any).fbq?.("track", "Lead", { content_category: source });
+      signalerMeta("Lead", source);
   } catch {
     /* le tracking ne doit jamais casser l'enregistrement du lead */
   }
@@ -1058,7 +1060,7 @@ const TINTS: Record<Tint, { icon: string; ring: string; soft: string; dot: strin
 // Bouton de réponse : grande tuile (2 par ligne) ou ligne (liste). Quand on
 // le touche, il s'allume (contour coloré + coche) une fraction de seconde
 // avant de passer à la question suivante.
-const Choice = ({
+export const Choice = ({
   onClick,
   picked,
   dimmed,
@@ -1375,7 +1377,7 @@ const ChoixDepartement = ({ region, setRegion, value, touche, onChoisir }: {
   const tuile =
     "ip5-flotte bg-white border rounded-xl min-h-[46px] px-1.5 py-1 text-[13px] leading-[1.15] font-bold text-[#0f2a47] flex items-center justify-center text-center touch-manipulation select-none active:scale-[0.97] transition-[transform,border-color,opacity] duration-150 animate-in fade-in duration-200";
   return (
-    <div key={region} className="grid grid-cols-3 gap-1.5" role="group" aria-label={region ? `Départements : ${region}` : "Régions"}>
+    <div key={region} className="ip5-rep grid grid-cols-3 gap-1.5" role="group" aria-label={region ? `Départements : ${region}` : "Régions"}>
       {region
         ? deps.map((d) => {
             const [num, ...nom] = d.split(" - ");
@@ -1442,13 +1444,13 @@ const NumeroDepartement = ({ value, touche, onChoisir, onContinuer }: { value: s
   const possible = (c: string) => saisie.length !== 1 || departementsDuCode(saisie + c).length > 0;
   const caseChiffre = (i: number) => (
     <span
-      className={`ip5-flotte bg-white w-11 h-[50px] rounded-xl border-2 flex items-center justify-center text-[26px] font-extrabold text-[#0f2a47] tabular-nums ${dep ? "!border-amber-400" : i === saisie.length ? "border-[#2b5a8f]" : "border-slate-300"}`}
+      className={`${chiffres[i] ? "ip5-flotte bg-white" : `ip5-vide ${i === saisie.length ? "ip5-vide-ici" : ""}`} w-11 h-[50px] rounded-xl border-2 flex items-center justify-center text-[26px] font-extrabold text-[#0f2a47] tabular-nums ${dep ? "!border-amber-400" : ""}`}
     >
       {chiffres[i] ?? ""}
     </span>
   );
   return (
-    <div>
+    <div className="ip5-col">
       <div className="flex items-center justify-center gap-2 mb-3 min-h-[50px]">
         {caseChiffre(0)}
         {caseChiffre(1)}
@@ -1467,7 +1469,7 @@ const NumeroDepartement = ({ value, touche, onChoisir, onContinuer }: { value: s
           <button type="button" onClick={onContinuer} className="h-11 rounded-xl bg-amber-300 px-3 text-[14px] font-bold !text-[#0b1a2c] whitespace-nowrap">Continuer →</button>
         ) : null}
       </div>
-      <div className="grid grid-cols-5 gap-2" role="group" aria-label="Numéro du département">
+      <div className="ip5-rep grid grid-cols-5 gap-2" role="group" aria-label="Numéro du département">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((c) => (
           <button
             key={c}
@@ -1648,17 +1650,9 @@ export const Simulator = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
-  const projetParDefaut = useRef("");
-  // Pré-sélection du projet selon l'origine : PAC sur la landing PAC, solaire
-  // sur la landing solaire, « Les deux » sur le simulateur générique (site, SMS).
+  // La pub ne parle que de la pompe à chaleur : on ne demande plus le projet. Solaire seulement sur /solaire.
   useEffect(() => {
-    const s = effectiveSource.toLowerCase();
-    const def = s.includes("solaire")
-      ? "Panneaux solaires"
-      : s.includes("pac")
-        ? "Pompe à chaleur"
-        : "Les deux";
-    projetParDefaut.current = def;
+    const def = effectiveSource.toLowerCase().includes("solaire") ? "Panneaux solaires" : "Pompe à chaleur";
     setFormData((d) => (d.projectType ? d : { ...d, projectType: def }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1726,10 +1720,10 @@ export const Simulator = ({
   // Temps laissé pour voir l'animation du dessin avant la question suivante
   // (la clé qui va à la porte, la famille qui apparaît, l'aiguille des aides…).
   const DELAI_ANIMATION: Partial<Record<keyof SimulatorData, number>> = {
-    housingType: 400,
-    ownerStatus: 850,
+    housingType: 750, // le temps que la maison glisse au milieu
+    ownerStatus: 400, // la clé est déjà dans la serrure
     department: 400,
-    householdSize: 550,
+    householdSize: 850,
     incomeBracket: 550,
     projectTiming: 550,
   };
@@ -1927,7 +1921,7 @@ export const Simulator = ({
       case "aides":
         return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, titre: <>Vous avez droit aux aides*</>, bas: "Votre reste à charge exact, calculé avec un conseiller.", bouton: "Confirmer mes aides", estimation: true };
       case "a_calculer":
-        return { ...base, ton: "vert", titre: <>Une prime est possible*</>, bas: "Son montant dépend de vos revenus : un conseiller le calcule avec vous.", bouton: "Calculer mes aides", estimation: true };
+        return { ...base, ton: "vert", titre: <>Une prime est possible*</>, bas: "Son montant dépend de vos revenus : un conseiller le calcule avec vous.", bouton: "Être rappelé(e) gratuitement", estimation: true };
       case "rose":
         return { ...base, titre: <>Une prime est possible*</>, bas: "Un reste à charge est à prévoir.", suite: "Un conseiller le chiffre avec vous, gratuitement.", bouton: "Connaître mon prix", estimation: true };
       case "h3":
@@ -1936,7 +1930,7 @@ export const Simulator = ({
         return { ...base, titre: "Les aides vont au propriétaire", bas: "Un conseiller peut vous expliquer comment lui en parler." };
       default:
         if (radiateurs === "oui" && formData.housingType !== "Appartement")
-          return { ...base, ton: "vert", titre: "Pompe à chaleur possible", bas: "Vous avez déjà des radiateurs à eau. Vos aides se calculent avec un conseiller.", bouton: "Calculer mes aides" };
+          return { ...base, ton: "vert", titre: "Pompe à chaleur possible", bas: "Vous avez déjà des radiateurs à eau. Un conseiller calcule vos aides avec vous.", bouton: "Être rappelé(e) gratuitement" };
         return { ...base, titre: "Votre projet est à étudier", bas: "Un conseiller regarde avec vous ce qui est possible et vos aides.", bouton: "Faire étudier mon projet" };
     }
   })();
@@ -2034,8 +2028,8 @@ export const Simulator = ({
         <div className="text-center py-1">
           <h3 className={Q}>Nos installations sont réservées aux maisons</h3>
           <p className={`${SUB} max-w-sm mx-auto`}>
-            Une pompe à chaleur ou un chauffe-eau solaire demande de la place à l'extérieur et l'accord de la
-            copropriété : nous ne les installons donc pas en appartement.
+            {formData.projectType === "Panneaux solaires" ? "Un chauffe-eau solaire" : "Une pompe à chaleur"} demande de la place à l'extérieur et l'accord de la
+            copropriété : nous ne l'installons donc pas en appartement.
           </p>
           <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("maison")} onPointerLeave={() => setSurvolLogement(null)}>
           <Button
@@ -2074,7 +2068,7 @@ export const Simulator = ({
           <div>
             <h3 className={Q}><span className="lg:hidden">Maison ou appartement&nbsp;?</span><span className="max-lg:hidden">Quel est votre type de logement&nbsp;?</span></h3>
             <p className={SUB}>Pour adapter les aides à votre logement.</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="ip5-rep grid grid-cols-2 gap-3">
               <div onPointerEnter={(e) => e.pointerType === "mouse" && setSurvolLogement("maison")} onPointerLeave={() => setSurvolLogement(null)}>
                 <Choice layout="tile" tint="gold" icon={Home} title="Maison" hint="Individuelle" {...pickProps("housingType", "Maison")} />
               </div>
@@ -2089,7 +2083,7 @@ export const Simulator = ({
           <div>
             <h3 className={Q}>Vous êtes…&nbsp;?</h3>
             <p className={SUB}>Les aides diffèrent selon votre situation.</p>
-            <div className="space-y-2.5">
+            <div className="ip5-rep space-y-2.5">
               {[
                 { value: "Propriétaire", hint: "Vous habitez votre logement", tint: "gold" as Tint, icon: KeyRound, accent: "#F59E0B" },
                 { value: "Bientôt propriétaire", hint: "Achat en cours ou prévu", tint: "blue" as Tint, icon: Home, accent: "#2563EB" },
@@ -2104,7 +2098,7 @@ export const Simulator = ({
         );
       case 3: {
         return (
-          <div className="text-center">
+          <div className="ip5-etale text-center">
             <h3 className={Q}><span className="lg:hidden">Quelle surface à chauffer&nbsp;?</span><span className="max-lg:hidden">Quelle est la surface à chauffer&nbsp;?</span></h3>
             <p className={SUB}>Une estimation suffit.</p>
             <SurfacePicker value={formData.surface} onChange={(v) => setFormData({ ...formData, surface: v })} />
@@ -2117,9 +2111,9 @@ export const Simulator = ({
       case 4:
         return (
           <div>
-            <h3 className={Q}>Quel est votre chauffage actuel&nbsp;?</h3>
+            <h3 className={Q}><span className="lg:hidden">Votre chauffage actuel&nbsp;?</span><span className="max-lg:hidden">Quel est votre chauffage actuel&nbsp;?</span></h3>
             <p className={SUB}>C'est lui qui détermine le montant de vos aides.</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="ip5-rep grid grid-cols-2 gap-3">
               <Choice layout="tile" tint="amber" icon={Droplets} title="Fioul" {...pickProps("currentHeating", "Fioul")} />
               <Choice layout="tile" tint="orange" icon={Flame} title="Gaz" delay={50} {...pickProps("currentHeating", "Gaz")} />
               <Choice layout="tile" tint="yellow" icon={Zap} title="Électrique" delay={100} {...pickProps("currentHeating", "Electrique")} />
@@ -2135,7 +2129,7 @@ export const Simulator = ({
               <span className="max-lg:hidden">Les aides varient selon votre département.</span>
               <span className="lg:hidden">{!parRegion ? "Votre numéro de département (ex. 33, 59, 75)." : region ? "Touchez votre département." : "Touchez votre région."}</span>
             </p>
-            <div className="lg:hidden">
+            <div className="ip5-col lg:hidden">
               {parRegion ? (
                 <ChoixDepartement region={region} setRegion={setRegion} value={formData.department} touche={picked} onChoisir={(d) => choose("department", d)} />
               ) : (
@@ -2173,7 +2167,7 @@ export const Simulator = ({
           <div className="text-center">
             <h3 className={Q}><span className="lg:hidden">Combien de personnes&nbsp;?</span><span className="max-lg:hidden">Combien de personnes composent votre foyer&nbsp;?</span></h3>
             <p className={SUB}>Pour calculer votre prime au plus juste.</p>
-            <div className="grid grid-cols-5 gap-2 mb-3">
+            <div className="ip5-rep ip5-rep-foyer grid grid-cols-5 gap-2 mb-3">
               {["1", "2", "3", "4", "5+"].map((num, i) => (
                 <div key={num} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(num)} onPointerLeave={() => setSurvol(null)}>
                   <Choice layout="number" tint="gold" title={num} hint="pers." delay={i * 50} {...pickProps("householdSize", num)} />
@@ -2199,7 +2193,7 @@ export const Simulator = ({
               <span className="lg:hidden">Revenu fiscal, sur votre <b className="text-slate-700">avis d'imposition</b>.</span>
               <span className="max-lg:hidden">Sur votre <b className="text-slate-700">avis d'imposition</b> (« revenu fiscal de référence »). Il détermine votre profil d'aides.</span>
             </p>
-            <div className="space-y-2.5 max-lg:space-y-1.5 mb-2 max-lg:mb-1.5">
+            <div className="ip5-rep space-y-2.5 max-lg:space-y-1.5 mb-2 max-lg:mb-1.5">
               {brackets.map((b, i) => (
                 <div key={b.value} onPointerEnter={(e) => e.pointerType === "mouse" && setSurvol(b.value)} onPointerLeave={() => setSurvol(null)}>
                   <Choice
@@ -2207,7 +2201,7 @@ export const Simulator = ({
                     accent={couleurOf(b.profile)}
                     dense
                     title={b.range}
-                    hint={<>{b.label} — profil {b.profile}</>}
+                    hint={<>Profil {b.profile}</>}
                     delay={i * 60}
                     {...pickProps("incomeBracket", b.value)}
                   />
@@ -2226,7 +2220,7 @@ export const Simulator = ({
           <div>
             <h3 className={Q}>C'est pour quand&nbsp;?</h3>
             <p className={SUB}>Votre estimation est prête juste après.</p>
-            <div className="space-y-2.5">
+            <div className="ip5-rep space-y-2.5">
               {[
                 { value: "Dès que possible", hint: "Je veux avancer rapidement", icon: Zap, tint: "orange" as Tint, accent: "#F59E0B" },
                 { value: "Dans les 6 mois", hint: "Je prépare mon projet", icon: CalendarClock, tint: "blue" as Tint, accent: "#2563EB" },
@@ -2262,30 +2256,7 @@ export const Simulator = ({
             )}
             <h3 className={`${Q} max-lg:!text-[20px] ${fixe ? "max-lg:hidden" : ""}`}>On vérifie ensemble&nbsp;?</h3>
             <p className={`${SUB} !mb-3 ${fixe ? "max-lg:hidden" : ""}`}>{apercu.suite}</p>
-            <form onSubmit={handleSubmit} className="space-y-3 max-lg:space-y-2.5" noValidate>
-              {/* Choix du projet : seulement sur le simulateur général (PAC et solaire) ; sur /pac c'est la pompe à chaleur. */}
-              {projetParDefaut.current === "Les deux" && (
-                <div>
-                  <p className="text-sm font-semibold text-gray-700 mb-2 text-center">Votre projet</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {["Pompe à chaleur", "Panneaux solaires", "Les deux"].map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setFormData({ ...formData, projectType: p })}
-                        aria-pressed={formData.projectType === p}
-                        className={`px-2 py-2.5 rounded-xl border-2 text-xs font-bold leading-tight transition-all ${
-                          formData.projectType === p
-                            ? "border-transparent bg-gradient-to-r from-[#173a5e] to-[#2b5a8f] text-white shadow-md scale-[1.03]"
-                            : "border-slate-200 bg-white text-gray-700 hover:border-slate-400"
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+            <form onSubmit={handleSubmit} className="ip5-form space-y-3 max-lg:space-y-2.5" noValidate>
               {contactFields(false)}
               {errors.submit && (
                 <p className="text-red-600 text-sm text-center bg-red-50 border border-red-200 rounded-xl px-4 py-3">{errors.submit}</p>
@@ -2313,7 +2284,7 @@ export const Simulator = ({
           result.kind === "aides"
             ? `profil ${result.profile} et votre département`
             : "";
-        // Le résultat parle de l'équipement choisi (« Les deux » reste sur la pompe à chaleur).
+        // Le résultat parle de l'équipement de la page (pompe à chaleur ou solaire).
         const equipement =
           formData.projectType === "Panneaux solaires" ? "votre chauffe-eau solaire" : "votre pompe à chaleur";
         const smallPrint =
@@ -2595,6 +2566,7 @@ export const Simulator = ({
                 ) : step === 1 ? (
                   <IsometricHousingTypeIllustration
                     surface={formData.surface}
+                    choisi={apartStop || !!picked?.startsWith("housingType:")}
                     activeType={
                       apartStop
                         ? survolLogement === "maison" ? "maison" : "appartement"
@@ -2751,6 +2723,14 @@ export const PageLayout = ({
   );
 };
 
+// Téléphone : bouton orange vers la simulation, en haut des pages intérieures.
+const BoutonSimuTel = () => (
+  <div className="acc-action lg:hidden">
+    <a href="/#simulateur" className="acc-orange">Estimer mes aides <ArrowRight /></a>
+    <p>1 minute · gratuit · sans engagement</p>
+  </div>
+);
+
 // En-tête compact des pages intérieures (pompe à chaleur, aides,
 // réalisations, contact) : un bandeau bleu avec titre et sous-titre.
 export const PageHero = ({
@@ -2762,7 +2742,12 @@ export const PageHero = ({
   image,
   imageAlt = "",
   imagePosition = "50% 50%",
+  court,
+  bouton = true,
 }: {
+  // Téléphone : phrase plus courte sous le titre, et bouton orange sous la photo.
+  court?: string;
+  bouton?: boolean;
   kicker: string;
   kickerIcon: React.ElementType;
   title: string;
@@ -2773,7 +2758,7 @@ export const PageHero = ({
   imageAlt?: string;
   imagePosition?: string;
 }) => (
-  <section className="relative pt-28 pb-12 lg:pt-36 lg:pb-20 bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white overflow-hidden">
+  <section className="site-hero relative pt-28 pb-12 lg:pt-36 lg:pb-20 bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white overflow-hidden">
     <div className={`${image ? "max-w-7xl lg:grid lg:grid-cols-12 lg:gap-14 lg:items-center" : "max-w-4xl"} mx-auto px-4 sm:px-6 lg:px-8 relative z-10`}>
       <div className={image ? "lg:col-span-7 text-center lg:text-left" : "text-center"}>
         <Kicker icon={kickerIcon} onDark>
@@ -2789,7 +2774,7 @@ export const PageHero = ({
           )}
         </h1>
         <p className={`text-lg md:text-xl text-blue-100 max-w-2xl leading-relaxed ${image ? "mx-auto lg:mx-0" : "mx-auto"}`}>
-          {subtitle}
+          {court ? <><span className="lg:hidden">{court}</span><span className="max-lg:hidden">{subtitle}</span></> : subtitle}
         </p>
         {image && (
           <div className="hidden lg:flex mt-8 gap-3">
@@ -2821,6 +2806,7 @@ export const PageHero = ({
               <ShieldCheck size={18} className="text-[#2b5a8f]" /> Pose par un artisan RGE QualiPAC
             </span>
           </div>
+          {bouton && <BoutonSimuTel />}
         </div>
       )}
     </div>
@@ -2853,7 +2839,7 @@ export const TrustBar = () => (
 
 // Section « avantages » : pourquoi choisir la pompe à chaleur (3 cartes).
 export const AvantagesSection = () => (
-  <section id="avantages" className="py-14 md:py-24 bg-[#0b1a2c] text-white">
+  <section id="avantages" className="site-nuit py-14 md:py-24 bg-[#0b1a2c] text-white">
     <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
       <SectionHead
         onDark
@@ -2861,7 +2847,7 @@ export const AvantagesSection = () => (
         title="Le chauffage le plus économique"
         subtitle="Elle puise la chaleur de l'air extérieur, même en hiver, pour chauffer toute la maison."
       />
-      <dl className="grid md:grid-cols-3 md:divide-x divide-white/10 border-y border-white/10 md:border-y-0">
+      <dl className="site-chiffres grid md:grid-cols-3 md:divide-x divide-white/10 border-y border-white/10 md:border-y-0">
         {[
           { stat: "−70 %", title: "sur la facture de chauffage", text: "Comparé à une vieille chaudière fioul, selon votre logement." },
           { stat: "×4", title: "de chaleur pour 1 kWh consommé", text: "1 kWh d'électricité donne jusqu'à 4 kWh de chaleur (COP)." },
@@ -3005,7 +2991,7 @@ export const MarquesSection = () => {
         />
 
         {/* Marques partenaires : grandes cartes */}
-        <div className="grid md:grid-cols-2 gap-5 md:gap-8">
+        <div className="site-glisse grid md:grid-cols-2 gap-5 md:gap-8">
           {featured.map((m) => (
             <div
               key={m.brand}
@@ -3054,7 +3040,7 @@ export const MarquesSection = () => {
         <p className="mt-12 mb-5 text-center text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
           Et aussi
         </p>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-5">
+        <div className="site-glisse est-petit grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-5">
           {others.map((m) => (
             <div
               key={m.brand}
@@ -3106,8 +3092,8 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
     <section
       id="subventions"
       className={`${
-        asHero ? "pt-28 pb-14 lg:pt-40 lg:pb-24" : "py-14 md:py-24"
-      } relative overflow-hidden bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white`}
+        asHero ? "site-hero pt-28 pb-14 lg:pt-40 lg:pb-24" : "py-14 md:py-24"
+      } site-nuit site-aides relative overflow-hidden bg-gradient-to-br from-[#0b1a2c] via-[#0f2b4a] to-[#173a5e] text-white`}
     >
       {image && (
         <div className="absolute inset-0" aria-hidden="true">
@@ -3126,6 +3112,7 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
               Avec la <b className="text-white">prime CEE</b>, une partie du coût de
               l'équipement est prise en charge, selon vos revenus et votre logement. Nous nous occupons de tout.
             </p>
+            {asHero && <BoutonSimuTel />}
             <ul className="space-y-3.5 mb-8">
               {[
                 "Nous calculons vos droits dès le premier appel.",
@@ -3331,7 +3318,7 @@ export const AvisSection = () => {
 export const FinalCTA = ({ href = "/#simulateur" }: { href?: string }) => (
   <section className="py-12 md:py-20 bg-white dark:bg-slate-950">
     <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
-      <div className="bg-[#0b1a2c] rounded-3xl px-6 py-10 md:px-14 md:py-14 text-white md:flex md:items-center md:justify-between md:gap-10">
+      <div className="site-fin bg-[#0b1a2c] rounded-3xl px-6 py-10 md:px-14 md:py-14 text-white md:flex md:items-center md:justify-between md:gap-10">
         <div className="text-center md:text-left">
           <h2 className="text-[26px] md:text-4xl font-extrabold tracking-tight leading-tight">
             Prêt à réduire vos factures de chauffage&nbsp;?
