@@ -8,7 +8,7 @@ import { px, py } from "./IsometricHouseIllustration";
 // même forme que dans les autres étapes) et un immeuble, en 3D légère.
 //   activeType = null          → les deux bâtiments, équilibrés
 //   choisi (réponse touchée)  → l'autre s'efface ; la maison reste à sa place, l'immeuble glisse au milieu
-//   activeType = "maison"      → la maison avance et s'allume, l'immeuble recule
+//   activeType = "maison"      → la maison s'allume (même taille qu'aux autres étapes), l'immeuble recule
 //   activeType = "appartement" → l'immeuble avance, ses fenêtres s'allument
 //                                en cascade, la maison recule
 // Pur SVG + CSS. Seuls transform et opacity sont animés. Hauteur fixe.
@@ -39,8 +39,8 @@ export default function IsometricHousingTypeIllustration({ activeType = null, ch
   const maison = activeType === "maison";
   const appart = activeType === "appartement";
 
-  const styleBat = (actif: boolean, autre: boolean, milieu: number): React.CSSProperties => ({
-    transform: choisi && actif ? `translateX(${milieu.toFixed(1)}px)` : choisi && autre ? "scale(0.8)" : actif ? "scale(1.06) translateY(-3px)" : autre ? "scale(0.94)" : "none",
+  const styleBat = (actif: boolean, autre: boolean, milieu: number, grossit = 1.06): React.CSSProperties => ({
+    transform: choisi && actif ? `translateX(${milieu.toFixed(1)}px)` : choisi && autre ? "scale(0.8)" : actif ? `scale(${grossit}) translateY(${grossit > 1 ? -3 : 0}px)` : autre ? "scale(0.94)" : "none",
     opacity: autre ? (choisi ? 0 : 0.45) : 1,
     transformBox: "fill-box",
     transformOrigin: "50% 100%",
@@ -64,7 +64,7 @@ export default function IsometricHousingTypeIllustration({ activeType = null, ch
       <SolGrille />
 
       {/* Maison individuelle, à gauche */}
-      <g id="iso-house" style={styleBat(maison, appart, 0)}>
+      <g id="iso-house" style={styleBat(maison, appart, 0, 1)}>
         <MaisonCadree surface={surface} lueur={`lueur-${id}`} lumiere={maison ? 1 : 0.35} />
       </g>
 
