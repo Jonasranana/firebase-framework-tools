@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { Allee, Pelouse, Flocon, GLACIER, JardinDerriere, MaisonSurface, OR, Pave, TRAIT, UnitePAC, poly, px, py } from "./IsometricHouseIllustration";
+import { Allee, Pelouse, GLACIER, JardinDerriere, MaisonSurface, OR, Pave, TRAIT, UnitePAC, poly, px, py } from "./IsometricHouseIllustration";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dessins en 3D légère des questions du simulateur (logement, statut,
@@ -38,8 +38,6 @@ export const VERS_MILIEU = 160 - CENTRE_X;
 const AuMilieu = ({ children }: { children: React.ReactNode }) => <g transform={`translate(${VERS_MILIEU.toFixed(1)},0)`}>{children}</g>;
 
 const CSS = `
-  .iso-flocon { animation: iso-flotte 5s ease-in-out infinite; }
-  @keyframes iso-flotte { 0%,100% { transform: translateY(-3px); opacity: .35 } 50% { transform: translateY(4px); opacity: 1 } }
   [data-recul] { transform: scale(var(--recul)); transform-origin: 50% 100%; }
   html.ip5-mod [data-recul] { transform: none; }
   @media (min-width: 1024px) { html.ip5-mod [data-recul] { transform: scale(var(--recul)); } }
@@ -73,7 +71,7 @@ const CSS = `
   @keyframes iso-coeur { 0%,100% { transform: scale(1) } 50% { transform: scale(1.12) } }
   .iso-respire { animation: iso-respire 4.5s ease-in-out infinite; }
   @keyframes iso-respire { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
-  @media (prefers-reduced-motion: reduce) { .iso-revient, .iso-apres, .iso-flocon, .iso-cle, .iso-cle-entre, .iso-cle-tige, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .iso-revient, .iso-apres, .iso-cle, .iso-cle-entre, .iso-cle-tige, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire { animation: none !important; } }
 `;
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
@@ -173,14 +171,6 @@ export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, taille = ta
   </g>
 );
 
-export const Flocons = () => (
-  <>
-    <Flocon x={20} y={18} d="0s" dur="5.2s" />
-    <Flocon x={150} y={10} d="1.6s" dur="6s" />
-    <Flocon x={306} y={18} d="0.8s" dur="5.6s" />
-  </>
-);
-
 // ── « Vous êtes… ? » : la maison et sa clé dorée ─────────────────────────────
 //   propriétaire         → la clé, déjà devant la porte, tourne et la porte s’ouvre
 //   bientôt propriétaire → panneau « Vendu », la clé attend devant la porte
@@ -235,7 +225,6 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
         </linearGradient>
       </defs>
       <SolGrille />
-      <Flocons />
       <AuMilieu>
       {/* Taille normale : la clé et la serrure sont posées sur la porte. */}
       <MaisonCadree surface={surface} taille={1} lueur={`l-${id}`} lumiere={proprio ? 1 : bientot ? 0.65 : loc ? 0.2 : 0.5} />
@@ -445,7 +434,6 @@ export function IsometricHouseholdIllustration({ count, surface }: { count: numb
         <OmbreGens id={`og-${id}`} />
       </defs>
       <SolGrille />
-      <Flocons />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={vide ? 0.3 : Math.min(1, 0.25 + n * 0.19)} />
       <g style={{ transform: `translateX(${OX.toFixed(1)}px)`, transition: `transform .5s ${REBOND}` }}>
         {ordre.map((i) => {
@@ -519,7 +507,6 @@ export function IsometricIncomeIllustration({ activeProfile, surface }: { active
         </linearGradient>
       </defs>
       <SolGrille />
-      <Flocons />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={activeProfile ? (fort ? 1 : 0.7) : 0.45} />
       <ellipse cx={GX} cy={GY + 34} rx={34} ry={4} fill="#0f2a47" opacity={0.08} />
       <g className="iso-respire" style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
@@ -622,7 +609,6 @@ export function IsometricTimelineIllustration({ activeTimeline, surface }: { act
         </filter>
       </defs>
       <SolGrille />
-      <Flocons />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={asap ? 1 : mois ? 0.75 : rech ? 0.45 : 0.5} />
       <ellipse cx={CX0 + CW / 2} cy={CY0 + CH + 6} rx={26} ry={4} fill="#0f2a47" opacity={0.08} />
       <g className="iso-respire" style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
@@ -694,7 +680,6 @@ export function IsometricContactIllustration({ remplis, surface }: { remplis: nu
         </filter>
       </defs>
       <SolGrille />
-      <Flocons />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={pret ? 1 : 0.55} />
       <ellipse cx={PX0 + PW / 2} cy={PY0 + PH + 8} rx={22} ry={3.5} fill="#0f2a47" opacity={0.08} />
       {/* Ondes quand tout est rempli */}
@@ -744,7 +729,6 @@ export function IsometricSurfaceIllustration({ surface }: { surface: number }) {
         <Lueur id={`l-${id}`} />
       </defs>
       <SolGrille />
-      <Flocons />
       <AuMilieu>
         <MaisonCadree surface={surface} lueur={`l-${id}`} />
       </AuMilieu>

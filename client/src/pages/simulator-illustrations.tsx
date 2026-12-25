@@ -34,16 +34,6 @@ const Stage = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-// Flocon qui tombe doucement : rappelle que la PAC affronte l'hiver.
-const Snowflake = ({ x, y = 38, delay = "0s" }: { x: number; y?: number; delay?: string }) => (
-  <g className="ip5-anim" style={anim("ip5-fall", "3.2s", delay, "linear")}>
-    <line x1={x - 5} y1={y} x2={x + 5} y2={y} stroke="#7dd3fc" strokeWidth="2.5" strokeLinecap="round" />
-    <line x1={x} y1={y - 5} x2={x} y2={y + 5} stroke="#7dd3fc" strokeWidth="2.5" strokeLinecap="round" />
-    <line x1={x - 4} y1={y - 4} x2={x + 4} y2={y + 4} stroke="#7dd3fc" strokeWidth="2" strokeLinecap="round" />
-    <line x1={x - 4} y1={y + 4} x2={x + 4} y2={y - 4} stroke="#7dd3fc" strokeWidth="2" strokeLinecap="round" />
-  </g>
-);
-
 // La fenêtre est chaude et éclairée : dehors l'hiver, dedans le confort.
 const House = ({ x = 0, y = 0 }: { x?: number; y?: number }) => (
   <g transform={`translate(${x} ${y})`}>
@@ -73,13 +63,11 @@ const Smoke = ({ x, y }: { x: number; y: number }) => (
   </>
 );
 
-// 1 — Type de logement : maison + immeuble sous les flocons, fenêtres chaudes
+// 1 — Type de logement : maison + immeuble, fenêtres chaudes
 const HousingScene = () => (
   <Stage>
       {/* Sol dessiné en premier : il passe derrière les objets. */}
       <ellipse cx="110" cy="106" rx="95" ry="5" fill="#bfdbfe" opacity=".6" />
-    <Snowflake x={110} y={30} />
-    <Snowflake x={196} y={26} delay="1.2s" />
     <House x={4} y={4} />
     <Smoke x={72} y={28} />
     <g>
@@ -167,10 +155,6 @@ const HeatingScene = () => (
         />
       ))}
     </g>
-    <Snowflake x={36} y={40} />
-    <Snowflake x={50} y={64} delay=".9s" />
-    <Snowflake x={186} y={42} delay=".4s" />
-    <Snowflake x={200} y={68} delay="1.3s" />
   </Stage>
 );
 
@@ -340,8 +324,6 @@ const ResultScene = () => (
   <Stage>
       {/* Sol dessiné en premier : il passe derrière les objets. */}
       <ellipse cx="110" cy="106" rx="95" ry="5" fill="#bfdbfe" opacity=".6" />
-    <Snowflake x={196} y={26} delay=".6s" />
-    <Snowflake x={124} y={26} />
     <House x={8} y={4} />
     <HeatPump x={104} y={56} spin="2.2s" />
     {[0, 1, 2].map((i) => (

@@ -19,7 +19,6 @@
   html.ip5-mod #simulateur .ip5-scene > .ip5-stage { top:34px; bottom:18px; background:none!important }
   html.ip5-mod #simulateur .ip5-scene svg { filter:saturate(1.15) contrast(1.04) }
   html.ip5-mod #simulateur .ip5-scene-accueil > .ip5-stage { top:6px; bottom:14px }
-  html.ip5-mod #simulateur .ip5-scene-accueil .iso-flocon { display:none }
   /* Premier écran : la maison en grand, posée juste au-dessus de la question */
   html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.16); transform-origin:45% 96% }
   @media (min-height:700px) { html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.22); transform-origin:44% 100% } }

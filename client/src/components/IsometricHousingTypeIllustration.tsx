@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 import { FenetreD, FenetreG, OR, PORTE, Pelouse } from "./IsometricHouseIllustration";
-import { Cadre, Flocons, Halo, Lueur, MaisonCadree, Pave, SolGrille, TRAIT, TRANSFORM_MAISON, VERS_MILIEU, poly } from "./IsometricStepScenes";
+import { Cadre, Halo, Lueur, MaisonCadree, Pave, SolGrille, TRAIT, TRANSFORM_MAISON, VERS_MILIEU, poly } from "./IsometricStepScenes";
 import { px, py } from "./IsometricHouseIllustration";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -62,7 +62,6 @@ export default function IsometricHousingTypeIllustration({ activeType = null, ch
         <Lueur id={`lueur-${id}`} />
       </defs>
       <SolGrille />
-      <Flocons />
 
       {/* Maison individuelle, à gauche */}
       <g id="iso-house" style={styleBat(maison, appart, VERS_MILIEU)}>

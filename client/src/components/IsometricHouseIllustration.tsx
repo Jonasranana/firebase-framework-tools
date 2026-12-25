@@ -62,17 +62,6 @@ export const Toit = ({ x0, x1, y0, y1, z, h }: { x0: number; x1: number; y0: num
   );
 };
 
-// Petit flocon minimaliste.
-export const Flocon = ({ x, y, d, dur }: { x: number; y: number; d: string; dur: string }) => (
-  <g className="iso-flocon" style={{ animationDuration: dur, animationDelay: d }}>
-    <g stroke={GLACIER} strokeWidth={1.2} strokeLinecap="round" opacity={0.85}>
-      <line x1={x - 3} y1={y} x2={x + 3} y2={y} />
-      <line x1={x - 1.5} y1={y - 2.6} x2={x + 1.5} y2={y + 2.6} />
-      <line x1={x + 1.5} y1={y - 2.6} x2={x - 1.5} y2={y + 2.6} />
-    </g>
-  </g>
-);
-
 export const TRANS = "transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease";
 
 // Maison de base : 60 × 40, 30 de haut. Étage : 24 de haut.
@@ -383,11 +372,9 @@ export default function IsometricHouseIllustration({
       style={{ ["--iso-fenetre" as string]: energie ? TEINTES[energie] : OR } as React.CSSProperties}
     >
       <style>{`
-        .iso-flocon { animation: iso-flotte 5s ease-in-out infinite; }
-        @keyframes iso-flotte { 0%,100% { transform: translateY(-3px); opacity: .35 } 50% { transform: translateY(4px); opacity: 1 } }
         .iso-confetti { animation: iso-jaillit 1.6s cubic-bezier(.2,.7,.3,1) both; }
         @keyframes iso-jaillit { 0% { transform: translate(0,0) rotate(0); opacity: 0 } 12% { opacity: 1 } 100% { transform: translate(var(--cx), var(--cy)) rotate(var(--cr)); opacity: 0 } }
-        @media (prefers-reduced-motion: reduce) { .iso-flocon, .iso-confetti { animation: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .iso-confetti { animation: none !important; } }
       `}</style>
       <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
         <defs>
@@ -442,7 +429,7 @@ export default function IsometricHouseIllustration({
           </filter>
         </defs>
 
-        {/* 1. Arrière-plan : grille du sol et flocons (pas de tache de couleur) */}
+        {/* 1. Arrière-plan : grille du sol (pas de tache de couleur) */}
         <g id="bg-layer">
           {/* Sol quadrillé sur tout le cadre, qui s'efface au loin et sur les bords */}
           <g mask={`url(#sol-${id})`}>
@@ -455,12 +442,6 @@ export default function IsometricHouseIllustration({
               ))}
             </g>
           </g>
-          <Flocon x={28} y={34} d="0s" dur="5.2s" />
-          <Flocon x={62} y={14} d="1.1s" dur="6s" />
-          <Flocon x={262} y={22} d="0.5s" dur="5.6s" />
-          <Flocon x={292} y={58} d="1.8s" dur="4.8s" />
-          <Flocon x={18} y={92} d="2.4s" dur="6.4s" />
-          <Flocon x={238} y={10} d="3s" dur="5s" />
         </g>
 
         <g style={{ transform: `scale(${echelle.toFixed(3)})`, transformOrigin: `${hx.toFixed(1)}px ${py(40, 40, 0).toFixed(1)}px`, transition: TRANS }}>
