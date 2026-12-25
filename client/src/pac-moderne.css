@@ -3,7 +3,7 @@
    html.ip5-question : pendant les questions, le simulateur occupe exactement l'écran. */
 @media (max-width: 1023px) {
   /* ── Formes et textes (clair et sombre) ── */
-  html.ip5-mod #simulateur { --dessin:clamp(188px,calc(100svh - 494px),300px); }
+  html.ip5-mod #simulateur { --dessin:clamp(176px,calc(100svh - 462px),330px); }
   html.ip5-mod #simulateur .ip5-entete-mobile { height:64px; box-sizing:border-box; padding-bottom:8px; border:0 }
   html.ip5-mod #simulateur .ip5-entete-mobile .h-1\.5 { height:4px }
   html.ip5-mod #simulateur .ip5-entete-mobile .h-1\.5 > div { background:linear-gradient(90deg,#ffc933,#ff8a00) }
@@ -14,16 +14,15 @@
   html.ip5-mod #simulateur .ip5-etape { display:block; min-height:0; transform:none!important; animation:none }
   /* Premier écran : pas de vide sous les choix, la suite du site commence juste après */
   html.ip5-mod:not(.ip5-question) #simulateur > div { min-height:0!important }
-  html.ip5-mod #simulateur .ip5-etape:has(> .ip5-scene-accueil) { min-height:0; padding-bottom:14px }
+  html.ip5-mod #simulateur .ip5-etape:has(> .ip5-scene-accueil) { min-height:0; padding-bottom:26px }
   html.ip5-mod #simulateur .ip5-scene { height:var(--dessin); min-height:0; max-height:none; margin:0 }
-  html.ip5-mod #simulateur .ip5-scene > .ip5-stage { top:34px; bottom:4px; background:none!important }
+  html.ip5-mod #simulateur .ip5-scene > .ip5-stage { top:34px; bottom:18px; background:none!important }
   html.ip5-mod #simulateur .ip5-scene svg { filter:saturate(1.15) contrast(1.04) }
-  html.ip5-mod #simulateur .ip5-scene.ip5-scene-accueil { height:clamp(176px,calc(100svh - 476px),370px) }
-  html.ip5-mod #simulateur .ip5-scene-accueil > .ip5-stage { top:6px; bottom:0 }
+  html.ip5-mod #simulateur .ip5-scene-accueil > .ip5-stage { top:6px; bottom:14px }
   html.ip5-mod #simulateur .ip5-scene-accueil .iso-flocon { display:none }
   /* Premier écran : la maison en grand, posée juste au-dessus de la question */
   html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.16); transform-origin:45% 96% }
-  @media (min-height:700px) { html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.28); transform-origin:44% 100% } }
+  @media (min-height:700px) { html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.22); transform-origin:44% 100% } }
   html.ip5-mod #simulateur .ip5-pastille { position:absolute; z-index:2; top:4px; right:0; white-space:nowrap; border-radius:99px; background:#fff; padding:5px 14px; font-size:13px; font-weight:500; color:#0f2a47; box-shadow:0 1px 2px #0f2a4714,0 8px 20px -10px #0f2a4740 }
   /* Écrans sans dessin (« On vous rappelle ») : un peu d'air au-dessus du titre */
   html.ip5-mod #simulateur .ip5-etape:not(:has(.ip5-scene)) { padding-top: 24px; }
@@ -38,7 +37,7 @@
   html.ip5-mod #simulateur .ip5-etape > :not(.ip5-scene) { animation:ip5-calme .22s ease-out both }
   html.ip5-mod #simulateur .ip5-flotte { border-radius:20px }
   html.ip5-mod #simulateur .ip5-flotte span[class*="bg-gradient-to-br"] { box-shadow:inset 0 1.5px 1px #ffffff8c,inset 0 -5px 9px #0000001f,0 8px 14px -7px #0f2a4770; border-radius:15px }
-  html.ip5-mod #simulateur .ip5-tuile-chauffage.border-2 { padding-block:13px }
+  html.ip5-mod #simulateur .ip5-tuile-chauffage.border-2 { padding-block:9px; gap:5px }
   html.ip5-mod #simulateur .ip5-flotte[class~="ring-2"], html.ip5-mod #simulateur .ip5-flotte[class~="scale-[1.02]"] { border-color:#ff8a00!important; box-shadow:0 0 0 2px #ff8a00,0 14px 26px -14px #ff8a0080!important }
   html.ip5-mod #simulateur button[class*="bg-amber-300"] { background:linear-gradient(100deg,#ffbe2e,#ff8a00); border-radius:14px }
   html.ip5-mod #simulateur button[class*="from-amber-200"], html.ip5-mod #simulateur a[class*="from-amber-200"], html.ip5-mod #simulateur button[type="submit"] { background:linear-gradient(100deg,#ffbe2e,#ff8a00); border-radius:20px; color:#1c0d04; box-shadow:0 14px 28px -12px #ff8a0099; min-height:58px; border:0 }
@@ -66,7 +65,7 @@
   html.ip5-mod.ip5-question #simulateur .ip5-rep { flex:1; display:grid; grid-auto-rows:minmax(0,1fr); gap:10px; margin:0 }
   html.ip5-mod.ip5-question #simulateur .ip5-rep > * { margin:0 }
   html.ip5-mod.ip5-question #simulateur .ip5-rep > div { display:grid }
-  html.ip5-mod.ip5-question #simulateur .ip5-rep button { height:auto; min-height:44px }
+  html.ip5-mod.ip5-question #simulateur .ip5-rep button { height:auto; min-height:44px; padding-block:6px }
   html.ip5-mod.ip5-question #simulateur .ip5-rep.grid-cols-3 { gap:7px }
   html.ip5-mod.ip5-question #simulateur .ip5-rep.grid-cols-2 button { justify-content:center }
   html.ip5-mod.ip5-question #simulateur .ip5-rep-chauffage { grid-template-rows:1.7fr 1fr }
@@ -86,6 +85,9 @@
   html.ip5-mod.ip5-question #simulateur .ip5-etale > div, html.ip5-mod.ip5-question #simulateur .ip5-etale > input { margin-block:auto }
   html.ip5-mod.ip5-question:not(.ip5-saisie) #simulateur .ip5-form { flex:1; display:flex; flex-direction:column; justify-content:space-evenly }
   html.ip5-mod.ip5-question:not(.ip5-saisie) #simulateur .ip5-form > * { margin:0 }
+  /* Quatre réponses (revenus) : un peu plus serrées, pour tenir sans défiler */
+  html.ip5-mod.ip5-question #simulateur .ip5-rep:not([class*="grid-cols"]):has(> :nth-child(4)) { gap:8px }
+  html.ip5-mod.ip5-question #simulateur .ip5-rep:not([class*="grid-cols"]):has(> :nth-child(4)) button { padding-block:3px }
   @media (max-height:700px) {
     html.ip5-mod.ip5-question #simulateur .ip5-rep { gap:7px }
     html.ip5-mod.ip5-question #simulateur .ip5-rep button { padding-block:3px }
@@ -95,7 +97,6 @@
     html.ip5-mod.ip5-question #simulateur .ip5-etape { padding-bottom:12px }
     html.ip5-mod.ip5-question #simulateur .ip5-rep .leading-snug + span { margin-top:0 }
   }
-  @media (max-height:660px) { html.ip5-mod #simulateur { --dessin:176px } }
   @media (min-height:700px) {
     html.ip5-mod.ip5-question #simulateur .ip5-rep button:not(.grid *) > span[class*="w-12"] { width:50px; height:50px }
     html.ip5-mod.ip5-question #simulateur .ip5-rep .font-bold.leading-snug { font-size:18px }
@@ -121,35 +122,62 @@
   html.ip5-mod.ip5-saisie #simulateur .ip5-etape, html.ip5-mod.ip5-saisie #simulateur .ip5-etape:not(:has(.ip5-scene)) { padding-top:8px }
   html.ip5-mod.ip5-saisie #simulateur .ip5-etape h3 + p { margin-bottom:8px!important }
 
-  /* ── Couleurs, mode clair ── */
-  html.ip5-mod:not(.dark) #simulateur .ip5-carte { background:radial-gradient(75% 38% at 92% 82%,#ffe4ad 0,transparent 100%),radial-gradient(80% 30% at 0 8%,#dcebfb 0,transparent 100%),#f8f8f6 }
-  html.ip5-mod:not(.dark) #simulateur .ip5-entete-mobile { background:#f8f8f6 }
-  html.ip5-mod:not(.dark) #simulateur .ip5-entete-mobile .h-1\.5 { background:#e5e7ea }
-  html.ip5-mod:not(.dark) #simulateur .ip5-entete-mobile button:first-child { background:#fff; color:#0f2a47 }
+  /* ── Le bloc bleu (maquette 2, Jonas, 25/12) : le dessin en haut, les réponses en blanc sur un bloc bleu nuit.
+     Il commence à la même hauteur à toutes les étapes (--dessin). Mêmes couleurs en clair et en sombre :
+     la nuit, seul le haut de l'écran s'assombrit. ── */
+  html.ip5-mod #simulateur .ip5-etape { position:relative; isolation:isolate }
+  html.ip5-mod #simulateur .ip5-scene { z-index:0 }
+  html.ip5-mod #simulateur .ip5-etape::after { content:""; position:absolute; z-index:0; inset:calc(var(--dessin) - 16px) -16px 0; border-radius:28px 28px 0 0; background:linear-gradient(#17406f,#0f2a4a); box-shadow:0 -10px 28px -14px #0f2a4a80; pointer-events:none }
+  html.ip5-mod #simulateur .ip5-corps.ip5-etape::after { left:0; right:0 }
+  html.ip5-mod #simulateur .ip5-etape:not(:has(.ip5-scene))::after { top:0; border-radius:0; box-shadow:none }
+  html.ip5-mod.ip5-saisie #simulateur .ip5-etape::after { top:0; border-radius:0; box-shadow:none }
+  html.ip5-mod #simulateur .ip5-etape > :not(.ip5-scene) { position:relative; z-index:1 }
+  /* Textes posés sur le bleu */
+  html.ip5-mod #simulateur .ip5-etape > :not(.ip5-scene), html.ip5-mod #simulateur .ip5-etape h3, html.ip5-mod #simulateur .ip5-etape :is([class*="text-[#0f2a47]"],[class*="text-[#173a5e]"],[class*="text-gray-9"],[class*="text-gray-8"],[class*="text-gray-7"],[class*="text-slate-8"],[class*="text-slate-7"]) { color:#fff!important }
+  html.ip5-mod #simulateur .ip5-etape h3 + p, html.ip5-mod #simulateur .ip5-sous, html.ip5-mod #simulateur .ip5-etape :is([class*="text-gray-6"],[class*="text-gray-5"],[class*="text-gray-4"],[class*="text-slate-6"],[class*="text-slate-5"],[class*="text-slate-4"],[class*="text-[#1f4b7f]"],[class*="text-[#2b5a8f]"]) { color:#cfdff0!important }
+  /* Boutons et champs : blancs, texte bleu nuit */
+  html.ip5-mod #simulateur .ip5-etape :is(.ip5-flotte,button.bg-white,input:not([type="range"])) { background-color:#fff!important; border-color:#fff!important; color:#0f2a47!important; box-shadow:0 10px 20px -14px #04101fb3 }
+  html.ip5-mod #simulateur .ip5-etape :is(.ip5-flotte,button.bg-white) :is([class*="text-[#0f2a47]"],[class*="text-gray-"],[class*="text-slate-"]) { color:#0f2a47!important }
+  html.ip5-mod #simulateur .ip5-etape :is(.ip5-flotte,button.bg-white) :is([class*="text-gray-4"],[class*="text-gray-5"],[class*="text-gray-6"],[class*="text-slate-4"],[class*="text-slate-5"],[class*="text-slate-6"]) { color:#526175!important }
+  html.ip5-mod #simulateur .ip5-etape :is(.ip5-flotte,button.bg-white) :is([class*="text-[#1f4b7f]"],[class*="text-[#2b5a8f]"],[class*="text-[#173a5e]"]) { color:#1f4b7f!important }
+  html.ip5-mod #simulateur .ip5-etape .bg-clip-text { background-image:linear-gradient(90deg,#ffc933,#fff0c2)!important }
+  html.ip5-mod #simulateur .ip5-etape .ip5-etale button[class*="bg-[#173a5e]"] { background:#ffc233!important; border-color:#ffc233!important; color:#0f2a47!important }
+  html.ip5-mod #simulateur .ip5-etape input::placeholder { color:#64748b!important }
+  html.ip5-mod #simulateur .ip5-tuile-chauffage.border-2:first-child { background:linear-gradient(160deg,#fff 35%,#ffe9c2)!important }
+  html.ip5-mod #simulateur .ip5-tuile-chauffage.border-2:nth-child(2) { background:linear-gradient(160deg,#fff 35%,#d9ecfd)!important }
+  html.ip5-mod #simulateur .ip5-etape .ip5-flotte:is([class~="ring-2"],[class~="scale-[1.02]"]) { background-color:#fff3d9!important; border-color:#ff8a00!important }
+  html.ip5-mod #simulateur .ip5-etape input[class*="border-red"] { border-color:#ff6b5e!important; box-shadow:0 0 0 2px #ff6b5e }
+  html.ip5-mod #simulateur .ip5-etape p[class*="text-red"]:not([class*="bg-red"]) { color:#ffc2ba!important }
+  /* Cartes (résultat, choix de l'heure, message au propriétaire) : blanches aussi */
+  html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"] { background-color:#fff!important; border-color:#fff!important }
+  html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"] :is([class*="text-gray-"],[class*="text-slate-"],[class*="text-[#"]), html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"][class*="text-"] { color:#0f2a47!important }
+  html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"] :is([class*="text-gray-5"],[class*="text-slate-4"],[class*="text-slate-5"]) { color:#526175!important }
+  html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"] [class*="text-emerald-"] { color:#0b6b45!important }
+  html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"] button { background-color:#eef4fa!important; border-color:#c9d6e4!important; color:#0f2a47!important; box-shadow:none }
+  html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"] button[class*="text-white"] { background-color:#17406f!important; border-color:#17406f!important; color:#fff!important }
+  /* Contour des boutons secondaires, bien visible sur le bleu */
+  html.ip5-mod #simulateur .ip5-etape > :not(.ip5-scene) button[class*="border"]:not(.ip5-flotte,.bg-white,div[class*="border"] *) { border-color:#ffffff73!important }
+  /* En-tête blanc du simulateur */
+  html.ip5-mod #simulateur .ip5-entete-mobile button:first-child { background:#fff; color:#0f2a47!important }
+  html.ip5-mod:not(.dark) #simulateur .ip5-carte { background:radial-gradient(80% 40% at 50% 10%,#d4e7fa 0,transparent 100%),#f3f8fd }
+  html.ip5-mod:not(.dark) #simulateur .ip5-entete-mobile { background:#f3f8fd }
+  html.ip5-mod:not(.dark) #simulateur .ip5-entete-mobile .h-1\.5 { background:#dbe4ee }
   html.ip5-mod:not(.dark) #simulateur .ip5-entete-mobile button + button { color:#5a6b80 }
-  html.ip5-mod:not(.dark) #simulateur .ip5-etape h3 + p, html.ip5-mod:not(.dark) #simulateur .ip5-sous { color:#64748b }
-  html.ip5-mod:not(.dark) #simulateur .ip5-flotte { border-color:#e3e6ea!important; background-color:#fffffff2; box-shadow:0 1px 1px #0f2a470d,0 12px 24px -16px #0f2a4740 }
-  html.ip5-mod:not(.dark) #simulateur .ip5-tuile-chauffage.border-2:first-child { background:linear-gradient(160deg,#fff 35%,#ffe9c2) }
-  html.ip5-mod:not(.dark) #simulateur .ip5-tuile-chauffage.border-2:nth-child(2) { background:linear-gradient(160deg,#fff 35%,#d9ecfd) }
-  html.ip5-mod:not(.dark) #simulateur .ip5-flotte[class~="ring-2"], html.ip5-mod:not(.dark) #simulateur .ip5-flotte[class~="scale-[1.02]"] { background-color:#fff8e8 }
-  html.ip5-mod:not(.dark) #simulateur input:not([type="range"]) { border-color:#dfe3e8 }
   html.ip5-mod:not(.dark) section [class*="rounded-2xl"][class*="border"]:not(.ip5-stage):not(#simulateur *), html.ip5-mod:not(.dark) section [class*="rounded-3xl"][class*="border"]:not(#simulateur *) { box-shadow:0 1px 1px #0f2a470d,0 16px 30px -20px #0f2a4740 }
 
-  /* ── Couleurs, mode sombre ── */
-  html.ip5-mod.dark #simulateur .ip5-carte { background:radial-gradient(75% 38% at 92% 82%,#4d3210 0,transparent 100%),radial-gradient(80% 30% at 0 8%,#16304f 0,transparent 100%),#0b1220!important }
-  html.ip5-mod.dark #simulateur .ip5-entete-mobile { background:#0b1220!important }
-  html.ip5-mod.dark #simulateur .ip5-entete-mobile button:first-child { border-color:#334155; color:#fff!important }
-  html.ip5-mod.dark #simulateur .ip5-etape h3 + p, html.ip5-mod.dark #simulateur .ip5-sous { color:#cbd5e1 }
-  html.ip5-mod.dark #simulateur .ip5-plan > g { filter: invert(.88) hue-rotate(180deg); }
-  html.ip5-mod.dark #simulateur .ip5-pastille { background:#1e293b; color:#fff }
+  /* La nuit : ciel bleu très foncé, le bloc et les boutons ne changent pas */
+  html.ip5-mod.dark #simulateur .ip5-carte { background:radial-gradient(90% 34% at 50% 20%,#1b3f6b 0,transparent 100%),#0a1728!important }
+  html.ip5-mod.dark #simulateur .ip5-entete-mobile { background:#0a1728!important }
+  html.ip5-mod.dark #simulateur .ip5-entete-mobile button:first-child { border-color:#fff }
+  html.ip5-mod.dark #simulateur .ip5-entete-mobile button + button { color:#d6e4f4!important }
+  html.ip5-mod.dark #simulateur .ip5-plan { opacity:.13 }
 }
 @keyframes ip5-calme { from { opacity: 0 } }
 
 /* Grands téléphones, premier écran : les choix grandissent aussi, pas seulement le ciel */
 @media (max-width: 1023px) and (min-height: 780px) {
-  html.ip5-mod:not(.ip5-question) #simulateur .ip5-scene.ip5-scene-accueil { height:clamp(240px,calc(100svh - 524px),340px) }
-  html.ip5-mod:not(.ip5-question) #simulateur .ip5-rep-chauffage > .border-2 { padding-block:28px }
-  html.ip5-mod:not(.ip5-question) #simulateur .ip5-rep-chauffage > :not(.border-2) { padding-block:14px }
+  html.ip5-mod:not(.ip5-question) #simulateur .ip5-rep-chauffage > .border-2 { padding-block:20px }
+  html.ip5-mod:not(.ip5-question) #simulateur .ip5-rep-chauffage > :not(.border-2) { padding-block:12px }
 }
 
 /* Petits écrans */
