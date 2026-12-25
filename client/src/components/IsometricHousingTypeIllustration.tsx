@@ -1,13 +1,13 @@
 import React, { useId } from "react";
 import { FenetreD, FenetreG, OR, PORTE, Socle } from "./IsometricHouseIllustration";
-import { Cadre, Halo, Lueur, MaisonCadree, Pave, SolGrille, TRAIT, TRANSFORM_MAISON, VERS_MILIEU, poly } from "./IsometricStepScenes";
+import { Cadre, Halo, Lueur, MaisonCadree, Pave, SolGrille, TRAIT, TRANSFORM_MAISON, poly } from "./IsometricStepScenes";
 import { px, py } from "./IsometricHouseIllustration";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Question « Quel est votre type de logement ? » : la maison (même place et
 // même forme que dans les autres étapes) et un immeuble, en 3D légère.
 //   activeType = null          → les deux bâtiments, équilibrés
-//   choisi (réponse touchée)  → le bâtiment choisi glisse au milieu, l'autre s'efface
+//   choisi (réponse touchée)  → l'autre s'efface ; la maison reste à sa place, l'immeuble glisse au milieu
 //   activeType = "maison"      → la maison avance et s'allume, l'immeuble recule
 //   activeType = "appartement" → l'immeuble avance, ses fenêtres s'allument
 //                                en cascade, la maison recule
@@ -29,10 +29,10 @@ const BY = -108;
 
 // Décalages horizontaux pour une image symétrique (mesurés dans le cadre de
 // 320 de large) : maison à la même place et à la même taille qu'aux autres étapes, immeuble au-dessus de
-// « Appartement » (vers 236), l'un et l'autre centrés en hauteur.
-const DX_IMMEUBLE = -30;
-const DY_IMMEUBLE = 38;
-const IMMEUBLE_VERS_MILIEU = -89;
+// « Appartement » (vers 241, comme tous les dessins de droite), l'un et l'autre centrés en hauteur.
+const DX_IMMEUBLE = -19;
+const DY_IMMEUBLE = 35;
+const IMMEUBLE_VERS_MILIEU = -81.5;
 
 export default function IsometricHousingTypeIllustration({ activeType = null, choisi = false, surface = 100 }: { choisi?: boolean; activeType?: TypeLogement | null; surface?: number }) {
   const id = useId().replace(/:/g, "");
@@ -64,7 +64,7 @@ export default function IsometricHousingTypeIllustration({ activeType = null, ch
       <SolGrille />
 
       {/* Maison individuelle, à gauche */}
-      <g id="iso-house" style={styleBat(maison, appart, VERS_MILIEU)}>
+      <g id="iso-house" style={styleBat(maison, appart, 0)}>
         <MaisonCadree surface={surface} lueur={`lueur-${id}`} lumiere={maison ? 1 : 0.35} />
       </g>
 
