@@ -1374,4 +1374,44 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Remarque de Jonas (« le bandeau jaune du mètre sort pas du carré »). `client/src/components/ObjetsSimu.tsx` (`MetreRuban`, option `forme` de `Face`) : le boîtier a un bec en bas à gauche, avec une fente sombre d'où sort le ruban ; ruban dans le même plan que le boîtier, rond « à peu près » un peu plus petit. Le boîtier reste immobile. Aussi sur ordinateur.
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; 30, 100 et 300 m² en clair, en sombre et sur ordinateur ; boîtier à la même place sur 3 téléphones, ruban qui ne touche jamais la maison ; tous les écrans à 360 × 640, 390 × 664 sombre et 1440 px, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : « Go » de Jonas du 25/12, mise en ligne lancée.
+- Statut : « Go » de Jonas du 25/12, PR 571, version `2d24446`, déploiement n° 690 réussi. Contrôlé sur le vrai site sans envoyer de demande : mètre en clair, en sombre et sur ordinateur, 5 simulations, 12 pages sur téléphone et ordinateur, aucune erreur.
+
+### 2026-12-25 — Contrôle complet du site, simulateur stable sur ordinateur
+
+- Demande de Jonas (« analyse maintenant vraiment que tout est parfait »). Vrai site mesuré écran par écran : 6 tailles de téléphone (clair et sombre), 1440 et 1920 px, 9 pages entières sur téléphone. Téléphone : dessin, titre, maison et marges à la même place à toutes les questions, rien de coupé, aucune erreur.
+- Corrigé, ordinateur (`CampagnePAC.tsx`, `IP5Energie.tsx`, `CampagneSolaire.tsx`, `PacVille.tsx`, `ip5-sections.tsx`) : le texte de gauche et la carte changeaient de hauteur à chaque question, la carte de /pac rétrécissait après la première réponse, la dernière tranche de revenus sortait de l'écran à 1440 × 900. La carte et le titre restent maintenant à la même place, la carte a la même largeur partout.
+- Corrigé, petits téléphones : l'étiquette du profil touchait le toit de la maison ; elle est plus courte (« Profil Jaune · 100 m² »).
+- Vérifié : tsc 0 erreur, build OK, 71 tests ; parcours sur accueil, /pac, /pac/essonne, /solaire et Lyon (ordinateur), /pac sur 3 téléphones ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone, l'écran après l'envoi de la demande.
+- À prévoir le 1/1/2027 : « Aides 2026 », « Simulateur d'aides 2026 » et « Barèmes 2026 » encore écrits sur le site.
+- Statut : « oui mets les corrections en ligne » de Jonas du 25/12, PR 572, version `8a87567`, déploiement n° 691 réussi. Contrôlé sur le vrai site sans envoyer de demande : carte et titre immobiles sur 5 pages d'ordinateur, 5 simulations et 6 tailles de téléphone, 12 pages sur ordinateur, aucune erreur.
+
+### 2026-12-25 — Textes du site prêts pour 2027 (préparé, pas en ligne)
+
+- « oui prépare les textes pour 2027, sans mettre en ligne » (Jonas). `client/src/lib/anneeAides.ts` (nouveau) : l'année affichée (« Aides … : prime CEE », « Simulateur d'aides … », « Les aides en … », « Aides de l'État … », titres des pages /pac, bas de page) est celle du jour à l'heure de Paris ; elle passe seule à 2027 le 1er janvier. Peut donc être mis en ligne avant ou après.
+- « Barèmes 2026, susceptibles d'évoluer » → « Barèmes susceptibles d'évoluer » ; /aides : « votre conseiller vérifie votre profil exact avec vous » au lieu de « le simulateur applique le barème 2026 ». Titre Google des pages départements sans année (`generate-og-pages.mjs`). Les dates vraies (« depuis le 9 décembre 2026 ») et les anciens articles ne changent pas.
+- **Plafonds de revenus : pas changés.** Aucun plafond officiel 2027 trouvé le 25/12 ; les sites qui en donnent se contredisent. Quand ils sortent, les changer à quatre endroits : `MPR_PLAFONDS` (`ip5-sections.tsx`), `crmColumns.ts`, `BaremeCRM.tsx`, `functions/espaceClient.js`.
+- Vérifié : tsc 0 erreur, build OK, 71 tests ; 7 pages sur téléphone et ordinateur avec l'horloge au 31/12 à 23 h 58 puis au 1/1 à 0 h 01 (Paris) ; simulateur sur ordinateur ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : « oui mets les textes 2027 en ligne » de Jonas, PR 573, version `e9fea09`, déploiement n° 692 réussi. Contrôlé sur le vrai site sans envoyer de demande : 6 pages sur téléphone et ordinateur (2026 aujourd'hui, 2027 avec l'horloge au 1er janvier), simulations, aucune erreur.
+
+### 2026-12-25 — Vrai envoi de test depuis /pac (« oui envoie la fausse demande TEST », Jonas)
+
+- Raison : dernier lead le 24/12 à 8 h 47, avant les mises en ligne du simulateur ; l'envoi n'avait été essayé qu'avec une fausse base.
+- Une seule demande « TEST », 06 00 00 00 00, département 75, le 25/12 vers 13 h 31 (Paris), sur le vrai site (412 px), cookies refusés, compteur d'étapes et Meta bloqués : acceptée par la vraie base en 2,5 s, écran « Demande envoyée », aucune erreur. À confirmer par l'équipe : le mail « Nouveau lead » dans contact@ et la fiche dans Pac Pac. Fiche à mettre à la corbeille ensuite.
+- Effet de bord : l'alarme « pas de lead » compte cette demande et peut écrire « c'est reparti » à tort.
+- Rien modifié dans le code.
+
+- Jonas a confirmé avoir reçu le lead de test : l'envoi depuis /pac marche de bout en bout.
+
+### 2026-12-25 — Pub vidéo « Prime CEE » (remplace « Presse »)
+
+- Demande de Jonas : la pub dit encore de déposer un dossier MaPrimeRénov', ce qui n'est plus possible pour une pompe à chaleur seule. `pub-video/index2.html` (`ver=cee`), `music2.cjs`, `sfx2.cjs`, `build_cee.sh` (nouveau) : même accroche (4 citations de presse du 9/12), puis « Il reste une aide : la prime CEE renforcée* », « prime CEE déduite de votre devis* » à la place de « jusqu'à 100 % », « Par un artisan RGE QualiPAC », bouton « J'estime ma prime CEE », 06 de Carole, sans décor de Noël. Les pubs « Presse » et « Facture » ne changent pas.
+- Vérifié : images clés de chaque scène en vertical et en carré, aucune erreur de page.
+- Rendu complet vérifié (25 s, 1080 × 1920 et 1080 × 1080, avec et sans musique, 6 à 9 Mo) et envoyé à Jonas.
+- Statut : branche seulement, rien publié dans Meta. À mettre par Jonas, avec un texte de pub sans MaPrimeRénov' à demander.
+
+### 2026-12-25 — Icônes de l'application installée depuis Chrome (préparé, pas en ligne)
+
+- Demande de Jonas : fond blanc et logo bleu pour le site, fond blanc et logo orange pour le CRM. `scripts/icones-app.cjs` (nouveau) fait les images depuis le vrai tracé du logo : `client/public/site-app-*.png` et `crm-app-*.png` (Chrome, Android, iPhone, onglet du CRM).
+- `client/public/site.webmanifest` (nouveau, lié dans `client/index.html`) : le site a maintenant sa propre application « IP5 Énergie ». `crm.webmanifest` : nouvelles icônes, adresse limitée à `/admin` pour que les deux applications restent séparées. `OutilDevis.tsx` : onglet et application du CRM en orange, bleu remis en quittant. `crm-sw.js` : même icône dans les notifications. Les anciennes images `crm-icon-*` restent en place.
+- Vérifié : Chrome accepte l'installation sur /, /pac et /admin (aucune erreur, bonne icône) ; tsc 0 erreur, build OK, 71 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : une vraie installation sur téléphone.
+- Statut : en attente du go de Jonas.

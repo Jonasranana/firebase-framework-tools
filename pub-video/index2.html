@@ -259,7 +259,8 @@ svg .g{transform-box:fill-box}
 <script>
 const QS = new URLSearchParams(location.search);
 const F = QS.get('f') || 'v';           // v = vertical, s = carré
-const VER = QS.get('ver') || 'dec';      // dec = décembre, y27 = 2027
+const VER = QS.get('ver') || 'dec';      // dec = décembre, y27 = 2027, cee = après la fin de MaPrimeRénov' (25/12)
+const CEE = VER === 'cee';
 const W = 1080, H = F === 'v' ? 1920 : 1080;
 const NB = ' ', Y = '#ffd21f', G = '#2fd47a', WH = '#fff';
 const $ = id => document.getElementById(id);
@@ -267,7 +268,7 @@ const stage = $('stage'); stage.style.width = W + 'px'; stage.style.height = H +
 document.body.style.width = W + 'px'; document.body.style.height = H + 'px';
 
 // ---------- déroulé ----------
-const PLAN = VER === 'presse'
+const PLAN = VER === 'presse' || CEE
   ? [['P',0,5.4],['B',5.4,3.4],['C',8.8,3.3],['D',12.1,3.4],['E',15.5,2.8],['F',18.3,3.2],['G',21.5,3.5]]
   : VER === 'dec'
   ? [['A',0,3.5],['B',3.5,4.0],['C',7.5,3.5],['D',11.0,4.5],['E',15.5,3.0],['F',18.5,3.0],['G',21.5,3.5]]
@@ -326,6 +327,15 @@ const S = {
   legal:{y:1042,size:27}
 };
 const L = F === 'v' ? V : S;
+if (CEE) { // MaPrimeRénov' ne finance plus une pompe à chaleur seule : on ne parle que de la prime CEE, sans « 100 % »
+  const txt=(ls,t)=>ls.forEach((l,i)=>{l.parts=t[i];});
+  txt(L.pivot,[[['Il reste une aide'+NB+':',WH]],[['la prime CEE',Y]],[['renforcée*',Y]]]);
+  txt(L.cFin,[[['déduite',G]],[['de votre devis*',G]]]);
+  L.counter.size = F==='v' ? 176 : 92;
+  if (F==='v') L.jus.y+=14;
+  if (F==='v') L.fTitle[0].parts=[['Estimez votre prime',WH]];
+  else txt(L.fTitle,[[['Estimez',WH]],[['votre',WH]],[['prime',Y]]]);
+}
 const CX = c => c.x ?? 540;
 
 // ---------- outils ----------
@@ -398,7 +408,7 @@ const aTxt=lines(sc.A,L.aTxt), hlW=[...document.querySelectorAll('#hl .w')];
 const hAn=makeLine(sc.H,{size:L.hAn.size,y:L.hAn.y,parts:[['soit',WH],['2'+NB+'880'+NB+'€','#ff5a5f'],['par an',WH]]});
 const hTitle=lines(sc.H,L.hTitle), hTxt=lines(sc.H,L.hTxt), billH=makeBill($('billH'),{tag:'FACTURE CHAUFFAGE',flame:true,lab:'Fioul / Gaz · par mois'});
 const bTxt=lines(sc.B,L.bTxt);
-const cTitle=lines(sc.C,L.cTitle), jus=makeLine(sc.C,{size:L.jus.size,x:L.jus.x,y:L.jus.y,parts:[['jusqu’à',WH]]}), cFin=lines(sc.C,L.cFin);
+const cTitle=lines(sc.C,L.cTitle), jus=makeLine(sc.C,{size:L.jus.size,x:L.jus.x,y:L.jus.y,parts:[[CEE?'avec la':'jusqu’à',WH]]}), cFin=lines(sc.C,L.cFin);
 jus.el.style.fontWeight=700;
 const counter=$('counter'); counter.style.fontSize=L.counter.size+'px';
 const dTitle=lines(sc.D,L.dTitle);
@@ -407,7 +417,7 @@ const fTitle=lines(sc.F,L.fTitle);
 const allLines=[hAn,...pivot,...aTxt,...hTitle,...hTxt,...bTxt,...cTitle,jus,...cFin,...dTitle,...eTitle,...eTxt,...fTitle];
 // lignes « on s'occupe de tout »
 const R=L.rows; const rowData=[['1','Étude gratuite','Un conseiller vous rappelle sous'+NB+'24'+NB+'h'],
-  ['2','Dossier d’aides',VER==='dec'&&false?'MaPrimeRénov’ + primes CEE':'Primes CEE : on monte le dossier'],['3','Installation','Par un professionnel RGE']];
+  ['2','Dossier d’aides',CEE?'Prime CEE : on s’en charge':'Primes CEE : on monte le dossier'],['3','Installation',CEE?'Par un artisan RGE QualiPAC':'Par un professionnel RGE']];
 const rows=rowData.map(([n,tt,ss])=>{ const c=document.createElement('div'); c.className='row';
   c.style.width=R.w+'px'; c.style.height=R.h+'px'; c.style.padding=`0 ${R.pad}px`; c.style.gap=R.gap+'px';
   c.innerHTML=`<div class="num" style="width:${R.num}px;height:${R.num}px;font-size:${R.numSize}px">${n}</div>
@@ -481,7 +491,8 @@ function background(t){
 
 
 // ---------- Noël ----------
-const NOEL = (QS.get('noel') ?? '1') === '1';
+const NOEL = (QS.get('noel') ?? (CEE ? '0' : '1')) === '1';
+if (CEE) { $('btn').querySelector('span').textContent='J’estime ma prime CEE'; $('call2').textContent='06 95 92 04 09'; }
 const XS=[...Array(66)].map((_,idx)=>{
   const isCrystal=idx>=46;
   if(!isCrystal){
@@ -732,7 +743,7 @@ const SCN={
     put($('photoC'),L.photoC.x,L.photoC.y+(1-clamp(kc))*60,{s:0.92+0.08*kc,o:clamp((u-0.1)/0.2),r:lerp(-3,0,clamp(kc))});
     $('photoC').querySelector('img').style.transform=kb('C',u,3.8);
     put(jus.el,CX(L.jus),L.jus.y); wordsIn(jus,u,0.4);
-    const cp=eOut4(prog(u,0.5,1.4)); counter.textContent=Math.round(100*cp)+NB+'%';
+    const cp=eOut4(prog(u,0.5,1.4)); counter.textContent=CEE?'prime CEE':Math.round(100*cp)+NB+'%';
     const ks=spring(u-0.45,1.6,6), pk=u>1.9?Math.sin(Math.PI*prog(u,1.9,0.38))*0.12:0, br=u>2.3?Math.sin((u-2.3)*3)*0.012:0;
     put(counter,CX(L.counter),L.counter.y,{s:(0.6+0.4*ks)*(1+pk+br),o:clamp((u-0.45)/0.2)});
     counter.style.textShadow=`0 6px 30px rgba(10,21,56,.7), 0 0 ${60+pk*500}px rgba(255,210,31,${0.35+pk*3})`;

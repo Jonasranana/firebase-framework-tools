@@ -1,3 +1,4 @@
+import { ANNEE_AIDES } from "@/lib/anneeAides";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pubOrigine } from "@/lib/pubOrigine";
 import { accordPub, signalerMeta } from "@/lib/accordPub";
@@ -1922,10 +1923,12 @@ export const Simulator = ({
     const r = computeSimulationResult(formData);
     const lieu = formData.department.split(" - ").slice(1).join(" - ");
     const maison = [lieu, surfacePassee ? "" : `${formData.surface} m²`].filter(Boolean).join(" · ");
-    const base = { ton: "bleu", haut: maison, suite: "Un conseiller vous rappelle, gratuitement.", bouton: "Être rappelé(e)", estimation: false };
+    // Étiquette posée sur le dessin (téléphone) : courte, pour ne jamais toucher le toit de la maison.
+    const court = (debut: string) => [debut, surfacePassee ? "" : `${formData.surface} m²`].filter(Boolean).join(" · ");
+    const base = { ton: "bleu", haut: maison, court: maison.length > 24 ? lieu : maison, suite: "Un conseiller vous rappelle, gratuitement.", bouton: "Être rappelé(e)", estimation: false };
     switch (r.kind) {
       case "aides":
-        return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, titre: <>Vous avez droit aux aides*</>, bas: "Votre reste à charge exact, calculé avec un conseiller.", bouton: "Confirmer mes aides", estimation: true };
+        return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, court: court(`Profil ${r.profile}`), titre: <>Vous avez droit aux aides*</>, bas: "Votre reste à charge exact, calculé avec un conseiller.", bouton: "Confirmer mes aides", estimation: true };
       case "a_calculer":
         return { ...base, ton: "vert", titre: <>Une prime est possible*</>, bas: "Son montant dépend de vos revenus : un conseiller le calcule avec vous.", bouton: "Être rappelé(e) gratuitement", estimation: true };
       case "rose":
@@ -2202,7 +2205,7 @@ export const Simulator = ({
             <h3 className={Q}><span className="lg:hidden">Vos revenus de l'année&nbsp;?</span><span className="max-lg:hidden">Quel est le revenu fiscal de votre foyer&nbsp;?</span></h3>
             <p className={`${SUB} max-lg:mb-2.5 max-lg:text-[13px]`}>
               <span className="lg:hidden">Revenu fiscal, sur votre <b className="text-slate-700">avis d'imposition</b>.</span>
-              <span className="max-lg:hidden">Sur votre <b className="text-slate-700">avis d'imposition</b> (« revenu fiscal de référence »). Il détermine votre profil d'aides.</span>
+              <span className="max-lg:hidden">Sur votre <b className="text-slate-700">avis d'imposition</b> (« revenu fiscal de référence »). Il détermine votre profil d'aides.</span>
             </p>
             <div className="ip5-rep space-y-2.5 max-lg:space-y-1.5 mb-2 max-lg:mb-1.5">
               {brackets.map((b, i) => (
@@ -2473,7 +2476,7 @@ export const Simulator = ({
   return (
     <div
       ref={carteRef}
-      className={`rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] w-full mx-auto relative overflow-hidden max-lg:!border-0 max-lg:!shadow-none ${
+      className={`rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] w-full mx-auto relative overflow-hidden max-lg:!border-0 max-lg:!shadow-none xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl ${
         glass
           ? "ip5-glass bg-gradient-to-b from-white/[0.14] to-[#0b1a2c]/40 backdrop-blur-2xl border border-white/20 text-white shadow-[0_30px_90px_-30px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.25)]"
           : `${fixe ? "ip5-carte " : ""}ip5-simu bg-white border border-slate-200/80 shadow-[0_28px_80px_-24px_rgba(11,26,44,0.55),0_10px_40px_-18px_rgba(251,191,36,0.35)]`
@@ -2509,7 +2512,7 @@ export const Simulator = ({
             </button>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap">
-              <Sparkles size={16} className="text-amber-300" /> <span className="text-[14px]">Simulateur d'aides 2026</span>
+              <Sparkles size={16} className="text-amber-300" /> <span className="text-[14px]">Simulateur d'aides {ANNEE_AIDES}</span>
             </span>
           )}
           {facultative && (
@@ -2555,7 +2558,7 @@ export const Simulator = ({
         {reward && inQuestions && (
           <div
             key={`r-${step}`}
-            className="max-lg:hidden flex items-center gap-2.5 bg-amber-50 border border-amber-200 text-[#0f2a47] text-[13px] font-semibold rounded-2xl px-3 py-2.5 mb-4 animate-in fade-in slide-in-from-top-1 duration-200"
+            className="max-lg:hidden min-h-[58px] flex items-center gap-2.5 bg-amber-50 border border-amber-200 text-[#0f2a47] text-[13px] font-semibold rounded-2xl px-3 py-2.5 mb-4 animate-in fade-in slide-in-from-top-1 duration-200"
             role="status"
           >
             <span className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-white flex items-center justify-center flex-shrink-0 shadow-sm" style={{ animation: "ip5-pop .3s ease-out both" }}>
@@ -2614,7 +2617,7 @@ export const Simulator = ({
                 )}
                 {fixe && (reste > 0 || surCoordonnees) && (
                   <p className="ip5-pastille lg:hidden" role="status">
-                    {surCoordonnees ? apercu.haut : reste > 1 ? <>Plus que <b>{reste} questions</b></> : <b>Dernière question</b>}
+                    {surCoordonnees ? apercu.court : reste > 1 ? <>Plus que <b>{reste} questions</b></> : <b>Dernière question</b>}
                   </p>
                 )}
               </div>
@@ -3115,7 +3118,7 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
       <div className="relative max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           <div>
-            <Kicker onDark>Aides de l'État {new Date().getFullYear()}</Kicker>
+            <Kicker onDark>Aides de l'État {ANNEE_AIDES}</Kicker>
             <Title className="text-[30px] md:text-5xl font-extrabold mb-5 leading-[1.1] tracking-tight">
               Votre prime <span className="text-amber-200">déduite du devis</span>
             </Title>
@@ -3139,7 +3142,7 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
             <div className="inline-flex items-center gap-5 bg-white rounded-2xl px-5 py-3.5">
               <img src="/images/aides/cee.png" alt="CEE — Certificats d'économies d'énergie" className="h-11 w-auto" loading="lazy" />
             </div>
-            <p className="text-blue-100/50 text-xs mt-3">Montants attribués selon l'éligibilité de chaque foyer. Barèmes 2026, susceptibles d'évoluer.</p>
+            <p className="text-blue-100/50 text-xs mt-3">Montants attribués selon l'éligibilité de chaque foyer. Barèmes susceptibles d'évoluer.</p>
           </div>
 
           <div className="bg-white rounded-3xl p-7 md:p-10 text-gray-900 shadow-2xl">

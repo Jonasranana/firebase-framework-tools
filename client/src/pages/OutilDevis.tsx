@@ -122,25 +122,18 @@ function useCrmTabColor() {
     }
     const oldColor = meta.content;
     meta.content = ORANGE;
-    // Icône de l'onglet : le vrai logo IP5 Énergie (les arcs), en orange.
-    const links = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]'));
-    const olds = links.map((l) => ({ l, href: l.href }));
-    links.forEach((l) => (l.href = "/favicon-crm.png"));
-    // Appli installable (« Ajouter à l'écran d'accueil ») : manifeste du CRM, seulement sur /admin.
-    const manifest = document.createElement("link");
-    manifest.rel = "manifest";
-    manifest.href = "/crm.webmanifest";
-    document.head.appendChild(manifest);
-    const appleIcon = document.createElement("link");
-    appleIcon.rel = "apple-touch-icon";
-    appleIcon.href = "/crm-icon-192.png";
-    document.head.appendChild(appleIcon);
+    // Onglet, écran d'accueil et application installée : logo orange du CRM à la place du bleu du site.
+    const olds = Object.entries({ icon: "/crm-app-onglet-96.png", "apple-touch-icon": "/crm-app-apple-180.png", manifest: "/crm.webmanifest" }).flatMap(([rel, href]) => {
+      const l = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!l) return [];
+      const avant = l.href;
+      l.href = href;
+      return [{ l, href: avant }];
+    });
     // Service worker des notifications (déjà enregistré si elles ont été activées) : gardé à jour.
     if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration("/").then((r) => r?.update()).catch(() => {});
     return () => {
       if (vp && vpAvant) vp.content = vpAvant;
-      manifest.remove();
-      appleIcon.remove();
       if (createdMeta) meta?.remove();
       else if (meta) meta.content = oldColor;
       olds.forEach(({ l, href }) => (l.href = href));
