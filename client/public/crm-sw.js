@@ -18,7 +18,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: d.body || "",
-      icon: "/crm-icon-192.png",
+      icon: "/crm-app-192.png",
       badge: "/crm-badge-96.png",
       tag: d.tag || undefined,
       renotify: !!d.tag,

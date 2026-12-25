@@ -1408,3 +1408,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : images clés de chaque scène en vertical et en carré, aucune erreur de page.
 - Rendu complet vérifié (25 s, 1080 × 1920 et 1080 × 1080, avec et sans musique, 6 à 9 Mo) et envoyé à Jonas.
 - Statut : branche seulement, rien publié dans Meta. À mettre par Jonas, avec un texte de pub sans MaPrimeRénov' à demander.
+
+### 2026-12-25 — Icônes de l'application installée depuis Chrome (préparé, pas en ligne)
+
+- Demande de Jonas : fond blanc et logo bleu pour le site, fond blanc et logo orange pour le CRM. `scripts/icones-app.cjs` (nouveau) fait les images depuis le vrai tracé du logo : `client/public/site-app-*.png` et `crm-app-*.png` (Chrome, Android, iPhone, onglet du CRM).
+- `client/public/site.webmanifest` (nouveau, lié dans `client/index.html`) : le site a maintenant sa propre application « IP5 Énergie ». `crm.webmanifest` : nouvelles icônes, adresse limitée à `/admin` pour que les deux applications restent séparées. `OutilDevis.tsx` : onglet et application du CRM en orange, bleu remis en quittant. `crm-sw.js` : même icône dans les notifications. Les anciennes images `crm-icon-*` restent en place.
+- Vérifié : Chrome accepte l'installation sur /, /pac et /admin (aucune erreur, bonne icône) ; tsc 0 erreur, build OK, 71 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : une vraie installation sur téléphone.
+- Statut : en attente du go de Jonas.
