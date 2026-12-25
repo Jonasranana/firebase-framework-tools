@@ -14,8 +14,7 @@
 .acc-maison { position:relative; height:clamp(192px,calc(100svh - 402px),420px) }
 #simulateur .acc-maison > .ip5-stage { position:absolute; inset:0; height:100%!important; margin:0!important; background:none!important; border:0; overflow:visible }
 /* Le dessin seul, pas les <svg> qu'il contient : l'hélice de la pompe à chaleur sortirait de son cadre */
-#simulateur .acc-maison > .ip5-stage > svg { filter:saturate(1.15) contrast(1.04); transform:scale(1.1); transform-origin:48% 88% }
-.acc-maison .iso-flocon { display:none }
+#simulateur .acc-maison > .ip5-stage > svg { filter:saturate(1.15) contrast(1.04); transform:scale(1.1) }
 .acc-action { position:relative; z-index:2; padding:0 16px 20px; text-align:center }
 .acc-action p { margin-top:9px; font-size:14px; color:var(--gris) }
 .acc-orange { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:62px; border-radius:20px; background:linear-gradient(100deg,#ffbe2e,#ff8a00); color:#1c0d04; font-size:19px; font-weight:750; box-shadow:0 14px 28px -12px #ff8a0099; transition:transform .15s }
