@@ -1411,13 +1411,16 @@ const ChoixDepartement = ({ region, setRegion, value, touche, onChoisir }: {
   );
 };
 
-const NumeroDepartement = ({ value, touche, onChoisir, onContinuer }: { value: string; touche: string | null; onChoisir: (dep: string) => void; onContinuer: () => void }) => {
+const NumeroDepartement = ({ value, touche, onSaisie, onChoisir, onContinuer }: { value: string; touche: string | null; onSaisie: (t: string) => void; onChoisir: (dep: string) => void; onContinuer: () => void }) => {
   const [saisie, setSaisie] = useState("");
   const minuteur = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(minuteur.current), []);
   const trouves = saisie.length === 2 ? departementsDuCode(saisie) : [];
   const dep = trouves.length === 1 ? trouves[0] : saisie ? "" : value;
   const chiffres = saisie || value.slice(0, 2);
+  // Le panneau à côté de la maison suit ce qui est tapé, tout de suite : « 3 », puis « 32 - Gers ».
+  useEffect(() => onSaisie(saisie ? dep || saisie : ""), [saisie, dep]);
+  useEffect(() => () => onSaisie(""), []);
   // On laisse un instant pour lire le nom. Si la personne continue (elle tape tout son code postal), on attend qu'elle ait fini :
   // ses derniers appuis ne doivent pas répondre à la question suivante.
   const valider = (d: string) => {
@@ -1451,7 +1454,7 @@ const NumeroDepartement = ({ value, touche, onChoisir, onContinuer }: { value: s
   );
   return (
     <div className="ip5-col">
-      <div className="flex items-center justify-center gap-2 mb-3 min-h-[50px]">
+      <div className="relative flex items-center justify-center gap-2 mb-3 min-h-[50px]">
         {caseChiffre(0)}
         {caseChiffre(1)}
         {trouves.length > 1 ? (
@@ -1461,12 +1464,12 @@ const NumeroDepartement = ({ value, touche, onChoisir, onContinuer }: { value: s
             </button>
           ))
         ) : dep ? (
-          <span role="status" className="ml-1 text-left text-[17px] leading-tight font-extrabold text-[#0f2a47] max-w-[150px]">{dep.split(" - ").slice(1).join(" - ")}</span>
+          <span role="status" className="sr-only">{dep.split(" - ").slice(1).join(" - ")}</span>
         ) : null}
         {saisie ? (
-          <button type="button" onClick={effacer} className="ip5-lien h-11 px-2 text-[13px] font-semibold text-[#2b5a8f] underline underline-offset-2">Effacer</button>
+          <button type="button" onClick={effacer} className={`ip5-lien ${trouves.length > 1 ? "" : "absolute left-[calc(50%+56px)]"} h-11 px-2 text-[13px] font-semibold text-[#2b5a8f] underline underline-offset-2`}>Effacer</button>
         ) : value && !touche ? (
-          <button type="button" onClick={onContinuer} className="h-11 rounded-xl bg-amber-300 px-3 text-[14px] font-bold !text-[#0b1a2c] whitespace-nowrap">Continuer →</button>
+          <button type="button" onClick={onContinuer} className="absolute left-[calc(50%+54px)] h-11 rounded-xl bg-amber-300 px-3 text-[14px] font-bold !text-[#0b1a2c] whitespace-nowrap">Continuer →</button>
         ) : null}
       </div>
       <div className="ip5-rep grid grid-cols-5 gap-2" role="group" aria-label="Numéro du département">
@@ -1719,10 +1722,11 @@ export const Simulator = ({
 
   // Temps laissé pour voir l'animation du dessin avant la question suivante
   // (la clé qui va à la porte, la famille qui apparaît, l'aiguille des aides…).
+  const [saisieDep, setSaisieDep] = useState("");
   const DELAI_ANIMATION: Partial<Record<keyof SimulatorData, number>> = {
     housingType: 750, // le temps que la maison glisse au milieu
     ownerStatus: 400, // la clé est déjà dans la serrure
-    department: 400,
+    department: 500, // le temps de lire le panneau du département
     householdSize: 850,
     incomeBracket: 550,
     projectTiming: 550,
@@ -2133,7 +2137,7 @@ export const Simulator = ({
               {parRegion ? (
                 <ChoixDepartement region={region} setRegion={setRegion} value={formData.department} touche={picked} onChoisir={(d) => choose("department", d)} />
               ) : (
-                <NumeroDepartement value={formData.department} touche={picked} onChoisir={(d) => choose("department", d)} onContinuer={() => advance(null)} />
+                <NumeroDepartement value={formData.department} touche={picked} onSaisie={setSaisieDep} onChoisir={(d) => choose("department", d)} onContinuer={() => advance(null)} />
               )}
               <div className="ip5-lien mt-1.5 flex justify-center gap-6 text-[13px] font-semibold text-[#2b5a8f]">
                 {parRegion && region && (
@@ -2580,7 +2584,7 @@ export const Simulator = ({
                     return v ? m[v] ?? null : null;
                   })()} />
                 ) : step === 5 ? (
-                  <IsometricLocationIllustration surface={formData.surface} departement={formData.department} />
+                  <IsometricLocationIllustration surface={formData.surface} departement={saisieDep ? (saisieDep.includes(" - ") ? saisieDep : "") : formData.department} saisie={saisieDep} />
                 ) : step === 6 ? (
                   <IsometricHouseholdIllustration surface={formData.surface} count={(() => {
                     const v = picked?.startsWith("householdSize:") ? picked.split(":")[1] : survol ?? (formData.householdSize || null);

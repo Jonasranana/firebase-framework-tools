@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 import { Socle, GLACIER, MaisonSurface, OR, OmbreMaison, Pave, TRAIT, UnitePAC, bornesDessin, poly, px, py } from "./IsometricHouseIllustration";
-import { AXE_DROITE, CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG, LK, HK as HAUT_CLES, LM, HM, LR, HR, LT, MetreRuban, PanneauVendu, Radiateur, Telephone, Trousseau } from "./ObjetsSimu";
+import { AXE_DROITE, CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG, LD, HD, LK, HK as HAUT_CLES, LM, HM, LR, HR, LT, MetreRuban, PanneauDepartement, PanneauVendu, Radiateur, Telephone, Trousseau } from "./ObjetsSimu";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dessins en 3D légère des questions du simulateur (logement, statut,
@@ -274,7 +274,8 @@ const ILOTS: [number, number, number, number][] = [
   [118, 14, 146, 40], [206, 14, 240, 60],
   [80, 92, 98, 130], [118, 92, 146, 130], [162, 92, 196, 130],
 ];
-export function IsometricLocationIllustration({ departement, surface }: { departement: string; surface: number }) {
+// `saisie` : chiffres déjà tapés, avant que le département soit trouvé.
+export function IsometricLocationIllustration({ departement, saisie = "", surface }: { departement: string; saisie?: string; surface: number }) {
   const id = useId().replace(/:/g, "");
   const choisi = !!departement;
   const [pinX, toitY] = faitage(surface);
@@ -294,36 +295,6 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
     <Cadre
       bornes={[toitY - REPERE_HAUT, maison[1]]}
       avant={maison}
-      dessus={
-        // Étiquette du département (HTML : la carte s'adapte toujours à la longueur du nom).
-        <div
-          className="absolute top-2.5 right-2.5 max-lg:top-5 max-lg:right-4 flex items-center gap-2 rounded-xl pl-1.5 pr-3 py-1.5 max-w-[62%]"
-          style={{
-            background: "#fff",
-            boxShadow: "0 6px 16px -6px rgba(15,42,71,.28), 0 1px 2px rgba(15,42,71,.08)",
-            opacity: choisi ? 1 : 0,
-            transform: choisi ? "translateY(0) scale(1)" : "translateY(-6px) scale(.92)",
-            transformOrigin: "100% 0%",
-            transition: `transform .45s ${REBOND}, opacity .3s ease`,
-          }}
-          aria-hidden="true"
-        >
-          <span className="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "linear-gradient(135deg,#FB7185,#E11D48)" }}>
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-          </span>
-          <span className="min-w-0 leading-tight text-left">
-            <span className="block text-[9px] font-bold uppercase tracking-wide" style={{ color: "#64748B" }}>
-              Votre département
-            </span>
-            <span className="block truncate text-[13px] font-extrabold" style={{ color: "#0F2A47" }}>
-              {nomNum} · {nom}
-            </span>
-          </span>
-        </div>
-      }
     >
       <defs>
         <Halo id={`h-${id}`} couleur={OR} />
@@ -392,6 +363,8 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
         </g>
       </g>
       </g>
+      {/* Le département, en grand à droite de la maison, comme le calendrier et le cadran */}
+      <Devant milieu={milieuMaison(surface)} w={LD} h={HD} echelle={1.5} x={AXE_DROITE - 2}><PanneauDepartement numero={choisi ? nomNum : saisie} nom={nom} /></Devant>
     </Cadre>
   );
 }
