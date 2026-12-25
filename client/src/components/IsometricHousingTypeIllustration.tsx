@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { FenetreD, FenetreG, OR, PORTE, Pelouse } from "./IsometricHouseIllustration";
+import { FenetreD, FenetreG, OR, PORTE, Socle } from "./IsometricHouseIllustration";
 import { Cadre, Halo, Lueur, MaisonCadree, Pave, SolGrille, TRAIT, TRANSFORM_MAISON, VERS_MILIEU, poly } from "./IsometricStepScenes";
 import { px, py } from "./IsometricHouseIllustration";
 
@@ -29,9 +29,9 @@ const BY = -108;
 
 // Décalages horizontaux pour une image symétrique (mesurés dans le cadre de
 // 320 de large) : maison à la même place et à la même taille qu'aux autres étapes, immeuble au-dessus de
-// « Appartement » (vers 236), posés sur le même sol.
+// « Appartement » (vers 236), l'un et l'autre centrés en hauteur.
 const DX_IMMEUBLE = -30;
-const DY_IMMEUBLE = 8;
+const DY_IMMEUBLE = 38;
 const IMMEUBLE_VERS_MILIEU = -89;
 
 export default function IsometricHousingTypeIllustration({ activeType = null, choisi = false, surface = 100 }: { choisi?: boolean; activeType?: TypeLogement | null; surface?: number }) {
@@ -56,7 +56,7 @@ export default function IsometricHousingTypeIllustration({ activeType = null, ch
   }
 
   return (
-    <Cadre>
+    <Cadre surface={surface}>
       <defs>
         <Halo id={`halo-${id}`} couleur={OR} />
         <Lueur id={`lueur-${id}`} />
@@ -72,10 +72,7 @@ export default function IsometricHousingTypeIllustration({ activeType = null, ch
       <g id="iso-apartment" style={styleBat(appart, maison, IMMEUBLE_VERS_MILIEU)}>
         <g transform={`translate(${DX_IMMEUBLE},${DY_IMMEUBLE}) ${TRANSFORM_MAISON}`}>
           <g transform={`translate(${((BX - BY) * 0.866 * 1.1).toFixed(1)},${((BX + BY) * 0.5 * 1.1).toFixed(1)})`}>
-            {/* Pelouse au pied de l'immeuble : celle de la maison, plus petite, centrée sous le bâtiment */}
-            <g transform={`translate(${px(20, 17).toFixed(1)},${py(20, 17, 0).toFixed(1)}) scale(0.6) translate(${(-px(28, 34)).toFixed(1)},${(-py(28, 34, 0)).toFixed(1)})`}>
-              <Pelouse simple />
-            </g>
+            <Socle x0={-9} x1={49} y0={-9} y1={43} arbre={false} />
             <Pave b={{ x0: 0, x1: 40, y0: 0, y1: 34, z0: 0, z1: HI }} />
             <polygon fill="none" stroke={TRAIT} strokeWidth={0.6} points={poly([2, 2, HI], [38, 2, HI], [38, 32, HI], [2, 32, HI])} />
             <Pave b={{ x0: 8, x1: 18, y0: 8, y1: 16, z0: HI, z1: HI + 5 }} />

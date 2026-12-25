@@ -3,7 +3,7 @@
    html.ip5-question : pendant les questions, le simulateur occupe exactement l'écran. */
 @media (max-width: 1023px) {
   /* ── Formes et textes (clair et sombre) ── */
-  html.ip5-mod #simulateur { --dessin:clamp(176px,calc(100svh - 462px),330px); }
+  html.ip5-mod #simulateur { --dessin:clamp(190px,calc(100svh - 462px),344px); }
   html.ip5-mod #simulateur .ip5-entete-mobile { height:64px; box-sizing:border-box; padding-bottom:8px; border:0 }
   html.ip5-mod #simulateur .ip5-entete-mobile .h-1\.5 { height:4px }
   html.ip5-mod #simulateur .ip5-entete-mobile .h-1\.5 > div { background:linear-gradient(90deg,#ffc933,#ff8a00) }
@@ -16,12 +16,12 @@
   html.ip5-mod:not(.ip5-question) #simulateur > div { min-height:0!important }
   html.ip5-mod #simulateur .ip5-etape:has(> .ip5-scene-accueil) { min-height:0; padding-bottom:26px }
   html.ip5-mod #simulateur .ip5-scene { height:var(--dessin); min-height:0; max-height:none; margin:0 }
-  html.ip5-mod #simulateur .ip5-scene > .ip5-stage { top:34px; bottom:18px; background:none!important }
+  /* Le dessin est au milieu : 12 px sous la barre, 12 px au-dessus du bloc bleu (qui monte de 16 px sur la scène) */
+  html.ip5-mod #simulateur .ip5-scene > .ip5-stage { top:12px; bottom:28px; background:none!important }
   html.ip5-mod #simulateur .ip5-scene svg { filter:saturate(1.15) contrast(1.04) }
-  html.ip5-mod #simulateur .ip5-scene-accueil > .ip5-stage { top:6px; bottom:14px }
-  /* Premier écran : la maison en grand, posée juste au-dessus de la question */
-  html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.16); transform-origin:45% 96% }
-  @media (min-height:700px) { html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.22); transform-origin:44% 100% } }
+  /* Premier écran : la maison en grand */
+  html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.16) }
+  @media (min-height:700px) { html.ip5-mod #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.22) } }
   html.ip5-mod #simulateur .ip5-pastille { position:absolute; z-index:2; top:4px; right:0; white-space:nowrap; border-radius:99px; background:#fff; padding:5px 14px; font-size:13px; font-weight:500; color:#0f2a47; box-shadow:0 1px 2px #0f2a4714,0 8px 20px -10px #0f2a4740 }
   /* Écrans sans dessin (« On vous rappelle ») : un peu d'air au-dessus du titre */
   html.ip5-mod #simulateur .ip5-etape:not(:has(.ip5-scene)) { padding-top: 24px; }
@@ -68,7 +68,7 @@
   html.ip5-mod.ip5-question #simulateur .ip5-rep.grid-cols-3 { gap:7px }
   html.ip5-mod.ip5-question #simulateur .ip5-rep.grid-cols-2 button { justify-content:center }
   html.ip5-mod.ip5-question #simulateur .ip5-rep-chauffage { grid-template-rows:1.7fr 1fr }
-  html.ip5-mod.ip5-question #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.12); transform-origin:44% 100% }
+  html.ip5-mod.ip5-question #simulateur .ip5-scene-accueil .ip5-stage > svg { transform:scale(1.12) }
   /* Écrans d'explication (locataire, appartement) : les boutons au milieu de la place qui reste */
   html.ip5-mod.ip5-question:not(.ip5-demande-faite) #simulateur .ip5-etape > div.text-center:not(:has(.ip5-rep,.ip5-form,.ip5-range)) { flex:1; display:flex; flex-direction:column }
   html.ip5-mod.ip5-question:not(.ip5-demande-faite) #simulateur .ip5-etape > div.text-center:not(:has(.ip5-rep,.ip5-form,.ip5-range)) > p + * { margin-top:auto }

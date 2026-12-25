@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { Allee, Pelouse, GLACIER, JardinDerriere, MaisonSurface, OR, Pave, TRAIT, UnitePAC, poly, px, py } from "./IsometricHouseIllustration";
+import { Socle, GLACIER, MaisonSurface, OR, Pave, TRAIT, UnitePAC, bornesDessin, poly, px, py } from "./IsometricHouseIllustration";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dessins en 3D légère des questions du simulateur (logement, statut,
@@ -24,13 +24,19 @@ const TX = HL - 85 * HK;
 const TY = HB - 160 * HK;
 export const VERS = (x: number, y: number): [number, number] => [TX + x * HK, TY + y * HK];
 export const TRANSFORM_MAISON = `translate(${TX.toFixed(1)},${TY.toFixed(1)}) scale(${HK})`;
-// Haut du toit (dans le cadre) selon la surface, et centre de la maison.
-const hautMaison = (surface: number) => VERS(147, surface >= 115 ? 37 : 63)[1];
 // Milieu du faîtage (haut du toit), là où se pose le repère du département.
 const faitage = (surface: number) => {
   const sol = py(30, 20, 0);
   return VERS(px(30, 20), sol + (py(30, 20, 46) - (surface >= 115 ? 24 * 1.1 : 0) - sol) * tailleMaison(surface));
 };
+// Haut (faîtage ou cheminée) et bas (pointe du socle) de la maison dans le cadre, pour la poser au milieu.
+const bornesMaison = (surface: number, t = tailleMaison(surface)): [number, number] => {
+  const [haut, bas] = bornesDessin(surface);
+  const sol = py(30, 20, 0);
+  return [VERS(0, sol + (haut - sol) * t)[1], VERS(0, sol + (bas - sol) * Math.max(1, t))[1]];
+};
+// Même hauteur pour ce qui est à côté de la maison (cadran, calendrier, téléphone).
+const milieuMaison = (surface: number) => Math.round((bornesMaison(surface)[0] + bornesMaison(surface)[1]) / 2);
 export const CENTRE_X = VERS(147, 0)[0];
 // Une fois « Maison » choisie, la maison passe au milieu et y reste (« Vous êtes… ? », surface) ;
 // elle reglisse à gauche à la question du département, quand il faut de la place à côté d'elle.
@@ -38,21 +44,20 @@ export const VERS_MILIEU = 160 - CENTRE_X;
 const AuMilieu = ({ children }: { children: React.ReactNode }) => <g transform={`translate(${VERS_MILIEU.toFixed(1)},0)`}>{children}</g>;
 
 const CSS = `
-  [data-recul] { transform: scale(var(--recul)); transform-origin: 50% 100%; }
-  html.ip5-mod [data-recul] { transform: none; }
-  @media (min-width: 1024px) { html.ip5-mod [data-recul] { transform: scale(var(--recul)); } }
+  /* Le dessin est toujours au milieu du cadre, avec le même espace en haut et en bas (--dy) ; il est un peu
+     réduit (--r) s'il est trop haut : cadre d'ordinateur et petits téléphones, puis grands téléphones (--rt). */
+  [data-centre] { --e: var(--r); transform: scale(var(--e)) translateY(var(--dy)); transform-origin: 160px 75px; transition: transform .45s cubic-bezier(.3,.9,.3,1); }
+  @media (max-width: 1023px) and (min-height: 700px) { html.ip5-mod [data-centre] { --e: var(--rt); } }
+  [data-centre="glisse"] { animation: iso-glisse .5s cubic-bezier(.3,.9,.3,1) both; }
+  @keyframes iso-glisse { from { transform: scale(var(--e)) translateY(var(--dy0)) } }
   .iso-revient { animation: iso-revient .6s cubic-bezier(.3,.9,.3,1) both; }
   @keyframes iso-revient { from { transform: translateX(${VERS_MILIEU.toFixed(1)}px) } to { transform: translateX(0) } }
   .iso-apres { animation: iso-apres .3s ease-out .45s both; }
   @keyframes iso-apres { from { opacity: 0 } to { opacity: 1 } }
   .iso-pin-flotte { animation: iso-pin 2.4s ease-in-out infinite; }
   .iso-cle { animation: iso-cle 2.6s ease-in-out infinite; }
-  @keyframes iso-cle { 0%,100% { transform: rotate(-7deg) translateY(-1px) } 50% { transform: rotate(7deg) translateY(1px) } }
-  .iso-cle-entre { animation: iso-cle-entre .14s ease-in .16s both; }
-  @keyframes iso-cle-entre { from { transform: translateX(0) } to { transform: translateX(3.2px) } }
-  .iso-cle-tige { animation: iso-cle-tige .14s ease-in .16s both; }
-  @keyframes iso-cle-tige { from { transform: scaleX(1) } to { transform: scaleX(.2) } }
-  .iso-cle-tourne { animation: iso-cle-tourne .15s ease-in-out .3s both; }
+  @keyframes iso-cle { 0%,60%,100% { transform: scaleY(1) } 80% { transform: scaleY(.72) } }
+  .iso-cle-tourne { animation: iso-cle-tourne .14s ease-in-out both; }
   @keyframes iso-cle-tourne { from { transform: scaleY(1) } to { transform: scaleY(.22) } }
   @keyframes iso-pin { 0%,100% { transform: translateY(-4px) } 50% { transform: translateY(3px) } }
   .iso-pin-ombre { animation: iso-pin-ombre 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
@@ -71,19 +76,26 @@ const CSS = `
   @keyframes iso-coeur { 0%,100% { transform: scale(1) } 50% { transform: scale(1.12) } }
   .iso-respire { animation: iso-respire 4.5s ease-in-out infinite; }
   @keyframes iso-respire { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
-  @media (prefers-reduced-motion: reduce) { .iso-revient, .iso-apres, .iso-cle, .iso-cle-entre, .iso-cle-tige, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { [data-centre] { transition: none; } [data-centre="glisse"], .iso-revient, .iso-apres, .iso-cle, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar, .iso-etoile, .iso-aiguille, .iso-flux, .iso-coeur, .iso-respire { animation: none !important; } }
 `;
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
-export const Cadre = ({ children, dessus, recul = 1 }: { children: React.ReactNode; dessus?: React.ReactNode; recul?: number }) => (
-  <div className="ip5-stage relative !h-[135px] mb-3 rounded-2xl bg-gradient-to-b from-[#eaf2fb] to-white border border-slate-100 overflow-hidden" style={{ ["--iso-fenetre" as string]: OR } as React.CSSProperties}>
-    <style>{CSS}</style>
-    <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" style={recul < 1 ? ({ ["--recul" as string]: recul.toFixed(3) } as React.CSSProperties) : undefined} data-recul={recul < 1 ? "" : undefined} aria-hidden="true">
-      {children}
-    </svg>
-    {dessus}
-  </div>
-);
+// `bornes` : haut et bas du dessin, à centrer ; `avant` : celles de l'écran d'avant, si le dessin doit glisser
+// de l'une à l'autre au lieu de sauter.
+export const Cadre = ({ children, dessus, surface = 100, bornes = bornesMaison(surface), avant }: { children: React.ReactNode; dessus?: React.ReactNode; surface?: number; bornes?: [number, number]; avant?: [number, number] }) => {
+  const h = bornes[1] - bornes[0];
+  const dy = ([a, b]: [number, number]) => `${(75 - (a + b) / 2).toFixed(1)}px`;
+  const style = { "--dy": dy(bornes), "--dy0": dy(avant ?? bornes), "--r": Math.min(1, 144 / h).toFixed(3), "--rt": Math.min(1, 200 / h).toFixed(3) } as React.CSSProperties;
+  return (
+    <div className="ip5-stage relative !h-[135px] mb-3 rounded-2xl bg-gradient-to-b from-[#eaf2fb] to-white border border-slate-100 overflow-hidden" style={{ ["--iso-fenetre" as string]: OR } as React.CSSProperties}>
+      <style>{CSS}</style>
+      <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+        <g data-centre={avant ? "glisse" : ""} style={style}>{children}</g>
+      </svg>
+      {dessus}
+    </div>
+  );
+};
 
 export const Halo = ({ id, couleur }: { id: string; couleur: string }) => (
   <radialGradient id={id} cx="50%" cy="50%" r="50%">
@@ -155,26 +167,24 @@ export const SolGrille = () => {
 // taille dans toutes les questions suivantes.
 export function tailleMaison(surface: number) {
   const s = Math.min(250, Math.max(30, Number.isFinite(surface) ? surface : 100));
-  return s < 100 ? 0.74 + ((s - 30) / 70) * 0.26 : 1 + ((s - 100) / 150) * 0.2;
+  return s < 100 ? 0.74 + ((s - 30) / 70) * 0.26 : 1 + ((s - 100) / 150) * 0.12;
 }
 
 export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, taille = tailleMaison(surface) }: { surface: number; lueur: string; lumiere?: number; couleur?: string; taille?: number }) => (
   <g transform={TRANSFORM_MAISON} style={couleur ? ({ ["--iso-fenetre" as string]: couleur } as React.CSSProperties) : undefined}>
-    <Pelouse surface={surface} />
-    <JardinDerriere surface={surface} />
+    <Socle taille={taille} />
     <g data-maison style={{ transform: `scale(${taille.toFixed(3)})`, transformOrigin: `${px(30, 20).toFixed(1)}px ${py(30, 20, 0).toFixed(1)}px`, transition: TRANS }}>
       <ellipse cx={px(32, 40)} cy={py(32, 40, 0) + 4} rx="64" ry="20" fill="#0f2a47" opacity={0.07} />
       <MaisonSurface surface={surface} lueur={lueur} lumiere={lumiere} />
       <UnitePAC />
-      <Allee surface={surface} />
     </g>
   </g>
 );
 
 // ── « Vous êtes… ? » : la maison et sa clé dorée ─────────────────────────────
-//   propriétaire         → la clé, déjà devant la porte, tourne et la porte s’ouvre
-//   bientôt propriétaire → panneau « Vendu », la clé attend devant la porte
-//   locataire            → la clé recule un peu, grisée
+//   propriétaire         → la clé, déjà dans la serrure, tourne et la porte s’ouvre tout de suite
+//   bientôt propriétaire → panneau « Vendu », la clé reste dans la serrure
+//   locataire            → la clé ressort, grisée
 export type Statut = "proprietaire" | "bientot" | "locataire";
 export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut | null; surface: number }) {
   const id = useId().replace(/:/g, "");
@@ -187,18 +197,11 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
   const pt = (x: number, y: number, z: number) => VERS(px(x, y), py(x, y, z));
   // Serrure côté opposé aux gonds, à hauteur de poignée.
   const [serX, serY] = pt(P.x1 - 1.6, P.y, P.h * 0.45);
-  // La clé entre dans le mur : vers le haut à droite à l'écran (-30°).
+  // La clé est déjà dans la serrure (sa tige est presque toute rentrée), dans l'axe du mur : vers le haut à
+  // droite à l'écran (-30°). Au toucher, il ne reste qu'à tourner. Locataire : elle ressort.
   const AXE = -30;
-  const RECUL = 2.4;
-  const approche: [number, number] = [serX - RECUL * 0.866, serY + RECUL * 0.5];
-  // Au repos, la clé attend juste devant la serrure, déjà dans l'axe : au
-  // toucher elle n'a presque pas de chemin à faire.
   const devant = (d: number, e: number) => `translate(${(serX - d * 0.866).toFixed(1)}px, ${(serY + d * 0.5).toFixed(1)}px) rotate(${AXE}deg) scale(${e})`;
-  const cle = proprio
-    ? `translate(${approche[0].toFixed(1)}px, ${approche[1].toFixed(1)}px) rotate(${AXE}deg) scale(.75)`
-    : loc
-      ? devant(14, 1.2)
-      : devant(7, 1.3);
+  const cle = loc ? devant(9, 1.1) : devant(-5.8, 1.1);
   // Porte ouverte : ouverture éclairée + battant tourné vers l'extérieur (gonds en x0).
   const w = P.x1 - P.x0;
   const ang = (72 * Math.PI) / 180;
@@ -210,7 +213,7 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
   const flaque = polyV([[P.x0, P.y, 0], [P.x1, P.y, 0], [P.x1 + 3, P.y + 9, 0], [P.x0 - 1, P.y + 9, 0]]);
   const halo = proprio ? OR : bientot ? GLACIER : "#CBD5E1";
   return (
-    <Cadre>
+    <Cadre bornes={bornesMaison(surface, 1)}>
       <defs>
         <Halo id={`h-${id}`} couleur={halo} />
         <Lueur id={`l-${id}`} />
@@ -231,32 +234,32 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
       {/* Serrure dorée sur la porte */}
       <circle cx={serX} cy={serY} r={0.9} fill={OR} stroke="#92400E" strokeWidth={0.3} />
       {/* Porte qui s'ouvre (propriétaire), une fois la clé tournée */}
-      <g style={{ opacity: proprio ? 1 : 0, transition: `opacity .2s ease ${proprio ? ".45s" : "0s"}` }}>
+      <g style={{ opacity: proprio ? 1 : 0, transition: `opacity .12s ease ${proprio ? ".13s" : "0s"}` }}>
         <polygon points={flaque} fill={OR} opacity={0.35} filter={`url(#l-${id})`} />
         <polygon points={ouverture} fill={`url(#int-${id})`} />
         <polygon points={battant} fill="#2B4C75" stroke={TRAIT} strokeWidth={0.5} strokeLinejoin="round" />
       </g>
       {/* Panneau « Vendu » (bientôt propriétaire) */}
       <g style={{ opacity: bientot ? 1 : 0, transform: bientot ? "translateY(0) scale(1)" : "translateY(10px) scale(.6)", transformBox: "fill-box", transformOrigin: "50% 100%", transition: TRANS }}>
-        <ellipse cx="168" cy="139" rx="9" ry="2.6" fill="#0f2a47" opacity={0.15} />
-        <rect x="166.5" y="104" width="3" height="35" rx="1.5" fill="#64748B" />
-        <rect x="144" y="86" width="48" height="25" rx="5" fill="#fff" stroke="#2563EB" strokeWidth={1.8} />
-        <text x="168" y="103" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#2563EB" fontFamily="inherit" letterSpacing=".5">
+        <ellipse cx="176" cy="143" rx="9" ry="2.6" fill="#0f2a47" opacity={0.15} />
+        <rect x="174.5" y="108" width="3" height="35" rx="1.5" fill="#64748B" />
+        <rect x="152" y="90" width="48" height="25" rx="5" fill="#fff" stroke="#2563EB" strokeWidth={1.8} />
+        <text x="176" y="107" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#2563EB" fontFamily="inherit" letterSpacing=".5">
           VENDU
         </text>
       </g>
-      {/* La clé : elle va à la serrure, entre, tourne, puis la porte s'ouvre. */}
-      <g style={{ transform: cle, transformBox: "view-box", transformOrigin: "0 0", transition: `transform .16s ease-out, opacity .15s ease ${proprio ? ".45s" : "0s"}`, opacity: proprio ? 0 : loc ? 0.65 : 1 }}>
-        <g className={proprio ? "iso-cle-entre" : "iso-cle"} style={{ transformBox: "fill-box", transformOrigin: "20% 50%" }}>
+      {/* La clé : elle tourne dans la serrure, puis la porte s'ouvre. */}
+      <g style={{ transform: cle, transformBox: "view-box", transformOrigin: "0 0", transition: `transform .16s ease-out, opacity .1s ease ${proprio ? ".14s" : "0s"}`, opacity: proprio ? 0 : loc ? 0.65 : 1 }}>
+        <g>
           {/* Anneau et collet (restent dehors, tournent d'un quart de tour) */}
-          <g className={proprio ? "iso-cle-tourne" : undefined} style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}>
+          <g className={proprio ? "iso-cle-tourne" : loc ? undefined : "iso-cle"} style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}>
             <circle cx={-13} cy={0} r={4.4} fill={`url(#cle-${id})`} stroke={loc ? "#94A3B8" : "#B45309"} strokeWidth={0.4} />
             <circle cx={-13.6} cy={0} r={1.5} fill="#fff" />
             <path d="M-15.6,-2.6 A3.3,3.3 0 0 1 -11,-3.4" fill="none" stroke="#fff" strokeWidth={0.6} opacity={0.6} strokeLinecap="round" />
             <rect x={-9.2} y={-1.6} width={1.6} height={3.2} rx={0.5} fill={`url(#cle-${id})`} stroke={loc ? "#94A3B8" : "#B45309"} strokeWidth={0.3} />
           </g>
           {/* Tige et panneton (entrent dans la serrure) */}
-          <g className={proprio ? "iso-cle-tige" : undefined} style={{ transformBox: "fill-box", transformOrigin: "0% 50%" }}>
+          <g style={{ transform: loc ? "none" : "scaleX(.3)", transition: "transform .16s ease-out", transformBox: "fill-box", transformOrigin: "0% 50%" }}>
             <path
               d="M-7.6,-0.9 H-0.6 L0,0 V0.9 H-1.2 V2.2 H-2.2 V1.3 H-3.2 V2.6 H-4.4 V1.5 H-5.3 V2.1 H-6.2 V0.9 H-7.6 Z"
               fill={`url(#cle-${id})`}
@@ -289,10 +292,9 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
   const id = useId().replace(/:/g, "");
   const choisi = !!departement;
   const [pinX, toitY] = faitage(surface);
-  // Pointe du repère : toujours nettement au-dessus du toit. Cadre fermé (ordinateur) : si la maison est
-  // trop haute, tout le dessin est un peu réduit (--recul) pour que le repère y tienne.
+  // Pointe du repère : toujours nettement au-dessus du toit. Il compte dans la hauteur à centrer.
   const pinY = toitY - 13;
-  const recul = Math.min(1, 144 / (150 - (pinY - 40)));
+  const maison = bornesMaison(surface);
   const [nomNum, ...nomReste] = departement.split(" - ");
   const nom = nomReste.join(" - ");
   const [piedX, piedY] = VERS(px(30, 34), py(30, 34, 0));
@@ -304,7 +306,8 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
   );
   return (
     <Cadre
-      recul={recul}
+      bornes={[pinY - 35, maison[1]]}
+      avant={maison}
       dessus={
         // Étiquette du département (HTML : la carte s'adapte toujours à la longueur du nom).
         <div
@@ -426,7 +429,7 @@ export function IsometricHouseholdIllustration({ count, surface }: { count: numb
   // Ordre d'affichage : ceux du fond d'abord.
   const ordre = FAMILLE.map((_, i) => i).sort((a, b) => PLACES[a][1] - PLACES[b][1]);
   return (
-    <Cadre>
+    <Cadre surface={surface} avant={[faitage(surface)[1] - 48, bornesMaison(surface)[1]]}>
       <style>{CSS_FAMILLE}</style>
       <defs>
         <Halo id={`h-${id}`} couleur={OR} />
@@ -489,12 +492,12 @@ export function IsometricIncomeIllustration({ activeProfile, surface }: { active
   const fort = activeProfile === "bleu" || activeProfile === "jaune";
   // Petit cadran, de la même taille que le calendrier de la question suivante.
   const GX = 236;
-  const GY = 88;
+  const GY = milieuMaison(surface) + 7.5;
   const R = 29;
   const angle = activeProfile ? 180 - (ORDRE.indexOf(activeProfile) + 0.5) * 45 : 90;
   const L = 52; // demi-largeur de la carte
   return (
-    <Cadre>
+    <Cadre surface={surface}>
       <defs>
         <Halo id={`h-${id}`} couleur={activeProfile ? couleur : OR} />
         <Lueur id={`l-${id}`} />
@@ -590,7 +593,7 @@ export function IsometricTimelineIllustration({ activeTimeline, surface }: { act
   // Petite feuille de calendrier, juste pour l'image : une bande, deux anneaux,
   // quelques cases sans chiffres, et un badge rond selon la réponse.
   const CX0 = 206;
-  const CY0 = 42;
+  const CY0 = milieuMaison(surface) - 32;
   const CW = 66;
   const CH = 64;
   const case_ = (c: number, r: number) => ({ x: CX0 + 9 + c * 17, y: CY0 + 26 + r * 12 });
@@ -601,7 +604,7 @@ export function IsometricTimelineIllustration({ activeTimeline, surface }: { act
   const bX = CX0 + CW - 4;
   const bY = CY0 + 4;
   return (
-    <Cadre>
+    <Cadre surface={surface}>
       <defs>
         <Lueur id={`l-${id}`} />
         <filter id={`o-${id}`} x="-30%" y="-30%" width="160%" height="170%">
@@ -665,14 +668,14 @@ export function IsometricContactIllustration({ remplis, surface }: { remplis: nu
   const id = useId().replace(/:/g, "");
   const pret = remplis >= 3;
   const PX0 = 214;
-  const PY0 = 30;
+  const PY0 = milieuMaison(surface) - 42;
   const PW = 48;
   const PH = 84;
   const ligne = (k: number, y: number, w: number, c = "#CBD5E1") => (
     <rect x={PX0 + 9} y={y} width={w} height={4} rx={2} fill={c} style={{ opacity: remplis > k ? 1 : 0.25, transition: "opacity .3s ease" }} />
   );
   return (
-    <Cadre>
+    <Cadre surface={surface}>
       <defs>
         <Lueur id={`l-${id}`} />
         <filter id={`o-${id}`} x="-40%" y="-30%" width="180%" height="160%">
@@ -724,7 +727,7 @@ export { Pave, poly, TRAIT };
 export function IsometricSurfaceIllustration({ surface }: { surface: number }) {
   const id = useId().replace(/:/g, "");
   return (
-    <Cadre>
+    <Cadre surface={surface}>
       <defs>
         <Lueur id={`l-${id}`} />
       </defs>
