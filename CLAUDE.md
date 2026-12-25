@@ -1391,4 +1391,27 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - « Barèmes 2026, susceptibles d'évoluer » → « Barèmes susceptibles d'évoluer » ; /aides : « votre conseiller vérifie votre profil exact avec vous » au lieu de « le simulateur applique le barème 2026 ». Titre Google des pages départements sans année (`generate-og-pages.mjs`). Les dates vraies (« depuis le 9 décembre 2026 ») et les anciens articles ne changent pas.
 - **Plafonds de revenus : pas changés.** Aucun plafond officiel 2027 trouvé le 25/12 ; les sites qui en donnent se contredisent. Quand ils sortent, les changer à quatre endroits : `MPR_PLAFONDS` (`ip5-sections.tsx`), `crmColumns.ts`, `BaremeCRM.tsx`, `functions/espaceClient.js`.
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; 7 pages sur téléphone et ordinateur avec l'horloge au 31/12 à 23 h 58 puis au 1/1 à 0 h 01 (Paris) ; simulateur sur ordinateur ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : « oui mets les textes 2027 en ligne » de Jonas, PR 573, version `e9fea09`, déploiement n° 692 réussi. Contrôlé sur le vrai site sans envoyer de demande : 6 pages sur téléphone et ordinateur (2026 aujourd'hui, 2027 avec l'horloge au 1er janvier), simulations, aucune erreur.
+
+### 2026-12-25 — Vrai envoi de test depuis /pac (« oui envoie la fausse demande TEST », Jonas)
+
+- Raison : dernier lead le 24/12 à 8 h 47, avant les mises en ligne du simulateur ; l'envoi n'avait été essayé qu'avec une fausse base.
+- Une seule demande « TEST », 06 00 00 00 00, département 75, le 25/12 vers 13 h 31 (Paris), sur le vrai site (412 px), cookies refusés, compteur d'étapes et Meta bloqués : acceptée par la vraie base en 2,5 s, écran « Demande envoyée », aucune erreur. À confirmer par l'équipe : le mail « Nouveau lead » dans contact@ et la fiche dans Pac Pac. Fiche à mettre à la corbeille ensuite.
+- Effet de bord : l'alarme « pas de lead » compte cette demande et peut écrire « c'est reparti » à tort.
+- Rien modifié dans le code.
+
+- Jonas a confirmé avoir reçu le lead de test : l'envoi depuis /pac marche de bout en bout.
+
+### 2026-12-25 — Pub vidéo « Prime CEE » (remplace « Presse »)
+
+- Demande de Jonas : la pub dit encore de déposer un dossier MaPrimeRénov', ce qui n'est plus possible pour une pompe à chaleur seule. `pub-video/index2.html` (`ver=cee`), `music2.cjs`, `sfx2.cjs`, `build_cee.sh` (nouveau) : même accroche (4 citations de presse du 9/12), puis « Il reste une aide : la prime CEE renforcée* », « prime CEE déduite de votre devis* » à la place de « jusqu'à 100 % », « Par un artisan RGE QualiPAC », bouton « J'estime ma prime CEE », 06 de Carole, sans décor de Noël. Les pubs « Presse » et « Facture » ne changent pas.
+- Vérifié : images clés de chaque scène en vertical et en carré, aucune erreur de page.
+- Rendu complet vérifié (25 s, 1080 × 1920 et 1080 × 1080, avec et sans musique, 6 à 9 Mo) et envoyé à Jonas.
+- Statut : branche seulement, rien publié dans Meta. À mettre par Jonas, avec un texte de pub sans MaPrimeRénov' à demander.
+
+### 2026-12-25 — Icônes de l'application installée depuis Chrome (préparé, pas en ligne)
+
+- Demande de Jonas : fond blanc et logo bleu pour le site, fond blanc et logo orange pour le CRM. `scripts/icones-app.cjs` (nouveau) fait les images depuis le vrai tracé du logo : `client/public/site-app-*.png` et `crm-app-*.png` (Chrome, Android, iPhone, onglet du CRM).
+- `client/public/site.webmanifest` (nouveau, lié dans `client/index.html`) : le site a maintenant sa propre application « IP5 Énergie ». `crm.webmanifest` : nouvelles icônes, adresse limitée à `/admin` pour que les deux applications restent séparées. `OutilDevis.tsx` : onglet et application du CRM en orange, bleu remis en quittant. `crm-sw.js` : même icône dans les notifications. Les anciennes images `crm-icon-*` restent en place.
+- Vérifié : Chrome accepte l'installation sur /, /pac et /admin (aucune erreur, bonne icône) ; tsc 0 erreur, build OK, 71 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : une vraie installation sur téléphone.
 - Statut : en attente du go de Jonas.

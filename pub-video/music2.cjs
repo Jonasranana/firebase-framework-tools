@@ -1,7 +1,7 @@
 // Musique pop-soul « feel good », composée et synthétisée ici (aucun échantillon extérieur).
 // 120 BPM. Intro dramatique (la une) → groove dès 3,5 s → refrain → montée → final sur la scène 5.
 const fs = require('fs');
-const VER = process.env.VER || 'dec'; const REF = VER === 'y27' || VER === 'presse' ? 3 : 4;
+const VER = process.env.VER || 'dec'; const REF = VER === 'y27' || (VER === 'presse' || VER === 'cee') ? 3 : 4;
 const SR = 44100, DUR = 25.0, N = Math.round(SR * DUR);
 const dry = [new Float32Array(N), new Float32Array(N)];
 const wet = [new Float32Array(N), new Float32Array(N)]; // envoi vers la réverbération
@@ -18,7 +18,7 @@ function add(t0, len, fn, { pan = 0, gain = 1, send = 0 } = {}) {
     if (send) { wet[0][k] += v * gl * send; wet[1][k] += v * gr * send; }
   }
 }
-const G0 = VER === 'presse' ? 5.4 : VER === 'y27' ? 4.2 : 3.5, BAR = VER === 'presse' ? (21.5 - 5.4) / 8 : VER === 'y27' ? (21.5 - 4.2) / 8 : 2.0, B = BAR / 4; // temps, mesure, début du groove
+const G0 = (VER === 'presse' || VER === 'cee') ? 5.4 : VER === 'y27' ? 4.2 : 3.5, BAR = (VER === 'presse' || VER === 'cee') ? (21.5 - 5.4) / 8 : VER === 'y27' ? (21.5 - 4.2) / 8 : 2.0, B = BAR / 4; // temps, mesure, début du groove
 const at = (bar, beat) => G0 + bar * BAR + beat * B;
 
 // ---------- instruments ----------
@@ -88,7 +88,7 @@ function sleigh(t0, vel = 1, long = false) {
 }
 // ---------- intro : la une (0 → 3,5 s) ----------
 // La♭ (coup de la une) → Si♭ (tampon) → Sol (montée) → Do (le groove démarre)
-if (VER === 'presse') {
+if ((VER === 'presse' || VER === 'cee')) {
   // ouverture grave : accords mineurs graves, sans cuivres, à chaque titre
   const hits = [[0.15, [57, 60, 64], 33], [0.8, [53, 57, 60], 29], [1.45, [50, 53, 57], 26], [2.1, [52, 56, 59], 28]];
   hits.forEach(([t, ch, r], i) => { timpani(t, 0.4 + i * 0.05); chordPiano(t, [r + 12, ...ch.map(x => x - 12)], 0.6, 0.7); bass(t, r, 0.6, 0.9); });

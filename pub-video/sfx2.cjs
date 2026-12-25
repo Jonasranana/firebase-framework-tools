@@ -28,7 +28,7 @@ const check = t0 => { tick(t0, 1760, 0.08); tick(t0 + 0.07, 2637, 0.07); };
 const thud = (t0, g = 0.5) => add(sfx, t0, 0.5, t => (Math.sin(2 * Math.PI * (40 * t + 50 * (1 - Math.exp(-t * 18)) / 18)) * Math.exp(-t * 7) + noise() * Math.exp(-t * 60) * 0.4) * g);
 const sweepUp = (t0, d = 1.3, g = 0.05) => add(sfx, t0, d, t => { const p = t / d; return Math.sin(2 * Math.PI * (400 * t + 250 * t * t / d)) * Math.sin(Math.PI * p) * g; });
 const chime = (t0, g = 0.08) => [1046.5, 1318.5, 1568, 2093].forEach((f, i) => add(sfx, t0 + i * 0.07, 1.0, t => Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 4) * Math.min(1, t / 0.003) * g));
-const PLAN = VER === 'presse'
+const PLAN = (VER === 'presse' || VER === 'cee')
   ? { P: 0, B: 5.4, C: 8.8, D: 12.1, E: 15.5, F: 18.3, G: 21.5 }
   : VER === 'dec'
   ? { A: 0, B: 3.5, C: 7.5, D: 11.0, E: 15.5, F: 18.5, G: 21.5 }
