@@ -1370,8 +1370,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; même place et même taille à l'aller et au retour (100, 150, 200 m²), clé, porte ouverte et « Vendu » de 40 à 250 m² ; parcours sur 360 × 640, 390 × 664 sombre et 1440 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
 - Statut : « Go » de Jonas du 25/12, PR 570, version `4ed9925`, déploiement n° 689 réussi. Contrôlé sur le vrai site sans envoyer de demande : 12 pages sur téléphone et ordinateur, 5 simulations, aucune erreur.
 
-### 2026-12-25 — Simulateur : le ruban sort vraiment du mètre (préparé, pas en ligne)
+### 2026-12-25 — Simulateur : le ruban sort vraiment du mètre
 
 - Remarque de Jonas (« le bandeau jaune du mètre sort pas du carré »). `client/src/components/ObjetsSimu.tsx` (`MetreRuban`, option `forme` de `Face`) : le boîtier a un bec en bas à gauche, avec une fente sombre d'où sort le ruban ; ruban dans le même plan que le boîtier, rond « à peu près » un peu plus petit. Le boîtier reste immobile. Aussi sur ordinateur.
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; 30, 100 et 300 m² en clair, en sombre et sur ordinateur ; boîtier à la même place sur 3 téléphones, ruban qui ne touche jamais la maison ; tous les écrans à 360 × 640, 390 × 664 sombre et 1440 px, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Go » de Jonas du 25/12, mise en ligne lancée.
