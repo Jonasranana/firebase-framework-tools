@@ -42,6 +42,10 @@ Vérifier avec `shots2.cjs` avant le rendu complet (images clés).
 
 La pub « Facture » (`y27`, 24 s) commence par « Chauffé au fioul ou au gaz ? » : facture « Fioul / Gaz · par mois » qui grimpe de 120 € à 240 € en rouge (halo rouge, flèche), puis « soit 2 880 € par an » et « Vous payez trop cher ? » (0 à 4,2 s). Sans logo de fournisseur d'énergie (refus du logo EDF : marque, Meta). `build_facture.sh` refait seulement cette pub.
 
+## Pub « Prime CEE » (`cee`, 25 s, 25/12/2026)
+
+Remplace « Presse » depuis que MaPrimeRénov' ne prend plus de dossier pour une pompe à chaleur seule. Même déroulé et mêmes citations, puis « Il reste une aide : la prime CEE renforcée* », « prime CEE déduite de votre devis* » (plus de « 100 % »), bouton « J'estime ma prime CEE », 06 95 92 04 09, sans décor de Noël. `build_cee.sh` refait seulement cette pub.
+
 ## Règles à respecter (Meta et décisions de Jonas)
 
 - « *Sous conditions de ressources et d'éligibilité » chaque fois qu'on parle de 100 % ou d'aides.

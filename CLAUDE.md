@@ -1399,3 +1399,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Une seule demande « TEST », 06 00 00 00 00, département 75, le 25/12 vers 13 h 31 (Paris), sur le vrai site (412 px), cookies refusés, compteur d'étapes et Meta bloqués : acceptée par la vraie base en 2,5 s, écran « Demande envoyée », aucune erreur. À confirmer par l'équipe : le mail « Nouveau lead » dans contact@ et la fiche dans Pac Pac. Fiche à mettre à la corbeille ensuite.
 - Effet de bord : l'alarme « pas de lead » compte cette demande et peut écrire « c'est reparti » à tort.
 - Rien modifié dans le code.
+
+- Jonas a confirmé avoir reçu le lead de test : l'envoi depuis /pac marche de bout en bout.
+
+### 2026-12-25 — Pub vidéo « Prime CEE » (remplace « Presse »)
+
+- Demande de Jonas : la pub dit encore de déposer un dossier MaPrimeRénov', ce qui n'est plus possible pour une pompe à chaleur seule. `pub-video/index2.html` (`ver=cee`), `music2.cjs`, `sfx2.cjs`, `build_cee.sh` (nouveau) : même accroche (4 citations de presse du 9/12), puis « Il reste une aide : la prime CEE renforcée* », « prime CEE déduite de votre devis* » à la place de « jusqu'à 100 % », « Par un artisan RGE QualiPAC », bouton « J'estime ma prime CEE », 06 de Carole, sans décor de Noël. Les pubs « Presse » et « Facture » ne changent pas.
+- Vérifié : images clés de chaque scène en vertical et en carré, aucune erreur de page.
+- Statut : branche seulement, rien publié dans Meta. À mettre par Jonas, avec un texte de pub sans MaPrimeRénov' à demander.
