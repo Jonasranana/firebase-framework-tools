@@ -1,9 +1,9 @@
 import React from "react";
-import { C30, K, Socle, poly, px, py } from "./IsometricHouseIllustration";
+import { C30, K, poly, px, py } from "./IsometricHouseIllustration";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Les objets posés à côté de la maison (calendrier, cadran des aides, téléphone,
-// panneau « Vendu ») : même 3D que la maison, même socle blanc, même lumière.
+// panneau « Vendu »). Au premier plan : plus grands que la maison, presque de face, avec une vraie épaisseur.
 // Seuls transform et opacity sont animés.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -13,21 +13,38 @@ const visible = (oui: boolean): React.CSSProperties => ({ opacity: oui ? 1 : 0, 
 
 export const CSS_OBJETS = `
   .iso-pose { animation: iso-pose .32s cubic-bezier(.3,1.3,.5,1) both; }
-  @keyframes iso-pose { from { transform: translateY(-9px); opacity: 0 } }
+  @keyframes iso-pose { from { transform: translateY(5px) scale(.86); opacity: 0 } }
+  .iso-flotte { animation: iso-flotte 3.2s ease-in-out infinite; }
+  @keyframes iso-flotte { 50% { transform: translateY(-1.6px) } }
   .iso-jour { animation: iso-jour 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes iso-jour { 0%,100% { transform: scale(1) } 50% { transform: scale(1.18) } }
-  @media (prefers-reduced-motion: reduce) { .iso-pose, .iso-jour { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .iso-pose, .iso-flotte, .iso-jour { animation: none !important; } }
 `;
 
-// Place un objet et son socle à droite de la maison, centrés en hauteur sur `milieu`. `haut` : point le plus
-// haut de l'objet (repère de la maison).
-export const ACote = ({ milieu, bornes: [x0, x1, y0, y1], haut, echelle, children }: { milieu: number; bornes: [number, number, number, number]; haut: number; echelle: number; children: React.ReactNode }) => {
-  const cx = px((x0 + x1) / 2, (y0 + y1) / 2);
-  const cy = (haut + py(x1, y1, -5)) / 2;
+// Pose un objet au premier plan, à droite de la maison : grand, presque de face, sans socle. Il flotte
+// légèrement au-dessus de son ombre. (w, h) : taille de l'objet, `milieu` : hauteur du milieu de la maison.
+export const Devant = ({ milieu, w, h, echelle, x = 243, children }: { milieu: number; x?: number; w: number; h: number; echelle: number; children: React.ReactNode }) => (
+  <g transform={`translate(${x},${milieu.toFixed(1)}) scale(${echelle})`}>
+    <OmbreSol y={h / 2 + 7} rx={w * 0.46} />
+    <g className="iso-pose"><g className="iso-flotte">{children}</g></g>
+  </g>
+);
+export const OmbreSol = ({ y, rx }: { y: number; rx: number }) => (
+  <>
+    {[1, 0.8, 0.58].map((k) => <ellipse key={k} cx={2} cy={y} rx={rx * k} ry={rx * k * 0.13} fill="#0f2a47" opacity={0.07} />)}
+  </>
+);
+// Plaque épaisse vue presque de face, centrée sur (0,0). Ses enfants se dessinent à plat, en (0,0) → (w,h).
+const PENTE = 0.09;
+const Face = ({ w, h, r, ep, cote, face, trait = "#C5D2E2", children }: { w: number; h: number; r: number; ep: number; cote: string; face: string; trait?: string; children?: React.ReactNode }) => {
+  const plan = `matrix(.97 ${PENTE} 0 1 ${(-w * 0.485).toFixed(2)} ${(-h / 2 - (w * PENTE) / 2).toFixed(2)})`;
   return (
-    <g className="iso-pose">
-      <g transform={`translate(${(246 - cx * echelle).toFixed(1)},${(milieu - cy * echelle).toFixed(1)}) scale(${echelle})`}>
-        <Socle x0={x0} x1={x1} y0={y0} y1={y1} arbre={false} />
+    <g>
+      {Array.from({ length: ep * 2 }, (_, i) => ep - i / 2).map((d) => (
+        <g key={d} transform={`translate(${(d * 0.8).toFixed(2)} ${(-d * 0.42).toFixed(2)})`}><rect transform={plan} width={w} height={h} rx={r} fill={cote} /></g>
+      ))}
+      <g transform={plan}>
+        <rect width={w} height={h} rx={r} fill={face} stroke={trait} strokeWidth={0.4} />
         {children}
       </g>
     </g>
@@ -53,7 +70,6 @@ const Plaque = ({ x, y, z, w, h, r, ep, cote, face, trait = "#C5D2E2", children 
     </g>
   );
 };
-const Ombre = ({ x0, x1, y }: { x0: number; x1: number; y: number }) => <polygon points={poly([x0, y - 5, 0], [x1, y - 5, 0], [x1 + 5, y + 6, 0], [x0 + 5, y + 6, 0])} fill="#0f2a47" opacity={0.12} />;
 
 const Coche = ({ x, y, r = 7 }: { x: number; y: number; r?: number }) => (
   <>
@@ -63,16 +79,13 @@ const Coche = ({ x, y, r = 7 }: { x: number; y: number; r?: number }) => (
 );
 
 // ── Calendrier ───────────────────────────────────────────────────────────────
-const LC = 58;
-const HC = 52;
-export const BORNES_CALENDRIER: [number, number, number, number] = [-9, LC + 9, -14, 22];
-export const HAUT_CALENDRIER = py(0, 6, HC + 6);
+export const LC = 58;
+export const HC = 52;
 export const Calendrier = ({ choix }: { choix: "asap" | "6months" | "research" | null }) => {
   const jours = Array.from({ length: 20 }, (_, i) => i);
   return (
     <g>
-      <Ombre x0={0} x1={LC} y={6} />
-      <Plaque x={0} y={6} z={0} w={LC} h={HC} r={6} ep={5} cote="#B4C5DA" face="#fff">
+      <Face w={LC} h={HC} r={6} ep={5} cote="#B4C5DA" face="#fff">
         <path d={`M0 15 V6 a6 6 0 0 1 6 -6 H${LC - 6} a6 6 0 0 1 6 6 V15 Z`} fill="#2563EB" />
         <text x="6" y="11.2" textAnchor="start" fontSize="6.2" fontWeight="800" fill="#fff" fontFamily="inherit">Votre projet</text>
         {[12, LC - 12].map((x) => <rect key={x} x={x - 1.6} y={-4} width="3.2" height="8" rx="1.6" fill="#8FA3BC" stroke="#fff" strokeWidth={0.5} />)}
@@ -104,27 +117,24 @@ export const Calendrier = ({ choix }: { choix: "asap" | "6months" | "research" |
           <circle cx={LC - 3} cy="3" r="8" fill="#5B7394" stroke="#fff" strokeWidth={1.5} />
           <g fill="none" stroke="#fff" strokeWidth={1.6} strokeLinecap="round"><circle cx={LC - 4} cy="2" r="3" /><path d={`M${LC - 1.7} 4.3 l2.5 2.5`} /></g>
         </g>
-      </Plaque>
+      </Face>
     </g>
   );
 };
 
 // ── Cadran des aides, avec sa pile de pièces ─────────────────────────────────
-const LG = 68;
-const HG = 47;
-export const BORNES_CADRAN: [number, number, number, number] = [-8, LG + 20, -14, 21];
-export const HAUT_CADRAN = py(0, 6, HG);
+export const LG = 68;
+export const HG = 47;
 export const Cadran = ({ secteurs, actif, texte }: { secteurs: { cle: string; couleur: string }[]; actif: number | null; texte: string }) => {
   const [X, Y, R] = [LG / 2, 32, 23];
   const p = (a: number, r = R) => `${(X + r * Math.cos((a * Math.PI) / 180)).toFixed(2)} ${(Y - r * Math.sin((a * Math.PI) / 180)).toFixed(2)}`;
   const angle = actif === null ? 90 : 180 - (actif + 0.5) * 45;
   const couleur = actif === null ? "#4A6079" : secteurs[actif].couleur;
   const pieces = actif === null ? 0 : actif + 1;
-  const [bx, by] = [px(LG + 10, 4), py(LG + 10, 4, 0)];
+  const [bx, by] = [LG / 2 + 2, HG / 2 + 7];
   return (
     <g>
-      <Ombre x0={0} x1={LG} y={6} />
-      <Plaque x={0} y={6} z={0} w={LG} h={HG} r={7} ep={5} cote="#B4C5DA" face="#fff">
+      <Face w={LG} h={HG} r={7} ep={5} cote="#B4C5DA" face="#fff">
         {secteurs.map((s, i) => (
           <path
             key={s.cle}
@@ -142,15 +152,15 @@ export const Cadran = ({ secteurs, actif, texte }: { secteurs: { cle: string; co
         </g>
         <circle cx={X} cy={Y} r="3.8" fill="#17324F" />
         <circle cx={X} cy={Y} r="1.5" fill="#fff" />
-        <text x={X} y="43.4" textAnchor="middle" fontSize="6.6" fontWeight="800" fill={couleur} fontFamily="inherit">{texte}</text>
-      </Plaque>
+        <text x={X - 1.5} y="43.2" textAnchor="middle" fontSize="6.2" fontWeight="800" fill={couleur} fontFamily="inherit">{texte}</text>
+      </Face>
       {/* Une pièce de plus à chaque niveau d'aides : elles tombent l'une après l'autre */}
-      <ellipse cx={bx + 2} cy={by + 1.5} rx="9" ry="4.6" fill="#0f2a47" opacity={pieces ? 0.14 : 0} style={{ transition: "opacity .2s" }} />
+      <ellipse cx={bx + 2} cy={by + 1.5} rx="9" ry="3.4" fill="#0f2a47" opacity={pieces ? 0.14 : 0} style={{ transition: "opacity .2s" }} />
       {[0, 1, 2, 3].map((i) => (
         <g key={i} style={{ opacity: i < pieces ? 1 : 0, transform: i < pieces ? "translateY(0)" : "translateY(-14px)", transition: `transform .24s cubic-bezier(.4,0,.6,1.3) ${i * 60}ms, opacity .1s ease ${i * 60}ms` }}>
-          <path d={`M${bx - 8} ${by - 4 - i * 4} v4 a8 4.1 0 0 0 16 0 v-4 z`} fill="#D98A0B" />
-          <ellipse cx={bx} cy={by - 4 - i * 4} rx="8" ry="4.1" fill="#FFC53D" stroke="#E79A14" strokeWidth={0.6} />
-          <ellipse cx={bx} cy={by - 4 - i * 4} rx="5.3" ry="2.6" fill="none" stroke="#E79A14" strokeWidth={0.7} />
+          <path d={`M${bx - 8} ${by - 4 - i * 4} v4 a8 3 0 0 0 16 0 v-4 z`} fill="#D98A0B" />
+          <ellipse cx={bx} cy={by - 4 - i * 4} rx="8" ry="3" fill="#FFC53D" stroke="#E79A14" strokeWidth={0.6} />
+          <ellipse cx={bx} cy={by - 4 - i * 4} rx="5.3" ry="1.8" fill="none" stroke="#E79A14" strokeWidth={0.7} />
         </g>
       ))}
     </g>
@@ -158,10 +168,8 @@ export const Cadran = ({ secteurs, actif, texte }: { secteurs: { cle: string; co
 };
 
 // ── Téléphone ────────────────────────────────────────────────────────────────
-const LT = 38;
-const HT = 70;
-export const BORNES_TELEPHONE: [number, number, number, number] = [-15, LT + 15, -15, 23];
-export const HAUT_TELEPHONE = py(0, 6, HT);
+export const LT = 38;
+export const HT = 70;
 export const Telephone = ({ remplis }: { remplis: number }) => {
   const pret = remplis >= 3;
   const ligne = (k: number, y: number, w: number) => (
@@ -172,8 +180,7 @@ export const Telephone = ({ remplis }: { remplis: number }) => {
   );
   return (
     <g>
-      <Ombre x0={0} x1={LT} y={6} />
-      <Plaque x={0} y={6} z={0} w={LT} h={HT} r={6.5} ep={5} cote="#0B1D33" face="#1E3A5F" trait="#41608A">
+      <Face w={LT} h={HT} r={6.5} ep={5} cote="#0B1D33" face="#1E3A5F" trait="#41608A">
         <rect x="2.4" y="2.4" width={LT - 4.8} height={HT - 4.8} rx="4.4" fill="#fff" />
         <rect x={LT / 2 - 5} y="4.2" width="10" height="2.4" rx="1.2" fill="#1E3A5F" />
         <circle cx="11" cy="16" r="5" fill="#DBEAFE" />
@@ -187,7 +194,7 @@ export const Telephone = ({ remplis }: { remplis: number }) => {
         <rect x="6" y="54" width={LT - 12} height="9" rx="4.5" fill={pret ? "#22C55E" : "#FFB020"} style={{ transition: "fill .2s ease" }} />
         <rect x={LT / 2 - 6.5} y="57.4" width="13" height="2.2" rx="1.1" fill="#fff" />
         <g style={visible(pret)}><Coche x={LT - 2} y={3} r={7.5} /></g>
-      </Plaque>
+      </Face>
     </g>
   );
 };

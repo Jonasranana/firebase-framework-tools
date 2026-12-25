@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 import { Socle, GLACIER, MaisonSurface, OR, OmbreMaison, Pave, TRAIT, UnitePAC, bornesDessin, poly, px, py } from "./IsometricHouseIllustration";
-import { ACote, BORNES_CADRAN, BORNES_CALENDRIER, BORNES_TELEPHONE, CSS_OBJETS, Cadran, Calendrier, HAUT_CADRAN, HAUT_CALENDRIER, HAUT_TELEPHONE, PanneauVendu, Telephone } from "./ObjetsSimu";
+import { CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG, LT, PanneauVendu, Telephone } from "./ObjetsSimu";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dessins en 3D légère des questions du simulateur (logement, statut,
@@ -11,7 +11,7 @@ import { ACote, BORNES_CADRAN, BORNES_CALENDRIER, BORNES_TELEPHONE, CSS_OBJETS, 
 // s'efface au loin. Pur SVG + CSS ; seuls transform et opacity sont animés.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { CSS_FAMILLE, FAMILLE, OmbreGens, PLACES, Personnage, TAILLE_GENS } from "./FamilleSimu";
+import { CSS_FAMILLE, FAMILLE, OmbreGens, PLACES, Personnage } from "./FamilleSimu";
 
 export const REBOND = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 const TRANS = `transform 0.45s ${REBOND}, opacity 0.35s ease`;
@@ -402,17 +402,19 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
 // Une petite famille (FamilleSimu.tsx) debout sur le sol quadrillé à droite de la
 // maison : chacun arrive d'un petit saut, un par un, cligne des yeux et, de
 // temps en temps l'un d'eux fait coucou de la main. La maison s'allume avec le foyer.
+// La famille est au premier plan : plus grande que l'échelle de la maison.
+const GENS = 1.08;
 export function IsometricHouseholdIllustration({ count, surface }: { count: number | null; surface: number }) {
   const id = useId().replace(/:/g, "");
   const n = count ?? 0;
   const vide = count === null;
   const visibles = vide ? 2 : Math.min(5, n);
   // Le groupe reste centré à droite de la maison, quel que soit le nombre.
-  const xsVis = PLACES.slice(0, Math.max(1, visibles)).map(([x]) => x * TAILLE_GENS);
+  const xsVis = PLACES.slice(0, Math.max(1, visibles)).map(([x]) => x * GENS);
   const milieu = (Math.min(...xsVis) + Math.max(...xsVis)) / 2;
-  const OX = 246 - milieu;
-  // Hauteur des pieds : la famille et son socle sont centrés sur la maison.
-  const OY = milieuMaison(surface) + 11;
+  const OX = 243 - milieu;
+  // Hauteur des pieds : la famille est centrée sur la maison.
+  const OY = milieuMaison(surface) + 34;
   // Ordre d'affichage : ceux du fond d'abord.
   const ordre = FAMILLE.map((_, i) => i).sort((a, b) => PLACES[a][1] - PLACES[b][1]);
   return (
@@ -425,17 +427,12 @@ export function IsometricHouseholdIllustration({ count, surface }: { count: numb
       </defs>
       <SolGrille />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={vide ? 0.3 : Math.min(1, 0.25 + n * 0.19)} />
-      <g className="iso-pose">
-        <g transform={`translate(${(246 - px(33, 33) * HK).toFixed(1)},${(OY - 1 - py(33, 33, 0) * HK).toFixed(1)}) scale(${HK})`}>
-          <Socle x0={0} x1={66} y0={0} y1={66} arbre={false} />
-        </g>
-      </g>
       <g style={{ transform: `translateX(${OX.toFixed(1)}px)`, transition: `transform .5s ${REBOND}` }}>
         {ordre.map((i) => {
           const p = FAMILLE[i];
           const visible = i < visibles;
           return (
-            <g key={i} transform={`translate(${PLACES[i][0] * TAILLE_GENS},${OY + PLACES[i][1] * TAILLE_GENS}) scale(${TAILLE_GENS})`}>
+            <g key={i} transform={`translate(${PLACES[i][0] * GENS},${OY + PLACES[i][1] * GENS}) scale(${GENS})`}>
               <g
                 className={visible ? "gens-arrive" : undefined}
                 style={{
@@ -480,9 +477,9 @@ export function IsometricIncomeIllustration({ activeProfile, surface }: { active
       <defs><Lueur id={`l-${id}`} /></defs>
       <SolGrille />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={activeProfile ? (fort ? 1 : 0.7) : 0.45} />
-      <ACote milieu={milieuMaison(surface)} bornes={BORNES_CADRAN} haut={HAUT_CADRAN} echelle={HK}>
+      <Devant milieu={milieuMaison(surface)} w={LG} h={HG} echelle={1.48} x={238}>
         <Cadran secteurs={ORDRE.map((p) => ({ cle: p, couleur: COULEURS_PROFIL[p] }))} actif={activeProfile ? ORDRE.indexOf(activeProfile) : null} texte={activeProfile ? NIVEAU[activeProfile] : "Vos aides"} />
-      </ACote>
+      </Devant>
     </Cadre>
   );
 }
@@ -496,9 +493,9 @@ export function IsometricTimelineIllustration({ activeTimeline, surface }: { act
       <defs><Lueur id={`l-${id}`} /></defs>
       <SolGrille />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={activeTimeline === "asap" ? 1 : activeTimeline === "6months" ? 0.75 : 0.5} />
-      <ACote milieu={milieuMaison(surface)} bornes={BORNES_CALENDRIER} haut={HAUT_CALENDRIER} echelle={HK}>
+      <Devant milieu={milieuMaison(surface) + 4} w={LC} h={HC} echelle={1.5}>
         <Calendrier choix={activeTimeline} />
-      </ACote>
+      </Devant>
     </Cadre>
   );
 }
@@ -514,9 +511,9 @@ export function IsometricContactIllustration({ remplis, surface }: { remplis: nu
       <defs><Lueur id={`l-${id}`} /></defs>
       <SolGrille />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={remplis >= 3 ? 1 : 0.55} />
-      <ACote milieu={milieuMaison(surface)} bornes={BORNES_TELEPHONE} haut={HAUT_TELEPHONE} echelle={HK}>
+      <Devant milieu={milieuMaison(surface) + 2} w={LT} h={HT} echelle={1.32}>
         <Telephone remplis={remplis} />
-      </ACote>
+      </Devant>
     </Cadre>
   );
 }
