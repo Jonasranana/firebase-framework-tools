@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { C30, K, poly, px, py } from "./IsometricHouseIllustration";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -18,7 +18,9 @@ export const CSS_OBJETS = `
   @keyframes iso-flotte { 50% { transform: translateY(-1.6px) } }
   .iso-jour { animation: iso-jour 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes iso-jour { 0%,100% { transform: scale(1) } 50% { transform: scale(1.18) } }
-  @media (prefers-reduced-motion: reduce) { .iso-pose, .iso-flotte, .iso-jour { animation: none !important; } }
+  .iso-chaleur { animation: iso-chaleur 2.1s ease-in-out infinite; }
+  @keyframes iso-chaleur { 0% { transform: translateY(4px); opacity: 0 } 45% { opacity: .95 } 100% { transform: translateY(-5px); opacity: 0 } }
+  @media (prefers-reduced-motion: reduce) { .iso-chaleur, .iso-pose, .iso-flotte, .iso-jour { animation: none !important; } }
 `;
 
 // Pose un objet au premier plan, à droite de la maison : grand, presque de face, sans socle. Il flotte
@@ -210,3 +212,123 @@ export const PanneauVendu = () => (
     </Plaque>
   </g>
 );
+
+// ── Radiateur à eau (question des radiateurs) : colonnes en relief, robinet, chaleur qui monte ──
+export const LR = 66;
+export const HR = 52;
+const MONTANTS = [0, 1, 2, 3, 4, 5, 6];
+export const Radiateur = () => {
+  const id = useId().replace(/:/g, "");
+  const plan = `matrix(.97 ${PENTE} 0 1 ${-LR * 0.485} ${-HR / 2 - (LR * PENTE) / 2})`;
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`c-${id}`}><stop offset="0" stopColor="#fff" /><stop offset=".55" stopColor="#EEF3F9" /><stop offset="1" stopColor="#BCCADB" /></linearGradient>
+        <linearGradient id={`t-${id}`}><stop offset="0" stopColor="#C98A4B" /><stop offset="1" stopColor="#E9B67C" /></linearGradient>
+      </defs>
+      {/* Tuyau d'eau et pieds */}
+      <g transform={plan}>
+        <path d="M-1 44 H-7 V60" fill="none" stroke={`url(#t-${id})`} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+        <rect x={7} y={49} width={4} height={9} rx={1.4} fill="#8FA3BA" />
+        <rect x={55} y={49} width={4} height={9} rx={1.4} fill="#8FA3BA" />
+      </g>
+      {/* Épaisseur */}
+      {Array.from({ length: 12 }, (_, i) => 6 - i / 2).map((d) => (
+        <g key={d} transform={`translate(${(d * 0.8).toFixed(2)} ${(-d * 0.42).toFixed(2)})`}>
+          <g transform={plan} fill={d > 5.5 ? "#C3D0DF" : "#A9BACD"}>{MONTANTS.map((i) => <rect key={i} x={i * 9.4} width={8.6} height={HR} rx={4.1} />)}</g>
+        </g>
+      ))}
+      <g transform={plan}>
+        <rect x={3} y={7} width={60} height={5} fill="#D3DDE9" />
+        <rect x={3} y={40} width={60} height={5} fill="#D3DDE9" />
+        {MONTANTS.map((i) => (
+          <g key={i}>
+            <rect x={i * 9.4} width={8.6} height={HR} rx={4.1} fill={`url(#c-${id})`} stroke="#B7C5D6" strokeWidth={0.4} />
+            <rect x={i * 9.4 + 2} y={5} width={1.5} height={HR - 10} rx={0.75} fill="#fff" />
+          </g>
+        ))}
+        {/* Robinet */}
+        <rect x={-6.5} y={39.5} width={7} height={8} rx={2} fill="#F8FAFC" stroke="#9FB1C6" strokeWidth={0.5} />
+        <circle cx={-3} cy={43.5} r={1.5} fill="#ff8a00" />
+      </g>
+      {/* Chaleur */}
+      {[-17, 1, 19].map((x, i) => (
+        <path key={x} className="iso-chaleur" style={{ animationDelay: `${i * 0.35}s` }} d={`M${x} ${-33 + i * 1.6} q-3.4 -3.5 0 -7 t0 -7`} fill="none" stroke="#ff8a00" strokeWidth={2.3} strokeLinecap="round" />
+      ))}
+    </g>
+  );
+};
+
+// ── Trousseau de clés (« Vous êtes… ? ») : deux clés et un porte-clés maison ──
+export const LK = 58;
+export const HK = 62;
+const CLE = "M0 0 a8 8 0 1 1 5 0 V24 l-2.5 3 l-2.5 -3 V22 h-4 v-3.4 h4 v-2.6 h-3 v-3.4 h3 Z";
+const Epais = ({ d, cote, face, trait, n = 7, regle }: { d: string; cote: string; face: string; trait: string; n?: number; regle?: "evenodd" }) => (
+  <>
+    {Array.from({ length: n }, (_, i) => (n - i) / 2).map((k) => <path key={k} d={d} transform={`translate(${(k * 0.8).toFixed(2)} ${(-k * 0.42).toFixed(2)})`} fill={cote} fillRule={regle} />)}
+    <path d={d} fill={face} fillRule={regle} stroke={trait} strokeWidth={0.4} strokeLinejoin="round" />
+  </>
+);
+export const Trousseau = ({ eteint }: { eteint: boolean }) => {
+  const id = useId().replace(/:/g, "");
+  const or = `url(#o-${id})`;
+  const ar = `url(#a-${id})`;
+  const trou = "M4.7 -7.6 a2.2 2.2 0 1 0 -4.4 0 a2.2 2.2 0 1 0 4.4 0 Z";
+  return (
+    <g style={{ opacity: eteint ? 0.45 : 1, transition: "opacity .15s ease" }}>
+      <defs>
+        <linearGradient id={`o-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFE9A8" /><stop offset=".5" stopColor="#FBBF24" /><stop offset="1" stopColor="#F09A0B" /></linearGradient>
+        <linearGradient id={`a-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#B9C7D8" /></linearGradient>
+      </defs>
+      {/* Anneau, derrière */}
+      <circle cx={0} cy={-20} r={10.5} fill="none" stroke="#8296AE" strokeWidth={2.6} />
+      <circle cx={-0.4} cy={-20.3} r={10.5} fill="none" stroke="#DCE5EF" strokeWidth={1.5} />
+      <g transform="translate(9 -4.5) rotate(-30) scale(1.12)"><Epais d={CLE + trou} regle="evenodd" cote="#7E92AA" face={ar} trait="#8FA3BA" /></g>
+      <g transform="translate(-2.5 0) rotate(2) scale(1.22)"><Epais d={CLE + trou} regle="evenodd" cote="#B8720A" face={or} trait="#C77F0E" /></g>
+      {/* Porte-clés maison */}
+      <g transform="translate(-19 -1) rotate(14)">
+        <path d="M5 -13 L0 -4" stroke="#8296AE" strokeWidth={1.6} strokeLinecap="round" />
+        <Epais n={8} d="M0 -5 L11 5 H8 V16 a2 2 0 0 1 -2 2 H-6 a2 2 0 0 1 -2 -2 V5 H-11 Z" cote="#173f86" face="#2563EB" trait="#1D4FBF" />
+        <rect x={-2.6} y={8.5} width={5.2} height={9.5} rx={0.9} fill="#fff" />
+      </g>
+      {/* Devant de l'anneau : passe dans les clés */}
+      <path d="M-8.5 -13.9 A10.5 10.5 0 0 0 6.5 -11.8" fill="none" stroke="#DCE5EF" strokeWidth={2} strokeLinecap="round" />
+    </g>
+  );
+};
+
+// ── Mètre ruban (surface) : le ruban se déroule quand la surface augmente ──
+export const LM = 62;
+export const HM = 48;
+export const MetreRuban = ({ surface }: { surface: number }) => {
+  const id = useId().replace(/:/g, "");
+  const long = 16 + (Math.min(300, Math.max(30, surface)) - 30) * 0.062; // ruban sorti, de 16 à 33
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`j-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFD55E" /><stop offset="1" stopColor="#FFA51F" /></linearGradient>
+        <clipPath id={`r-${id}`}><rect x={-46} y={-4} width={50} height={14} /></clipPath>
+      </defs>
+      <g transform="translate(10 0)">
+        {/* Ruban : glisse hors du boîtier */}
+        <g transform={`matrix(.97 ${PENTE} 0 1 -20 14)`}>
+          <g clipPath={`url(#r-${id})`}>
+            <g style={{ transform: `translateX(${(-long).toFixed(1)}px)`, transition: "transform .22s ease-out" }}>
+              <rect x={1} y={-0.8} width={48} height={7} fill="#C9D5E3" />
+              <rect x={0} y={0} width={48} height={7} fill="#fff" stroke="#AEBED0" strokeWidth={0.4} />
+              {Array.from({ length: 15 }, (_, i) => <rect key={i} x={2.6 + i * 3} y={0.2} width={0.8} height={i % 5 === 4 ? 5 : i % 2 ? 3.4 : 2.4} fill={i % 5 === 4 ? "#E11D48" : "#274060"} />)}
+              <rect x={-1.6} y={-1.6} width={2.4} height={11} rx={0.8} fill="#6F859E" />
+            </g>
+          </g>
+        </g>
+        {/* Boîtier */}
+        <Face w={42} h={42} r={11} ep={8} cote="#D97B06" face={`url(#j-${id})`} trait="#E08A10">
+          <circle cx={21} cy={20} r={13} fill="#173a5e" />
+          <circle cx={21} cy={20} r={9.6} fill="#fff" />
+          <path d="M21 13.6 L28 19.6 H26.2 V26 H15.8 V19.6 H14 Z" fill="#2563EB" />
+          <rect x={7} y={36.6} width={28} height={2.2} rx={1.1} fill="#fff" opacity={0.55} />
+        </Face>
+      </g>
+    </g>
+  );
+};

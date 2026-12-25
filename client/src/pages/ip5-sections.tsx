@@ -607,10 +607,10 @@ function getIncomeBrackets(department: string, householdSize: string) {
   const sizeIndex = Math.min(parseInt(householdSize, 10) || 1, 5) - 1;
   const [t1, t2, t3] = MPR_PLAFONDS[isIdf ? "idf" : "province"][sizeIndex];
   return [
-    { value: "Très modeste (bleu)", profile: "Bleu", dot: "bg-blue-600", label: "Revenus très modestes", range: `Moins de ${euros(t1)}` },
-    { value: "Modeste (jaune)", profile: "Jaune", dot: "bg-yellow-400", label: "Revenus modestes", range: `De ${euros(t1)} à ${euros(t2)}` },
-    { value: "Intermédiaire (violet)", profile: "Violet", dot: "bg-violet-500", label: "Revenus intermédiaires", range: `De ${euros(t2)} à ${euros(t3)}` },
-    { value: "Supérieur (rose)", profile: "Rose", dot: "bg-pink-500", label: "Revenus supérieurs", range: `Plus de ${euros(t3)}` },
+    { value: "Très modeste (bleu)", profile: "Bleu", dot: "bg-blue-600", range: `Moins de ${euros(t1)}` },
+    { value: "Modeste (jaune)", profile: "Jaune", dot: "bg-yellow-400", range: `De ${euros(t1)} à ${euros(t2)}` },
+    { value: "Intermédiaire (violet)", profile: "Violet", dot: "bg-violet-500", range: `De ${euros(t2)} à ${euros(t3)}` },
+    { value: "Supérieur (rose)", profile: "Rose", dot: "bg-pink-500", range: `Plus de ${euros(t3)}` },
   ];
 }
 
@@ -1060,7 +1060,7 @@ const TINTS: Record<Tint, { icon: string; ring: string; soft: string; dot: strin
 // Bouton de réponse : grande tuile (2 par ligne) ou ligne (liste). Quand on
 // le touche, il s'allume (contour coloré + coche) une fraction de seconde
 // avant de passer à la question suivante.
-const Choice = ({
+export const Choice = ({
   onClick,
   picked,
   dimmed,
@@ -1444,7 +1444,7 @@ const NumeroDepartement = ({ value, touche, onChoisir, onContinuer }: { value: s
   const possible = (c: string) => saisie.length !== 1 || departementsDuCode(saisie + c).length > 0;
   const caseChiffre = (i: number) => (
     <span
-      className={`ip5-flotte bg-white w-11 h-[50px] rounded-xl border-2 flex items-center justify-center text-[26px] font-extrabold text-[#0f2a47] tabular-nums ${dep ? "!border-amber-400" : i === saisie.length ? "border-[#2b5a8f]" : "border-slate-300"}`}
+      className={`${chiffres[i] ? "ip5-flotte bg-white" : `ip5-vide ${i === saisie.length ? "ip5-vide-ici" : ""}`} w-11 h-[50px] rounded-xl border-2 flex items-center justify-center text-[26px] font-extrabold text-[#0f2a47] tabular-nums ${dep ? "!border-amber-400" : ""}`}
     >
       {chiffres[i] ?? ""}
     </span>
@@ -1921,7 +1921,7 @@ export const Simulator = ({
       case "aides":
         return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, titre: <>Vous avez droit aux aides*</>, bas: "Votre reste à charge exact, calculé avec un conseiller.", bouton: "Confirmer mes aides", estimation: true };
       case "a_calculer":
-        return { ...base, ton: "vert", titre: <>Une prime est possible*</>, bas: "Son montant dépend de vos revenus : un conseiller le calcule avec vous.", bouton: "Calculer mes aides", estimation: true };
+        return { ...base, ton: "vert", titre: <>Une prime est possible*</>, bas: "Son montant dépend de vos revenus : un conseiller le calcule avec vous.", bouton: "Être rappelé(e) gratuitement", estimation: true };
       case "rose":
         return { ...base, titre: <>Une prime est possible*</>, bas: "Un reste à charge est à prévoir.", suite: "Un conseiller le chiffre avec vous, gratuitement.", bouton: "Connaître mon prix", estimation: true };
       case "h3":
@@ -1930,7 +1930,7 @@ export const Simulator = ({
         return { ...base, titre: "Les aides vont au propriétaire", bas: "Un conseiller peut vous expliquer comment lui en parler." };
       default:
         if (radiateurs === "oui" && formData.housingType !== "Appartement")
-          return { ...base, ton: "vert", titre: "Pompe à chaleur possible", bas: "Vous avez déjà des radiateurs à eau. Vos aides se calculent avec un conseiller.", bouton: "Calculer mes aides" };
+          return { ...base, ton: "vert", titre: "Pompe à chaleur possible", bas: "Vous avez déjà des radiateurs à eau. Un conseiller calcule vos aides avec vous.", bouton: "Être rappelé(e) gratuitement" };
         return { ...base, titre: "Votre projet est à étudier", bas: "Un conseiller regarde avec vous ce qui est possible et vos aides.", bouton: "Faire étudier mon projet" };
     }
   })();
@@ -2201,7 +2201,7 @@ export const Simulator = ({
                     accent={couleurOf(b.profile)}
                     dense
                     title={b.range}
-                    hint={<>{b.label} — profil {b.profile}</>}
+                    hint={<>Profil {b.profile}</>}
                     delay={i * 60}
                     {...pickProps("incomeBracket", b.value)}
                   />

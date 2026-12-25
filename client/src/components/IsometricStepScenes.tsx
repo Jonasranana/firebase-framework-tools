@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 import { Socle, GLACIER, MaisonSurface, OR, OmbreMaison, Pave, TRAIT, UnitePAC, bornesDessin, poly, px, py } from "./IsometricHouseIllustration";
-import { AXE_DROITE, CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG, LT, PanneauVendu, Telephone } from "./ObjetsSimu";
+import { AXE_DROITE, CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG, LK, HK as HAUT_CLES, LM, HM, LR, HR, LT, MetreRuban, PanneauVendu, Radiateur, Telephone, Trousseau } from "./ObjetsSimu";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dessins en 3D légère des questions du simulateur (logement, statut,
@@ -229,6 +229,8 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
       <g style={{ opacity: bientot ? 1 : 0, transform: bientot ? "translateY(0)" : "translateY(-10px)", transition: `transform .25s ${REBOND}, opacity .15s ease` }}>
         <g transform={TRANSFORM_MAISON}><PanneauVendu /></g>
       </g>
+      {/* Au premier plan : le trousseau de clés */}
+      <Devant milieu={milieuMaison(surface) + 2} w={LK} h={HAUT_CLES} echelle={1.5}><Trousseau eteint={loc} /></Devant>
       {/* La clé : elle tourne dans la serrure, puis la porte s'ouvre. */}
       <g style={{ transform: cle, transformBox: "view-box", transformOrigin: "0 0", transition: `transform .16s ease-out, opacity .1s ease ${proprio ? ".14s" : "0s"}`, opacity: proprio ? 0 : loc ? 0.65 : 1 }}>
         <g>
@@ -527,7 +529,21 @@ export function IsometricSurfaceIllustration({ surface }: { surface: number }) {
         <Lueur id={`l-${id}`} />
       </defs>
       <SolGrille />
-        <MaisonCadree surface={surface} lueur={`l-${id}`} />
+      <MaisonCadree surface={surface} lueur={`l-${id}`} />
+      <Devant milieu={milieuMaison(surface)} w={LM} h={HM} echelle={1.5} x={AXE_DROITE}><MetreRuban surface={surface} /></Devant>
+    </Cadre>
+  );
+}
+
+// Radiateurs à eau (chauffage électrique ou autre) : la maison et un radiateur.
+export function IsometricRadiateurIllustration() {
+  const id = useId().replace(/:/g, "");
+  return (
+    <Cadre surface={100}>
+      <defs><Lueur id={`l-${id}`} /></defs>
+      <SolGrille />
+      <MaisonCadree surface={100} lueur={`l-${id}`} />
+      <Devant milieu={milieuMaison(100) + 4} w={LR} h={HR} echelle={1.3}><Radiateur /></Devant>
     </Cadre>
   );
 }

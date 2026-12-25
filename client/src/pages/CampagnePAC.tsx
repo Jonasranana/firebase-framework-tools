@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import "@/pac-moderne.css";
-import { IsometricSurfaceIllustration } from "@/components/IsometricStepScenes";
+import { IsometricRadiateurIllustration } from "@/components/IsometricStepScenes";
 import IsometricHouseIllustration, { type Energie } from "@/components/IsometricHouseIllustration";
 import {
   ShieldCheck,
@@ -13,7 +13,9 @@ import {
   BadgeCheck,
   Droplet,
   Flame,
+  Heater,
   HelpCircle,
+  Plug,
   ArrowLeft,
   Calculator,
   HandCoins,
@@ -23,6 +25,7 @@ import {
   Zap,
 } from "lucide-react";
 import {
+  Choice,
   PageLayout,
   Simulator,
   AvantagesSection,
@@ -586,8 +589,6 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
   }
 
   // Électrique ou autre : une seule question en plus, les radiateurs.
-  const choix =
-    "ip5-flotte bg-white w-full flex items-center gap-3.5 px-4 py-3.5 text-left rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-[#2b5a8f]/50 hover:bg-slate-50 active:bg-slate-100 transition-colors";
   const repondre = (r: "oui" | "nsp" | "non") => {
     compterEtape(source, `radiateurs_${r}`);
     if (r === "non") return setSansRadiateurs(true);
@@ -597,7 +598,7 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
   if (sansRadiateurs) {
     return (
       <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setSansRadiateurs(false)}>
-        <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} /></div>
+        <div className="lg:hidden ip5-scene"><IsometricRadiateurIllustration /></div>
         <div className="text-center lg:py-1">
           <h3 className={title}>La pompe à chaleur air/eau n'est pas adaptée à votre maison</h3>
           <p className="text-slate-600 dark:text-slate-300 mt-3 text-[15px] leading-relaxed">
@@ -617,30 +618,15 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
   }
   return (
     <QuickShell badge={`Chauffage : ${heating === "Electrique" ? "Électrique" : heating}`} onBack={() => setHeating("")}>
-      <div className="lg:hidden ip5-scene"><IsometricSurfaceIllustration surface={100} /></div>
+      <div className="lg:hidden ip5-scene"><IsometricRadiateurIllustration /></div>
       <h3 className={title}><span className="lg:hidden">Des radiateurs à eau&nbsp;?</span><span className="max-lg:hidden">Avez-vous des radiateurs à eau ou un plancher chauffant&nbsp;?</span></h3>
       <p className="text-center text-sm text-slate-500 dark:text-slate-400 mt-1.5 mb-5">
         <span className="lg:hidden">Ou un plancher chauffant à eau.</span><span className="max-lg:hidden">La pompe à chaleur air/eau chauffe l'eau de vos radiateurs ou de votre plancher.</span>
       </p>
       <div className="ip5-rep space-y-2.5">
-        <button type="button" onClick={() => repondre("oui")} className={choix}>
-          <CheckCircle2 size={20} className="text-emerald-600 flex-shrink-0" />
-          <span className="flex-1 font-bold text-[#0f2a47] dark:text-white">Oui</span>
-          <ArrowRight size={18} className="text-slate-300" />
-        </button>
-        <button type="button" onClick={() => repondre("non")} className={choix}>
-          <span className="w-5 h-5 rounded-full border-2 border-slate-300 flex-shrink-0" aria-hidden="true"></span>
-          <span className="flex-1">
-            <span className="block font-bold text-[#0f2a47] dark:text-white">Non</span>
-            <span className="block text-[13px] text-slate-500 dark:text-slate-400">Radiateurs électriques, poêle, climatisation…</span>
-          </span>
-          <ArrowRight size={18} className="text-slate-300" />
-        </button>
-        <button type="button" onClick={() => repondre("nsp")} className={choix}>
-          <HelpCircle size={20} className="text-slate-400 flex-shrink-0" />
-          <span className="flex-1 font-bold text-[#0f2a47] dark:text-white">Je ne sais pas</span>
-          <ArrowRight size={18} className="text-slate-300" />
-        </button>
+        <Choice tint="gold" icon={Heater} title="Oui" hint="Radiateurs ou plancher à eau" picked={false} dimmed={false} onClick={() => repondre("oui")} />
+        <Choice tint="blue" icon={Plug} title="Non" hint="Électriques, poêle ou climatisation" delay={60} picked={false} dimmed={false} onClick={() => repondre("non")} />
+        <Choice tint="slate" icon={HelpCircle} title="Je ne sais pas" hint="On regarde ça avec vous" delay={120} picked={false} dimmed={false} onClick={() => repondre("nsp")} />
       </div>
     </QuickShell>
   );
