@@ -92,10 +92,10 @@ function PageVille({ v }: { v: Ville }) {
     <PageLayout title={`Pompe à chaleur à ${v.nom} — aides et installation | IP5 Énergie`}>
       <StyleTel />
       {tel ? <HautVilleTel v={v} /> : <>
-      <section className="relative pt-24 pb-12 lg:pt-40 lg:pb-24 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+      <section className="relative pt-24 pb-12 lg:pt-28 lg:pb-24 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="lg:grid lg:grid-cols-12 gap-14 items-center">
-            <div className="lg:col-span-6 mb-12 lg:mb-0 text-center lg:text-left">
+          <div className="lg:grid lg:grid-cols-12 gap-14 items-start">
+            <div className="lg:col-span-6 lg:pt-8 mb-12 lg:mb-0 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md bg-white dark:bg-slate-900 text-[#173a5e] dark:text-blue-200 font-semibold text-sm mb-6 border border-slate-200 dark:border-slate-700">
                 <MapPin size={16} className="text-[#2b5a8f] dark:text-blue-300" /> {v.nom} et {v.depNom}
               </div>

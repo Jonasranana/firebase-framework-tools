@@ -798,7 +798,7 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
       {/* ── HERO calé sur l'annonce : angle AIDES. Téléphone : photo + titre,
           puis tout de suite la question rapide. Ordinateur : photo en fond,
           texte à gauche, question à droite (comme l'accueil). ── */}
-      <section className="pac-haut relative pt-16 pb-10 max-lg:pb-0 lg:pt-36 lg:pb-24 overflow-hidden bg-white dark:bg-slate-950 lg:bg-[#0b1a2c]">
+      <section className="pac-haut relative pt-16 pb-10 max-lg:pb-0 lg:pt-28 lg:pb-24 overflow-hidden bg-white dark:bg-slate-950 lg:bg-[#0b1a2c]">
         <div className="hidden lg:block absolute inset-0" aria-hidden="true">
           <img src="/images/hero-pac.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" fetchPriority="high" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0b1a2c] via-[#0b1a2c]/85 to-[#0b1a2c]/40"></div>
@@ -809,8 +809,8 @@ const CampagnePAC = ({ source: sourceParDefaut = "landing-pac-meta", params }: {
         <h1 className="sr-only lg:hidden">{titre}</h1>
 
         <div className="max-w-7xl 2xl:max-w-[min(90vw,1900px)] mx-auto max-lg:px-0 px-4 sm:px-6 lg:px-8 2xl:px-12 relative z-10">
-          <div className="lg:grid lg:grid-cols-12 gap-14 2xl:gap-20 items-center">
-            <div className="hidden lg:block lg:col-span-6 text-left">
+          <div className="lg:grid lg:grid-cols-12 gap-14 2xl:gap-20 items-start">
+            <div className="hidden lg:block lg:col-span-6 lg:pt-8 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
                 <ShieldCheck size={16} className="text-amber-200" /> {dep ? `${dep.nom} (${dep.code}) · Aides 2026 : prime CEE` : "Aides 2026 : prime CEE"}
               </div>

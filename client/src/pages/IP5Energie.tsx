@@ -25,7 +25,7 @@ const AccueilOrdinateur = () => {
   return (
     <PageLayout title="IP5 Énergie — Pompes à chaleur, prime déduite du devis" hideFloatingWhileVisible="simulateur">
       {/* Hero Section : sobre, factuel, orienté confiance */}
-      <section className="relative pt-16 pb-12 lg:pt-36 lg:pb-24 overflow-hidden bg-[#0b1a2c]">
+      <section className="relative pt-16 pb-12 lg:pt-28 lg:pb-24 overflow-hidden bg-[#0b1a2c]">
         {/* Ordinateur : la photo occupe tout le bandeau, assombrie à gauche
             pour le texte ; le simulateur est posé à droite. */}
         <div className="hidden lg:block absolute inset-0" aria-hidden="true">
@@ -36,8 +36,8 @@ const AccueilOrdinateur = () => {
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0b1a2c]/80 to-transparent"></div>
         </div>
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 relative z-10 pt-8 lg:pt-0">
-          <div className="lg:grid lg:grid-cols-12 gap-14 items-center">
-            <div className="lg:col-span-6 mb-8 lg:mb-0 text-left">
+          <div className="lg:grid lg:grid-cols-12 gap-14 items-start">
+            <div className="lg:col-span-6 lg:pt-8 mb-8 lg:mb-0 text-left">
               <div className="hidden lg:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
                 <ShieldCheck size={16} className="text-amber-200" /> Pose par un artisan RGE QualiPAC
               </div>

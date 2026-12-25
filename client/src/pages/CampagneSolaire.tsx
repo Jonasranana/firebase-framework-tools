@@ -110,7 +110,7 @@ const CampagneSolaire = () => {
       {/* Téléphone : titre, photo et bouton orange, comme l'accueil. Ordinateur : photo en fond,
           texte à gauche, simulateur à droite. */}
       {tel ? <HautSolaireTel /> : (
-      <section className="relative pt-16 pb-12 lg:pt-36 lg:pb-24 overflow-hidden bg-[#0b1a2c]">
+      <section className="relative pt-16 pb-12 lg:pt-28 lg:pb-24 overflow-hidden bg-[#0b1a2c]">
         <div className="hidden lg:block absolute inset-0" aria-hidden="true">
           <img
             src="/images/site/solaire-toit.jpg"
@@ -123,8 +123,8 @@ const CampagneSolaire = () => {
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 -mt-10 lg:mt-0">
-          <div className="lg:grid lg:grid-cols-12 gap-14 items-center">
-            <div className="hidden lg:block lg:col-span-6 text-left">
+          <div className="lg:grid lg:grid-cols-12 gap-14 items-start">
+            <div className="hidden lg:block lg:col-span-6 lg:pt-8 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
                 <ShieldCheck size={16} className="text-amber-200" /> Aides 2026 : prime CEE
               </div>
