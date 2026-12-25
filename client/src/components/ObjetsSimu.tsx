@@ -14,13 +14,15 @@ const visible = (oui: boolean): React.CSSProperties => ({ opacity: oui ? 1 : 0, 
 export const CSS_OBJETS = `
   .iso-pose { animation: iso-pose .32s cubic-bezier(.3,1.3,.5,1) both; }
   @keyframes iso-pose { from { transform: translateY(5px) scale(.86); opacity: 0 } }
+  .iso-chiffre { animation: iso-chiffre .22s cubic-bezier(.3,1.3,.5,1) both; transform-box: fill-box; transform-origin: center; }
+  @keyframes iso-chiffre { from { transform: scale(.7); opacity: 0 } }
   .iso-flotte { animation: iso-flotte 3.2s ease-in-out infinite; }
   @keyframes iso-flotte { 50% { transform: translateY(-1.6px) } }
   .iso-jour { animation: iso-jour 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes iso-jour { 0%,100% { transform: scale(1) } 50% { transform: scale(1.18) } }
   .iso-chaleur { animation: iso-chaleur 2.1s ease-in-out infinite; }
   @keyframes iso-chaleur { 0% { transform: translateY(4px); opacity: 0 } 45% { opacity: .95 } 100% { transform: translateY(-5px); opacity: 0 } }
-  @media (prefers-reduced-motion: reduce) { .iso-chaleur, .iso-pose, .iso-flotte, .iso-jour { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .iso-chaleur, .iso-chiffre, .iso-pose, .iso-flotte, .iso-jour { animation: none !important; } }
 `;
 
 // Pose un objet au premier plan, à droite de la maison : grand, presque de face, sans socle. Il flotte
