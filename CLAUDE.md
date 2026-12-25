@@ -1374,4 +1374,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Remarque de Jonas (« le bandeau jaune du mètre sort pas du carré »). `client/src/components/ObjetsSimu.tsx` (`MetreRuban`, option `forme` de `Face`) : le boîtier a un bec en bas à gauche, avec une fente sombre d'où sort le ruban ; ruban dans le même plan que le boîtier, rond « à peu près » un peu plus petit. Le boîtier reste immobile. Aussi sur ordinateur.
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; 30, 100 et 300 m² en clair, en sombre et sur ordinateur ; boîtier à la même place sur 3 téléphones, ruban qui ne touche jamais la maison ; tous les écrans à 360 × 640, 390 × 664 sombre et 1440 px, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : « Go » de Jonas du 25/12, mise en ligne lancée.
+- Statut : « Go » de Jonas du 25/12, PR 571, version `2d24446`, déploiement n° 690 réussi. Contrôlé sur le vrai site sans envoyer de demande : mètre en clair, en sombre et sur ordinateur, 5 simulations, 12 pages sur téléphone et ordinateur, aucune erreur.
