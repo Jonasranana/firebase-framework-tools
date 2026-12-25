@@ -40,7 +40,7 @@ export const OmbreSol = ({ y, rx }: { y: number; rx: number }) => (
   </>
 );
 // Plaque épaisse vue presque de face, centrée sur (0,0). Ses enfants se dessinent à plat, en (0,0) → (w,h).
-const PENTE = 0.09;
+export const PENTE = 0.09;
 const Face = ({ w, h, r, ep, cote, face, trait = "#C5D2E2", children }: { w: number; h: number; r: number; ep: number; cote: string; face: string; trait?: string; children?: React.ReactNode }) => {
   const plan = `matrix(.97 ${PENTE} 0 1 ${(-w * 0.485).toFixed(2)} ${(-h / 2 - (w * PENTE) / 2).toFixed(2)})`;
   return (
