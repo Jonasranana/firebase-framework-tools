@@ -325,10 +325,13 @@ export const MetreRuban = ({ surface }: { surface: number }) => {
         </g>
         {/* Boîtier */}
         <Face w={42} h={42} r={11} ep={8} cote="#D97B06" face={`url(#j-${id})`} trait="#E08A10">
-          <circle cx={21} cy={20} r={13} fill="#173a5e" />
-          <circle cx={21} cy={20} r={9.6} fill="#fff" />
-          <path d="M21 13.6 L28 19.6 H26.2 V26 H15.8 V19.6 H14 Z" fill="#2563EB" />
-          <rect x={7} y={36.6} width={28} height={2.2} rx={1.1} fill="#fff" opacity={0.55} />
+          <circle data-boitier cx={21} cy={21} r={17} fill="#173a5e" />
+          <circle cx={21} cy={21} r={14.6} fill="#fff" />
+          {/* Un chiffre approximatif suffit (Jonas, 25/12) */}
+          <g textAnchor="middle" fontSize="8.6" fontWeight="800" fill="#173a5e" fontFamily="inherit" letterSpacing="-.2">
+            <text x={21} y={20}>à peu</text>
+            <text x={21} y={28.6}>près</text>
+          </g>
         </Face>
       </g>
     </g>
