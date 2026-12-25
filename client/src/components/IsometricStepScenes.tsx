@@ -146,7 +146,9 @@ export function tailleMaison(surface: number) {
   return s < 100 ? 0.74 + ((s - 30) / 70) * 0.26 : 1 + ((s - 100) / 150) * 0.12;
 }
 
-export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, taille = tailleMaison(surface) }: { surface: number; lueur: string; lumiere?: number; couleur?: string; taille?: number }) => (
+export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur }: { surface: number; lueur: string; lumiere?: number; couleur?: string }) => {
+  const taille = tailleMaison(surface);
+  return (
   <g transform={TRANSFORM_MAISON} style={couleur ? ({ ["--iso-fenetre" as string]: couleur } as React.CSSProperties) : undefined}>
     <Socle taille={taille} />
     <g data-maison style={{ transform: `scale(${taille.toFixed(3)})`, transformOrigin: `${px(30, 20).toFixed(1)}px ${py(30, 20, 0).toFixed(1)}px`, transition: TRANS }}>
@@ -155,7 +157,8 @@ export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, taille = ta
       <UnitePAC />
     </g>
   </g>
-);
+  );
+};
 
 // ── « Vous êtes… ? » : la maison et sa clé dorée ─────────────────────────────
 //   propriétaire         → la clé, déjà dans la serrure, tourne et la porte s’ouvre tout de suite
@@ -187,9 +190,13 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
   const ouverture = polyV([[P.x0, P.y, 0], [P.x1, P.y, 0], [P.x1, P.y, P.h], [P.x0, P.y, P.h]]);
   const battant = polyV([[P.x0, P.y, 0], [bx, by, 0], [bx, by, P.h], [P.x0, P.y, P.h]]);
   const flaque = polyV([[P.x0, P.y, 0], [P.x1, P.y, 0], [P.x1 + 3, P.y + 9, 0], [P.x0 - 1, P.y + 9, 0]]);
+  // La maison garde la taille qu'elle a aux autres questions ; porte, panneau et clé grandissent avec elle.
+  const t = tailleMaison(surface);
+  const [ax, ay] = VERS(px(30, 20), py(30, 20, 0));
+  const avecMaison = `translate(${ax} ${ay}) scale(${t.toFixed(3)}) translate(${-ax} ${-ay})`;
   const halo = proprio ? OR : bientot ? GLACIER : "#CBD5E1";
   return (
-    <Cadre bornes={bornesMaison(surface, 1)}>
+    <Cadre surface={surface}>
       <defs>
         <Halo id={`h-${id}`} couleur={halo} />
         <Lueur id={`l-${id}`} />
@@ -204,8 +211,8 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
         </linearGradient>
       </defs>
       <SolGrille />
-      {/* Taille normale : la clé et la serrure sont posées sur la porte. */}
-      <MaisonCadree surface={surface} taille={1} lueur={`l-${id}`} lumiere={proprio ? 1 : bientot ? 0.65 : loc ? 0.2 : 0.5} />
+      <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={proprio ? 1 : bientot ? 0.65 : loc ? 0.2 : 0.5} />
+      <g transform={avecMaison}>
       {/* Serrure dorée sur la porte */}
       <circle cx={serX} cy={serY} r={0.9} fill={OR} stroke="#92400E" strokeWidth={0.3} />
       {/* Porte qui s'ouvre (propriétaire), une fois la clé tournée */}
@@ -218,9 +225,11 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
       <g style={{ opacity: bientot ? 1 : 0, transform: bientot ? "translateY(0)" : "translateY(-10px)", transition: `transform .25s ${REBOND}, opacity .15s ease` }}>
         <g transform={TRANSFORM_MAISON}><PanneauVendu /></g>
       </g>
+      </g>
       {/* Au premier plan : le trousseau de clés */}
       <Devant milieu={milieuMaison(surface) + 2} w={LK} h={HAUT_CLES} echelle={1.5}><Trousseau eteint={loc} /></Devant>
       {/* La clé : elle tourne dans la serrure, puis la porte s'ouvre. */}
+      <g transform={avecMaison}>
       <g style={{ transform: cle, transformBox: "view-box", transformOrigin: "0 0", transition: `transform .16s ease-out, opacity .1s ease ${proprio ? ".14s" : "0s"}`, opacity: proprio ? 0 : loc ? 0.65 : 1 }}>
         <g>
           {/* Anneau et collet (restent dehors, tournent d'un quart de tour) */}
@@ -241,6 +250,7 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
             />
           </g>
         </g>
+      </g>
       </g>
     </Cadre>
   );
