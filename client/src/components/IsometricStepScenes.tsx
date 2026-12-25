@@ -31,11 +31,6 @@ const TX = HL - 85 * HK;
 const TY = HB - 160 * HK;
 export const VERS = (x: number, y: number): [number, number] => [TX + x * HK, TY + y * HK];
 export const TRANSFORM_MAISON = `translate(${TX.toFixed(1)},${TY.toFixed(1)}) scale(${HK})`;
-// Milieu du faîtage (haut du toit), là où se pose le repère du département.
-const faitage = (surface: number) => {
-  const sol = py(30, 20, 0);
-  return VERS(px(30, 20), sol + (py(30, 20, 46) - (surface >= 115 ? 24 * 1.1 : 0) - sol) * tailleMaison(surface));
-};
 // Haut (faîtage ou cheminée) et bas (pointe du socle) de la maison dans le cadre, pour la poser au milieu.
 const bornesMaison = (surface: number, t = tailleMaison(surface)): [number, number] => {
   const [haut, bas] = bornesDessin(surface);
@@ -51,37 +46,26 @@ const CSS = `
      réduit (--r) s'il est trop haut : cadre d'ordinateur et petits téléphones, puis grands téléphones (--rt). */
   [data-centre] { --e: var(--r); transform: scale(var(--e)) translateY(var(--dy)); transform-origin: 160px 75px; transition: transform .45s cubic-bezier(.3,.9,.3,1); }
   @media (max-width: 1023px) and (min-height: 700px) { html.ip5-mod [data-centre] { --e: var(--rt); } }
-  [data-centre="glisse"] { animation: iso-glisse .5s cubic-bezier(.3,.9,.3,1) both; }
-  @keyframes iso-glisse { from { transform: scale(var(--e)) translateY(var(--dy0)) } }
-  .iso-apres { animation: iso-apres .3s ease-out .15s both; }
-  @keyframes iso-apres { from { opacity: 0 } to { opacity: 1 } }
-  .iso-pin-flotte { animation: iso-pin 2.4s ease-in-out infinite; }
+  @media (max-width: 1023px) and (min-height: 700px) { .iso-france { transform: scale(1.16); } }
+  @media (max-width: 1023px) and (max-height: 699px) { .iso-france { transform: translateY(5px) scale(.93); } }
   .iso-cle { animation: iso-cle 2.6s ease-in-out infinite; }
   @keyframes iso-cle { 0%,60%,100% { transform: scaleY(1) } 80% { transform: scaleY(.72) } }
   .iso-cle-tourne { animation: iso-cle-tourne .14s ease-in-out both; }
   @keyframes iso-cle-tourne { from { transform: scaleY(1) } to { transform: scaleY(.22) } }
-  @keyframes iso-pin { 0%,100% { transform: translateY(-4px) } 50% { transform: translateY(3px) } }
-  .iso-pin-ombre { animation: iso-pin-ombre 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-  @keyframes iso-pin-ombre { 0%,100% { transform: scale(.7); opacity: .16 } 50% { transform: scale(1.1); opacity: .34 } }
-  .iso-pin-saute { animation: iso-pin-saute .55s cubic-bezier(.34,1.56,.64,1) both; }
-  @keyframes iso-pin-saute { from { transform: translateY(-9px) } to { transform: translateY(0) } }
-  .iso-radar { animation: iso-radar 1.6s ease-out 2 both; transform-box: fill-box; transform-origin: center; }
-  @keyframes iso-radar { 0% { transform: scale(.2); opacity: .9 } 100% { transform: scale(1.7); opacity: 0 } }
-  @media (prefers-reduced-motion: reduce) { [data-centre] { transition: none; } [data-centre="glisse"], .iso-apres, .iso-cle, .iso-cle-tourne, .iso-pin-flotte, .iso-pin-ombre, .iso-pin-saute, .iso-radar { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { [data-centre] { transition: none; } .iso-cle, .iso-cle-tourne { animation: none !important; } }
 `;
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
-// `bornes` : haut et bas du dessin, à centrer ; `avant` : celles de l'écran d'avant, si le dessin doit glisser
-// de l'une à l'autre au lieu de sauter. `fixe` : objet qui ne suit pas la maison quand elle grandit.
-export const Cadre = ({ children, dessus, fixe, surface = 100, bornes = bornesMaison(surface), avant }: { children: React.ReactNode; fixe?: React.ReactNode; dessus?: React.ReactNode; surface?: number; bornes?: [number, number]; avant?: [number, number] }) => {
+// `bornes` : haut et bas du dessin, à centrer. `fixe` : objet qui ne suit pas la maison quand elle grandit.
+export const Cadre = ({ children, dessus, fixe, surface = 100, bornes = bornesMaison(surface) }: { children: React.ReactNode; fixe?: React.ReactNode; dessus?: React.ReactNode; surface?: number; bornes?: [number, number] }) => {
   const h = bornes[1] - bornes[0];
   const dy = ([a, b]: [number, number]) => `${(75 - (a + b) / 2).toFixed(1)}px`;
-  const style = { "--dy": dy(bornes), "--dy0": dy(avant ?? bornes), "--r": Math.min(1, 144 / h).toFixed(3), "--rt": Math.min(1, 200 / h).toFixed(3) } as React.CSSProperties;
+  const style = { "--dy": dy(bornes), "--r": Math.min(1, 144 / h).toFixed(3), "--rt": Math.min(1, 200 / h).toFixed(3) } as React.CSSProperties;
   return (
     <div className="ip5-stage relative !h-[135px] mb-3 rounded-2xl bg-gradient-to-b from-[#eaf2fb] to-white border border-slate-100 overflow-hidden" style={{ ["--iso-fenetre" as string]: OR } as React.CSSProperties}>
       <style>{CSS + CSS_OBJETS}</style>
       <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
-        <g data-centre={avant ? "glisse" : ""} style={style}>{children}</g>
+        <g data-centre style={style}>{children}</g>
         {fixe}
       </svg>
       {dessus}
@@ -262,57 +246,23 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
   );
 }
 
-// ── « Où se trouve votre maison ? » : la maison, son repère et la carte de France ─────
-// (CarteFranceSimu). Le repère flotte bien au-dessus du toit,
-// puis se pose avec un rebond quand le département est choisi.
-// Repère compact : la maison ne descend presque pas par rapport aux autres questions.
-const REPERE_ECART = 10; // pointe au-dessus du toit
-const REPERE_HAUT = 36; // place gardée au-dessus du toit
+// ── « Où se trouve votre maison ? » : la maison, à la même place que partout, et la France ─────
 // `saisie` : chiffres déjà tapés, avant que le département soit trouvé.
 export function IsometricLocationIllustration({ departement, saisie = "", surface }: { departement: string; saisie?: string; surface: number }) {
   const id = useId().replace(/:/g, "");
-  const choisi = !!departement;
-  const [pinX, toitY] = faitage(surface);
-  // Pointe du repère : toujours nettement au-dessus du toit. Il compte dans la hauteur à centrer.
-  const pinY = toitY - REPERE_ECART;
-  const maison = bornesMaison(surface);
-  const nomNum = departement.split(" - ")[0];
-  const [piedX, piedY] = VERS(px(30, 34), py(30, 34, 0));
   return (
+    // La carte ne dépend pas de la hauteur de la maison ; un peu plus bas que le milieu, sous « Plus que 4 questions ».
     <Cadre
-      bornes={[toitY - REPERE_HAUT, maison[1]]}
-      avant={maison}
+      surface={surface}
+      fixe={
+        <g transform={`translate(${AXE_DROITE - 3} 80)`}>
+          <g className="iso-france"><Suspense fallback={null}><g className="iso-pose"><CarteFranceSimu numero={departement ? departement.split(" - ")[0] : saisie} trouve={!!departement} /></g></Suspense></g>
+        </g>
+      }
     >
-      <defs>
-        <Halo id={`h-${id}`} couleur={OR} />
-        <Lueur id={`l-${id}`} />
-        <linearGradient id={`pin-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FB7185" />
-          <stop offset="100%" stopColor="#E11D48" />
-        </linearGradient>
-      </defs>
+      <defs><Lueur id={`l-${id}`} /></defs>
       <SolGrille />
-      {choisi && (
-        <g key={departement} fill="none" stroke="#E11D48" strokeWidth={1.6}>
-          <ellipse className="iso-radar" cx={piedX} cy={piedY} rx="34" ry="16" />
-          <ellipse className="iso-radar" cx={piedX} cy={piedY} rx="34" ry="16" style={{ animationDelay: ".5s" }} />
-        </g>
-      )}
-      <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={choisi ? 1 : 0.35} />
-      <g className="iso-apres">
-      {/* Repère : il vole au-dessus de la maison, son ombre sur le toit suit le mouvement */}
-      <ellipse className="iso-pin-ombre" cx={pinX} cy={toitY + 2} rx="8" ry="2.8" fill="#0b1a2c" />
-      <g key={departement} className={choisi ? "iso-pin-saute" : undefined}>
-        <g className="iso-pin-flotte">
-          <g transform={`translate(${pinX.toFixed(1)},${pinY.toFixed(1)})`} filter={`url(#l-${id})`}>
-            <path d="M0 0 C -8 -10 -10 -14 -10 -19 A 10 10 0 1 1 10 -19 C 10 -14 8 -10 0 0 Z" fill={`url(#pin-${id})`} stroke="#fff" strokeWidth={1.4} />
-            <circle cx="0" cy="-19" r="3.8" fill="#fff" />
-          </g>
-        </g>
-      </g>
-      </g>
-      {/* Le département, sur la carte de France, à droite de la maison */}
-      <g transform={`translate(${AXE_DROITE - 2} ${milieuMaison(surface)})`}><Suspense fallback={null}><g className="iso-pose"><CarteFranceSimu numero={choisi ? nomNum : saisie} trouve={choisi} /></g></Suspense></g>
+      <MaisonCadree surface={surface} lueur={`l-${id}`} />
     </Cadre>
   );
 }
@@ -339,7 +289,7 @@ export function IsometricHouseholdIllustration({ count, surface }: { count: numb
   // Ordre d'affichage : ceux du fond d'abord.
   const ordre = FAMILLE.map((_, i) => i).sort((a, b) => PLACES[a][1] - PLACES[b][1]);
   return (
-    <Cadre surface={surface} avant={[faitage(surface)[1] - REPERE_HAUT, bornesMaison(surface)[1]]}>
+    <Cadre surface={surface}>
       <style>{CSS_FAMILLE}</style>
       <defs>
         <Halo id={`h-${id}`} couleur={OR} />

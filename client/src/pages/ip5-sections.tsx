@@ -1447,7 +1447,7 @@ const NumeroDepartement = ({ value, touche, onSaisie, onChoisir, onContinuer, ch
   const possible = (c: string) => saisie.length !== 1 || departementsDuCode(saisie + c).length > 0;
   const caseChiffre = (i: number) => (
     <span
-      className={`${chiffres[i] ? "ip5-flotte bg-white" : `ip5-vide ${i === saisie.length ? "ip5-vide-ici" : ""}`} w-14 h-[54px] rounded-2xl border-2 flex items-center justify-center text-[29px] font-extrabold text-[#0f2a47] tabular-nums ${dep ? "!border-amber-400" : ""}`}
+      className={`${chiffres[i] ? "ip5-chiffre-choisi" : `ip5-vide ${i === saisie.length ? "ip5-vide-ici" : ""}`} w-14 h-[54px] rounded-2xl border-2 flex items-center justify-center text-[32px] font-extrabold tabular-nums`}
     >
       {chiffres[i] ?? ""}
     </span>
