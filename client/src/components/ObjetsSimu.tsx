@@ -23,7 +23,8 @@ export const CSS_OBJETS = `
 
 // Pose un objet au premier plan, à droite de la maison : grand, presque de face, sans socle. Il flotte
 // légèrement au-dessus de son ombre. (w, h) : taille de l'objet, `milieu` : hauteur du milieu de la maison.
-export const Devant = ({ milieu, w, h, echelle, x = 243, children }: { milieu: number; x?: number; w: number; h: number; echelle: number; children: React.ReactNode }) => (
+export const AXE_DROITE = 241.5; // milieu de la place libre à droite de la maison
+export const Devant = ({ milieu, w, h, echelle, x = AXE_DROITE, children }: { milieu: number; x?: number; w: number; h: number; echelle: number; children: React.ReactNode }) => (
   <g transform={`translate(${x},${milieu.toFixed(1)}) scale(${echelle})`}>
     <OmbreSol y={h / 2 + 7} rx={w * 0.46} />
     <g className="iso-pose"><g className="iso-flotte">{children}</g></g>
