@@ -127,31 +127,6 @@ export const Calendrier = ({ choix }: { choix: "asap" | "6months" | "research" |
   );
 };
 
-// ── Panneau du département : le numéro en très grand, le nom dessous ──────────
-export const LD = 64;
-export const HD = 56;
-// Un nom long se coupe en deux lignes, au tiret ou à l'espace le plus proche du milieu.
-const enLignes = (nom: string) => {
-  if (nom.length <= 13) return [nom];
-  const coupes = Array.from(nom).flatMap((c, i) => (c === "-" || c === " " ? [i + 1] : []));
-  if (!coupes.length) return [nom];
-  const k = coupes.reduce((a, b) => (Math.abs(b - nom.length / 2) < Math.abs(a - nom.length / 2) ? b : a));
-  return [nom.slice(0, k).trim(), nom.slice(k)];
-};
-export const PanneauDepartement = ({ numero, nom }: { numero: string; nom: string }) => {
-  const lignes = enLignes(nom);
-  return (
-    <Face w={LD} h={HD} r={7} ep={5} cote="#B4C5DA" face="#fff">
-      <path d={`M0 14 V7 a7 7 0 0 1 7 -7 H${LD - 7} a7 7 0 0 1 7 7 V14 Z`} fill={nom ? "#E11D48" : "#2563EB"} style={{ transition: "fill .2s ease" }} />
-      <g textAnchor="middle" fontFamily="inherit" fontWeight="800">
-        <text x={LD / 2} y="9.6" fontSize="6" fill="#fff">Votre département</text>
-        <text key={numero} className={numero ? "iso-chiffre" : undefined} x={LD / 2} y={nom ? (lignes.length > 1 ? 34 : 37) : 43} fontSize={nom ? (lignes.length > 1 ? 22 : 25) : 30} fill={numero ? "#0f2a47" : "#C3D0DF"} letterSpacing="-.5">{numero || "?"}</text>
-        {lignes.map((l, i) => <text key={l} x={LD / 2} y={lignes.length > 1 ? 43 + i * 7.4 : 48.6} fontSize={lignes.length > 1 ? 6.6 : 7.6} fill="#17406f">{l}</text>)}
-      </g>
-    </Face>
-  );
-};
-
 // ── Cadran des aides, avec sa pile de pièces ─────────────────────────────────
 export const LG = 68;
 export const HG = 47;

@@ -1,6 +1,6 @@
-import React, { useId } from "react";
+import React, { Suspense, lazy, useEffect, useId } from "react";
 import { Socle, GLACIER, MaisonSurface, OR, OmbreMaison, Pave, TRAIT, UnitePAC, bornesDessin, poly, px, py } from "./IsometricHouseIllustration";
-import { AXE_DROITE, CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG, LD, HD, LK, HK as HAUT_CLES, LM, HM, LR, HR, LT, MetreRuban, PanneauDepartement, PanneauVendu, Radiateur, Telephone, Trousseau } from "./ObjetsSimu";
+import { AXE_DROITE, CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG, LK, HK as HAUT_CLES, LM, HM, LR, HR, LT, MetreRuban, PanneauVendu, Radiateur, Telephone, Trousseau } from "./ObjetsSimu";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dessins en 3D légère des questions du simulateur (logement, statut,
@@ -10,6 +10,10 @@ import { AXE_DROITE, CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG,
 // maison tient dans le cadre. Le sol quadrillé couvre tout le cadre et
 // s'efface au loin. Pur SVG + CSS ; seuls transform et opacity sont animés.
 // ─────────────────────────────────────────────────────────────────────────────
+
+// La carte de France est chargée à part, dès la question de la surface (juste avant).
+const chargerCarte = () => import("./CarteFranceSimu");
+const CarteFranceSimu = lazy(chargerCarte);
 
 import { CSS_FAMILLE, FAMILLE, OmbreGens, PLACES, Personnage } from "./FamilleSimu";
 
@@ -258,22 +262,12 @@ export function IsometricOwnerIllustration({ statut, surface }: { statut: Statut
   );
 }
 
-// ── « Où se trouve votre maison ? » : plan de quartier, maison et repère ─────
-// Plan clair façon carte en ligne (îlots, parc arboré, rivière, routes, une
-// grande route jaune) sous la maison. Le repère flotte bien au-dessus du toit,
+// ── « Où se trouve votre maison ? » : la maison, son repère et la carte de France ─────
+// (CarteFranceSimu). Le repère flotte bien au-dessus du toit,
 // puis se pose avec un rebond quand le département est choisi.
 // Repère compact : la maison ne descend presque pas par rapport aux autres questions.
 const REPERE_ECART = 10; // pointe au-dessus du toit
 const REPERE_HAUT = 36; // place gardée au-dessus du toit
-const solCarte = (x: number, y: number) => `${px(x, y).toFixed(1)},${py(x, y, 0).toFixed(1)}`;
-const zone = (...p: [number, number][]) => p.map(([x, y]) => solCarte(x, y)).join(" ");
-const ILOTS: [number, number, number, number][] = [
-  [-60, -110, -30, -84], [-20, -110, 14, -84], [24, -110, 60, -84], [70, -110, 98, -84], [118, -110, 146, -84], [162, -110, 196, -84], [206, -110, 240, -84],
-  [-60, -70, -30, -40], [70, -70, 98, -40], [118, -70, 146, -40], [162, -70, 196, -40], [206, -70, 240, -40],
-  [-60, -26, -30, 0], [118, -26, 146, 0], [162, -26, 196, 0], [206, -26, 240, 0],
-  [118, 14, 146, 40], [206, 14, 240, 60],
-  [80, 92, 98, 130], [118, 92, 146, 130], [162, 92, 196, 130],
-];
 // `saisie` : chiffres déjà tapés, avant que le département soit trouvé.
 export function IsometricLocationIllustration({ departement, saisie = "", surface }: { departement: string; saisie?: string; surface: number }) {
   const id = useId().replace(/:/g, "");
@@ -282,15 +276,8 @@ export function IsometricLocationIllustration({ departement, saisie = "", surfac
   // Pointe du repère : toujours nettement au-dessus du toit. Il compte dans la hauteur à centrer.
   const pinY = toitY - REPERE_ECART;
   const maison = bornesMaison(surface);
-  const [nomNum, ...nomReste] = departement.split(" - ");
-  const nom = nomReste.join(" - ");
+  const nomNum = departement.split(" - ")[0];
   const [piedX, piedY] = VERS(px(30, 34), py(30, 34, 0));
-  const route = (pts: [number, number][], c: string, bord: string, w: number) => (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points={zone(...pts)} stroke={bord} strokeWidth={w + 2.4} />
-      <polyline points={zone(...pts)} stroke={c} strokeWidth={w} />
-    </g>
-  );
   return (
     <Cadre
       bornes={[toitY - REPERE_HAUT, maison[1]]}
@@ -303,47 +290,8 @@ export function IsometricLocationIllustration({ departement, saisie = "", surfac
           <stop offset="0%" stopColor="#FB7185" />
           <stop offset="100%" stopColor="#E11D48" />
         </linearGradient>
-        <linearGradient id={`fc-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0" />
-          <stop offset="38%" stopColor="#fff" stopOpacity="1" />
-          <stop offset="74%" stopColor="#fff" stopOpacity="1" />
-          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <filter id={`o-${id}`} x="-20%" y="-30%" width="140%" height="190%">
-          <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#0f2a47" floodOpacity="0.16" />
-        </filter>
-        <mask id={`mc-${id}`} maskUnits="userSpaceOnUse" x="-400" y="-50" width="1120" height="250">
-          <rect x="-400" y="0" width="1120" height="150" fill={`url(#fc-${id})`} />
-        </mask>
       </defs>
-      {/* Le plan, dans le repère de la maison, estompé en haut et en bas (pas de bord net) */}
-      <g mask={`url(#mc-${id})`} className="ip5-plan">
-        <g transform={TRANSFORM_MAISON}>
-          <polygon fill="#EEF2E8" points={zone([-320, -320], [420, -320], [420, 320], [-320, 320])} />
-          {ILOTS.map(([x0, y0, x1, y1], i) => (
-            <polygon key={i} fill="#FBF8F1" stroke="#E4DCCB" strokeWidth={0.8} points={zone([x0, y0], [x1, y0], [x1, y1], [x0, y1])} />
-          ))}
-          {/* Parc arboré */}
-          <polygon fill="#CDEAC0" stroke="#B2DBA2" strokeWidth={0.8} points={zone([118, 50], [196, 50], [196, 80], [118, 80])} />
-          {[[128, 58], [144, 70], [160, 58], [176, 72], [188, 60]].map(([x, y], i) => (
-            <g key={i}>
-              <ellipse cx={px(x, y)} cy={py(x, y, 0) + 1} rx="5" ry="2.2" fill="#0f2a47" opacity={0.12} />
-              <circle cx={px(x, y)} cy={py(x, y, 0) - 6} r="6" fill={i % 2 ? "#6DBB5E" : "#8ACB7B"} />
-              <circle cx={px(x, y) - 2} cy={py(x, y, 0) - 8} r="2.2" fill="#fff" opacity={0.25} />
-            </g>
-          ))}
-          {/* Rivière */}
-          <polygon fill="#BFDBFE" stroke="#93C5FD" strokeWidth={0.8} points={zone([-120, 84], [-90, 84], [-40, 200], [-70, 200])} />
-          {/* Routes : rues blanches, grande route jaune */}
-          {route([[-120, -78], [320, -78]], "#fff", "#D5DBE5", 6)}
-          {route([[-120, -34], [320, -34]], "#fff", "#D5DBE5", 5)}
-          {route([[108, -200], [108, 200]], "#FDE68A", "#EDBB45", 9)}
-          {route([[-120, 84], [320, 84]], "#fff", "#D5DBE5", 5)}
-          {route([[-12, -200], [-12, -34]], "#fff", "#D5DBE5", 4)}
-          {route([[154, -200], [154, 200]], "#fff", "#D5DBE5", 4)}
-          {route([[200, -200], [200, 200]], "#fff", "#D5DBE5", 4)}
-        </g>
-      </g>
+      <SolGrille />
       {choisi && (
         <g key={departement} fill="none" stroke="#E11D48" strokeWidth={1.6}>
           <ellipse className="iso-radar" cx={piedX} cy={piedY} rx="34" ry="16" />
@@ -363,8 +311,8 @@ export function IsometricLocationIllustration({ departement, saisie = "", surfac
         </g>
       </g>
       </g>
-      {/* Le département, en grand à droite de la maison, comme le calendrier et le cadran */}
-      <Devant milieu={milieuMaison(surface)} w={LD} h={HD} echelle={1.5} x={AXE_DROITE - 2}><PanneauDepartement numero={choisi ? nomNum : saisie} nom={nom} /></Devant>
+      {/* Le département, sur la carte de France, à droite de la maison */}
+      <g transform={`translate(${AXE_DROITE - 2} ${milieuMaison(surface)})`}><Suspense fallback={null}><g className="iso-pose"><CarteFranceSimu numero={choisi ? nomNum : saisie} trouve={choisi} /></g></Suspense></g>
     </Cadre>
   );
 }
@@ -496,6 +444,7 @@ export { Pave, poly, TRAIT };
 
 // Surface : la même maison au même endroit, elle grandit avec le curseur.
 export function IsometricSurfaceIllustration({ surface }: { surface: number }) {
+  useEffect(() => void chargerCarte().catch(() => {}), []);
   const id = useId().replace(/:/g, "");
   return (
     <Cadre surface={surface} fixe={<Devant pose milieu={75} w={LM} h={HM} echelle={1.5}><MetreRuban surface={surface} /></Devant>}>

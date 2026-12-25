@@ -1411,7 +1411,7 @@ const ChoixDepartement = ({ region, setRegion, value, touche, onChoisir }: {
   );
 };
 
-const NumeroDepartement = ({ value, touche, onSaisie, onChoisir, onContinuer }: { value: string; touche: string | null; onSaisie: (t: string) => void; onChoisir: (dep: string) => void; onContinuer: () => void }) => {
+const NumeroDepartement = ({ value, touche, onSaisie, onChoisir, onContinuer, children }: { children: React.ReactNode; value: string; touche: string | null; onSaisie: (t: string) => void; onChoisir: (dep: string) => void; onContinuer: () => void }) => {
   const [saisie, setSaisie] = useState("");
   const minuteur = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(minuteur.current), []);
@@ -1447,14 +1447,14 @@ const NumeroDepartement = ({ value, touche, onSaisie, onChoisir, onContinuer }: 
   const possible = (c: string) => saisie.length !== 1 || departementsDuCode(saisie + c).length > 0;
   const caseChiffre = (i: number) => (
     <span
-      className={`${chiffres[i] ? "ip5-flotte bg-white" : `ip5-vide ${i === saisie.length ? "ip5-vide-ici" : ""}`} w-11 h-[50px] rounded-xl border-2 flex items-center justify-center text-[26px] font-extrabold text-[#0f2a47] tabular-nums ${dep ? "!border-amber-400" : ""}`}
+      className={`${chiffres[i] ? "ip5-flotte bg-white" : `ip5-vide ${i === saisie.length ? "ip5-vide-ici" : ""}`} w-14 h-[54px] rounded-2xl border-2 flex items-center justify-center text-[29px] font-extrabold text-[#0f2a47] tabular-nums ${dep ? "!border-amber-400" : ""}`}
     >
       {chiffres[i] ?? ""}
     </span>
   );
   return (
     <div className="ip5-col">
-      <div className="relative flex items-center justify-center gap-2 mb-3 min-h-[50px]">
+      <div className="relative flex items-center justify-center gap-2.5 mb-3.5 min-h-[54px]">
         {caseChiffre(0)}
         {caseChiffre(1)}
         {trouves.length > 1 ? (
@@ -1466,10 +1466,8 @@ const NumeroDepartement = ({ value, touche, onSaisie, onChoisir, onContinuer }: 
         ) : dep ? (
           <span role="status" className="sr-only">{dep.split(" - ").slice(1).join(" - ")}</span>
         ) : null}
-        {saisie ? (
-          <button type="button" onClick={effacer} className={`ip5-lien ${trouves.length > 1 ? "" : "absolute left-[calc(50%+56px)]"} h-11 px-2 text-[13px] font-semibold text-[#2b5a8f] underline underline-offset-2`}>Effacer</button>
-        ) : value && !touche ? (
-          <button type="button" onClick={onContinuer} className="absolute left-[calc(50%+54px)] h-11 rounded-xl bg-amber-300 px-3 text-[14px] font-bold !text-[#0b1a2c] whitespace-nowrap">Continuer →</button>
+        {!saisie && value && !touche ? (
+          <button type="button" onClick={onContinuer} className="absolute left-[calc(50%+72px)] right-0 h-11 rounded-xl bg-amber-300 px-1 text-[13.5px] font-bold !text-[#0b1a2c] whitespace-nowrap">Continuer →</button>
         ) : null}
       </div>
       <div className="ip5-rep grid grid-cols-5 gap-2" role="group" aria-label="Numéro du département">
@@ -1484,6 +1482,10 @@ const NumeroDepartement = ({ value, touche, onSaisie, onChoisir, onContinuer }: 
             {c}
           </button>
         ))}
+      </div>
+      {/* Pendant la saisie, « Effacer » prend la place du lien vers les régions : les deux cases restent seules, au milieu. */}
+      <div className="ip5-lien mt-1.5 flex justify-center text-[13px] font-semibold text-[#2b5a8f]">
+        {saisie ? <button type="button" onClick={effacer} className="px-6 py-2 underline underline-offset-2">Effacer</button> : children}
       </div>
     </div>
   );
@@ -2125,28 +2127,32 @@ export const Simulator = ({
             </div>
           </div>
         );
-      case 5:
+      case 5: {
+        // Le nom du département, en gros à la place de la ligne d'aide, dès qu'il est trouvé.
+        const nomDep = (saisieDep || formData.department).split(" - ").slice(1).join(" - ");
         return (
           <div className="text-center">
             <h3 className={Q}>Où se trouve votre maison&nbsp;?</h3>
             <p className={`${SUB} max-lg:!mb-3`}>
               <span className="max-lg:hidden">Les aides varient selon votre département.</span>
-              <span className="lg:hidden">{!parRegion ? "Votre numéro de département (ex. 33, 59, 75)." : region ? "Touchez votre département." : "Touchez votre région."}</span>
+              <span className="lg:hidden">{nomDep ? <b className="ip5-nom-dep">{nomDep}</b> : !parRegion ? "Votre numéro de département (ex. 33, 59, 75)." : region ? "Touchez votre département." : "Touchez votre région."}</span>
             </p>
             <div className="ip5-col lg:hidden">
               {parRegion ? (
                 <ChoixDepartement region={region} setRegion={setRegion} value={formData.department} touche={picked} onChoisir={(d) => choose("department", d)} />
               ) : (
-                <NumeroDepartement value={formData.department} touche={picked} onSaisie={setSaisieDep} onChoisir={(d) => choose("department", d)} onContinuer={() => advance(null)} />
+                <NumeroDepartement value={formData.department} touche={picked} onSaisie={setSaisieDep} onChoisir={(d) => choose("department", d)} onContinuer={() => advance(null)}>
+                  <button type="button" onClick={() => { setRegion(""); setParRegion(true); }} className="py-2 underline underline-offset-2">Chercher par région</button>
+                </NumeroDepartement>
               )}
-              <div className="ip5-lien mt-1.5 flex justify-center gap-6 text-[13px] font-semibold text-[#2b5a8f]">
-                {parRegion && region && (
+              {parRegion && <div className="ip5-lien mt-1.5 flex justify-center gap-6 text-[13px] font-semibold text-[#2b5a8f]">
+                {region && (
                   <button type="button" onClick={() => setRegion("")} className="py-2 underline underline-offset-2">Changer de région</button>
                 )}
-                <button type="button" onClick={() => { setRegion(""); setParRegion(!parRegion); }} className="py-2 underline underline-offset-2">
-                  {parRegion ? "Taper mon numéro" : "Chercher par région"}
+                <button type="button" onClick={() => { setRegion(""); setParRegion(false); }} className="py-2 underline underline-offset-2">
+                  Taper mon numéro
                 </button>
-              </div>
+              </div>}
             </div>
             <div className="max-lg:hidden">
             <CodePostal
@@ -2166,6 +2172,7 @@ export const Simulator = ({
             </div>
           </div>
         );
+      }
       case 6:
         return (
           <div className="text-center">
