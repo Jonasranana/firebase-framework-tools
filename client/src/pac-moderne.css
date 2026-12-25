@@ -10,6 +10,8 @@
   html.ip5-mod #simulateur .ip5-entete-mobile button:first-child { border:1px solid #dfe3e8; border-radius:99px; padding:4px 13px 4px 9px; margin-left:0 }
   html.ip5-mod #simulateur .ip5-entete-mobile button + button { text-decoration:none; font-weight:600; padding:4px 0; margin:0 }
   /* Zone 1 : le dessin, même hauteur à chaque question */
+  /* « Bon retour » : dessin un peu plus bas, pour que « Recommencer du début » reste au-dessus de la barre WhatsApp */
+  html.ip5-mod #simulateur .ip5-etape:has(> [data-reprise]) { --dessin:clamp(150px,calc(100svh - 512px),344px) }
   html.ip5-mod #simulateur .ip5-corps { padding:0 16px }
   html.ip5-mod #simulateur .ip5-etape { display:block; min-height:0; transform:none!important; animation:none }
   /* Premier écran : pas de vide sous les choix, la suite du site commence juste après */

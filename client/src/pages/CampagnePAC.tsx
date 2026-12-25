@@ -472,7 +472,8 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
           <div className="text-center" data-reprise>
             <h3 className={title}>Bon retour&nbsp;👋</h3>
             <p className="mt-1 text-[14.5px] text-slate-500">Votre simulation est déjà commencée.</p>
-            <ul className="mt-3 space-y-1.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-[15px] text-[#0f2a47]">
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-[15px] text-[#0f2a47]">
+            <ul className="space-y-1.5">
               {[
                 `Chauffage : ${HEATING_OPTIONS.find((o) => o.value === commencee.currentHeating)?.label ?? commencee.currentHeating}`,
                 `${commencee.housingType}, ${commencee.ownerStatus.toLowerCase()}`,
@@ -483,6 +484,7 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
                 </li>
               ))}
             </ul>
+            </div>
             <button
               type="button"
               className={`${goldBtn} mt-3 !text-[16px]`}

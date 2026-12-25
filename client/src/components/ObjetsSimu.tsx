@@ -24,12 +24,12 @@ export const CSS_OBJETS = `
 `;
 
 // Pose un objet au premier plan, à droite de la maison : grand, presque de face, sans socle. Il flotte
-// légèrement au-dessus de son ombre. (w, h) : taille de l'objet, `milieu` : hauteur du milieu de la maison.
+// légèrement au-dessus de son ombre, ou reste posé au sol sans bouger (`pose`). (w, h) : taille de l'objet, `milieu` : hauteur du milieu de la maison.
 export const AXE_DROITE = 241.5; // milieu de la place libre à droite de la maison
-export const Devant = ({ milieu, w, h, echelle, x = AXE_DROITE, children }: { milieu: number; x?: number; w: number; h: number; echelle: number; children: React.ReactNode }) => (
+export const Devant = ({ milieu, w, h, echelle, x = AXE_DROITE, pose = false, children }: { milieu: number; x?: number; pose?: boolean; w: number; h: number; echelle: number; children: React.ReactNode }) => (
   <g transform={`translate(${x},${milieu.toFixed(1)}) scale(${echelle})`}>
-    <OmbreSol y={h / 2 + 7} rx={w * 0.46} />
-    <g className="iso-pose"><g className="iso-flotte">{children}</g></g>
+    <OmbreSol y={h / 2 + (pose ? 0 : 7)} rx={w * 0.46} />
+    <g className="iso-pose"><g className={pose ? undefined : "iso-flotte"}>{children}</g></g>
   </g>
 );
 export const OmbreSol = ({ y, rx }: { y: number; rx: number }) => (
@@ -297,7 +297,8 @@ export const Trousseau = ({ eteint }: { eteint: boolean }) => {
   );
 };
 
-// ── Mètre ruban (surface) : le ruban se déroule quand la surface augmente ──
+// ── Mètre ruban (surface) : le boîtier est posé au sol et ne bouge pas,
+// seul le ruban se déroule quand la surface augmente ──
 export const LM = 62;
 export const HM = 48;
 export const MetreRuban = ({ surface }: { surface: number }) => {
@@ -307,17 +308,18 @@ export const MetreRuban = ({ surface }: { surface: number }) => {
     <g>
       <defs>
         <linearGradient id={`j-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFD55E" /><stop offset="1" stopColor="#FFA51F" /></linearGradient>
-        <clipPath id={`r-${id}`}><rect x={-46} y={-4} width={50} height={14} /></clipPath>
+        <clipPath id={`r-${id}`}><rect x={-46} y={-4} width={50} height={17} /></clipPath>
       </defs>
       <g transform="translate(10 0)">
         {/* Ruban : glisse hors du boîtier */}
         <g transform={`matrix(.97 ${PENTE} 0 1 -20 14)`}>
           <g clipPath={`url(#r-${id})`}>
-            <g style={{ transform: `translateX(${(-long).toFixed(1)}px)`, transition: "transform .22s ease-out" }}>
-              <rect x={1} y={-0.8} width={48} height={7} fill="#C9D5E3" />
-              <rect x={0} y={0} width={48} height={7} fill="#fff" stroke="#AEBED0" strokeWidth={0.4} />
-              {Array.from({ length: 15 }, (_, i) => <rect key={i} x={2.6 + i * 3} y={0.2} width={0.8} height={i % 5 === 4 ? 5 : i % 2 ? 3.4 : 2.4} fill={i % 5 === 4 ? "#E11D48" : "#274060"} />)}
-              <rect x={-1.6} y={-1.6} width={2.4} height={11} rx={0.8} fill="#6F859E" />
+            <g style={{ transform: `translateX(${(-long).toFixed(1)}px)`, transition: "transform .35s cubic-bezier(.3,.9,.3,1)" }}>
+              <rect x={1} y={-0.9} width={48} height={8} fill="#C98A08" />
+              <rect x={0} y={0} width={48} height={8} fill="#FFE27A" stroke="#D9A21B" strokeWidth={0.4} />
+              {Array.from({ length: 15 }, (_, i) => <rect key={i} x={2.6 + i * 3} y={0.2} width={0.9} height={i % 5 === 4 ? 5.6 : i % 2 ? 3.6 : 2.6} fill={i % 5 === 4 ? "#E11D48" : "#17324F"} />)}
+              <rect x={-1.8} y={-1.8} width={2.8} height={13} rx={0.9} fill="#5B7394" />
+              <rect x={-1.8} y={-1.8} width={1.1} height={13} rx={0.55} fill="#A9BACD" />
             </g>
           </g>
         </g>
