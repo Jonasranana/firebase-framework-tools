@@ -20,7 +20,6 @@ export const FAMILLE: Perso[] = [
 ];
 // Place de chacun sur le sol : les parents au milieu, un peu derrière, les enfants devant.
 export const PLACES: [number, number][] = [[0, -5], [26, -6], [48, 2], [-23, 1], [70, 0]];
-export const TAILLE_GENS = 0.82;
 
 export const CSS_FAMILLE = `
   .gens-bras, .gens-corps, .gens-arrive { transform-origin: 0 0; }

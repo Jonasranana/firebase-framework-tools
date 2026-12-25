@@ -247,6 +247,10 @@ export const Socle = ({ x0 = -20, x1 = 78, y0 = -18, y1 = 76, taille = 1, arbre 
     </g>
   );
 };
+// Ombre de la maison sur le socle : même forme que ses murs, un peu décalée.
+export const OmbreMaison = ({ surface }: { surface: number }) => (
+  <polygon points={surface >= 80 ? poly([2, 6, 0], [66, 6, 0], [66, 46, 0], [42, 46, 0], [42, 71, 0], [9, 71, 0], [9, 46, 0], [2, 46, 0]) : poly([4, 6, 0], [66, 6, 0], [66, 46, 0], [4, 46, 0])} fill="#0f2a47" opacity={0.1} />
+);
 // Haut et bas du dessin à l'échelle 1 : faîtage (plain-pied ou étage), pointe du socle.
 export const bornesDessin = (surface: number): [number, number] => [surface >= 115 ? 37 : 63, py(78, 76, -EP)];
 // Couleur de l'énergie choisie à la 1re question (halo et fenêtres).
@@ -369,6 +373,7 @@ export default function IsometricHouseIllustration({
 
         <g style={{ transform: `scale(${echelle.toFixed(3)})`, transformOrigin: `${hx.toFixed(1)}px ${sol.toFixed(1)}px`, transition: TRANS }}>
           <Socle />
+          <OmbreMaison surface={s} />
           <g data-maison><MaisonSurface surface={s} lueur={`lueur-${id}`} /></g>
           <UnitePAC tour={vagues} />
         </g>
