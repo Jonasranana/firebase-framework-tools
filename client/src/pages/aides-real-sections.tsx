@@ -1,3 +1,4 @@
+import { ANNEE_AIDES } from "@/lib/anneeAides";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -55,7 +56,7 @@ export const AidesDispositifsSection = () => (
     <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
       <SectionHead
         kicker="Les aides en détail"
-        title="Les aides en 2026, une par une"
+        title={`Les aides en ${ANNEE_AIDES}, une par une`}
         subtitle="La prime CEE est la principale, l'éco-prêt et la TVA réduite complètent. Nous montons le dossier de prime pour vous."
       />
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
@@ -123,7 +124,7 @@ export const AidesProfilsSection = () => {
           </a>
         </div>
         <p className="mt-4 text-center text-xs text-slate-400">
-          Les plafonds de revenus changent chaque année : le simulateur applique le barème 2026 de votre département.
+          Les plafonds de revenus changent chaque année : votre conseiller vérifie votre profil exact avec vous.
         </p>
       </div>
     </section>

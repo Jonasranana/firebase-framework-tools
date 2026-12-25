@@ -1,3 +1,4 @@
+import { ANNEE_AIDES } from "@/lib/anneeAides";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pubOrigine } from "@/lib/pubOrigine";
 import { accordPub, signalerMeta } from "@/lib/accordPub";
@@ -2511,7 +2512,7 @@ export const Simulator = ({
             </button>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap">
-              <Sparkles size={16} className="text-amber-300" /> <span className="text-[14px]">Simulateur d'aides 2026</span>
+              <Sparkles size={16} className="text-amber-300" /> <span className="text-[14px]">Simulateur d'aides {ANNEE_AIDES}</span>
             </span>
           )}
           {facultative && (
@@ -3117,7 +3118,7 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
       <div className="relative max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           <div>
-            <Kicker onDark>Aides de l'État {new Date().getFullYear()}</Kicker>
+            <Kicker onDark>Aides de l'État {ANNEE_AIDES}</Kicker>
             <Title className="text-[30px] md:text-5xl font-extrabold mb-5 leading-[1.1] tracking-tight">
               Votre prime <span className="text-amber-200">déduite du devis</span>
             </Title>
@@ -3141,7 +3142,7 @@ export const AidesSection = ({ asHero = false, equipment = "votre pompe à chale
             <div className="inline-flex items-center gap-5 bg-white rounded-2xl px-5 py-3.5">
               <img src="/images/aides/cee.png" alt="CEE — Certificats d'économies d'énergie" className="h-11 w-auto" loading="lazy" />
             </div>
-            <p className="text-blue-100/50 text-xs mt-3">Montants attribués selon l'éligibilité de chaque foyer. Barèmes 2026, susceptibles d'évoluer.</p>
+            <p className="text-blue-100/50 text-xs mt-3">Montants attribués selon l'éligibilité de chaque foyer. Barèmes susceptibles d'évoluer.</p>
           </div>
 
           <div className="bg-white rounded-3xl p-7 md:p-10 text-gray-900 shadow-2xl">

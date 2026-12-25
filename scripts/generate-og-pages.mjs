@@ -103,7 +103,7 @@ const departements = [
 ].map((m) => ({ code: m[1], slug: m[2], nom: m[3], dans: m[4] }));
 for (const d of departements) {
   pages[`/pac/${d.slug}`] = {
-    title: `Pompe à chaleur ${d.dans} (${d.code}) : vos aides 2026 — IP5 Énergie`,
+    title: `Pompe à chaleur ${d.dans} (${d.code}) : vos aides — IP5 Énergie`,
     description: `Pompe à chaleur ${d.dans} (${d.code}) : prime CEE déduite du devis. Étude gratuite, dossier de prime CEE géré par IP5 Énergie, pose par un artisan RGE.`,
     image: og("simulateur"),
     alt: `Pompe à chaleur ${d.dans} — IP5 Énergie`,

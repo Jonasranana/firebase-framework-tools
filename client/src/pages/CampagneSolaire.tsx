@@ -1,3 +1,4 @@
+import { ANNEE_AIDES } from "@/lib/anneeAides";
 import React, { useState } from "react";
 import { ArrowRight, ChevronDown, Phone, ShieldCheck, CheckCircle2 } from "lucide-react";
 import {
@@ -126,7 +127,7 @@ const CampagneSolaire = () => {
           <div className="lg:grid lg:grid-cols-12 gap-14 items-start">
             <div className="hidden lg:block lg:col-span-6 lg:pt-8 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white font-semibold text-sm mb-6 border border-white/20">
-                <ShieldCheck size={16} className="text-amber-200" /> Aides 2026 : prime CEE
+                <ShieldCheck size={16} className="text-amber-200" /> Aides {ANNEE_AIDES} : prime CEE
               </div>
               <h1 className="text-[3.4rem] font-extrabold tracking-tight leading-[1.05] mb-6 text-white">
                 Eau chaude et chauffage{" "}

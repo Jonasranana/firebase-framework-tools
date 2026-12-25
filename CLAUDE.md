@@ -1376,11 +1376,19 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; 30, 100 et 300 m² en clair, en sombre et sur ordinateur ; boîtier à la même place sur 3 téléphones, ruban qui ne touche jamais la maison ; tous les écrans à 360 × 640, 390 × 664 sombre et 1440 px, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Go » de Jonas du 25/12, PR 571, version `2d24446`, déploiement n° 690 réussi. Contrôlé sur le vrai site sans envoyer de demande : mètre en clair, en sombre et sur ordinateur, 5 simulations, 12 pages sur téléphone et ordinateur, aucune erreur.
 
-### 2026-12-25 — Contrôle complet du site, simulateur stable sur ordinateur (préparé, pas en ligne)
+### 2026-12-25 — Contrôle complet du site, simulateur stable sur ordinateur
 
 - Demande de Jonas (« analyse maintenant vraiment que tout est parfait »). Vrai site mesuré écran par écran : 6 tailles de téléphone (clair et sombre), 1440 et 1920 px, 9 pages entières sur téléphone. Téléphone : dessin, titre, maison et marges à la même place à toutes les questions, rien de coupé, aucune erreur.
 - Corrigé, ordinateur (`CampagnePAC.tsx`, `IP5Energie.tsx`, `CampagneSolaire.tsx`, `PacVille.tsx`, `ip5-sections.tsx`) : le texte de gauche et la carte changeaient de hauteur à chaque question, la carte de /pac rétrécissait après la première réponse, la dernière tranche de revenus sortait de l'écran à 1440 × 900. La carte et le titre restent maintenant à la même place, la carte a la même largeur partout.
 - Corrigé, petits téléphones : l'étiquette du profil touchait le toit de la maison ; elle est plus courte (« Profil Jaune · 100 m² »).
 - Vérifié : tsc 0 erreur, build OK, 71 tests ; parcours sur accueil, /pac, /pac/essonne, /solaire et Lyon (ordinateur), /pac sur 3 téléphones ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone, l'écran après l'envoi de la demande.
 - À prévoir le 1/1/2027 : « Aides 2026 », « Simulateur d'aides 2026 » et « Barèmes 2026 » encore écrits sur le site.
+- Statut : « oui mets les corrections en ligne » de Jonas du 25/12, PR 572, version `8a87567`, déploiement n° 691 réussi. Contrôlé sur le vrai site sans envoyer de demande : carte et titre immobiles sur 5 pages d'ordinateur, 5 simulations et 6 tailles de téléphone, 12 pages sur ordinateur, aucune erreur.
+
+### 2026-12-25 — Textes du site prêts pour 2027 (préparé, pas en ligne)
+
+- « oui prépare les textes pour 2027, sans mettre en ligne » (Jonas). `client/src/lib/anneeAides.ts` (nouveau) : l'année affichée (« Aides … : prime CEE », « Simulateur d'aides … », « Les aides en … », « Aides de l'État … », titres des pages /pac, bas de page) est celle du jour à l'heure de Paris ; elle passe seule à 2027 le 1er janvier. Peut donc être mis en ligne avant ou après.
+- « Barèmes 2026, susceptibles d'évoluer » → « Barèmes susceptibles d'évoluer » ; /aides : « votre conseiller vérifie votre profil exact avec vous » au lieu de « le simulateur applique le barème 2026 ». Titre Google des pages départements sans année (`generate-og-pages.mjs`). Les dates vraies (« depuis le 9 décembre 2026 ») et les anciens articles ne changent pas.
+- **Plafonds de revenus : pas changés.** Aucun plafond officiel 2027 trouvé le 25/12 ; les sites qui en donnent se contredisent. Quand ils sortent, les changer à quatre endroits : `MPR_PLAFONDS` (`ip5-sections.tsx`), `crmColumns.ts`, `BaremeCRM.tsx`, `functions/espaceClient.js`.
+- Vérifié : tsc 0 erreur, build OK, 71 tests ; 7 pages sur téléphone et ordinateur avec l'horloge au 31/12 à 23 h 58 puis au 1/1 à 0 h 01 (Paris) ; simulateur sur ordinateur ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
 - Statut : en attente du go de Jonas.

@@ -1,3 +1,4 @@
+import { ANNEE_AIDES } from "@/lib/anneeAides";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Phone,
@@ -357,7 +358,7 @@ export const SiteFooter = () => (
 
       <div className="border-t border-white/10 mt-8 pt-6 flex flex-col md:flex-row md:justify-between md:items-center gap-3 text-xs text-slate-500">
         <p>
-          &copy; {new Date().getFullYear()} IP5 Énergie · IP5 CONSEILS — SIREN 890 293 277
+          &copy; {ANNEE_AIDES} IP5 Énergie · IP5 CONSEILS — SIREN 890 293 277
         </p>
         <p className="flex flex-wrap gap-x-4 gap-y-2">
           <a href="/mentions-legales" className="hover:text-slate-300 transition-colors">Mentions légales</a>
