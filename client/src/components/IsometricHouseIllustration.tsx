@@ -265,7 +265,8 @@ const BRINS = (() => {
 const VERTS_BRINS = ["#4C8A3C", "#69A64E", "#A3CC74"];
 // Pelouse aux bords doux, petite clôture blanche au fond et quelques fleurs devant : posées sous la maison.
 const FLEURS: [number, number, string][] = [[-6, 78, "#F472B6"], [4, 88, "#FBBF24"], [62, 74, "#FBBF24"], [54, 82, "#F472B6"], [-24, 50, "#fff"], [82, 48, "#fff"]];
-export const Pelouse = ({ surface = 100 }: { surface?: number }) => {
+// `simple` : sans la clôture ni les fleurs de la maison (pied de l'immeuble).
+export const Pelouse = ({ surface = 100, simple = false }: { surface?: number; simple?: boolean }) => {
   const id = useId().replace(/:/g, "");
   const cx = px(28, 34);
   const cy = py(28, 34, 0);
@@ -309,11 +310,13 @@ export const Pelouse = ({ surface = 100 }: { surface?: number }) => {
         <g transform={`translate(${cx.toFixed(1)} ${cy.toFixed(1)})`} fill="none" strokeWidth={0.6} strokeLinecap="round" opacity={0.75}>
           {BRINS.map((d, i) => <path key={i} d={d} stroke={VERTS_BRINS[i]} />)}
         </g>
-        <g filter="drop-shadow(0 1px 0.6px rgba(15,42,71,.35))">
-          {cloture([-34, -30], [-34, 34], 7)}
-          {cloture([-34, -30], [66, -30], 10)}
-        </g>
-        {FLEURS.map(([x, y, c], i) => (
+        {!simple && (
+          <g filter="drop-shadow(0 1px 0.6px rgba(15,42,71,.35))">
+            {cloture([-34, -30], [-34, 34], 7)}
+            {cloture([-34, -30], [66, -30], 10)}
+          </g>
+        )}
+        {!simple && FLEURS.map(([x, y, c], i) => (
           <g key={i}>
             <path d={`M${px(x, y)} ${py(x, y, 0)}v-4`} stroke="#4E9A45" strokeWidth={0.9} />
             <circle cx={px(x, y)} cy={py(x, y, 5)} r="2" fill={c} />

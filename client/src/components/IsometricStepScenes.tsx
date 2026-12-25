@@ -160,9 +160,9 @@ export function tailleMaison(surface: number) {
   return s < 100 ? 0.74 + ((s - 30) / 70) * 0.26 : 1 + ((s - 100) / 150) * 0.2;
 }
 
-export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, pelouse = true, taille = tailleMaison(surface) }: { pelouse?: boolean; surface: number; lueur: string; lumiere?: number; couleur?: string; taille?: number }) => (
+export const MaisonCadree = ({ surface, lueur, lumiere = 1, couleur, taille = tailleMaison(surface) }: { surface: number; lueur: string; lumiere?: number; couleur?: string; taille?: number }) => (
   <g transform={TRANSFORM_MAISON} style={couleur ? ({ ["--iso-fenetre" as string]: couleur } as React.CSSProperties) : undefined}>
-    {pelouse && <Pelouse surface={surface} />}
+    <Pelouse surface={surface} />
     <JardinDerriere surface={surface} />
     <g data-maison style={{ transform: `scale(${taille.toFixed(3)})`, transformOrigin: `${px(30, 20).toFixed(1)}px ${py(30, 20, 0).toFixed(1)}px`, transition: TRANS }}>
       <ellipse cx={px(32, 40)} cy={py(32, 40, 0) + 4} rx="64" ry="20" fill="#0f2a47" opacity={0.07} />
@@ -402,7 +402,7 @@ export function IsometricLocationIllustration({ departement, surface }: { depart
         </g>
       )}
       <g className="iso-revient">
-        <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={choisi ? 1 : 0.35} pelouse={false} />
+        <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={choisi ? 1 : 0.35} />
       </g>
       <g className="iso-apres">
       {/* Repère : il vole au-dessus de la maison, son ombre sur le toit suit le mouvement */}
