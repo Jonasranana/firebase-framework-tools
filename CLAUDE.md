@@ -1406,4 +1406,5 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Demande de Jonas : la pub dit encore de déposer un dossier MaPrimeRénov', ce qui n'est plus possible pour une pompe à chaleur seule. `pub-video/index2.html` (`ver=cee`), `music2.cjs`, `sfx2.cjs`, `build_cee.sh` (nouveau) : même accroche (4 citations de presse du 9/12), puis « Il reste une aide : la prime CEE renforcée* », « prime CEE déduite de votre devis* » à la place de « jusqu'à 100 % », « Par un artisan RGE QualiPAC », bouton « J'estime ma prime CEE », 06 de Carole, sans décor de Noël. Les pubs « Presse » et « Facture » ne changent pas.
 - Vérifié : images clés de chaque scène en vertical et en carré, aucune erreur de page.
+- Rendu complet vérifié (25 s, 1080 × 1920 et 1080 × 1080, avec et sans musique, 6 à 9 Mo) et envoyé à Jonas.
 - Statut : branche seulement, rien publié dans Meta. À mettre par Jonas, avec un texte de pub sans MaPrimeRénov' à demander.
