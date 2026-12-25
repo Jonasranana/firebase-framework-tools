@@ -68,8 +68,8 @@ const CSS = `
 
 // Cadre commun : fond clair, hauteur fixe (le simulateur impose la même à toutes les étapes).
 // `bornes` : haut et bas du dessin, à centrer ; `avant` : celles de l'écran d'avant, si le dessin doit glisser
-// de l'une à l'autre au lieu de sauter.
-export const Cadre = ({ children, dessus, surface = 100, bornes = bornesMaison(surface), avant }: { children: React.ReactNode; dessus?: React.ReactNode; surface?: number; bornes?: [number, number]; avant?: [number, number] }) => {
+// de l'une à l'autre au lieu de sauter. `fixe` : objet qui ne suit pas la maison quand elle grandit.
+export const Cadre = ({ children, dessus, fixe, surface = 100, bornes = bornesMaison(surface), avant }: { children: React.ReactNode; fixe?: React.ReactNode; dessus?: React.ReactNode; surface?: number; bornes?: [number, number]; avant?: [number, number] }) => {
   const h = bornes[1] - bornes[0];
   const dy = ([a, b]: [number, number]) => `${(75 - (a + b) / 2).toFixed(1)}px`;
   const style = { "--dy": dy(bornes), "--dy0": dy(avant ?? bornes), "--r": Math.min(1, 144 / h).toFixed(3), "--rt": Math.min(1, 200 / h).toFixed(3) } as React.CSSProperties;
@@ -78,6 +78,7 @@ export const Cadre = ({ children, dessus, surface = 100, bornes = bornesMaison(s
       <style>{CSS + CSS_OBJETS}</style>
       <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
         <g data-centre={avant ? "glisse" : ""} style={style}>{children}</g>
+        {fixe}
       </svg>
       {dessus}
     </div>
@@ -524,13 +525,12 @@ export { Pave, poly, TRAIT };
 export function IsometricSurfaceIllustration({ surface }: { surface: number }) {
   const id = useId().replace(/:/g, "");
   return (
-    <Cadre surface={surface}>
+    <Cadre surface={surface} fixe={<Devant pose milieu={75} w={LM} h={HM} echelle={1.5}><MetreRuban surface={surface} /></Devant>}>
       <defs>
         <Lueur id={`l-${id}`} />
       </defs>
       <SolGrille />
       <MaisonCadree surface={surface} lueur={`l-${id}`} />
-      <Devant milieu={milieuMaison(surface)} w={LM} h={HM} echelle={1.5} x={AXE_DROITE}><MetreRuban surface={surface} /></Devant>
     </Cadre>
   );
 }
