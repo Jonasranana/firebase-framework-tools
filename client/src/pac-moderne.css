@@ -10,6 +10,8 @@
   html.ip5-mod #simulateur .ip5-entete-mobile button:first-child { border:1px solid #dfe3e8; border-radius:99px; padding:4px 13px 4px 9px; margin-left:0 }
   html.ip5-mod #simulateur .ip5-entete-mobile button + button { text-decoration:none; font-weight:600; padding:4px 0; margin:0 }
   /* Zone 1 : le dessin, même hauteur à chaque question */
+  /* « Bon retour » : dessin un peu plus bas, pour que « Recommencer du début » reste au-dessus de la barre WhatsApp */
+  html.ip5-mod #simulateur .ip5-etape:has(> [data-reprise]) { --dessin:clamp(150px,calc(100svh - 512px),344px) }
   html.ip5-mod #simulateur .ip5-corps { padding:0 16px }
   html.ip5-mod #simulateur .ip5-etape { display:block; min-height:0; transform:none!important; animation:none }
   /* Premier écran : pas de vide sous les choix, la suite du site commence juste après */
@@ -134,6 +136,7 @@
   /* Textes posés sur le bleu */
   html.ip5-mod #simulateur .ip5-etape > :not(.ip5-scene), html.ip5-mod #simulateur .ip5-etape h3, html.ip5-mod #simulateur .ip5-etape :is([class*="text-[#0f2a47]"],[class*="text-[#173a5e]"],[class*="text-gray-9"],[class*="text-gray-8"],[class*="text-gray-7"],[class*="text-slate-8"],[class*="text-slate-7"]) { color:#fff!important }
   html.ip5-mod #simulateur .ip5-etape h3 + p, html.ip5-mod #simulateur .ip5-sous, html.ip5-mod #simulateur .ip5-etape :is([class*="text-gray-6"],[class*="text-gray-5"],[class*="text-gray-4"],[class*="text-slate-6"],[class*="text-slate-5"],[class*="text-slate-4"],[class*="text-[#1f4b7f]"],[class*="text-[#2b5a8f]"]) { color:#cfdff0!important }
+  html.ip5-mod #simulateur .ip5-nom-dep { display:block; font-size:21px; font-weight:750; letter-spacing:-.02em; color:#ffc933 }
   /* Boutons et champs : blancs, texte bleu nuit */
   html.ip5-mod #simulateur .ip5-etape :is(.ip5-flotte,button.bg-white,input:not([type="range"])) { background-color:#fff!important; border-color:#fff!important; color:#0f2a47!important; box-shadow:0 10px 20px -14px #04101fb3 }
   html.ip5-mod #simulateur .ip5-etape :is(.ip5-flotte,button.bg-white) :is([class*="text-[#0f2a47]"],[class*="text-gray-"],[class*="text-slate-"]) { color:#0f2a47!important }
@@ -169,7 +172,6 @@
   html.ip5-mod.dark #simulateur .ip5-entete-mobile { background:#0a1728!important }
   html.ip5-mod.dark #simulateur .ip5-entete-mobile button:first-child { border-color:#fff }
   html.ip5-mod.dark #simulateur .ip5-entete-mobile button + button { color:#d6e4f4!important }
-  html.ip5-mod.dark #simulateur .ip5-plan { opacity:.13 }
 }
 @keyframes ip5-calme { from { opacity: 0 } }
 

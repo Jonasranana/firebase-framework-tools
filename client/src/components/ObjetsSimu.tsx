@@ -14,22 +14,24 @@ const visible = (oui: boolean): React.CSSProperties => ({ opacity: oui ? 1 : 0, 
 export const CSS_OBJETS = `
   .iso-pose { animation: iso-pose .32s cubic-bezier(.3,1.3,.5,1) both; }
   @keyframes iso-pose { from { transform: translateY(5px) scale(.86); opacity: 0 } }
+  .iso-chiffre { animation: iso-chiffre .22s cubic-bezier(.3,1.3,.5,1) both; transform-box: fill-box; transform-origin: center; }
+  @keyframes iso-chiffre { from { transform: scale(.7); opacity: 0 } }
   .iso-flotte { animation: iso-flotte 3.2s ease-in-out infinite; }
   @keyframes iso-flotte { 50% { transform: translateY(-1.6px) } }
   .iso-jour { animation: iso-jour 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes iso-jour { 0%,100% { transform: scale(1) } 50% { transform: scale(1.18) } }
   .iso-chaleur { animation: iso-chaleur 2.1s ease-in-out infinite; }
   @keyframes iso-chaleur { 0% { transform: translateY(4px); opacity: 0 } 45% { opacity: .95 } 100% { transform: translateY(-5px); opacity: 0 } }
-  @media (prefers-reduced-motion: reduce) { .iso-chaleur, .iso-pose, .iso-flotte, .iso-jour { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .iso-chaleur, .iso-chiffre, .iso-pose, .iso-flotte, .iso-jour { animation: none !important; } }
 `;
 
 // Pose un objet au premier plan, à droite de la maison : grand, presque de face, sans socle. Il flotte
-// légèrement au-dessus de son ombre. (w, h) : taille de l'objet, `milieu` : hauteur du milieu de la maison.
+// légèrement au-dessus de son ombre, ou reste posé au sol sans bouger (`pose`). (w, h) : taille de l'objet, `milieu` : hauteur du milieu de la maison.
 export const AXE_DROITE = 241.5; // milieu de la place libre à droite de la maison
-export const Devant = ({ milieu, w, h, echelle, x = AXE_DROITE, children }: { milieu: number; x?: number; w: number; h: number; echelle: number; children: React.ReactNode }) => (
+export const Devant = ({ milieu, w, h, echelle, x = AXE_DROITE, pose = false, children }: { milieu: number; x?: number; pose?: boolean; w: number; h: number; echelle: number; children: React.ReactNode }) => (
   <g transform={`translate(${x},${milieu.toFixed(1)}) scale(${echelle})`}>
-    <OmbreSol y={h / 2 + 7} rx={w * 0.46} />
-    <g className="iso-pose"><g className="iso-flotte">{children}</g></g>
+    <OmbreSol y={h / 2 + (pose ? 0 : 7)} rx={w * 0.46} />
+    <g className="iso-pose"><g className={pose ? undefined : "iso-flotte"}>{children}</g></g>
   </g>
 );
 export const OmbreSol = ({ y, rx }: { y: number; rx: number }) => (
@@ -38,16 +40,16 @@ export const OmbreSol = ({ y, rx }: { y: number; rx: number }) => (
   </>
 );
 // Plaque épaisse vue presque de face, centrée sur (0,0). Ses enfants se dessinent à plat, en (0,0) → (w,h).
-const PENTE = 0.09;
-const Face = ({ w, h, r, ep, cote, face, trait = "#C5D2E2", children }: { w: number; h: number; r: number; ep: number; cote: string; face: string; trait?: string; children?: React.ReactNode }) => {
+export const PENTE = 0.09;
+const Face = ({ w, h, r, ep, cote, face, trait = "#C5D2E2", forme, children }: { w: number; h: number; r: number; ep: number; cote: string; face: string; trait?: string; forme?: string; children?: React.ReactNode }) => {
   const plan = `matrix(.97 ${PENTE} 0 1 ${(-w * 0.485).toFixed(2)} ${(-h / 2 - (w * PENTE) / 2).toFixed(2)})`;
   return (
     <g>
       {Array.from({ length: ep * 2 }, (_, i) => ep - i / 2).map((d) => (
-        <g key={d} transform={`translate(${(d * 0.8).toFixed(2)} ${(-d * 0.42).toFixed(2)})`}><rect transform={plan} width={w} height={h} rx={r} fill={cote} /></g>
+        <g key={d} transform={`translate(${(d * 0.8).toFixed(2)} ${(-d * 0.42).toFixed(2)})`}>{forme ? <path transform={plan} d={forme} fill={cote} /> : <rect transform={plan} width={w} height={h} rx={r} fill={cote} />}</g>
       ))}
       <g transform={plan}>
-        <rect width={w} height={h} rx={r} fill={face} stroke={trait} strokeWidth={0.4} />
+        {forme ? <path d={forme} fill={face} stroke={trait} strokeWidth={0.4} /> : <rect width={w} height={h} rx={r} fill={face} stroke={trait} strokeWidth={0.4} />}
         {children}
       </g>
     </g>
@@ -297,37 +299,49 @@ export const Trousseau = ({ eteint }: { eteint: boolean }) => {
   );
 };
 
-// ── Mètre ruban (surface) : le ruban se déroule quand la surface augmente ──
+// ── Mètre ruban (surface) : le boîtier est posé au sol et ne bouge pas,
+// seul le ruban se déroule quand la surface augmente. Il sort du bec, en bas à gauche du boîtier ──
 export const LM = 62;
 export const HM = 48;
+const BOITIER = "M11 0H31A11 11 0 0 1 42 11V31A11 11 0 0 1 31 42H-3.5A2 2 0 0 1 -5.5 40V30.5A2 2 0 0 1 -3.5 28.5H-3A3 3 0 0 0 0 25.5V11A11 11 0 0 1 11 0Z"; // avec le bec du ruban, en bas à gauche
+const PLAN_BOITIER = `matrix(.97 ${PENTE} 0 1 -20.37 -22.89)`; // même plan que la face du boîtier
 export const MetreRuban = ({ surface }: { surface: number }) => {
   const id = useId().replace(/:/g, "");
-  const long = 16 + (Math.min(300, Math.max(30, surface)) - 30) * 0.062; // ruban sorti, de 16 à 33
+  const long = 18 + (Math.min(300, Math.max(30, surface)) - 30) * 0.056; // ruban sorti, de 18 à 33
   return (
     <g>
       <defs>
         <linearGradient id={`j-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFD55E" /><stop offset="1" stopColor="#FFA51F" /></linearGradient>
-        <clipPath id={`r-${id}`}><rect x={-46} y={-4} width={50} height={14} /></clipPath>
+        <clipPath id={`r-${id}`}><rect x={-50} y={26} width={50} height={18} /></clipPath>
       </defs>
       <g transform="translate(10 0)">
-        {/* Ruban : glisse hors du boîtier */}
-        <g transform={`matrix(.97 ${PENTE} 0 1 -20 14)`}>
+        {/* Ruban : glisse hors du bec */}
+        <g transform={PLAN_BOITIER}>
           <g clipPath={`url(#r-${id})`}>
-            <g style={{ transform: `translateX(${(-long).toFixed(1)}px)`, transition: "transform .22s ease-out" }}>
-              <rect x={1} y={-0.8} width={48} height={7} fill="#C9D5E3" />
-              <rect x={0} y={0} width={48} height={7} fill="#fff" stroke="#AEBED0" strokeWidth={0.4} />
-              {Array.from({ length: 15 }, (_, i) => <rect key={i} x={2.6 + i * 3} y={0.2} width={0.8} height={i % 5 === 4 ? 5 : i % 2 ? 3.4 : 2.4} fill={i % 5 === 4 ? "#E11D48" : "#274060"} />)}
-              <rect x={-1.6} y={-1.6} width={2.4} height={11} rx={0.8} fill="#6F859E" />
+            <g style={{ transform: `translateX(${(-long).toFixed(1)}px)`, transition: "transform .35s cubic-bezier(.3,.9,.3,1)" }}>
+              <path d="M0 31.5L1.6 30.3H50V31.5Z" fill="#C98A08" />
+              <rect x={0} y={31.5} width={50} height={7.6} fill="#FFE27A" />
+              <rect x={0} y={37.9} width={50} height={1.2} fill="#F2C445" />
+              {Array.from({ length: 16 }, (_, i) => <rect key={i} x={2.8 + i * 3} y={31.5} width={0.8} height={i % 5 === 4 ? 5 : i % 2 ? 3.4 : 2.3} fill={i % 5 === 4 ? "#E11D48" : "#17324F"} />)}
+              <rect x={-1.4} y={30.4} width={2.4} height={11.2} rx={0.8} fill="#5B7394" />
+              <rect x={-1.4} y={30.4} width={1} height={11.2} rx={0.5} fill="#A9BACD" />
             </g>
           </g>
         </g>
         {/* Boîtier */}
-        <Face w={42} h={42} r={11} ep={8} cote="#D97B06" face={`url(#j-${id})`} trait="#E08A10">
-          <circle cx={21} cy={20} r={13} fill="#173a5e" />
-          <circle cx={21} cy={20} r={9.6} fill="#fff" />
-          <path d="M21 13.6 L28 19.6 H26.2 V26 H15.8 V19.6 H14 Z" fill="#2563EB" />
-          <rect x={7} y={36.6} width={28} height={2.2} rx={1.1} fill="#fff" opacity={0.55} />
+        <Face w={42} h={42} r={11} ep={8} cote="#D97B06" face={`url(#j-${id})`} trait="#E08A10" forme={BOITIER}>
+          <circle data-boitier cx={22} cy={20} r={16} fill="#173a5e" />
+          <circle cx={22} cy={20} r={13.8} fill="#fff" />
+          {/* Un chiffre approximatif suffit (Jonas, 25/12) */}
+          <g textAnchor="middle" fontSize="8.2" fontWeight="800" fill="#173a5e" fontFamily="inherit" letterSpacing="-.2">
+            <text x={22} y={19}>à peu</text>
+            <text x={22} y={27.4}>près</text>
+          </g>
         </Face>
+        {/* Fente du bec : le ruban passe dedans */}
+        {[2, 1, 0].map((d) => (
+          <g key={d} transform={`translate(${(d * 0.8).toFixed(1)} ${(-d * 0.42).toFixed(1)})`}><rect transform={PLAN_BOITIER} x={-6.3} y={29.4} width={2.4} height={11.8} rx={1} fill={d ? "#0c2540" : "#173a5e"} /></g>
+        ))}
       </g>
     </g>
   );
