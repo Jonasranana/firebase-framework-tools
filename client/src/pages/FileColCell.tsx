@@ -1,3 +1,4 @@
+import { chargerFichiers } from "@/lib/demo";
 import { useRef, useState } from "react";
 import { FileText, Image as ImageIcon, File as FileIcon, Plus, Trash2, Loader2, ExternalLink } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -39,7 +40,7 @@ export default function FileColCell({ lead, col }: { lead: Lead; col: LeadColumn
     setErr("");
     try {
       const app = await getEspaceProApp();
-      const st = await import("firebase/storage");
+      const st = await chargerFichiers();
       const { m, db } = await crmFirestore();
       for (const file of Array.from(list)) {
         if (file.size > 100 * 1024 * 1024) {

@@ -9,6 +9,13 @@
 .accueil-crm button:active { transform: scale(0.98); }
 .accueil-crm button:disabled { background: #dbe5ef; }
 .accueil-crm button:focus-visible { outline: 3px solid #ffb547; outline-offset: 3px; }
+.accueil-crm form { margin-top: 22px; display: grid; gap: 10px; }
+.accueil-crm form button { margin-top: 4px; }
+.accueil-crm input { width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid #3f6288; border-radius: 14px; background: #0f2b48; color: #fff; font-size: 17px; }
+.accueil-crm input::placeholder { color: #9db4cb; }
+.accueil-crm input:focus { outline: 2px solid #ffb547; outline-offset: 1px; }
+.accueil-crm-liens { display: flex; justify-content: center; gap: 8px 28px; font-size: 14px; }
+.accueil-crm .accueil-crm-liens > * { margin: 0; width: auto; min-height: 44px; padding: 0 6px; display: inline-flex; align-items: center; background: none; border-radius: 8px; color: #c9d8e8; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .accueil-crm-note { margin-top: 16px; min-height: 40px; text-align: center; font-size: 13px; line-height: 1.5; color: #a9bfd6; }
 .accueil-crm-note[data-erreur] { color: #ffd0b0; font-weight: 600; }
 @media (hover: hover) { .accueil-crm button:hover:not(:disabled) { background: #eef4fa; } }
@@ -17,7 +24,8 @@
   .accueil-crm-arcs { top: 50%; right: 6vw; height: min(78vh, 44vw); translate: 0 -50%; }
   .accueil-crm-bas { margin: auto 0; max-width: 520px; padding: 24px 0 24px max(7vw, 32px); }
   .accueil-crm h1 { font-size: clamp(30px, 3.6vw, 52px); }
-  .accueil-crm button { max-width: 360px; }
+  .accueil-crm button, .accueil-crm form { max-width: 360px; }
+  .accueil-crm-liens { max-width: 360px; }
   .accueil-crm-note { max-width: 360px; min-height: 20px; }
 }
 @keyframes accueil-arcs { from { opacity: 0; transform: rotate(-28deg) scale(0.92); } }

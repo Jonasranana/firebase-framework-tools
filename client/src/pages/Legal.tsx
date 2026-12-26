@@ -225,7 +225,8 @@ export const Confidentialite = () => {
   useFrenchPageMeta("Politique de confidentialité — IP5 Énergie");
   // « En savoir plus » de la demande d'accord : page chargée à la demande, on descend nous-mêmes.
   useEffect(() => {
-    if (window.location.hash === "#cookies") document.getElementById("cookies")?.scrollIntoView();
+    const id = window.location.hash.slice(1);
+    if (id === "cookies" || id === "appli") document.getElementById(id)?.scrollIntoView();
   }, []);
   return (
     <LegalLayout title="Politique de confidentialité">
@@ -355,6 +356,44 @@ export const Confidentialite = () => {
           Les polices de caractères et les images des vidéos viennent de
           Google, qui reçoit alors votre adresse IP. Une vidéo YouTube n'est
           chargée que si vous la lancez.
+        </p>
+      </Section>
+
+      <Section title="Application « CRM IP5 » (équipe d'IP5 Énergie)" id="appli">
+        <p>
+          L'application CRM IP5 est l'outil de travail de l'équipe d'IP5
+          Énergie. Elle est réservée aux personnes à qui l'entreprise a donné
+          un accès. On ne peut pas y créer de compte. Voici les données
+          qu'elle utilise :
+        </p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><strong>Compte de la personne connectée :</strong> nom, adresse e-mail, identifiant du compte Google et, si elle les ajoute, photo, fonction et téléphone.</li>
+          <li><strong>Dossiers des clients d'IP5 Énergie :</strong> nom, téléphone, e-mail, adresse, informations sur le logement, revenu fiscal et composition du foyer (pour les aides), rendez-vous, notes, échanges de mails et de SMS avec le client.</li>
+          <li><strong>Fichiers ajoutés par l'équipe :</strong> photos et vidéos de chantier, documents, formulaires et signatures.</li>
+          <li><strong>Notifications, si elles sont activées :</strong> l'identifiant de notification de l'appareil.</li>
+          <li><strong>Utilisation :</strong> pages ouvertes, temps passé, type d'appareil et rapidité d'affichage, liés au compte.</li>
+        </ul>
+        <p>
+          Ces données servent à suivre les dossiers, à organiser le travail
+          de l'équipe et à faire fonctionner l'application. L'application n'a
+          pas de publicité, ne vend aucune donnée, ne suit personne sur
+          d'autres applications et ne lit ni la position ni les contacts de
+          l'appareil. L'appareil photo n'est utilisé que lorsque la personne
+          prend une photo ou une vidéo.
+        </p>
+        <p>
+          Elles sont hébergées par Google (Firebase). Les notifications
+          passent par Google et Apple, les SMS par Twilio, les dossiers de
+          prime par Praimy. Quand on cherche une adresse sur la carte, seule
+          l'adresse est envoyée à l'IGN. Si l'assistant de l'application est
+          activé, le texte à analyser est traité par Google Gemini.
+        </p>
+        <p>
+          L'accès est retiré quand la personne quitte l'équipe. Pour faire
+          supprimer les données de son compte, il suffit d'écrire à{" "}
+          <a href="mailto:contact@ip5energie.com" className={LIEN}>contact@ip5energie.com</a>.
+          Le compte de démonstration n'affiche que des clients inventés,
+          gardés dans la mémoire de l'appareil.
         </p>
       </Section>
 

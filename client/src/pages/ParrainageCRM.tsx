@@ -1,3 +1,4 @@
+import { chargerFonctions } from "@/lib/demo";
 import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
 import { BarrePage, TexteBarre } from "@/components/BarrePage";
@@ -26,7 +27,7 @@ type Solde = { montant: number; devise: string; prixSms: number | null };
 // SMS envoyé par le serveur avec Twilio (functions/parrainageSms.js) : rien à copier, le texte et le lien personnel y sont faits.
 const appeler = async (data: Record<string, unknown>): Promise<{ solde?: Solde | null }> => {
   const app = await getEspaceProApp();
-  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const { getFunctions, httpsCallable } = await chargerFonctions();
   return (await httpsCallable(getFunctions(app, "europe-west9"), "parrainageSms")(data)).data as any;
 };
 const installe = (l: Lead) => l.fields?.pipeline === "Installé" || /install/i.test(String(statusInfo(l.status).label ?? ""));

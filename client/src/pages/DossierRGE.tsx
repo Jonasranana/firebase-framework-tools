@@ -1,3 +1,4 @@
+import { chargerFichiers } from "@/lib/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarrePage } from "@/components/BarrePage";
 import { Paperclip, CheckCircle2, AlertTriangle } from "lucide-react";
@@ -132,7 +133,7 @@ export default function DossierRGE({ email }: { email: string }) {
     if (!list || !list.length) return;
     try {
       const app = await getEspaceProApp();
-      const st = await import("firebase/storage");
+      const st = await chargerFichiers();
       const { m, db } = await crmFirestore();
       const nouveaux: Fichier[] = [];
       for (const file of Array.from(list)) {

@@ -5,6 +5,7 @@
 // mise à jour de la fiche. Les réponses écrites restent sur l'appareil tant
 // que rien n'est envoyé ; « Réessayer » ne renvoie pas ce qui est déjà parti.
 // ─────────────────────────────────────────────────────────────────────────
+import { chargerFichiers } from "@/lib/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -308,7 +309,7 @@ export default function FormulaireTerrain({
     setErreur("");
     try {
       const app = await getEspaceProApp();
-      const st = await import("firebase/storage");
+      const st = await chargerFichiers();
       const { m, db } = await crmFirestore();
       const storage = st.getStorage(app);
       const dossier = `crm/leads/${lead.id}`;
@@ -592,7 +593,7 @@ export default function FormulaireTerrain({
             )}
             {erreur && <p className="lg:col-span-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{erreur}</p>}
 
-            <div className="lg:col-span-2 sticky bottom-3 z-10 flex items-center gap-3 rounded-2xl border border-[#e6eaf2] bg-white/95 px-4 py-2.5 shadow-[0_6px_20px_rgba(16,24,40,0.12)] backdrop-blur">
+            <div data-envoi-terrain="" className="lg:col-span-2 sticky bottom-3 z-10 flex items-center gap-3 rounded-2xl border border-[#e6eaf2] bg-white/95 px-4 py-2.5 shadow-[0_6px_20px_rgba(16,24,40,0.12)] backdrop-blur">
               <div className="min-w-0 flex-1 text-[13px]">
                 {envoi ? (
                   <span className="font-semibold text-gray-700">{etape}</span>

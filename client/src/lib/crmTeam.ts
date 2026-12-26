@@ -1,7 +1,7 @@
 // Équipe du CRM : les trois administrateurs d'origine (identiques à la liste
 // des règles Firestore/Storage et de functions/index.js) + les personnes
 // ajoutées depuis la page « Équipe » (Firestore crm_team, accès par claim).
-export const ROOT_ADMINS: Record<string, string> = {
+export const ROOT_ADMINS: Record<string, string> = DEMO ? {} : {
   "jonassitbon8@gmail.com": "Jonas Sitbon",
   "alexis.sitbon@gmail.com": "Alexis Sitbon",
   "carol.sitbon05@gmail.com": "Carole Sitbon",
@@ -9,8 +9,9 @@ export const ROOT_ADMINS: Record<string, string> = {
 
 export const isRootAdmin = (email: string) => email.toLowerCase() in ROOT_ADMINS;
 
+const NOMS_DEMO: Record<string, string> = { "demo@ip5energie.fr": "Compte Démo", "camille@exemple.fr": "Camille Durand", "thomas@exemple.fr": "Thomas Leroy" };
 export const memberName = (email: string, fallback = "") =>
-  ROOT_ADMINS[email.toLowerCase()] ?? (fallback || email);
+  (DEMO ? NOMS_DEMO : ROOT_ADMINS)[email.toLowerCase()] ?? (fallback || email);
 
 export const initials = (name: string) =>
   name
@@ -32,6 +33,7 @@ export type TeamMember = {
 };
 
 // ── Accès à l'équipe (fonction manageTeam), avec cache partagé ─────────────
+import { DEMO, chargerFonctions } from "@/lib/demo";
 import { useEffect, useState } from "react";
 import { getEspaceProApp } from "@/lib/espacePro";
 
@@ -40,7 +42,7 @@ const listeners = new Set<(m: TeamMember[]) => void>();
 
 export async function callTeam(data: Record<string, unknown>): Promise<TeamMember[]> {
   const app = await getEspaceProApp();
-  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const { getFunctions, httpsCallable } = await chargerFonctions();
   const r = await httpsCallable(getFunctions(app, "europe-west9"), "manageTeam")(data);
   const members = (r.data as { members: TeamMember[] }).members;
   cache = members;

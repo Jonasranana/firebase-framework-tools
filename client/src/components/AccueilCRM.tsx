@@ -1,13 +1,20 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { LOGO_FULL_D, LOGO_FULL_VIEWBOX, LOGO_SYMBOL_D, LOGO_SYMBOL_VIEWBOX } from "@/pages/ip5-logo";
 import "@/accueil-crm.css";
 
 // Écran d'accueil du CRM (appli iPhone, téléphone et ordinateur) : connexion Google ou accès refusé.
-export default function AccueilCRM({ refuse, erreur, onConnexion, onSortir }: { refuse: boolean; erreur: string; onConnexion: () => Promise<void>; onSortir: () => void }) {
+export default function AccueilCRM({ refuse, erreur, onConnexion, onDemo, onSortir }: { refuse: boolean; erreur: string; onConnexion: () => Promise<void>; onDemo: (mail: string, motDePasse: string) => Promise<void>; onSortir: () => void }) {
   const [attente, setAttente] = useState(false);
+  const [demo, setDemo] = useState(false);
   const entrer = async () => {
     setAttente(true);
     await onConnexion().finally(() => setAttente(false));
+  };
+  const entrerDemo = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    setAttente(true);
+    await onDemo(String(d.get("mail") ?? ""), String(d.get("mdp") ?? "")).finally(() => setAttente(false));
   };
   return (
     <main dir="ltr" className="accueil-crm">
@@ -26,6 +33,13 @@ export default function AccueilCRM({ refuse, erreur, onConnexion, onSortir }: { 
         </svg>
         <h1>{refuse ? "Ce compte n'a pas accès" : "Bienvenue dans votre CRM"}</h1>
         <p>{refuse ? "Connectez-vous avec le compte Google donné par IP5 Énergie." : "Vos clients, vos rappels et vos chantiers, toujours avec vous."}</p>
+        {demo && !refuse ? (
+          <form onSubmit={entrerDemo} data-demo="">
+            <input name="mail" type="email" placeholder="E-mail" aria-label="E-mail" autoComplete="username" autoCapitalize="none" required />
+            <input name="mdp" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autoComplete="current-password" required />
+            <button type="submit" disabled={attente}>{attente ? "Connexion…" : "Ouvrir la démonstration"}</button>
+          </form>
+        ) : (
         <button type="button" onClick={refuse ? onSortir : entrer} disabled={attente}>
           {!refuse && (
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -37,9 +51,18 @@ export default function AccueilCRM({ refuse, erreur, onConnexion, onSortir }: { 
           )}
           {refuse ? "Changer de compte" : attente ? "Connexion…" : "Continuer avec Google"}
         </button>
+        )}
         <div className="accueil-crm-note" role={erreur ? "alert" : undefined} data-erreur={erreur ? "" : undefined}>
           {erreur || "Réservé à l'équipe IP5 Énergie"}
         </div>
+        <nav className="accueil-crm-liens">
+          {!refuse && (
+            <button type="button" onClick={() => setDemo((d) => !d)}>
+              {demo ? "Connexion de l'équipe" : "Accès démo"}
+            </button>
+          )}
+          <a href="/confidentialite#appli">Confidentialité</a>
+        </nav>
       </div>
     </main>
   );

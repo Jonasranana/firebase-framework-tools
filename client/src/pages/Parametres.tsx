@@ -4,6 +4,7 @@ import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage"
 import { ChoixAppel } from "@/components/AppelTel";
 import Avatar from "@/components/Avatar";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
+import { DEMO } from "@/lib/demo";
 import Automatismes from "@/pages/Automatismes";
 import ProfileDialog from "@/pages/ProfileDialog";
 import TeamPage from "@/pages/TeamPage";
@@ -76,8 +77,7 @@ export default function Parametres({ email, tools, onNavigate }: { email: string
           items={[
             { id: "moi", label: "Mon CRM" },
             { id: "equipe", label: "Équipe et accès" },
-            { id: "automatismes", label: "Automatismes" },
-            { id: "mails", label: "Boîte mail" },
+            ...(DEMO ? [] : ([{ id: "automatismes", label: "Automatismes" }, { id: "mails", label: "Boîte mail" }] as const)),
             ...(autres.length ? ([{ id: "pages", label: "Autres pages" }] as const) : []),
           ]}
           actif={onglet}
@@ -160,9 +160,15 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
       </section>
       </div>
 
+      <div className="space-y-3">
       <section className={`${CARTE} p-4`}>
         <ReglagesNotifs email={email} />
       </section>
+      <section className={`${CARTE} p-4 text-[14px]`}>
+        <TitreSection>Vos données</TitreSection>
+        <a href="/confidentialite#appli" target="_blank" rel="noopener" className="mt-2 flex min-h-[44px] items-center font-bold text-[#1f4b7f]">Politique de confidentialité</a>
+      </section>
+      </div>
     </div>
   );
 }

@@ -38,6 +38,7 @@ import Avatar from "@/components/Avatar";
 import ProfileDialog from "./ProfileDialog";
 import AdminSidebar, { PAGES_DU_MENU } from "./AdminSidebar";
 import RechercheClient from "@/components/RechercheClient";
+import { DEMO } from "@/lib/demo";
 import { pagesCachees, pagesHorsMenu } from "@/lib/pagesCrm";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import AideRubrique from "@/components/AideRubrique";
@@ -285,7 +286,7 @@ const SidebarBody = ({
           ["archivage", Archive, "Archives", ""],
           ["parametres", Settings, "Paramètres", ""],
         ] as const
-      ).map(([p, Icon, label, cls]) => {
+      ).filter(([p]) => !DEMO || p === "parametres").map(([p, Icon, label, cls]) => {
         const actif = page === p || (p === "archivage" && ["corbeille", "archives", "pacarchive"].includes(page));
         return (
           <button
@@ -644,7 +645,7 @@ export default function AdminShell({
             {/* Téléphone : seulement l'essentiel dans la barre, pour lire le titre en entier. */}
             <span className="hidden sm:contents"><AideRubrique page={activeItem?.kind === "view" ? "view" : page} /></span>
             <RechercheClient email={email} />
-            <button
+            {!DEMO && <button
               type="button"
               data-haut="automatismes"
               onClick={() => onNavigate("automatismes")}
@@ -653,8 +654,8 @@ export default function AdminShell({
             >
               <Zap size={16} />
               <span className="hidden xl:inline">Automatismes</span>
-            </button>
-            <MailSyncStatus email={email} />
+            </button>}
+            {!DEMO && <MailSyncStatus email={email} />}
             <button
               type="button"
               data-haut="parametres"
