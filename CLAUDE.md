@@ -1491,4 +1491,5 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Captures App Store dans l'iPhone et l'iPad simulés : action `captures` de `ios-crm.yml`, `ios-crm/scripts/captures.mjs`. À lancer après la mise en ligne de la partie CRM.
 - `/mon-espace` : dit tout de suite que l'espace client est fermé, au lieu de proposer de créer un compte (`ClientSpace.tsx`).
 - Vérifié : tsc 0 erreur, build OK, 73 tests, raccourcis et réglage Face ID avec une fausse appli (téléphone, iPad). Non vérifié : vrai iPhone, compilation (essai n° 9 lancé).
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : go de Jonas du 26/12, PR 582, version `654ffff`, déploiement n° 701 réussi, contrôlé sur le vrai site (raccourcis, réglage Face ID, espace client, /pac).
+- Même jour, contrôle avant de déclarer « pas de suivi » à Apple : aucun appel à Meta ni carte de cookies dans le CRM, même avec les cookies acceptés sur le site (connexion et 6 pages). Ajout (pas en ligne) : le site ouvert depuis l'appli (`?appli=1`) n'affiche pas la carte de cookies et ne charge pas le Pixel (`accordPub.ts`, `EcranCRM.swift`).
