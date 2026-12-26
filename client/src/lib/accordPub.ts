@@ -24,7 +24,17 @@ let memoire: Accord = "";
 let charge = false;
 let attente: [string, Record<string, string>][] = [];
 
-export const pageSuivie = (chemin = window.location.pathname) => !PAGES_SANS_SUIVI.test(chemin);
+// Site ouvert depuis l'appli Apple du CRM (?appli=1, ajouté par ios-crm) : ni Pixel ni question sur les cookies, jusqu'à la fermeture.
+const DEPUIS_APPLI = (() => {
+  try {
+    if (new URLSearchParams(window.location.search).get("appli") === "1") sessionStorage.setItem("ip5-depuis-appli", "1");
+    return sessionStorage.getItem("ip5-depuis-appli") === "1";
+  } catch {
+    return /[?&]appli=1/.test(window.location.search);
+  }
+})();
+
+export const pageSuivie = (chemin = window.location.pathname) => !DEPUIS_APPLI && !PAGES_SANS_SUIVI.test(chemin);
 
 export function accordPub(): Accord {
   try {

@@ -139,7 +139,10 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         // Sites web : dans l'appli, avec un bouton « OK ». Téléphone, SMS, mail, WhatsApp, Plans : leur application.
         let applis = ["wa.me", "api.whatsapp.com", "maps.apple.com", "maps.google.com", "maps.app.goo.gl", "calendar.google.com"]
         if ["http", "https"].contains(u.scheme ?? ""), !applis.contains(u.host ?? "") {
-            present(SFSafariViewController(url: u), animated: true)
+            // Notre site ouvert depuis l'appli : sans suivi publicitaire (client/src/lib/accordPub.ts).
+            var c = URLComponents(url: u, resolvingAgainstBaseURL: false)
+            if u.host == "ip5energie.fr" { c?.queryItems = (c?.queryItems ?? []) + [URLQueryItem(name: "appli", value: "1")] }
+            present(SFSafariViewController(url: c?.url ?? u), animated: true)
         } else if ["http", "https", "tel", "sms", "mailto", "whatsapp", "maps"].contains(u.scheme ?? "") {
             UIApplication.shared.open(u)
         }
