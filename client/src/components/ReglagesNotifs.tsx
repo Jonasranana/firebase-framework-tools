@@ -31,7 +31,7 @@ export default function ReglagesNotifs({ email = "", onChange }: { email?: strin
     } catch (e) {
       const m = String((e as Error)?.message ?? e);
       setMsg(
-        m === "refus" || Notification.permission === "denied"
+        m === "refus" || (typeof Notification !== "undefined" && Notification.permission === "denied")
           ? "Notifications bloquées. Autorisez-les dans les réglages du navigateur (cadenas à côté de l'adresse → Notifications), puis réessayez."
           : "Impossible d'activer les notifications sur cet appareil. Réessayez dans un instant.",
       );

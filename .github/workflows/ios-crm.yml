@@ -1,0 +1,93 @@
+name: Application Apple du CRM
+# Lancé seulement quand ios-crm/demande.json change (branche de travail).
+# essai : compile et ouvre l'appli dans un iPhone simulé ; preparer : identifiant chez Apple ; testflight : envoi à Apple.
+on:
+  push:
+    branches: [claude/ip5-energie-landing-8fhstc]
+    paths: [ios-crm/demande.json]
+permissions:
+  contents: read
+jobs:
+  choix:
+    runs-on: ubuntu-latest
+    outputs:
+      coffre: ${{ steps.c.outputs.coffre }}
+      machine: ${{ steps.c.outputs.machine }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
+          echo "machine=$(node -p 'require("./ios-crm/demande.json").action === "preparer" ? "ubuntu-latest" : "macos-26"')" >> "$GITHUB_OUTPUT"
+  ios:
+    needs: choix
+    # Les clés Apple sont dans l'environnement « apple » : rien ne part chez Apple sans l'accord de Jonas dans GitHub.
+    environment: ${{ needs.choix.outputs.coffre }}
+    runs-on: ${{ needs.choix.outputs.machine }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios-crm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: d
+        run: echo "action=$(node -p 'require("./demande.json").action')" >> "$GITHUB_OUTPUT"
+      - name: Identifiant chez Apple
+        if: steps.d.outputs.action == 'preparer'
+        env:
+          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_KEY_P8: ${{ secrets.APPLE_KEY_P8 }}
+        run: node scripts/preparer-apple.mjs
+      - name: Configuration Google
+        if: steps.d.outputs.action != 'preparer'
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          printf '%s' "$FIREBASE_SA" | LC_ALL=C tr -cd '\11\12\15\40-\176' > "$RUNNER_TEMP/sa.json"
+          bash scripts/config-google.sh
+          rm -f "$RUNNER_TEMP/sa.json"
+      - name: Projet Xcode
+        if: steps.d.outputs.action != 'preparer'
+        run: |
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Essai dans un iPhone simulé
+        if: steps.d.outputs.action == 'essai'
+        run: |
+          set -o pipefail
+          U=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s).devices;const k=Object.keys(d).filter(x=>/iOS/.test(x)&&d[x].some(y=>/^iPhone/.test(y.name))).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).pop();process.stdout.write(d[k].find(y=>/^iPhone/.test(y.name)).udid)})')
+          xcrun simctl boot "$U" || true
+          xcodebuild -project CRMIP5.xcodeproj -scheme CRMIP5 -destination "id=$U" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*Sources/|BUILD" 
+          xcrun simctl bootstatus "$U"
+          xcrun simctl install "$U" build/Build/Products/Debug-iphonesimulator/CRMIP5.app
+          mkdir -p ../vues
+          xcrun simctl launch "$U" fr.ip5energie.crm
+          sleep 3; xcrun simctl io "$U" screenshot ../vues/1-ouverture.png
+          sleep 25; xcrun simctl io "$U" screenshot ../vues/2-connexion.png
+          xcrun simctl spawn "$U" launchctl list | grep fr.ip5energie.crm
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.d.outputs.action == 'essai'
+        with:
+          name: vues
+          path: vues
+          retention-days: 3
+      - name: Envoi à TestFlight
+        if: steps.d.outputs.action == 'testflight'
+        env:
+          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_KEY_P8: ${{ secrets.APPLE_KEY_P8 }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          K="$RUNNER_TEMP/cle.p8"; printf '%s\n' "$APPLE_KEY_P8" > "$K"; trap 'rm -f "$K"' EXIT
+          A=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$APPLE_KEY_ID" -authenticationKeyIssuerID "$APPLE_ISSUER_ID")
+          xcodebuild -project CRMIP5.xcodeproj -scheme CRMIP5 -destination "generic/platform=iOS" -archivePath build/CRM.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${A[@]}" archive | grep -E "error:|ARCHIVE"
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>%s</string></dict></plist>' "$TEAM" > build/export.plist
+          xcodebuild -exportArchive -archivePath build/CRM.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export "${A[@]}" | grep -E "error|EXPORT|Upload"

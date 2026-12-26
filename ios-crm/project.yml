@@ -1,0 +1,56 @@
+# Projet Xcode de l'application Apple « CRM IP5 » (généré par XcodeGen, rien à ouvrir à la main).
+name: CRMIP5
+options:
+  bundleIdPrefix: fr.ip5energie
+  deploymentTarget: { iOS: "16.0" }
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 13.3.0
+targets:
+  CRMIP5:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Assets.xcassets
+      - path: Config/GoogleService-Info.plist
+        buildPhase: resources
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - { package: Firebase, product: FirebaseMessaging }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.ip5energie.crm
+        PRODUCT_NAME: CRMIP5
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: CRMIP5.entitlements
+        CODE_SIGN_STYLE: Automatic
+        OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: CRM IP5
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: { UIColorName: FondMarque, UIImageName: Logo }
+        UIBackgroundModes: [remote-notification]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: Pour prendre les photos des chantiers et des documents clients.
+        NSPhotoLibraryAddUsageDescription: Pour enregistrer une photo du CRM dans vos photos.
+        NSMicrophoneUsageDescription: Pour filmer une vidéo de chantier avec le son.
+        FirebaseAppDelegateProxyEnabled: false
+        FirebaseMessagingAutoInitEnabled: false
+schemes:
+  CRMIP5:
+    build: { targets: { CRMIP5: all } }
+    archive: { config: Release }
