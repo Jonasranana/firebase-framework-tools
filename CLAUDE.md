@@ -1414,7 +1414,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas : fond blanc et logo bleu pour le site, fond blanc et logo orange pour le CRM. `scripts/icones-app.cjs` (nouveau) fait les images depuis le vrai tracé du logo : `client/public/site-app-*.png` et `crm-app-*.png` (Chrome, Android, iPhone, onglet du CRM).
 - `client/public/site.webmanifest` (nouveau, lié dans `client/index.html`) : le site a maintenant sa propre application « IP5 Énergie ». `crm.webmanifest` : nouvelles icônes, adresse limitée à `/admin` pour que les deux applications restent séparées. `OutilDevis.tsx` : onglet et application du CRM en orange, bleu remis en quittant. `crm-sw.js` : même icône dans les notifications. Les anciennes images `crm-icon-*` restent en place.
 - Vérifié : Chrome accepte l'installation sur /, /pac et /admin (aucune erreur, bonne icône) ; tsc 0 erreur, build OK, 71 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : une vraie installation sur téléphone.
-- Statut : en attente du go de Jonas.
+- Statut : « oui mets les deux icônes en ligne » de Jonas du 25/12, PR 574, version `cd2554c`, déploiement n° 693 réussi. Contrôlé sur le vrai site : installation acceptée par Chrome et bonnes icônes sur /, /pac et /admin, aucune erreur.
 
 ### 2026-12-26 — Le CRM sur téléphone devient une vraie appli (préparé, pas en ligne)
 
@@ -1425,3 +1425,15 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Retiré sur téléphone : « Voir en tableau » et le réglage « Pac Pac sur téléphone » (remplacés par « Version ordinateur »). La carte des poseurs (1 Mo) n'est plus chargée derrière le calendrier, aussi sur ordinateur.
 - Vérifié (iPhone simulé, 2 500 fiches fictives, aucune écriture réelle) : tsc 0 erreur, build OK, 71 tests ; parcours complet avec retour, rechargement, notification, clavier ; 18 pages sans débordement ; sombre, 360 × 640, 1440 px ; défilement, image la plus lente 70 → 26 ms (processeur ÷6) ; Pac Pac Tableau (vert 1) et Liste (vert 14, orange 21), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Mets l'appli en ligne » de Jonas du 26/12, PR 575, version `0496592`, déploiement n° 694 réussi (71 tests). Contrôlé sur le vrai site : nouvelle version publiée, connexion du CRM, /pac et accueil sans erreur ; l'intérieur du CRM n'a pas été ouvert avec un vrai compte.
+
+### 2026-12-26 — Application Apple « CRM IP5 » (préparée, pas envoyée)
+
+- Demande de Jonas : le CRM en vraie appli Apple. `ios-crm/` (nouveau, Swift, identifiant `fr.ip5energie.crm`) affiche `ip5energie.fr/admin` en plein écran : une mise en ligne du CRM arrive dans l'appli sans repasser par Apple. Connexion Google dans la fenêtre sécurisée de l'iPhone, notifications, téléchargements, écran « Pas de connexion internet ». Distribution prévue : TestFlight, pour l'équipe.
+- `.github/workflows/ios-crm.yml` : lancé seulement quand `ios-crm/demande.json` change (`essai`, `preparer`, `testflight`). Clés Apple dans l'environnement GitHub « apple » : rien ne part chez Apple sans la validation de Jonas. Ne jamais écrire de clé dans le dépôt ni dans le chat.
+- Site : `client/src/lib/appliIos.ts` (nouveau), utilisé par `OutilDevis.tsx`, `crmPush.ts`, `crmNotifs.ts` ; `functions/crmPush.js` ajoute le bloc `apns`. Sans effet dans un navigateur. À mettre en ligne avant que la connexion marche dans l'appli.
+- Firebase : application iOS « CRM IP5 (iPhone) » créée dans le projet. Reste : clé des notifications Apple (APNs) à ajouter dans Firebase.
+- Vérifié : compilation et ouverture dans un iPhone simulé (écran de connexion affiché), tsc 0 erreur, build OK, 71 tests, connexion simulée dans le navigateur. Non vérifié : vraie connexion Google, vraies notifications, vrai iPhone.
+- Une première clé Apple a été collée dans le chat par erreur ; remplacée le jour même, jamais utilisée par nos workflows.
+- Statut : branche seulement, en attente de la validation de Jonas pour Apple et de son go pour la partie site.
+- Même jour, « oui mets en ligne la partie CRM pour l'appli iPhone » (Jonas) : PR 576, version `63acc88`, déploiement n° 695. Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), 70 fonctions chargées, aucune erreur.
+- Même jour, demande de Jonas (« un bel accueil d'appli avec connexion Google ») : `client/src/components/AccueilCRM.tsx` et `client/src/accueil-crm.css` (nouveaux), à la place de la carte blanche de `OutilDevis.tsx`. Fond bleu nuit, arcs du logo en orange, « Bienvenue dans votre CRM », « Continuer avec Google » ; même écran pour un compte refusé. Téléphone, appli et ordinateur. Vérifié : tsc 0 erreur, build OK, 6 tailles d'écran sans défilement, connexion simulée. Statut : en attente du go de Jonas.

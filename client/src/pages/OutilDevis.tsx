@@ -1,16 +1,12 @@
 import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/lib/crm";
 import React, { Suspense, lazy, useEffect, useState } from "react";
-import {
-  LogOut,
-  Calculator,
-  ShieldAlert,
-} from "lucide-react";
-import { LogoIP5 } from "./site-chrome";
 import LeadsCRM from "./LeadsCRM";
 import { memberName } from "@/lib/crmTeam";
 import { whenIdle } from "@/lib/netSpeed";
+import AccueilCRM from "@/components/AccueilCRM";
 import BrandLoader from "@/components/BrandLoader";
 import { chrono } from "@/lib/chrono";
+import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
 
 // Chronomètre invisible : fin d'un changement de page (rendu quand le code de la page est chargé).
 function FinPage({ page }: { page: string }) {
@@ -263,6 +259,15 @@ export default function OutilDevis() {
     const provider = new authApi.GoogleAuthProvider();
     // Toujours proposer le choix du compte Google (sinon Chrome reprend le compte du profil, ex. contact@).
     provider.setCustomParameters({ prompt: "select_account" });
+    if (dansAppliIos()) {
+      try {
+        const idToken = await demanderIphone("google");
+        await authApi.signInWithCredential(authApi.authInstance, authApi.GoogleAuthProvider.credential(idToken));
+      } catch (e: any) {
+        if (!/annule/.test(String(e?.message ?? e))) setError(e?.code ? authErrorMessage(e) : "Connexion impossible. Réessayez.");
+      }
+      return;
+    }
     try {
       // Uniquement pop-up : session fiable même quand le domaine du site
       // diffère de l'authDomain Firebase, et aucun résidu de redirection.
@@ -386,56 +391,5 @@ export default function OutilDevis() {
   if (status === "loading") return <BrandLoader full />;
 
   // Écran de connexion / accès refusé
-  return (
-    <div
-      dir="ltr"
-      className="min-h-screen bg-gray-50 flex items-center justify-center px-4"
-    >
-      <div className="max-w-sm w-full bg-white rounded-3xl border border-gray-100 shadow-sm p-8 text-center">
-        <LogoIP5 className="h-10 mx-auto mb-6" />
-
-        {status === "signed-out" && (
-          <>
-            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-[#2b5a8f] flex items-center justify-center mx-auto mb-4">
-              <Calculator size={26} />
-            </div>
-            <h1 className="text-xl font-bold text-gray-900 mb-2">
-              Espace Pro
-            </h1>
-            <p className="text-sm text-gray-500 mb-6">
-              Accès réservé aux professionnels IP5 Énergie. Connectez-vous
-              avec votre compte Google autorisé.
-            </p>
-            <button
-              onClick={signIn}
-              className="w-full inline-flex items-center justify-center gap-2 bg-[#2b5a8f] text-white font-semibold px-6 py-3 rounded-full hover:bg-blue-800 transition-colors"
-            >
-              Se connecter avec Google
-            </button>
-            {error && <p className="text-red-600 text-xs mt-4">{error}</p>}
-          </>
-        )}
-
-        {status === "denied" && (
-          <>
-            <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4">
-              <ShieldAlert size={26} />
-            </div>
-            <h1 className="text-xl font-bold text-gray-900 mb-2">
-              Accès non autorisé
-            </h1>
-            <p className="text-sm text-gray-500 mb-6">
-              Ce compte n'a pas accès à cet outil.
-            </p>
-            <button
-              onClick={signOut}
-              className="w-full inline-flex items-center justify-center gap-2 bg-gray-100 text-gray-700 font-semibold px-6 py-3 rounded-full hover:bg-gray-200 transition-colors"
-            >
-              <LogOut size={16} /> Se déconnecter
-            </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
+  return <AccueilCRM refuse={status === "denied"} erreur={error} onConnexion={signIn} onSortir={signOut} />;
 }

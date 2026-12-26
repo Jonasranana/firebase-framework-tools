@@ -68,6 +68,7 @@ export function useNotifs() {
       timer = window.setInterval(() => document.visibilityState === "visible" && refreshNotifs(), 60_000);
       document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && refreshNotifs());
       // Une notification arrivée pendant que l'appli est ouverte : liste mise à jour tout de suite.
+      window.addEventListener("ip5-notif", () => refreshNotifs()); // appli Apple
       navigator.serviceWorker?.addEventListener?.("message", (e) => e.data?.type === "crm-push" && refreshNotifs());
     }
     return () => {

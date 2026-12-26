@@ -18,6 +18,11 @@ const { getMessaging } = require("firebase-admin/messaging");
 
 const KINDS = ["leads", "rappels", "messages", "tags", "planning"];
 const DEFAULT_PREFS = { leads: true, rappels: true, messages: true, tags: true, planning: true };
+// Appli Apple du CRM (ios-crm) : sans ce bloc, l'iPhone n'affiche rien. Ignoré par les autres appareils.
+const alerteApple = (title, body, fil) => ({
+  headers: { "apns-priority": "10" },
+  payload: { aps: { alert: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000) }, sound: "default", "thread-id": String(fil).slice(0, 60) } },
+});
 // Sources des demandes qui arrivent toutes seules (pas les imports ni les fiches saisies à la main).
 const AUTO_SOURCE = /landing|simulateur|site|formulaire-facebook|facebook|contact|rappel|whatsapp|espace-client/i;
 
@@ -68,6 +73,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
           token: d.get("token"),
           data: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000), url, tag: tag || kind },
           webpush: { headers: { Urgency: "high", TTL: "86400" } },
+          apns: alerteApple(title, body, tag || kind),
         })),
       );
       await Promise.all(
@@ -112,6 +118,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
         token,
         data: { title: "🔔 Notifications activées", body: "Le CRM IP5 vous préviendra ici.", url: "/admin", tag: "test" },
         webpush: { headers: { Urgency: "high" } },
+        apns: alerteApple("🔔 Notifications activées", "Le CRM IP5 vous préviendra ici.", "test"),
       });
       return { ok: true };
     }

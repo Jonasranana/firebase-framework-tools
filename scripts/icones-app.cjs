@@ -22,5 +22,12 @@ const FORMATS = [
         <svg x="${(t - w) / 2}" y="${(t - h) / 2}" width="${w}" height="${h}" viewBox="0 0 345 369"><path fill="${couleur}" fill-rule="evenodd" d="${D}"/></svg></svg>`);
       await p.screenshot({ path: path.join(OUT, `${nom}-${f}.png`), omitBackground: true });
     }
+  // Application Apple du CRM (ios-crm) : icône pleine sans transparence, et logo de l'écran d'ouverture.
+  for (const [f, t, part, logo, fond] of [["AppIcon.appiconset/icone-1024.png", 1024, 0.62, "#f97316", "#fff"], ["Logo.imageset/logo.png", 360, 1, "#ffffff", ""]]) {
+    const h = t * part, w = (h * 345) / 369;
+    await p.setViewportSize({ width: t, height: t });
+    await p.setContent(`<style>*{margin:0}body{background:${fond || "transparent"}}</style><svg style="display:block" width="${t}" height="${t}"><svg x="${(t - w) / 2}" y="${(t - h) / 2}" width="${w}" height="${h}" viewBox="0 0 345 369"><path fill="${logo}" fill-rule="evenodd" d="${D}"/></svg></svg>`);
+    await p.screenshot({ path: path.join(__dirname, "../ios-crm/Assets.xcassets", f), omitBackground: !fond });
+  }
   await b.close();
 })();
