@@ -105,5 +105,5 @@ jobs:
           xcodebuild -exportArchive -archivePath build/CRM.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export "${A[@]}" 2>&1 | grep -E "error|EXPORT"
           unzip -q build/export/*.ipa -d build/ipa
           codesign -d --entitlements - --xml build/ipa/Payload/CRMIP5.app 2>/dev/null > build/signe.plist
-          test "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' build/signe.plist)" = production && echo "Notifications : OK"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' build/signe.plist)" = production || { echo "error: notifications absentes"; exit 1; }
           xcodebuild -exportArchive -archivePath build/CRM.xcarchive -exportOptionsPlist build/upload.plist -exportPath build/envoi "${A[@]}" 2>&1 | grep -E "error|EXPORT|Upload"
