@@ -8,7 +8,18 @@ on:
 permissions:
   contents: read
 jobs:
+  choix:
+    runs-on: ubuntu-latest
+    outputs:
+      coffre: ${{ steps.c.outputs.coffre }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
   ios:
+    needs: choix
+    # Les clés Apple sont dans l'environnement « apple » : rien ne part chez Apple sans l'accord de Jonas dans GitHub.
+    environment: ${{ needs.choix.outputs.coffre }}
     runs-on: macos-latest
     timeout-minutes: 45
     defaults:
