@@ -66,7 +66,9 @@ function Choix<T extends string>({ valeur, options, onChange, nom }: { valeur: T
 
 export default function Parametres({ email, tools, onNavigate }: { email: string; tools: PageTools; onNavigate: (it: SideItem) => void }) {
   const [onglet, setOnglet] = useState<Onglet>("moi");
-  const autres = tools.pagesHorsMenu;
+  // Téléphone : toutes les pages sont déjà dans « Plus ».
+  const mobile = useIsMobile();
+  const autres = mobile ? [] : tools.pagesHorsMenu;
   return (
     <div data-parametres={onglet}>
       <BarrePage>
@@ -144,12 +146,16 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
               ]}
             />
           </Reglage>
-          <Reglage titre="Menu de gauche" aide="Sur ordinateur">
-            <Choix nom="Menu de gauche" valeur={tools.compact ? "reduit" : "ouvert"} onChange={(v) => tools.setCompact(v === "reduit")} options={[{ id: "ouvert", label: "Ouvert" }, { id: "reduit", label: "Réduit" }]} />
-          </Reglage>
-          <Reglage titre="Pac Pac sur ordinateur" aide="La vue affichée quand on l'ouvre">
-            <Choix nom="Pac Pac sur ordinateur" valeur={vue} onChange={(v) => (setVue(v), ecrire("crm-leads-view", v))} options={[{ id: "tableau", label: "Tableau" }, { id: "liste", label: "Liste" }]} />
-          </Reglage>
+          {!mobile && (
+            <>
+              <Reglage titre="Menu de gauche" aide="Sur ordinateur">
+                <Choix nom="Menu de gauche" valeur={tools.compact ? "reduit" : "ouvert"} onChange={(v) => tools.setCompact(v === "reduit")} options={[{ id: "ouvert", label: "Ouvert" }, { id: "reduit", label: "Réduit" }]} />
+              </Reglage>
+              <Reglage titre="Pac Pac sur ordinateur" aide="La vue affichée quand on l'ouvre">
+                <Choix nom="Pac Pac sur ordinateur" valeur={vue} onChange={(v) => (setVue(v), ecrire("crm-leads-view", v))} options={[{ id: "tableau", label: "Tableau" }, { id: "liste", label: "Liste" }]} />
+              </Reglage>
+            </>
+          )}
         </div>
       </section>
       </div>

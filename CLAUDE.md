@@ -1447,3 +1447,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Lien avec l'appli iPhone non touché (`appliIos.ts`, `OutilDevis.tsx`, `crmPush.ts`, `crmNotifs.ts`, `ReglagesNotifs.tsx`).
 - Vérifié (iPhone simulé, fiches fictives) : tsc 0 erreur, build OK, 71 tests ; parcours complet avec retour, les 4 choix d'appel, étiquette enregistrée, 18 pages sans débordement, 360 × 640 en sombre ; ordinateur 1440 et 1920 px ; Pac Pac Tableau (vert 1) et Liste (vert 14, orange 21), aucune erreur. Non vérifié : un vrai téléphone, l'ouverture d'OnOff.
 - Statut : « Mets l'appli en ligne » de Jonas du 26/12, PR 578, version `9f4e818`, déploiement n° 697 réussi. Contrôlé sur le vrai site : connexion du CRM, /pac et accueil sans erreur ; l'intérieur du CRM n'a pas été ouvert avec un vrai compte.
+
+### 2026-12-26 — Appli téléphone : écran « Plus » rangé (préparé, pas en ligne)
+
+- Demande de Jonas. `client/src/components/AppliTelephone.tsx` (`EcranPlus`, `RUBRIQUES`) : en haut le profil et 4 boutons ronds (Appeler avec, Mode sombre, Version ordinateur, Paramètres) ; puis les pages en icônes de couleur, comme sur un téléphone, rangées par usage : « Chantiers et dossiers », « Pub et calculs », « Entreprise », « Autres tableaux » (tableaux ajoutés par l'équipe). Une nouvelle page va seule dans « Entreprise ». En bas : Automatismes, Archives, Se déconnecter (avec confirmation). Mêmes pages et mêmes droits qu'avant.
+- `AppelTel.tsx` : `FeuilleAppel`, `iconeAppel` ; le bouton « Appeler avec » prend l'icône du choix. `Parametres.tsx` : sur téléphone, plus de réglages d'ordinateur ni d'onglet « Autres pages ». Ordinateur inchangé. Lien avec l'appli iPhone non touché.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 71 tests ; 390 et 360 px, clair et sombre, rien de coupé ; comptes de Jonas et de Carole ; choix d'appel, retours, déconnexion ; parcours complet de l'appli ; Paramètres à 1440 et 1920 px ; Pac Pac Tableau (vert 1) et Liste (vert 14, orange 21), aucune erreur. Non vérifié : un vrai téléphone, un compte hors direction.
+- Statut : en attente du go de Jonas.

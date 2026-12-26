@@ -52,7 +52,7 @@ export default function AppelTel({ onMessage }: { onMessage: (m: string) => void
   return (
     <FeuilleBas
       titre={premier ? "Appeler avec quoi ?" : `Appeler le ${formatPhone(tel.slice(4))}`}
-      sousTitre={premier ? "Votre choix est gardé. Il se change dans Plus, puis votre nom." : undefined}
+      sousTitre={premier ? "Votre choix est gardé. Il se change dans « Plus »." : undefined}
       onFermer={() => setTel("")}
     >
       <Options
@@ -69,6 +69,23 @@ export default function AppelTel({ onMessage }: { onMessage: (m: string) => void
   );
 }
 
+/** Choisir avec quoi appeler : ouvert depuis « Plus », les Paramètres et la fiche. */
+export function FeuilleAppel({ onFermer }: { onFermer: () => void }) {
+  const v = useAppel();
+  return (
+    <FeuilleBas titre="Appeler avec" sousTitre="Pour tous les boutons d'appel, sur ce téléphone" onFermer={onFermer}>
+      <Options options={APPELS} actif={v} onChoisir={(k) => (choisirAppel(k), onFermer())} />
+      <p className="mt-3 text-[13px] leading-snug text-gray-500">Si « Mon téléphone » ouvre quand même OnOff, c'est un réglage du téléphone : cherchez « applications par défaut » dans ses réglages, puis « Téléphone » ou « Appels ».</p>
+    </FeuilleBas>
+  );
+}
+
+/** Icône et couleur de l'application choisie (téléphone tant que rien n'est choisi). */
+export const iconeAppel = (v: string) => {
+  const k = (v in ICONES ? v : "phone") as AppelAvec;
+  return { icone: ICONES[k], fond: FONDS[k] };
+};
+
 /** Ligne « Appeler avec … » : dans les Paramètres et en bas de la fiche du client. */
 export function ChoixAppel({ className = "" }: { className?: string }) {
   const v = useAppel();
@@ -83,12 +100,7 @@ export function ChoixAppel({ className = "" }: { className?: string }) {
         </span>
         <ChevronRight size={18} className="text-gray-300" />
       </button>
-      {ouvert && (
-        <FeuilleBas titre="Appeler avec" sousTitre="Pour tous les boutons d'appel, sur ce téléphone" onFermer={() => setOuvert(false)}>
-          <Options options={APPELS} actif={v} onChoisir={(k) => (choisirAppel(k), setOuvert(false))} />
-          <p className="mt-3 text-[13px] leading-snug text-gray-500">Si « Mon téléphone » ouvre quand même OnOff, c'est un réglage du téléphone : cherchez « applications par défaut » dans ses réglages, puis « Téléphone » ou « Appels ».</p>
-        </FeuilleBas>
-      )}
+      {ouvert && <FeuilleAppel onFermer={() => setOuvert(false)} />}
     </>
   );
 }
