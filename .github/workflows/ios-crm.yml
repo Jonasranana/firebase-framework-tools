@@ -21,7 +21,7 @@ jobs:
     needs: choix
     # Les clés Apple sont dans l'environnement « apple » : rien ne part chez Apple sans l'accord de Jonas dans GitHub.
     environment: ${{ needs.choix.outputs.coffre }}
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:
