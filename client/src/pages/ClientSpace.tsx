@@ -522,8 +522,13 @@ export default function ClientSpace() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (user === undefined) return;
     setEtat("charge");
+    if (!user) {
+      // Pas connecté : le serveur dit seulement si l'espace est fermé (ouvert, il répond « connectez-vous »).
+      appeler("voir").then((r) => setEtat(r.ouvert ? "ok" : "ferme")).catch(() => setEtat("ok"));
+      return;
+    }
     appeler("voir")
       .then((r) => {
         if (!r.ouvert) return setEtat("ferme");
@@ -540,28 +545,28 @@ export default function ClientSpace() {
   return (
     <PageLayout title="Mon espace client — IP5 Énergie">
       <div className="min-h-screen bg-gradient-to-b from-[#eef4fa] to-slate-50 dark:from-slate-950 dark:to-slate-950 pt-28 lg:pt-36 pb-16 px-4">
-        {(user === undefined || (user && etat === "charge")) && (
+        {(user === undefined || etat === "charge") && (
           <div className="flex justify-center py-24"><Loader2 className="animate-spin text-[#2b5a8f]" size={32} /></div>
         )}
-        {user === null && auth && <Connexion auth={auth} />}
+        {user === null && etat === "ok" && auth && <Connexion auth={auth} />}
 
-        {user && etat !== "charge" && etat !== "ok" && (
+        {user !== undefined && etat !== "charge" && etat !== "ok" && (
           <div className={`${CARTE} max-w-md mx-auto p-7 text-center space-y-3`}>
             <Sparkles className="mx-auto text-[#f97316]" />
             <p className="font-extrabold text-lg text-[#0f2a47] dark:text-white">
-              {etat === "ferme" ? "Votre espace client arrive très bientôt" : etat === "introuvable" ? "Nous ne trouvons pas encore votre dossier" : "Un petit souci de connexion"}
+              {etat === "ferme" ? "L'espace client est fermé pour le moment" : etat === "introuvable" ? "Nous ne trouvons pas encore votre dossier" : "Un petit souci de connexion"}
             </p>
             <p className="text-sm text-slate-600 dark:text-slate-300">
               {etat === "introuvable"
                 ? "Réessayez dans un instant. Si le problème continue, appelez Carole au 06 95 92 04 09."
                 : etat === "ferme"
-                  ? "En attendant, Carole, votre conseillère, vous appelle pour faire le point. Vous pouvez aussi nous joindre au 06 95 92 04 09."
+                  ? "Carole, votre conseillère, suit votre dossier : appelez-la au 06 95 92 04 09, ou envoyez votre avis d'imposition à contact@ip5energie.com."
                   : "Réessayez dans un instant ou appelez-nous au 06 95 92 04 09."}
             </p>
             {user && !user.emailVerified && user.email && etat === "introuvable" && (
               <p className="text-xs text-slate-500">Pensez à valider votre adresse avec le lien reçu par e-mail, puis rechargez la page.</p>
             )}
-            <button onClick={sortir} className="text-sm text-slate-500 underline">Utiliser un autre compte</button>
+            {user && <button onClick={sortir} className="text-sm text-slate-500 underline">Utiliser un autre compte</button>}
           </div>
         )}
 

@@ -44,6 +44,11 @@ targets:
         UILaunchScreen: { UIColorName: FondMarque, UIImageName: Logo }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSFaceIDUsageDescription: Pour ouvrir les fiches des clients seulement avec votre visage.
+        UIApplicationShortcutItems:
+          - { UIApplicationShortcutItemType: client, UIApplicationShortcutItemTitle: Nouveau client, UIApplicationShortcutItemIconSymbolName: person.badge.plus }
+          - { UIApplicationShortcutItemType: rappels, UIApplicationShortcutItemTitle: Rappels à faire, UIApplicationShortcutItemIconSymbolName: alarm }
+          - { UIApplicationShortcutItemType: formulaire, UIApplicationShortcutItemTitle: Formulaire de chantier, UIApplicationShortcutItemIconSymbolName: list.clipboard }
         NSCameraUsageDescription: Pour prendre les photos des chantiers et des documents clients.
         NSPhotoLibraryAddUsageDescription: Pour enregistrer une photo du CRM dans vos photos.
         NSMicrophoneUsageDescription: Pour filmer une vidéo de chantier avec le son.

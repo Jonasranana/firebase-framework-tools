@@ -4,8 +4,13 @@ type Pont = { postMessage: (action: string) => Promise<string> };
 const pont = (): Pont | undefined => (typeof window === "undefined" ? undefined : (window as any).webkit?.messageHandlers?.ip5);
 
 export const dansAppliIos = () => !!pont();
-export async function demanderIphone(action: "google" | "notifs-etat" | "notifs-activer"): Promise<string> {
+type Action = "google" | "notifs-etat" | "notifs-activer" | "verrou-etat" | "verrou-activer" | "verrou-couper" | `pastille:${number}`;
+export async function demanderIphone(action: Action): Promise<string> {
   const p = pont();
   if (!p) throw new Error("hors-appli");
   return p.postMessage(action);
 }
+// Nombre de notifications non lues sur l'icône de l'appli (sans effet sur une ancienne version de l'appli).
+export const pastille = (n: number) => {
+  if (dansAppliIos()) demanderIphone(`pastille:${n}`).catch(() => {});
+};
