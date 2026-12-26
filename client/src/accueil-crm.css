@@ -1,6 +1,6 @@
 /* Écran d'accueil du CRM (components/AccueilCRM.tsx). Même bleu en haut que la barre de l'iPhone (#173a5e). */
 .accueil-crm { position: fixed; inset: 0; overflow: hidden auto; display: flex; flex-direction: column; background: linear-gradient(180deg, #173a5e 0%, #123252 45%, #0b2138 100%); color: #fff; font-family: Inter, system-ui, sans-serif; }
-.accueil-crm-arcs { position: absolute; top: -2vh; right: -20vw; height: clamp(200px, calc(100dvh - 350px), 118vw); width: auto; transform-origin: 45% 50%; animation: accueil-arcs 1.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.accueil-crm-arcs { position: absolute; top: 14px; right: -20vw; height: clamp(190px, calc(100dvh - 385px), 112vw); width: auto; transform-origin: 45% 50%; animation: accueil-arcs 1.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .accueil-crm-bas { position: relative; margin-top: auto; width: 100%; max-width: 440px; padding: 200px 28px calc(20px + env(safe-area-inset-bottom)); animation: accueil-bas 0.7s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .accueil-crm-logo { height: 46px; width: auto; display: block; margin-left: -3px; }
 .accueil-crm h1 { margin: 22px 0 0; font-size: clamp(28px, 8.2vw, 36px); line-height: 1.1; font-weight: 800; letter-spacing: -0.025em; text-wrap: balance; }
