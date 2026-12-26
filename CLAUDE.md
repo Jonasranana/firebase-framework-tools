@@ -1425,3 +1425,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Retiré sur téléphone : « Voir en tableau » et le réglage « Pac Pac sur téléphone » (remplacés par « Version ordinateur »). La carte des poseurs (1 Mo) n'est plus chargée derrière le calendrier, aussi sur ordinateur.
 - Vérifié (iPhone simulé, 2 500 fiches fictives, aucune écriture réelle) : tsc 0 erreur, build OK, 71 tests ; parcours complet avec retour, rechargement, notification, clavier ; 18 pages sans débordement ; sombre, 360 × 640, 1440 px ; défilement, image la plus lente 70 → 26 ms (processeur ÷6) ; Pac Pac Tableau (vert 1) et Liste (vert 14, orange 21), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : en attente du go de Jonas.
+
+### 2026-12-26 — Application Apple « CRM IP5 » (préparée, pas envoyée)
+
+- Demande de Jonas : le CRM en vraie appli Apple. `ios-crm/` (nouveau, Swift, identifiant `fr.ip5energie.crm`) affiche `ip5energie.fr/admin` en plein écran : une mise en ligne du CRM arrive dans l'appli sans repasser par Apple. Connexion Google dans la fenêtre sécurisée de l'iPhone, notifications, téléchargements, écran « Pas de connexion internet ». Distribution prévue : TestFlight, pour l'équipe.
+- `.github/workflows/ios-crm.yml` : lancé seulement quand `ios-crm/demande.json` change (`essai`, `preparer`, `testflight`). Clés Apple dans l'environnement GitHub « apple » : rien ne part chez Apple sans la validation de Jonas. Ne jamais écrire de clé dans le dépôt ni dans le chat.
+- Site : `client/src/lib/appliIos.ts` (nouveau), utilisé par `OutilDevis.tsx`, `crmPush.ts`, `crmNotifs.ts` ; `functions/crmPush.js` ajoute le bloc `apns`. Sans effet dans un navigateur. À mettre en ligne avant que la connexion marche dans l'appli.
+- Firebase : application iOS « CRM IP5 (iPhone) » créée dans le projet. Reste : clé des notifications Apple (APNs) à ajouter dans Firebase.
+- Vérifié : compilation et ouverture dans un iPhone simulé (écran de connexion affiché), tsc 0 erreur, build OK, 71 tests, connexion simulée dans le navigateur. Non vérifié : vraie connexion Google, vraies notifications, vrai iPhone.
+- Une première clé Apple a été collée dans le chat par erreur ; remplacée le jour même, jamais utilisée par nos workflows.
+- Statut : branche seulement, en attente de la validation de Jonas pour Apple et de son go pour la partie site.

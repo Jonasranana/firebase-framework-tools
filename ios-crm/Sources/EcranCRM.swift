@@ -7,6 +7,7 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
     private static let bleu = UIColor(red: 0x17 / 255, green: 0x3a / 255, blue: 0x5e / 255, alpha: 1)
     private var page: WKWebView!
     private let attente = UIActivityIndicatorView(style: .large)
+    private let logo = UIImageView(image: UIImage(named: "Logo"))
     private let panne = UIStackView()
     private let google = ConnexionGoogle()
     private var fichiers: [ObjectIdentifier: URL] = [:]
@@ -32,7 +33,7 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         attente.color = .white
         attente.startAnimating()
         preparerPanne()
-        for v in [page!, attente, panne] as [UIView] {
+        for v in [logo, page!, attente, panne] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
@@ -41,6 +42,8 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
             page.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             page.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             page.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            logo.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            logo.centerYAnchor.constraint(equalTo: view.centerYAnchor),
             attente.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             attente.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: 110),
             panne.centerXAnchor.constraint(equalTo: view.centerXAnchor),
@@ -70,6 +73,7 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
 
     private func charger() {
         panne.isHidden = true
+        logo.isHidden = false
         attente.startAnimating()
         guard let u = URL(string: Self.site + chemin) else { return }
         page.load(URLRequest(url: u, timeoutInterval: 30))
@@ -137,6 +141,7 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         if e.code == NSURLErrorCancelled || e.code == 102 { return }
         attente.stopAnimating()
         page.isHidden = true
+        logo.isHidden = true
         panne.isHidden = false
     }
 
