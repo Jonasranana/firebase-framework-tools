@@ -1,6 +1,8 @@
 // Déclare l'identifiant fr.ip5energie.crm chez Apple, avec les notifications. Peut être relancé sans risque.
 import { createPrivateKey, sign } from "node:crypto";
 const { APPLE_ISSUER_ID: iss, APPLE_KEY_ID: kid, APPLE_KEY_P8: p8 } = process.env;
+if (!iss || !kid || !p8) throw new Error(`Manque dans GitHub : ${[!iss && "APPLE_ISSUER_ID", !kid && "APPLE_KEY_ID", !p8 && "APPLE_KEY_P8"].filter(Boolean).join(", ")}`);
+if (kid.trim() === "2M85K7T3L3") throw new Error("APPLE_KEY_ID est encore celui de l'ancienne clé, à remplacer.");
 const ID = "fr.ip5energie.crm";
 const b = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 const now = Math.floor(Date.now() / 1000);
