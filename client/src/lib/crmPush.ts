@@ -1,4 +1,5 @@
 import { getEspaceProApp } from "@/lib/espacePro";
+import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Notifications du CRM sur cet appareil (appli installée depuis Chrome, ou
@@ -23,6 +24,7 @@ const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").mat
 
 export type PushSupport = "ok" | "ios-install" | "unsupported";
 export function pushSupport(): PushSupport {
+  if (dansAppliIos()) return "ok";
   if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("Notification" in window)) {
     return isIos() && !isStandalone() ? "ios-install" : "unsupported";
   }
@@ -52,9 +54,15 @@ export async function registerSw() {
 // État sur cet appareil : activé ou non, et choix enregistrés.
 export async function pushStatus(): Promise<{ enabled: boolean; prefs: PushPrefs }> {
   const token = savedToken();
-  if (!token || Notification.permission !== "granted") return { enabled: false, prefs: DEFAULT_PREFS };
+  const permis = dansAppliIos() ? await demanderIphone("notifs-etat").catch(() => "denied") : token ? Notification.permission : "default";
+  if (!token || permis !== "granted") return { enabled: false, prefs: DEFAULT_PREFS };
   try {
     const r = await call({ action: "get", token });
+    // Appli Apple : le jeton de l'iPhone peut changer ; on enregistre le nouveau sans rien demander.
+    if (r.registered && dansAppliIos()) {
+      const neuf = await demanderIphone("notifs-activer").catch(() => token);
+      if (neuf !== token) await enregistrer(neuf, r.prefs ?? DEFAULT_PREFS, "iPhone (appli Apple)");
+    }
     return { enabled: !!r.registered, prefs: r.prefs ?? DEFAULT_PREFS };
   } catch {
     return { enabled: false, prefs: DEFAULT_PREFS };
@@ -63,6 +71,12 @@ export async function pushStatus(): Promise<{ enabled: boolean; prefs: PushPrefs
 
 // Demande l'autorisation, récupère le jeton de l'appareil et l'enregistre.
 export async function enablePush(prefs: PushPrefs): Promise<void> {
+  if (dansAppliIos()) {
+    const token = await demanderIphone("notifs-activer").catch((e) => {
+      throw new Error(/refus/.test(String(e?.message ?? e)) ? "refus" : "token");
+    });
+    return enregistrer(token, prefs, "iPhone (appli Apple)");
+  }
   const perm = await Notification.requestPermission();
   if (perm !== "granted") throw new Error("refus");
   const reg = await registerSw();
@@ -72,6 +86,11 @@ export async function enablePush(prefs: PushPrefs): Promise<void> {
   if (!(await m.isSupported())) throw new Error("unsupported");
   const token = await m.getToken(m.getMessaging(app), { serviceWorkerRegistration: reg });
   if (!token) throw new Error("token");
+  const device = `${isIos() ? "iPhone" : /android/i.test(navigator.userAgent) ? "Android" : "Ordinateur"}${isStandalone() ? " (appli)" : ""}`;
+  await enregistrer(token, prefs, device);
+}
+
+async function enregistrer(token: string, prefs: PushPrefs, device: string) {
   const old = savedToken();
   if (old && old !== token) await call({ action: "unregister", token: old }).catch(() => {});
   try {
@@ -79,7 +98,6 @@ export async function enablePush(prefs: PushPrefs): Promise<void> {
   } catch {
     /* non essentiel */
   }
-  const device = `${isIos() ? "iPhone" : /android/i.test(navigator.userAgent) ? "Android" : "Ordinateur"}${isStandalone() ? " (appli)" : ""}`;
   await call({ action: "register", token, prefs, device });
 }
 

@@ -11,6 +11,7 @@ import { memberName } from "@/lib/crmTeam";
 import { whenIdle } from "@/lib/netSpeed";
 import BrandLoader from "@/components/BrandLoader";
 import { chrono } from "@/lib/chrono";
+import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
 
 // Chronomètre invisible : fin d'un changement de page (rendu quand le code de la page est chargé).
 function FinPage({ page }: { page: string }) {
@@ -263,6 +264,15 @@ export default function OutilDevis() {
     const provider = new authApi.GoogleAuthProvider();
     // Toujours proposer le choix du compte Google (sinon Chrome reprend le compte du profil, ex. contact@).
     provider.setCustomParameters({ prompt: "select_account" });
+    if (dansAppliIos()) {
+      try {
+        const idToken = await demanderIphone("google");
+        await authApi.signInWithCredential(authApi.authInstance, authApi.GoogleAuthProvider.credential(idToken));
+      } catch (e: any) {
+        if (!/annule/.test(String(e?.message ?? e))) setError(e?.code ? authErrorMessage(e) : "Connexion impossible. Réessayez.");
+      }
+      return;
+    }
     try {
       // Uniquement pop-up : session fiable même quand le domaine du site
       // diffère de l'authDomain Firebase, et aucun résidu de redirection.

@@ -1,0 +1,4 @@
+Config/
+Info.plist
+*.xcodeproj
+build/
