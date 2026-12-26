@@ -1424,7 +1424,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/lib/telephone.ts` (nouveau) : seule règle pour le bouton retour (il ferme l'écran ouvert au lieu de quitter l'appli, `useRetour`), le clavier et la version choisie. `client/src/crm-telephone.css` : style limité à `html.crm-appli`.
 - Retiré sur téléphone : « Voir en tableau » et le réglage « Pac Pac sur téléphone » (remplacés par « Version ordinateur »). La carte des poseurs (1 Mo) n'est plus chargée derrière le calendrier, aussi sur ordinateur.
 - Vérifié (iPhone simulé, 2 500 fiches fictives, aucune écriture réelle) : tsc 0 erreur, build OK, 71 tests ; parcours complet avec retour, rechargement, notification, clavier ; 18 pages sans débordement ; sombre, 360 × 640, 1440 px ; défilement, image la plus lente 70 → 26 ms (processeur ÷6) ; Pac Pac Tableau (vert 1) et Liste (vert 14, orange 21), aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : en attente du go de Jonas.
+- Statut : « Mets l'appli en ligne » de Jonas du 26/12, PR 575, version `0496592`, déploiement n° 694 réussi (71 tests). Contrôlé sur le vrai site : nouvelle version publiée, connexion du CRM, /pac et accueil sans erreur ; l'intérieur du CRM n'a pas été ouvert avec un vrai compte.
 
 ### 2026-12-26 — Application Apple « CRM IP5 » (préparée, pas envoyée)
 
@@ -1437,3 +1437,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Statut : branche seulement, en attente de la validation de Jonas pour Apple et de son go pour la partie site.
 - Même jour, « oui mets en ligne la partie CRM pour l'appli iPhone » (Jonas) : PR 576, version `63acc88`, déploiement n° 695. Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), 70 fonctions chargées, aucune erreur.
 - Même jour, demande de Jonas (« un bel accueil d'appli avec connexion Google ») : `client/src/components/AccueilCRM.tsx` et `client/src/accueil-crm.css` (nouveaux), à la place de la carte blanche de `OutilDevis.tsx`. Fond bleu nuit, arcs du logo en orange, « Bienvenue dans votre CRM », « Continuer avec Google » ; même écran pour un compte refusé. Téléphone, appli et ordinateur. Vérifié : tsc 0 erreur, build OK, 6 tailles d'écran sans défilement, connexion simulée. Statut : en attente du go de Jonas.
+
+### 2026-12-26 — Appli téléphone : « Appeler avec », étiquette à droite, rappels par jour, icônes des notifs (préparé, pas en ligne)
+
+- Demandes de Jonas après essai de l'appli. **« Appeler avec »** (`client/src/lib/appel.ts`, `client/src/components/AppelTel.tsx`, nouveaux) : chacun choisit Mon téléphone, OnOff Business, WhatsApp ou « Me demander à chaque fois » ; question posée au premier appel, puis réglage dans Paramètres et en bas de la fiche. Une seule règle pour tous les liens `tel:` du CRM sur téléphone. Gardé sur l'appareil (`crm-call-app`, comme avant). OnOff n'a pas de lien connu pour composer un numéro : il est copié (et l'appli s'ouvre sur Android). Si le téléphone a OnOff comme appli d'appel par défaut, « Mon téléphone » l'ouvre aussi : réglage du téléphone.
+- **Liste des clients** (`MobileLeads.tsx`) : l'étiquette est à droite, à côté du bouton d'appel ; on la touche pour la changer (toutes les étiquettes en couleur, aussi dans la fiche). Ville affichée sous le nom.
+- **Planning, Rappels** : un titre par jour (« Mardi 29 décembre · dans 3 jours »), l'heure à gauche (on la touche pour changer ou enlever le rappel), étiquette et appel à droite. Rappels en retard repliés en haut. Retirés : les 3 compteurs, l'alarme et la croix de chaque rappel (« Enlever le rappel » les remplace) ; « Mettre dans l'agenda du téléphone » reste en bas.
+- **Notifs** (`NotifsFeed.tsx`, aussi dans la cloche sur ordinateur) : une icône et une couleur par type, le type écrit en toutes lettres, filtre par type. Fiche : vrai logo WhatsApp, « Écrire » devient « Commenter ».
+- Lien avec l'appli iPhone non touché (`appliIos.ts`, `OutilDevis.tsx`, `crmPush.ts`, `crmNotifs.ts`, `ReglagesNotifs.tsx`).
+- Vérifié (iPhone simulé, fiches fictives) : tsc 0 erreur, build OK, 71 tests ; parcours complet avec retour, les 4 choix d'appel, étiquette enregistrée, 18 pages sans débordement, 360 × 640 en sombre ; ordinateur 1440 et 1920 px ; Pac Pac Tableau (vert 1) et Liste (vert 14, orange 21), aucune erreur. Non vérifié : un vrai téléphone, l'ouverture d'OnOff.
+- Statut : en attente du go de Jonas.
