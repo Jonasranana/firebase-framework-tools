@@ -99,6 +99,9 @@ function authErrorMessage(e: any): string {
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return "";
+    // Création de comptes fermée dans Firebase : cette adresse n'a pas été ajoutée par la direction.
+    case "auth/admin-restricted-operation":
+      return "Ce compte Google n'a pas accès au CRM.";
     default:
       return "Connexion impossible. Vérifiez votre compte Google.";
   }
