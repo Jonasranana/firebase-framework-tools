@@ -1,21 +1,19 @@
 import { noteLead } from "@/lib/noteLead";
 import ArriveeBadge from "@/components/ArriveeBadge";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
-import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AlarmClock, ArrowLeft, Bell, BellRing, ChevronRight, FileText, MessageCircle, MessagesSquare, Newspaper, Phone, Plus, Search, Send, Users, X } from "lucide-react";
+import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AlarmClock, ArrowLeft, BellRing, ChevronDown, ChevronRight, FileText, MessageCircle, MessagesSquare, Phone, Search, Send, UserRound, X } from "lucide-react";
+import RappelRapide from "@/components/RappelRapide";
+import { enregistrerFicheSimple, majTel, useRetour } from "@/lib/telephone";
+import { noterRecent } from "@/lib/ficheClient";
 import { etapeOptions, type DossierMove } from "./DossiersBoard";
 import { authorName, dayLabel, hhmm, isChat, isMailReceived, movementText } from "./LeadChat";
-import { RappelPicker } from "@/components/RappelCell";
 import LienSuivi from "@/components/LienSuivi";
-import { NEWS_VIEWERS, LEAD_STATUSES, formatPhone, isClosedStatus, statusInfo, telHref, whatsappHref, type Lead, type LeadStatus } from "@/lib/crm";
+import { LEAD_STATUSES, formatPhone, isClosedStatus, statusInfo, telHref, whatsappHref, type Lead, type LeadStatus } from "@/lib/crm";
 import { ATTRIBUE, ATTRIBUE_KEY, revenuADemander, type LeadColumn } from "@/lib/crmColumns";
 import { RAPPEL_HEURE_KEY, rappelEnRetard, rappelShort } from "@/lib/rappel";
 import { buildIcs, openIcs, type IcsEvent } from "@/lib/ics";
 import { trancheInfo } from "@/lib/tranche";
-import { useUnreadNews } from "./ActusCRM";
-import NotifsFeed from "@/components/NotifsFeed";
-import { openNotifTarget, useNotifs } from "@/lib/crmNotifs";
-const ActusCRM = lazy(() => import("./ActusCRM"));
 import { IaAnalyseButton, IaBubble, canUseIa, isIaNote, useIaFiches } from "@/components/RelanceIA";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -24,35 +22,6 @@ import { IaAnalyseButton, IaBubble, canUseIa, isIaNote, useIaFiches } from "@/co
 // et les champs les plus utiles. La fiche complète reste accessible d'un bouton.
 // Tout passe par les mêmes enregistrements que le tableau (rien n'est dupliqué).
 // ─────────────────────────────────────────────────────────────────────────
-
-// Version simple « carrée » : pas de zoom au pincement ni au double-appui tant que cet écran est ouvert
-// (le tableau, lui, garde son zoom : l'ancien réglage est remis en quittant la version simple).
-function useLockZoom() {
-  useEffect(() => {
-    const meta = document.querySelector('meta[name="viewport"]') as HTMLMetaElement | null;
-    const before = meta?.getAttribute("content") ?? null;
-    meta?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover");
-    const stop = (e: Event) => e.preventDefault();
-    const stopMulti = (e: TouchEvent) => {
-      if (e.touches.length > 1) e.preventDefault();
-    };
-    // Safari (iPhone) ignore « user-scalable=no » : on bloque ses gestes de pincement à la main.
-    document.addEventListener("gesturestart", stop);
-    document.addEventListener("gesturechange", stop);
-    document.addEventListener("gestureend", stop);
-    document.addEventListener("touchmove", stopMulti, { passive: false });
-    return () => {
-      if (meta) {
-        if (before === null) meta.removeAttribute("content");
-        else meta.setAttribute("content", before);
-      }
-      document.removeEventListener("gesturestart", stop);
-      document.removeEventListener("gesturechange", stop);
-      document.removeEventListener("gestureend", stop);
-      document.removeEventListener("touchmove", stopMulti);
-    };
-  }, []);
-}
 
 // ── Appels : application du téléphone ou OnOff Business ──────────────────────────────────────
 // OnOff Business n'a pas de lien d'ouverture direct documenté : avec « OnOff », le bouton Appeler copie le
@@ -108,16 +77,16 @@ const CallLabel = () => {
 };
 
 // Bouton / lien d'appel : suit le choix « Téléphone » ou « OnOff ».
-const CallAction = ({ phone, name, className, children, style }: { phone: string; name: string; className?: string; children: React.ReactNode; style?: React.CSSProperties }) => {
+const CallAction = ({ phone, name, className, children, style, label }: { phone: string; name: string; label?: string; className?: string; children: React.ReactNode; style?: React.CSSProperties }) => {
   const { app, copy } = useContext(CallCtx);
   const tel = telHref(phone);
   if (!tel) return null;
   return app === "onoff" ? (
-    <button onClick={() => copy(phone, name)} className={className} style={style}>
+    <button onClick={() => copy(phone, name)} aria-label={label} className={className} style={style}>
       {children}
     </button>
   ) : (
-    <a href={tel} className={className} style={style}>
+    <a href={tel} aria-label={label} className={className} style={style}>
       {children}
     </a>
   );
@@ -145,22 +114,21 @@ type Props = {
   // Toutes les fiches (la fiche ouverte reste à jour même si elle sort de la liste filtrée).
   all: Lead[];
   total: number;
-  onToTable: () => void;
   query: string;
   onQuery: (q: string) => void;
-  rappelsOnly: boolean;
-  onRappelsOnly: (v: boolean) => void;
-  statusFilter: "" | LeadStatus;
-  onStatusFilter: (s: "" | LeadStatus) => void;
+  // Liste (« Clients ») ou rappels (« Planning ») : choisi dans la barre du bas.
+  onglet: "liste" | "agenda";
+  // Personne (« Attribué à ») et filtres rapides.
+  personnes: { key: string; label: string; n: number }[];
+  personne: string;
+  onPersonne: (k: string) => void;
+  filtres: { k: string; t: string; v: number; on: boolean; f: () => void }[];
   lateCount: number;
-  newCount: number;
   onPatch: (id: string, patch: Record<string, unknown>) => void;
   onStatus: (id: string, status: LeadStatus) => void;
   onNote: (id: string, text: string) => Promise<void>;
   onChat: (id: string) => void;
   onFull: (id: string) => void;
-  // « ➕ Nouveau client » : ouvre la fiche de création (comme le bouton Ajouter de l'ordinateur).
-  onAddLead?: () => void;
 };
 
 const ago = (iso: string) => {
@@ -190,37 +158,21 @@ const TrancheDot = ({ value }: { value: string }) => {
   ) : null;
 };
 
-const BigBtn = ({ href, onClick, icon, label, color }: { href?: string; onClick?: () => void; icon: React.ReactNode; label: string; color: string }) => {
-  const cls = "flex-1 flex flex-col items-center justify-center gap-1 rounded-2xl py-3 text-white text-[12px] font-bold active:scale-95 transition";
-  const style = { background: color };
-  return href ? (
-    <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={cls} style={style}>
-      {icon}
-      {label}
-    </a>
-  ) : (
-    <button onClick={onClick} className={cls} style={style}>
-      {icon}
-      {label}
-    </button>
-  );
-};
-
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-    <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-400 mb-2.5">{title}</h3>
+  <section className="bg-white rounded-2xl border border-[#e6eaf2] p-4">
+    <h3 className="text-[16px] font-extrabold text-gray-900 mb-3">{title}</h3>
     {children}
   </section>
 );
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <label className="block mb-3 last:mb-0">
-    <span className="block text-xs font-semibold text-gray-500 mb-1">{label}</span>
+    <span className="block text-[13.5px] font-semibold text-gray-500 mb-1">{label}</span>
     {children}
   </label>
 );
 
-const inputCls = "w-full text-base bg-gray-50 border-2 border-gray-200 rounded-xl px-3 py-2.5 outline-none focus:border-[#1f4b7f]";
+const inputCls = "w-full h-12 text-base bg-[#f6f8fb] border border-gray-200 rounded-xl px-3 outline-none focus:border-[#1f4b7f]";
 
 // Champ texte enregistré quand on quitte la case.
 const TextRow = ({ label, value, onSave, type = "text", inputMode }: { label: string; value: string; onSave: (v: string) => void; type?: string; inputMode?: "numeric" | "text" }) => {
@@ -249,7 +201,7 @@ const Steps = ({ col, current, onPick }: { col?: LeadColumn; current: string; on
     <div>
       <div className="flex gap-1 mb-2">
         {main.map((p, i) => (
-          <span key={p.key} className="flex-1 h-1.5 rounded-full" style={{ background: idx >= 0 && i <= idx ? "#ff7a1a" : "#e5e7eb" }} />
+          <span key={p.key} className="flex-1 h-1.5 rounded-full" style={{ background: idx >= 0 && i <= idx ? "#1f4b7f" : "#e5e7eb" }} />
         ))}
       </div>
       <select value={current} onChange={(e) => onPick(e.target.value)} className={inputCls}>
@@ -273,13 +225,8 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
   const time = f[RAPPEL_HEURE_KEY] ?? "";
   const late = !!lead.rappelLe && rappelEnRetard(lead.rappelLe, time);
   const iaFiches = useIaFiches();
-  const thread = (lead.notes ?? []).slice(-30);
-  const endRef = useRef<HTMLDivElement>(null);
-  // La fiche s'ouvre en haut (carte du client) ; seule la discussion défile jusqu'au dernier message.
-  const filRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (filRef.current) filRef.current.scrollTop = filRef.current.scrollHeight;
-  }, [lead.id, thread.length]);
+  // Les derniers échanges seulement : toute la discussion est à un clic.
+  const thread = (lead.notes ?? []).slice(-6);
   const save = (key: string, v: string) => onPatch(lead.id, { [`fields.${key}`]: v });
 
   const send = async () => {
@@ -294,122 +241,83 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
     }
   };
 
+  const [rappel, setRappel] = useState(false);
+  const etiquette = LEAD_STATUSES.find((x) => x.key === lead.status);
+  const action = "flex h-[68px] flex-col items-center justify-center gap-1 rounded-2xl text-[13px] font-bold active:scale-[.97] transition-transform";
+  useRetour(true, onClose);
+
   return (
-    <div className="fixed inset-0 z-50 bg-gray-50 overflow-y-auto" dir="ltr" style={{ touchAction: "pan-y" }}>
-      <div className="sticky top-0 z-10 bg-gray-50/95 backdrop-blur px-2 py-1.5 flex items-center">
-        <button onClick={onClose} aria-label="Retour" className="w-10 h-10 inline-flex items-center justify-center rounded-full active:bg-gray-200">
-          <ArrowLeft size={22} />
-        </button>
-        <span className="text-sm font-bold text-gray-500">Fiche client</span>
+    <div data-plein-ecran="" data-fiche-tel="" className="tel-droite fixed inset-x-0 z-50 bg-[#f6f7fb] overflow-y-auto overscroll-contain" dir="ltr" style={{ touchAction: "pan-y" }}>
+      <div className="sticky top-0 z-10 bg-white border-b border-[#eceef3]" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <div className="flex items-center h-[52px] px-1">
+          <button onClick={onClose} aria-label="Retour" className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-full active:bg-gray-100">
+            <ArrowLeft size={22} />
+          </button>
+          <span className="min-w-0 flex-1 truncate text-[18px] font-extrabold text-[#1f2430]">{lead.name || "Sans nom"}</span>
+          {(() => {
+            const x = noteLead(lead);
+            return x ? <span className="mr-3 shrink-0 text-[14px] font-bold text-gray-500" title={x.raisons.join(" · ")}>⭐ {x.n}</span> : null;
+          })()}
+        </div>
       </div>
 
-      <div className="px-3 space-y-3 pb-24">
-        <div className="rounded-3xl bg-gradient-to-br from-[#173a5e] to-[#2b5a8f] text-white p-4 shadow-md">
-          <div className="flex items-center gap-3">
-            <span className="w-14 h-14 shrink-0 rounded-2xl bg-white/15 text-xl font-extrabold flex items-center justify-center">{initiales(lead.name)}</span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xl font-extrabold leading-tight truncate">{lead.name || "Sans nom"}</p>
-              {lead.phone && <p className="text-sm text-white/85">{formatPhone(lead.phone)}</p>}
-              {(lead.city || lead.postalCode) && <p className="text-xs text-white/70 truncate">📍 {[lead.city, lead.postalCode].filter(Boolean).join(" · ")}</p>}
-            </div>
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <StatusPill status={lead.status} />
-            {(() => {
-              const x = noteLead(lead);
-              return x ? (
-                <span className="text-[11px] font-semibold rounded-full bg-white/15 px-2 py-1" title={x.raisons.join(" · ")}>
-                  ⭐ Note {x.n} {x.n >= 70 ? "🔥" : x.n >= 45 ? "🙂" : "❄️"}
-                </span>
-              ) : null;
-            })()}
-            {revenuADemander(lead) && <span className="text-[11px] font-semibold rounded-full bg-white/15 px-2 py-1">💰 Revenu à demander</span>}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
-          {tel ? (
-            <CallAction phone={lead.phone} name={lead.name} className="aspect-square flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-white border border-gray-100 shadow-sm text-[#1f4b7f] text-[12px] font-bold active:scale-95 transition">
-              <Phone size={24} />
-              <CallLabel />
-            </CallAction>
-          ) : (
-            <div />
-          )}
-          {tel ? (
-            <a href={whatsappHref(lead.phone)} target="_blank" rel="noreferrer" className="aspect-square flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-white border border-gray-100 shadow-sm text-[#16a34a] text-[12px] font-bold active:scale-95 transition">
-              <MessageCircle size={24} />
-              WhatsApp
-            </a>
-          ) : (
-            <div />
-          )}
-          <button onClick={() => onChat(lead.id)} className="aspect-square flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-white border border-gray-100 shadow-sm text-[#1f4b7f] text-[12px] font-bold active:scale-95 transition">
-            <MessagesSquare size={24} />
-            Mail / SMS
-          </button>
-        </div>
-        {tel && <ChoixAppel />}
-        <LienSuivi lead={lead} email={email} />
-
-        {lead.rappelLe && (
-          <div className={`rounded-2xl px-4 py-3 flex items-center gap-2 text-sm font-semibold ${late ? "bg-red-50 text-red-700" : "bg-orange-50 text-orange-800"}`}>
-            <BellRing size={16} /> {late ? "Rappel en retard : " : "Rappel : "}
-            {rappelShort(lead.rappelLe, time)}
-            <button onClick={() => onPatch(lead.id, { __rappelFait: true })} className="ml-auto shrink-0 rounded-full bg-green-600 text-white text-xs font-bold px-3 py-1.5 active:bg-green-700">
-              ✅ Fait
-            </button>
-          </div>
-        )}
-
-        <Section title="Où en est le dossier">
-          <Row label="Statut d'appel">
-            <select value={lead.status} onChange={(e) => onStatus(lead.id, e.target.value as LeadStatus)} className={inputCls}>
+      <div className="px-3 pt-3 space-y-3" style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}>
+        <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4">
+          {lead.phone && <p className="text-[22px] font-extrabold tracking-tight text-gray-900">{formatPhone(lead.phone)}</p>}
+          <p className="text-[14.5px] text-gray-500">{[lead.postalCode, lead.city].filter(Boolean).join(" ") || "Ville inconnue"}{revenuADemander(lead) ? " · revenu à demander" : ""}</p>
+          {/* L'étiquette se change en la touchant. */}
+          <label className="relative mt-3 flex h-12 items-center justify-between rounded-xl px-4 text-[16px] font-extrabold text-white" style={{ background: etiquette?.hex ?? "#9ca3af" }}>
+            <span className="truncate" style={{ textShadow: "0 1px 2px rgba(0,0,0,.35)" }}>{statusInfo(lead.status).label || "Sans étiquette"}</span>
+            <ChevronDown size={20} className="shrink-0" />
+            <select value={lead.status} aria-label="Changer l'étiquette" onChange={(e) => onStatus(lead.id, e.target.value as LeadStatus)} className="absolute inset-0 h-full w-full opacity-0">
               {LEAD_STATUSES.filter((s) => !(s as { off?: boolean }).off || s.key === lead.status).map((s) => (
                 <option key={s.key} value={s.key}>
                   {s.label || "(vide)"}
                 </option>
               ))}
             </select>
-          </Row>
-          <Row label="Étape du dossier">
-            <Steps col={etapeCol} current={etapeCol ? f[etapeCol.key] ?? "" : ""} onPick={(k) => onMoveEtape(lead.id, k)} />
-          </Row>
-        </Section>
+          </label>
+        </div>
 
-        <Section title="À faire">
-          <Row label="Rappeler le">
-            <RappelPicker
-              trigger="field"
-              date={lead.rappelLe}
-              time={time}
-              onSave={(d, t) => onPatch(lead.id, { rappelLe: d, [`fields.${RAPPEL_HEURE_KEY}`]: d ? t : "" })}
-            />
-          </Row>
-          <Row label="Groupe">
-            <select value={groupId} onChange={(e) => onGroup(lead.id, e.target.value)} className={inputCls}>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.title}
-                </option>
-              ))}
-            </select>
-          </Row>
-          <Row label="Attribué à">
-            <select value={f[ATTRIBUE_KEY] ?? ""} onChange={(e) => save(ATTRIBUE_KEY, e.target.value)} className={inputCls}>
-              <option value="">— Personne —</option>
-              {ATTRIBUE.filter((o) => !o.off).map((o) => (
-                <option key={o.key} value={o.key}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </Row>
-        </Section>
+        <div className="grid grid-cols-4 gap-2">
+          {tel ? (
+            <CallAction phone={lead.phone} name={lead.name} className={`${action} bg-[#15883e] text-white`}>
+              <Phone size={22} />
+              <CallLabel />
+            </CallAction>
+          ) : (
+            <span className={`${action} bg-gray-200 text-gray-400`}>Pas de n°</span>
+          )}
+          <a href={tel ? whatsappHref(lead.phone) : undefined} target="_blank" rel="noreferrer" aria-disabled={!tel} className={`${action} border border-[#e6eaf2] bg-white ${tel ? "text-[#15883e]" : "text-gray-300"}`}>
+            <MessageCircle size={22} />
+            WhatsApp
+          </a>
+          <button onClick={() => onChat(lead.id)} className={`${action} border border-[#e6eaf2] bg-white text-[#1f4b7f]`}>
+            <MessagesSquare size={22} />
+            Écrire
+          </button>
+          <button onClick={() => setRappel(true)} className={`${action} border border-[#e6eaf2] bg-white text-[#1f4b7f]`}>
+            <AlarmClock size={22} />
+            Rappel
+          </button>
+        </div>
 
-        <Section title="Discussion">
-          <div ref={filRef} className="rounded-2xl bg-[#efeae2] p-2 max-h-[55vh] overflow-y-auto space-y-1.5">
-            {thread.length === 0 && <p className="text-center text-xs text-gray-500 py-6">Aucun message pour l'instant.</p>}
+        {lead.rappelLe && (
+          <div className={`rounded-2xl px-4 py-2.5 flex items-center gap-2 text-[15px] font-semibold ${late ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
+            <BellRing size={18} className="shrink-0" />
+            <span className="min-w-0 flex-1">{late ? "En retard : " : "Rappel "}{rappelShort(lead.rappelLe, time)}</span>
+            <button onClick={() => onPatch(lead.id, { __rappelFait: true })} className="h-10 shrink-0 rounded-xl bg-[#15883e] text-white text-[14px] font-bold px-4 active:bg-[#0f6b30]">
+              Fait
+            </button>
+          </div>
+        )}
+        {rappel && (
+          <RappelRapide lead={lead} onFermer={() => setRappel(false)} onSave={(d, t) => onPatch(lead.id, { rappelLe: d, [`fields.${RAPPEL_HEURE_KEY}`]: d ? t : "" })} />
+        )}
+
+        <Section title="Commentaires">
+          <div className={`space-y-1.5 ${thread.length ? "rounded-2xl bg-[#f1f4f8] p-2" : ""}`}>
+            {thread.length === 0 && <p className="text-[14.5px] text-gray-500 pb-1">Aucun commentaire pour l'instant.</p>}
             {(() => {
               let lastDay = "";
               return thread.map((n) => {
@@ -469,7 +377,6 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
                 );
               });
             })()}
-            <div ref={endRef} />
           </div>
           <div className="mt-2">
             <MentionPicker text={note} onPick={setNote} />
@@ -479,23 +386,49 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={1}
-              placeholder="Écrire un message à l'équipe…"
+              placeholder="Écrire un commentaire…"
               className="flex-1 resize-none max-h-32 text-base bg-gray-100 text-gray-900 rounded-2xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-[#2b5a8f]/30"
               style={{ fieldSizing: "content" } as React.CSSProperties}
             />
             <button onClick={send} disabled={!note.trim() || sending} aria-label="Envoyer" className="shrink-0 h-11 w-11 rounded-full bg-[#2b5a8f] text-white flex items-center justify-center disabled:opacity-40">
-              <Send size={18} />
+              <Send size={19} />
             </button>
           </div>
-          <p className="text-[10px] text-gray-400 mt-1">L'équipe est prévenue par e-mail. Tapez @ pour taguer quelqu'un : il le reçoit aussi sur son mail perso.</p>
-          <button onClick={() => onChat(lead.id)} className="mt-2 w-full text-sm font-bold text-[#1f4b7f] py-2">
-            Ouvrir la discussion complète (mail, SMS, WhatsApp)
-          </button>
+          {(lead.notes ?? []).length > 0 && (
+            <button onClick={() => onChat(lead.id)} className="mt-1 h-11 w-full text-[15px] font-bold text-[#1f4b7f]">
+              Voir toute la discussion
+            </button>
+          )}
+        </Section>
+
+        <Section title="Le dossier">
+          <Row label="Étape">
+            <Steps col={etapeCol} current={etapeCol ? f[etapeCol.key] ?? "" : ""} onPick={(k) => onMoveEtape(lead.id, k)} />
+          </Row>
+          <Row label="Suivi par">
+            <select value={f[ATTRIBUE_KEY] ?? ""} onChange={(e) => save(ATTRIBUE_KEY, e.target.value)} className={inputCls}>
+              <option value="">Personne</option>
+              {ATTRIBUE.filter((o) => !o.off).map((o) => (
+                <option key={o.key} value={o.key}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </Row>
+          <Row label="Groupe">
+            <select value={groupId} onChange={(e) => onGroup(lead.id, e.target.value)} className={inputCls}>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.title}
+                </option>
+              ))}
+            </select>
+          </Row>
         </Section>
 
         <Section title="Le client">
           <div className="flex items-center gap-3 mb-3 text-sm text-gray-600">
-            <span className="font-semibold text-gray-500 text-xs">Tranche de revenus</span>
+            <span className="font-semibold text-gray-500 text-[13.5px]">Tranche de revenus</span>
             <TrancheDot value={f.tranche ?? ""} />
             {!trancheInfo(f.tranche ?? "") && <span className="text-gray-300">—</span>}
           </div>
@@ -507,10 +440,13 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
           </div>
         </Section>
 
-        <button onClick={() => onFull(lead.id)} className="w-full inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-gray-200 bg-white py-3.5 font-bold text-gray-700 active:bg-gray-50">
-          <FileText size={18} /> Fiche complète et documents
-          {lead.docCount > 0 && <span className="text-xs bg-gray-100 rounded-full px-2 py-0.5">{lead.docCount}</span>}
+        <button onClick={() => onFull(lead.id)} className="flex h-[54px] w-full items-center gap-3 rounded-2xl border border-[#e6eaf2] bg-white px-4 text-[16px] font-bold text-gray-800 active:bg-gray-50">
+          <FileText size={20} className="text-[#1f4b7f]" /> Fiche complète et documents
+          {lead.docCount > 0 && <span className="text-[13px] bg-gray-100 rounded-full px-2 py-0.5">{lead.docCount}</span>}
+          <ChevronRight size={18} className="ml-auto text-gray-300" />
         </button>
+        <LienSuivi lead={lead} email={email} />
+        {tel && <ChoixAppel />}
       </div>
     </div>
   );
@@ -592,11 +528,11 @@ const AgendaView = ({
   };
 
   return (
-    <div className="mt-2">
+    <div className="pt-1">
       {mine && (
         <div className="flex rounded-2xl bg-gray-200/70 p-1 mb-3">
           {([["mine", `Mes rappels (${mine.label})`], ["all", "Toute l'équipe"]] as const).map(([k, label]) => (
-            <button key={k} onClick={() => setScope(k)} className={`flex-1 text-[13px] font-bold py-2 rounded-xl ${scope === k ? "bg-white text-[#c2410c] shadow-sm" : "text-gray-500"}`}>
+            <button key={k} onClick={() => setScope(k)} className={`flex-1 text-[13px] font-bold py-2 rounded-xl ${scope === k ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}>
               {label}
             </button>
           ))}
@@ -706,17 +642,53 @@ const AgendaView = ({
   );
 };
 
+const PAR_GROUPE = 8;
+const PAR_PAGE = 30;
+
+// Une ligne de la liste. Gardée telle quelle tant que la fiche ne change pas : la liste reste fluide.
+const LigneClient = memo(function LigneClient({ l, onOpen }: { l: Lead; onOpen: (id: string) => void }) {
+  const late = !!l.rappelLe && rappelEnRetard(l.rappelLe, l.fields[RAPPEL_HEURE_KEY] ?? "");
+  return (
+    <div className="tel-ligne flex items-center">
+      <button onClick={() => onOpen(l.id)} className="flex min-h-[66px] min-w-0 flex-1 flex-col justify-center gap-1.5 py-2.5 pl-4 text-left active:bg-[#f1f5fa]">
+        <span className="flex w-full items-center gap-2">
+          <span className="min-w-0 truncate text-[16px] font-bold leading-tight text-gray-900">{l.name || "Sans nom"}</span>
+          {l.rappelLe && <BellRing size={15} className={`shrink-0 ${late ? "text-[#dc2626]" : "text-[#d97706]"}`} />}
+        </span>
+        <span className="flex w-full items-center gap-1.5 overflow-hidden">
+          <StatusPill status={l.status} />
+          <NoteBadge lead={l} />
+          <ArriveeBadge createdAt={l.createdAt} compact />
+        </span>
+      </button>
+      <CallAction phone={l.phone} name={l.name} label={`Appeler ${l.name || "ce client"}`} className="mr-2.5 ml-2 w-12 h-12 shrink-0 rounded-full bg-[#e9f6ee] text-[#15883e] inline-flex items-center justify-center active:bg-[#cfead9]">
+        <Phone size={20} />
+      </CallAction>
+    </div>
+  );
+});
+
+// Bas de la liste : la suite arrive toute seule en descendant.
+const Suite = ({ onVu, cle }: { onVu: () => void; cle: number }) => {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const f = useRef(onVu);
+  f.current = onVu;
+  useEffect(() => {
+    const o = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && f.current(), { rootMargin: "900px" });
+    if (ref.current) o.observe(ref.current);
+    return () => o.disconnect();
+  }, [cle]);
+  return <p ref={ref} className="py-4 text-center text-[14px] text-gray-400">La suite arrive…</p>;
+};
+
 export default function MobileLeads(props: Props) {
-  useLockZoom();
-  const { leads, all, total, query, onQuery, rappelsOnly, onRappelsOnly, lateCount } = props;
+  const { leads, all, total, query, onQuery, lateCount, onglet: tab, personnes, filtres } = props;
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"liste" | "agenda" | "notifs" | "actus">("liste");
-  const { unread: unreadNotifs } = useNotifs();
-  // Onglet « Actus » (veille aides) : seulement pour la famille et le compte contact.
-  const canNews = NEWS_VIEWERS.includes(props.email.toLowerCase());
-  const unreadNews = useUnreadNews(canNews);
-  // Liste rangée par groupe : 10 clients par groupe au départ, « Voir les autres » en ajoute 20.
-  const [parGroupe, setParGroupe] = useState<Record<string, number>>({});
+  // Groupe affiché seul (pastilles du haut) ; vide = tous les groupes, les premiers clients de chacun.
+  const [groupe, setGroupe] = useState("");
+  const [combien, setCombien] = useState(PAR_PAGE);
+  useEffect(() => setCombien(PAR_PAGE), [groupe, query]);
+  useEffect(() => majTel({ retard: lateCount }), [lateCount]);
   const [callApp, setCallAppState] = useState<CallApp>(readCallApp);
   const [toast, setToast] = useState("");
   const setCallApp = (a: CallApp) => {
@@ -750,21 +722,22 @@ export default function MobileLeads(props: Props) {
         ";end";
     }
   };
-  const topRef = useRef<HTMLDivElement>(null);
   const openLead = useMemo(() => (openId ? all.find((l) => l.id === openId) ?? null : null), [all, openId]);
-  useEffect(() => setParGroupe({}), [query]);
-  // Les rappels ont leur propre onglet « À rappeler » : la liste Clients n'est plus filtrée par rappel.
+  // Notification, recherche, planning : le client s'ouvre dans cette fiche simple.
+  const allRef = useRef(all);
+  allRef.current = all;
   useEffect(() => {
-    if (rappelsOnly) onRappelsOnly(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    enregistrerFicheSimple((id) => {
+      if (!allRef.current.some((l) => l.id === id)) return false;
+      setOpenId(id);
+      return true;
+    });
+    return () => enregistrerFicheSimple(null);
   }, []);
+  useEffect(() => {
+    if (openId) noterRecent(openId);
+  }, [openId]);
   const { groups, groupIdOf } = props;
-  const groupCounts = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const l of leads) m.set(groupIdOf(l), (m.get(groupIdOf(l)) ?? 0) + 1);
-    return m;
-  }, [leads, groupIdOf]);
-  const shown = leads;
   // Clients de chaque groupe, dans l'ordre des groupes du tableau (groupes vides masqués).
   const parGroupeListe = useMemo(() => {
     const m = new Map<string, Lead[]>();
@@ -776,112 +749,101 @@ export default function MobileLeads(props: Props) {
     return groups.filter((g) => (m.get(g.id)?.length ?? 0) > 0).map((g) => ({ g, rows: m.get(g.id)! }));
   }, [leads, groups, groupIdOf]);
 
+  const seul = parGroupeListe.find((x) => x.g.id === groupe);
+  const visibles = seul ? [seul] : parGroupeListe;
+  const puce = (on: boolean) => `inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-bold ${on ? "border-[#1f4b7f] bg-[#1f4b7f] text-white" : "border-[#e0e5ec] bg-white text-gray-700"}`;
+  const choisirGroupe = (id: string) => {
+    setGroupe(id);
+    window.scrollTo({ top: 0 });
+  };
+
   return (
     <CallCtx.Provider value={{ app: callApp, copy: copyNumber, setApp: setCallApp }}>
-    <div ref={topRef} className="pb-28" style={{ touchAction: "pan-x pan-y" }}>
-      <div className="pt-1 pb-2">
-        {tab === "liste" && (
-          <>
-            <div className="relative">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                value={query}
-                onChange={(e) => onQuery(e.target.value)}
-                placeholder="Nom, téléphone, e-mail, code postal…"
-                className="w-full text-base bg-white border-2 border-gray-200 rounded-2xl pl-10 pr-10 py-2.5 outline-none focus:border-orange-400"
-              />
-              {query && (
-                <button onClick={() => onQuery("")} aria-label="Effacer" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center text-gray-400">
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-            <div className="flex items-center justify-between mt-1.5">
-              <p className="text-[11px] text-gray-400">
-                {tab === "liste" ? shown.length : leads.length} sur {total} client{total > 1 ? "s" : ""}
-              </p>
-              <button onClick={props.onToTable} className="text-[11px] font-semibold text-gray-500 underline">
-                Voir en tableau
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      {tab === "notifs" && (
-        <div className="rounded-2xl bg-white p-2 shadow-sm">
-          <NotifsFeed
-            onOpen={(n) => {
-              if (n.leadId) openNotifTarget(n);
-              else if (n.url.includes("#planning")) {
-                window.location.hash = "planning";
-                window.location.reload();
-              }
-            }}
-          />
-        </div>
-      )}
-      {tab === "actus" && (
-        <div className="-mx-2 sm:-mx-4">
-          <Suspense fallback={<p className="text-sm text-gray-400 py-10 text-center">Chargement…</p>}>
-            <ActusCRM />
-          </Suspense>
-        </div>
-      )}
+    <div style={{ touchAction: "pan-x pan-y" }}>
       {tab === "agenda" && <AgendaView all={all} email={props.email} onOpen={setOpenId} onStatus={props.onStatus} onPatch={props.onPatch} />}
 
       {tab === "liste" && (
       <>
-      {parGroupeListe.map(({ g, rows }) => {
-        const n = parGroupe[g.id] ?? 10;
-        return (
-          <section key={g.id} className="mt-4 first:mt-1">
-            <h2 className="mb-1.5 flex items-center gap-2 px-1">
-              <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} />
-              <span className="text-[15px] font-extrabold text-gray-900 truncate">{g.title}</span>
-              <span className="ml-auto shrink-0 rounded-full bg-gray-200/70 px-2 py-0.5 text-[12px] font-bold text-gray-600">{rows.length}</span>
-            </h2>
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100 overflow-hidden" style={{ borderLeft: `4px solid ${g.color}` }}>
-              {rows.slice(0, n).map((l) => {
-          const tel = telHref(l.phone);
-              const time = l.fields[RAPPEL_HEURE_KEY] ?? "";
-              const late = !!l.rappelLe && rappelEnRetard(l.rappelLe, time);
-              return (
-                <div key={l.id} className="flex items-center gap-2.5 pl-3 pr-2 py-2">
-                  <button onClick={() => setOpenId(l.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left active:opacity-70">
-                    <span className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-[#2b5a8f] to-[#173a5e] text-white text-[13px] font-bold flex items-center justify-center">
-                      {initiales(l.name)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold text-[15px] leading-tight text-gray-900 truncate">{l.name || "Sans nom"}</span>
-                      <span className="mt-1 flex items-center gap-1.5">
-                        <StatusPill status={l.status} />
-                        <NoteBadge lead={l} />
-                        <ArriveeBadge createdAt={l.createdAt} />
-                        {l.rappelLe && <BellRing size={13} className={late ? "text-[#dc2626]" : "text-[#d97706]"} />}
-                      </span>
-                    </span>
-                  </button>
-                  {tel && (
-                    <CallAction phone={l.phone} name={l.name} className="w-10 h-10 shrink-0 rounded-full bg-[#edf2f8] text-[#1f4b7f] inline-flex items-center justify-center active:scale-95 transition">
-                      <Phone size={18} />
-                    </CallAction>
-                  )}
-                </div>
-              );
-              })}
-            </div>
-            {rows.length > n && (
-              <button onClick={() => setParGroupe((m) => ({ ...m, [g.id]: n + 20 }))} className="mt-1 w-full text-sm font-bold text-[#1f4b7f] py-2">
-                Voir les {rows.length - n} autres de « {g.title} »
+      <div className="sticky z-10 -mx-2 -mt-2 bg-[#f6f7fb] px-2 pb-2.5 pt-2" style={{ top: "calc(52px + env(safe-area-inset-top))" }}>
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              value={query}
+              onChange={(e) => onQuery(e.target.value)}
+              placeholder="Nom, téléphone, ville"
+              aria-label="Chercher un client"
+              enterKeyHint="search"
+              className="h-12 w-full text-base bg-white border border-[#e0e5ec] rounded-2xl pl-11 pr-10 outline-none focus:border-[#1f4b7f]"
+            />
+            {query && (
+              <button onClick={() => onQuery("")} aria-label="Effacer" className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-gray-400">
+                <X size={18} />
               </button>
             )}
+          </div>
+          {personnes.length > 0 && (
+            <label className={`relative inline-flex h-12 max-w-[34%] shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-[14px] font-bold ${props.personne ? "border-[#1f4b7f] bg-[#edf2f8] text-[#1f4b7f]" : "border-[#e0e5ec] bg-white text-gray-600"}`}>
+              <UserRound size={18} className="shrink-0" />
+              {props.personne && <span className="truncate">{personnes.find((x) => x.key === props.personne)?.label}</span>}
+              <select value={props.personne} aria-label="Clients de qui ?" onChange={(e) => props.onPersonne(e.target.value)} className="absolute inset-0 h-full w-full opacity-0">
+                <option value="">Tout le monde</option>
+                {personnes.map((x) => (
+                  <option key={x.key} value={x.key}>
+                    {x.label} ({x.n})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        <div className="-mx-2 mt-2 flex gap-1.5 overflow-x-auto no-scrollbar px-2">
+          <button onClick={() => (filtres.find((x) => x.on)?.f(), choisirGroupe(""))} className={puce(!groupe && !filtres.some((x) => x.on))}>
+            Tous
+          </button>
+          {filtres.filter((x) => x.v > 0 || x.on).map((x) => (
+            <button key={x.k} onClick={x.f} className={puce(x.on)}>
+              {x.t} <span className="opacity-60">{x.v}</span>
+            </button>
+          ))}
+          {parGroupeListe.length > 1 &&
+            parGroupeListe.map(({ g, rows }) => (
+              <button key={g.id} onClick={() => choisirGroupe(groupe === g.id ? "" : g.id)} className={puce(groupe === g.id)}>
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.color }} />
+                {g.title} <span className="opacity-60">{rows.length}</span>
+              </button>
+            ))}
+        </div>
+      </div>
+
+      {visibles.map(({ g, rows }) => {
+        const n = seul ? combien : PAR_GROUPE;
+        return (
+          <section key={g.id} className="mb-5">
+            {!seul && (
+              <h2 className="mb-2 flex items-center gap-2 px-1">
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} />
+                <span className="text-[16px] font-extrabold text-gray-900 truncate">{g.title}</span>
+                <span className="ml-auto shrink-0 text-[14px] font-bold text-gray-400">{rows.length}</span>
+              </h2>
+            )}
+            <div className="bg-white rounded-2xl border border-[#e6eaf2] divide-y divide-gray-100 overflow-hidden">
+              {rows.slice(0, n).map((l) => (
+                <LigneClient key={l.id} l={l} onOpen={setOpenId} />
+              ))}
+              {!seul && rows.length > n && (
+                <button onClick={() => choisirGroupe(g.id)} className="h-12 w-full text-[15px] font-bold text-[#1f4b7f] active:bg-gray-50">
+                  Voir les {rows.length} clients
+                </button>
+              )}
+            </div>
+            {seul && rows.length > n && <Suite onVu={() => setCombien((c) => c + PAR_PAGE)} cle={n} />}
           </section>
         );
       })}
-      <div>
-        {shown.length === 0 && <p className="text-center text-gray-400 text-sm py-10">Aucun client ne correspond.</p>}
-      </div>
+      {leads.length === 0 && (
+        <p className="text-center text-gray-500 text-[15px] py-10">{total === 0 ? "Aucun client pour l'instant. Touchez + pour en ajouter un." : "Aucun client ne correspond."}</p>
+      )}
       </>
       )}
 
@@ -903,57 +865,8 @@ export default function MobileLeads(props: Props) {
         />
       )}
 
-      {/* Barre d'onglets en bas, comme une appli : Clients, Rappels, + Nouveau, Notifs, Actus */}
-      {!openLead && (
-        <nav
-          className="fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-4px_16px_rgba(16,24,40,0.06)]"
-          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-        >
-          <div className="flex items-end justify-around px-1 h-16">
-            {(
-              [
-                ["liste", "Clients", Users, 0],
-                ["agenda", "Rappels", AlarmClock, lateCount],
-                ["+", "", Plus, 0],
-                ["notifs", "Notifs", Bell, unreadNotifs],
-                ...(canNews ? [["actus", "Actus", Newspaper, unreadNews]] : []),
-              ] as [typeof tab | "+", string, typeof Users, number][]
-            ).map(([k, label, Icon, badge]) =>
-              k === "+" ? (
-                props.onAddLead ? (
-                  <button
-                    key="+"
-                    onClick={props.onAddLead}
-                    aria-label="Nouveau client"
-                    className="-mt-6 mb-2 w-14 h-14 rounded-full inline-flex items-center justify-center text-white shadow-lg active:scale-95 transition"
-                    style={{ background: "var(--brand-grad-2)" }}
-                  >
-                    <Plus size={28} strokeWidth={3} />
-                  </button>
-                ) : null
-              ) : (
-                <button
-                  key={k}
-                  onClick={() => {
-                    setTab(k as typeof tab);
-                    window.scrollTo({ top: 0 });
-                  }}
-                  className={`relative flex-1 h-full inline-flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${tab === k ? "text-[#1f4b7f]" : "text-gray-400"}`}
-                >
-                  <Icon size={22} strokeWidth={tab === k ? 2.5 : 2} />
-                  {label}
-                  {badge > 0 && (
-                    <span className="absolute top-1.5 left-1/2 ml-2 min-w-[18px] rounded-full bg-[#dc2626] text-white text-[10px] font-black px-1 leading-[18px] text-center">{badge}</span>
-                  )}
-                </button>
-              ),
-            )}
-          </div>
-        </nav>
-      )}
-
       {toast && (
-        <div className="fixed left-3 right-3 bottom-20 z-[60] rounded-2xl bg-gray-900 text-white text-sm font-semibold px-4 py-3 shadow-2xl" role="status" onClick={() => setToast("")}>
+        <div className="fixed left-3 right-3 bottom-24 z-[60] rounded-2xl bg-gray-900 text-white text-sm font-semibold px-4 py-3 shadow-2xl" role="status" onClick={() => setToast("")}>
           {toast}
         </div>
       )}

@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { ongletClasse } from "@/components/BarrePage";
 import { CalendarDays, HardHat } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { crmFirestore } from "@/lib/crmDb";
 import { TOTALS_VIEWERS } from "@/lib/crm";
 import { baremeOf } from "@/lib/chantiers";
@@ -22,7 +23,9 @@ const CLE = "crm-chantiers-onglet";
 
 export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: string; onOpenLead: (id: string) => void; ongletDepart?: Onglet }) {
   const admin = TOTALS_VIEWERS.includes(email.toLowerCase());
-  const [onglet, setOngletState] = useState<Onglet>(() => {
+  // Téléphone : une page par sujet (« Planning » et « Nos poseurs » dans « Plus »), pas d'onglets en plus.
+  const tel = useIsMobile();
+  const [ongletOrdi, setOngletState] = useState<Onglet>(() => {
     if (!admin) return "calendrier";
     if (ongletDepart) return ongletDepart;
     try {
@@ -31,6 +34,7 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
       return "calendrier";
     }
   });
+  const onglet: Onglet = tel ? (admin && ongletDepart) || "calendrier" : ongletOrdi;
   const setOnglet = (o: Onglet) => {
     setOngletState(o);
     try {
@@ -80,7 +84,8 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
 
   return (
     <div className="w-full space-y-3">
-      {admin && (
+      {tel && erreur && <p className="text-[15px] font-semibold text-red-600">{erreur}</p>}
+      {admin && !tel && (
         <div data-barre-page="" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
           {ONGLETS.map(({ k, label, I, info }) => (
             <button
@@ -100,7 +105,7 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
         {/* « Nos poseurs » reste chargé (calcul des poses prévues pour le calendrier), cachées sur l'onglet Calendrier. */}
         {admin && (
           <div className={onglet === "tournees" ? "" : "hidden"}>
-            <NosPoseurs email={email} onPlan={onPlan} datesPose={datesPose} baremes={baremes} installes={installes} onFixer={fixer} onOpenLead={onOpenLead} />
+            <NosPoseurs visible={onglet === "tournees"} email={email} onPlan={onPlan} datesPose={datesPose} baremes={baremes} installes={installes} onFixer={fixer} onOpenLead={onOpenLead} />
           </div>
         )}
       </Suspense>

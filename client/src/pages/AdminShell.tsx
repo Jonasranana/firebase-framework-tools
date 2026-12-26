@@ -43,6 +43,9 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import AideRubrique from "@/components/AideRubrique";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAdminTheme, type Theme } from "@/lib/crmTheme";
+import AppliTelephone, { RetourAppli } from "@/components/AppliTelephone";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { poserAdresse, poserEcran, versionOrdi } from "@/lib/telephone";
 import { allItems, useSidebar, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -155,7 +158,7 @@ export function rememberPage(p: AdminPage, item?: SideItem | null) {
   try {
     localStorage.setItem("admin-page", p);
     localStorage.setItem("admin-view", item?.kind === "view" ? item.id : "");
-    window.history.replaceState(null, "", item?.kind === "view" ? `#view-${item.id}` : `#${p}`);
+    poserAdresse(item?.kind === "view" ? `#view-${item.id}` : `#${p}`);
   } catch {
     /* non essentiel */
   }
@@ -340,6 +343,13 @@ export default function AdminShell({
   renderPage: (page: AdminPage, item: SideItem | null, tools: PageTools) => React.ReactNode;
   headerExtra?: React.ReactNode;
 }) {
+  // Téléphone : une vraie appli (components/AppliTelephone.tsx), sauf si « Version ordinateur » est choisie.
+  const appli = useIsMobile();
+  const [ordiSurTel] = useState(() => {
+    const v = versionOrdi() && navigator.maxTouchPoints > 0 && Math.min(window.screen.width, window.screen.height) < 768;
+    if (v) poserEcran("ordi");
+    return v;
+  });
   const [compact, setCompact] = useState(() => {
     try {
       return localStorage.getItem("admin-menu-compact") === "1";
@@ -402,41 +412,6 @@ export default function AdminShell({
     f();
     addEventListener("scroll", f, { passive: true });
     return () => removeEventListener("scroll", f);
-  }, []);
-  // Téléphone, comme une appli : le menu s'ouvre tout seul à l'arrivée (une fois par visite, sauf lien direct
-  // vers une page), et un glissement du doigt depuis le bord gauche l'ouvre à tout moment.
-  useEffect(() => {
-    if (window.innerWidth >= 768) return;
-    try {
-      const h = window.location.hash.replace("#", "");
-      if (!sessionStorage.getItem("crm-menu-auto") && (!h || h === "leads")) {
-        sessionStorage.setItem("crm-menu-auto", "1");
-        setDrawer(true);
-      }
-    } catch {
-      /* non essentiel */
-    }
-    let x0 = -1;
-    let y0 = 0;
-    const debut = (e: TouchEvent) => {
-      const t = e.touches[0];
-      x0 = t && t.clientX < 22 ? t.clientX : -1;
-      y0 = t?.clientY ?? 0;
-    };
-    const glisse = (e: TouchEvent) => {
-      if (x0 < 0) return;
-      const t = e.touches[0];
-      if (t && t.clientX - x0 > 55 && Math.abs(t.clientY - y0) < 45) {
-        x0 = -1;
-        setDrawer(true);
-      }
-    };
-    addEventListener("touchstart", debut, { passive: true });
-    addEventListener("touchmove", glisse, { passive: true });
-    return () => {
-      removeEventListener("touchstart", debut);
-      removeEventListener("touchmove", glisse);
-    };
   }, []);
   const [overlay, setOverlay] = useState<SideItem | null>(null);
   const { config, save, loaded, error } = useSidebar(email);
@@ -535,8 +510,28 @@ export default function AdminShell({
     />
   );
 
+  if (appli)
+    return (
+      <AppliTelephone
+        email={email}
+        userName={userName || email}
+        page={page}
+        activeItem={activeItem}
+        title={title}
+        config={config}
+        theme={theme}
+        basculerTheme={basculerTheme}
+        onNavigate={onNavigate}
+        onSignOut={onSignOut}
+        attente={waitingView}
+      >
+        <ErrorBoundary key={activeId || page} page>{renderPage(page, activeItem, tools)}</ErrorBoundary>
+      </AppliTelephone>
+    );
+
   return (
     <div className={`min-h-screen flex bg-[#f6f7fb]`} dir="ltr">
+      {ordiSurTel && <RetourAppli />}
       {/* Menu fixe (ordinateur) */}
       <aside
         className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen bg-white border-r border-gray-100 ${resizing ? "" : "transition-[width]"} ${
