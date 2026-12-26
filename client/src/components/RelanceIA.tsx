@@ -1,3 +1,4 @@
+import { chargerFonctions } from "@/lib/demo";
 import { useEffect, useState } from "react";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { LEAD_STATUSES, NEWS_VIEWERS, whatsappHref, type Lead, type LeadNote } from "@/lib/crm";
@@ -79,7 +80,7 @@ export const isIaNote = (n: LeadNote) => (n as { kind?: string }).kind === "ia";
 
 async function callFn<T>(name: string, data?: unknown): Promise<T> {
   const app = await getEspaceProApp();
-  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const { getFunctions, httpsCallable } = await chargerFonctions();
   const fn = httpsCallable(getFunctions(app, "europe-west9"), name, { timeout: 120000 });
   return (await fn(data)).data as T;
 }

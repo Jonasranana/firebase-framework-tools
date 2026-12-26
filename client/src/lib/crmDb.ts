@@ -1,3 +1,4 @@
+import { DEMO } from "@/lib/demo";
 import { getEspaceProApp } from "@/lib/espacePro";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -12,6 +13,7 @@ let dbPromise: Promise<{ m: typeof import("firebase/firestore"); db: any }> | nu
 export function crmFirestore() {
   if (!dbPromise) {
     dbPromise = (async () => {
+      if (DEMO) return (await import("@/demo/base")).baseDemo;
       const t0 = performance.now();
       const app = await getEspaceProApp();
       const m = await import("firebase/firestore");

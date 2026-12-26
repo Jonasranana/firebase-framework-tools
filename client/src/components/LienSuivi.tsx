@@ -1,3 +1,4 @@
+import { chargerFonctions } from "@/lib/demo";
 import { useState } from "react";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { lienSms, TEL_IP5 } from "@/lib/relances";
@@ -19,7 +20,7 @@ export default function LienSuivi({ lead }: { lead: Lead; email?: string }) {
     setMsg("");
     try {
       const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await import("firebase/functions");
+      const { getFunctions, httpsCallable } = await chargerFonctions();
       const r: any = await httpsCallable(getFunctions(app, "europe-west9"), "creerLienSuivi")({ leadId: lead.id });
       setInfo({ url: `https://ip5energie.fr/suivi/${r.data.jeton}`, vues: r.data.vues ?? 0, vuLe: r.data.vuLe ?? "" });
     } catch (e: any) {

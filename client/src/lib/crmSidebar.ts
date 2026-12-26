@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DEMO } from "@/lib/demo";
 import { crmFirestore } from "@/lib/crmDb";
 import type { LeadFilter, LeadSort } from "@/lib/crmFilters";
 
@@ -93,7 +94,7 @@ export const DEFAULT_SIDEBAR: SideConfig = {
       id: "f_tableau",
       title: "Tableau IP5",
       color: "#579bfc",
-      items: [item("leads", "Pac Pac"), item("pacarchive", "Les archives de Pac Pac"), item("artisans", "Artisans"), item("activite", "Activité de l'équipe"), item("parrainage", "Parrainage")],
+      items: [item("leads", DEMO ? "Clients" : "Pac Pac"), item("pacarchive", "Les archives de Pac Pac"), item("artisans", "Artisans"), item("activite", "Activité de l'équipe"), item("parrainage", "Parrainage")],
     },
     {
       id: "f_crm",

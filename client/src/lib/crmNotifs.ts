@@ -1,3 +1,4 @@
+import { chargerFonctions } from "@/lib/demo";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { useEffect, useState } from "react";
 import { getEspaceProApp } from "@/lib/espacePro";
@@ -30,7 +31,7 @@ const emit = (s: State) => {
 
 async function call(data: Record<string, unknown>) {
   const app = await getEspaceProApp();
-  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const { getFunctions, httpsCallable } = await chargerFonctions();
   return (await httpsCallable(getFunctions(app, "europe-west9"), "crmNotifs")(data)).data as { items?: CrmNotif[]; unread?: number };
 }
 

@@ -1,3 +1,4 @@
+import { chargerFonctions } from "@/lib/demo";
 import NomClient from "@/components/NomClient";
 import { useRechercheDemandee } from "@/lib/ficheClient";
 import React, { lazy, Suspense, useEffect, useState, useMemo, type ReactNode } from "react";
@@ -321,7 +322,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
   const syncToPacPac = async () => {
     try {
       const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await import("firebase/functions");
+      const { getFunctions, httpsCallable } = await chargerFonctions();
       const functions = getFunctions(app, "europe-west9");
       const syncFn = httpsCallable<void, { success: boolean; updatedCount: number }>(
         functions,
@@ -340,7 +341,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
 
     try {
       const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await import("firebase/functions");
+      const { getFunctions, httpsCallable } = await chargerFonctions();
       const functions = getFunctions(app, "europe-west9");
       const listFn = httpsCallable<void, { items: PraimyDossier[] }>(functions, "listPraimyDossiers");
       const res = await listFn();

@@ -1,3 +1,4 @@
+import { DEMO, chargerFonctions } from "@/lib/demo";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import BrandLoader from "@/components/BrandLoader";
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -317,7 +318,7 @@ type MsgTemplate = { key: string; subject: string; sms: string; name?: string };
 
 export async function callFn<T>(name: string, data?: unknown): Promise<T> {
   const app = await getEspaceProApp();
-  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const { getFunctions, httpsCallable } = await chargerFonctions();
   const fn = httpsCallable(getFunctions(app, "europe-west9"), name);
   return (await fn(data)).data as T;
 }
@@ -469,7 +470,7 @@ export const LeadSheet = ({
     setError("");
     try {
       const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await import("firebase/functions");
+      const { getFunctions, httpsCallable } = await chargerFonctions();
       const functions = getFunctions(app, "europe-west9");
       const exportFn = httpsCallable<{ leadId: string }, { success: boolean; clientId: string }>(
         functions,
@@ -1260,7 +1261,7 @@ function ExportDriveModal({
 
     try {
       const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await import("firebase/functions");
+      const { getFunctions, httpsCallable } = await chargerFonctions();
       const functions = getFunctions(app, "europe-west9");
       const exportDriveFn = httpsCallable<
         { folderName: string; leadIds: string[]; archiveAfter: boolean },
@@ -1461,7 +1462,7 @@ export default function LeadsCRM({
   // Personnes proposées dans le filtre « Personne » : l'équipe + les commerciaux de Monday.
   const people: Person[] = useMemo(() => {
     const team = Object.entries(ROOT_ADMINS).map(([mail, name]) => ({ key: mail, label: name, emails: [mail] }));
-    const extra = ["Mebarek", "Julien"].map((n) => ({ key: n.toLowerCase(), label: n, emails: [] as string[] }));
+    const extra = (DEMO ? ["Camille", "Nadia", "Thomas"] : ["Mebarek", "Julien"]).map((n) => ({ key: n.toLowerCase(), label: n, emails: [] as string[] }));
     return [...team, ...extra];
   }, []);
   const [filters, setFilters] = useState<LeadFilter[]>(boardView?.filters ?? []);
@@ -1992,6 +1993,7 @@ export default function LeadsCRM({
   const groupesOuvertsLeger = useMemo(() => {
     if (!appareilLeger || grouping) return undefined;
     // Autres tableaux (ex. « 🤖 Appels robot ») : tout ouvert sauf « ❌ Pas bons ».
+    if (DEMO) return groups.map((g) => g.id);
     if (boardId !== LEADS_BOARD_ID) return groups.filter((g) => !/pas_bons/.test(g.id)).map((g) => g.id);
     return groups.filter((g) => g.id === "nouveaux" || mesGroupes.includes(g.id)).map((g) => g.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,3 +1,4 @@
+import { chargerFonctions } from "@/lib/demo";
 import { useEffect, useMemo, useState } from "react";
 import {
   Phone,
@@ -154,7 +155,7 @@ const MailSender = ({ artisan }: { artisan: Artisan }) => {
     setFeedback(null);
     try {
       const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await import("firebase/functions");
+      const { getFunctions, httpsCallable } = await chargerFonctions();
       await httpsCallable(getFunctions(app, "europe-west9"), "sendArtisanMessage")({
         artisanId: artisan.id,
         template: tpl,
@@ -312,7 +313,7 @@ const ArtisanSheet = ({
     if (!artisan || !text) return;
     run(async () => {
       const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await import("firebase/functions");
+      const { getFunctions, httpsCallable } = await chargerFonctions();
       await httpsCallable(getFunctions(app, "europe-west9"), "postUpdate")({ kind: "artisan", id: artisan.id, text });
       setNoteText("");
     }, "Impossible d'ajouter la mise à jour.");

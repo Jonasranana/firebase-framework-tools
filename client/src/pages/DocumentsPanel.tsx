@@ -1,3 +1,4 @@
+import { chargerFichiers } from "@/lib/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -133,7 +134,7 @@ export default function DocumentsPanel({
       if (original.size > 50 * 1024 * 1024) return fail("Plus de 50 Mo");
       const file = original; // jamais de compression : le document reste exactement tel qu'envoyé
       const app = await getEspaceProApp();
-      const st = await import("firebase/storage");
+      const st = await chargerFichiers();
       const { m, db } = await crmFirestore();
       const folder = `crm/${ownerType === "lead" ? "leads" : "artisans"}/${ownerId}`;
       const path = `${folder}/${Date.now()}_${safeName(file.name)}`;

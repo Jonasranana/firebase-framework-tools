@@ -1,5 +1,6 @@
 // « Application du poseur » (demande de Jonas du 23/12) : à droite, exactement ce que le poseur voit
 // sur son téléphone ; à gauche, son lien personnel à lui envoyer. Rien ne part tout seul.
+import { chargerFonctions } from "@/lib/demo";
 import { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink, Loader2, MessageCircle, RefreshCw, X } from "lucide-react";
 import { getEspaceProApp } from "@/lib/espacePro";
@@ -7,7 +8,7 @@ import type { Poseur } from "@/lib/poseurs";
 
 const jeton = async (poseurId: string, changer = false): Promise<{ jeton: string; vuLe: string }> => {
   const app = await getEspaceProApp();
-  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const { getFunctions, httpsCallable } = await chargerFonctions();
   return (await httpsCallable(getFunctions(app, "europe-west9"), "poseurLien")({ poseurId, changer })).data as any;
 };
 

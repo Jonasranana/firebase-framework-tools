@@ -22,6 +22,7 @@ import { useLeads } from "@/lib/crmStore";
 import { useTeam } from "@/lib/crmTeam";
 import type { Theme } from "@/lib/crmTheme";
 import { clientsRecents, ouvrirClient } from "@/lib/ficheClient";
+import { DEMO } from "@/lib/demo";
 import { PAGES_ARCHIVES, pagesCachees } from "@/lib/pagesCrm";
 import { RAPPEL_HEURE_KEY } from "@/lib/rappel";
 import { changerVersion, majTel, poserEcran, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
@@ -416,12 +417,14 @@ function EcranPlus({
       ))}
 
       <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-[#e6eaf2] bg-white">
+        {!DEMO && <>
         <button onClick={() => aller("automatismes")} className={ligne}>
           <Zap size={20} className="text-gray-500" /> <span className="flex-1">Automatismes</span> <ChevronRight size={18} className="text-gray-300" />
         </button>
         <button onClick={() => aller("archivage")} className={ligne}>
           <Archive size={20} className="text-gray-500" /> <span className="flex-1">Archives</span> <ChevronRight size={18} className="text-gray-300" />
         </button>
+        </>}
         <button onClick={() => setFeuille("sortir")} className={`${ligne} !text-red-600`}>
           <LogOut size={20} /> Se déconnecter
         </button>
@@ -429,7 +432,7 @@ function EcranPlus({
 
       {feuille === "appel" && <FeuilleAppel onFermer={() => setFeuille("")} />}
       {feuille === "sortir" && (
-        <FeuilleBas titre="Se déconnecter ?" sousTitre={`Compte ${email}. Il faudra se reconnecter avec Google.`} onFermer={() => setFeuille("")}>
+        <FeuilleBas titre="Se déconnecter ?" sousTitre={`Compte ${email}. ${DEMO ? "La démonstration sera fermée." : "Il faudra se reconnecter avec Google."}`} onFermer={() => setFeuille("")}>
           <div className="grid grid-cols-2 gap-2">
             <button onClick={() => setFeuille("")} className="h-12 rounded-2xl bg-[#f1f4f8] text-[16px] font-bold text-gray-800 active:bg-[#e6ecf4]">Rester</button>
             <button onClick={onSignOut} className="h-12 rounded-2xl bg-[#dc2626] text-[16px] font-bold text-white active:bg-[#b91c1c]">Se déconnecter</button>

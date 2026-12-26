@@ -1,3 +1,4 @@
+import { chargerFonctions } from "@/lib/demo";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, Clock, Lightbulb, RefreshCw, Search } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
@@ -19,7 +20,7 @@ type Filtre = "tous" | "actifs" | "coupes" | "regles" | "idees";
 
 async function appeler(data: Record<string, unknown>): Promise<Donnees> {
   const app = await getEspaceProApp();
-  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const { getFunctions, httpsCallable } = await chargerFonctions();
   const r: any = await httpsCallable(getFunctions(app, "europe-west9"), "automatismes")(data);
   return r.data as Donnees;
 }

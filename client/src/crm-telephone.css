@@ -12,6 +12,9 @@ html.crm-appli * { scrollbar-width: none; }
 html.crm-appli [data-barre-page] button { min-height: 38px; }
 html.crm-appli [data-barre-page] > [data-texte-barre]:not(:only-child) { display: none; }
 html.crm-appli main[data-crm-page] { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+/* Barre « Envoyer » des formulaires de chantier : au-dessus de la barre du bas, jamais derrière. */
+html.crm-appli main[data-crm-page] [data-envoi-terrain] { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+html.crm-clavier main[data-crm-page] [data-envoi-terrain] { bottom: 0.5rem; }
 
 .tel-barre { transition: transform .2s ease; }
 html.crm-clavier .tel-barre { transform: translateY(130%); }
