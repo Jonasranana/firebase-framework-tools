@@ -6,9 +6,10 @@ import { DEFAULT_LEAD_GROUPS, NEWS_VIEWERS, STATS_VIEWERS, type Lead, type LeadG
 // de Jonas du 24/12 : « que tout soit relié »). N'importe quel écran appelle
 // ouvrirClient(id) ; la fiche et la bulle sont affichées par components/ClientHote.tsx.
 // ─────────────────────────────────────────────────────────────────────────
-export type DemandeClient = { id: string; bulle?: boolean; updates?: boolean };
+// « complete » : téléphone, la fiche détaillée (sinon la fiche simple de l'appli).
+export type DemandeClient = { id: string; bulle?: boolean; updates?: boolean; complete?: boolean };
 
-export const ouvrirClient = (id: string, o: { bulle?: boolean; updates?: boolean } = {}) =>
+export const ouvrirClient = (id: string, o: Omit<DemandeClient, "id"> = {}) =>
   window.dispatchEvent(new CustomEvent<DemandeClient>("crm-client", { detail: { id, ...o } }));
 
 // Aller sur une page du CRM ; « recherche » y filtre tout de suite sur le client.

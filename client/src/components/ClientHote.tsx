@@ -6,6 +6,7 @@ import { crmFirestore } from "@/lib/crmDb";
 import { chrono } from "@/lib/chrono";
 import { CRM_LEADS_COLLECTION, LEADS_BOARD_ID, leadFromDoc, type Lead, type LeadNote } from "@/lib/crm";
 import { allerPage, noterRecent, ouvrirClient, tableauAffiche, type DemandeClient } from "@/lib/ficheClient";
+import { ouvrirFicheSimple, useRetour } from "@/lib/telephone";
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 
 // La fiche et la bulle d'un client, affichées par-dessus n'importe quelle page du CRM.
@@ -37,6 +38,7 @@ export default function ClientHote({ email }: { email: string }) {
       const d = (e as CustomEvent<DemandeClient>).detail;
       if (!d?.id) return;
       setMessage("");
+      if (!d.bulle && !d.complete && ouvrirFicheSimple(d.id)) return setDemande(null);
       if (!d.bulle) chrono.debut("ouverture-fiche");
       setDemande(d);
     };
@@ -72,6 +74,7 @@ function ClientOuvert({ email, demande, setDemande, setMessage }: { email: strin
   // Fiche pas encore arrivée dans la liste (lien d'un mail, téléphone) : lue seule, tout de suite.
   const [seule, setSeule] = useState<Lead | null>(null);
   const fermer = useCallback(() => setDemande(null), [setDemande]);
+  useRetour(!!demande, fermer);
   useEffect(() => {
     if (error) setMessage(error);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -40,6 +40,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import MobileLeads from "./MobileLeads";
+import { majTel, useTel } from "@/lib/telephone";
 import LeadsListe from "./LeadsListe";
 import DossiersBoard, { findEtapeColumn, etapeOptions } from "./DossiersBoard";
 import ClientSpaceDashboard from "./ClientSpaceDashboard";
@@ -1445,7 +1446,7 @@ export default function LeadsCRM({
   // Sur téléphone, la version simple (liste de cartes) s'ouvre par défaut ; « Voir en tableau » garde le tableau (choix mémorisé).
   const [view, setView] = useState<"tableau" | "liste" | "colonnes" | "mobile" | "dossiers">(() => {
     try {
-      if (isMobile) return localStorage.getItem("crm-mobile-simple") !== "0" ? "mobile" : "tableau";
+      if (isMobile) return "mobile";
       if (vueFixe) return "tableau";
       return localStorage.getItem("crm-leads-view") === "liste" ? "liste" : "tableau";
     } catch {
@@ -1552,7 +1553,6 @@ export default function LeadsCRM({
     setView(v);
     try {
       localStorage.setItem("crm-leads-view", v);
-      localStorage.setItem("crm-mobile-simple", v === "mobile" ? "1" : "0");
     } catch {
       /* préférence non essentielle */
     }
@@ -2166,6 +2166,14 @@ export default function LeadsCRM({
 
   const total = leads?.length ?? 0;
 
+  // Téléphone : « + » de la barre du bas → « Un client ».
+  const tel = useTel();
+  useEffect(() => {
+    if (!isMobile || !tel.nouveau || boardId !== LEADS_BOARD_ID) return;
+    setAjoutDans("");
+    majTel({ nouveau: 0 });
+  }, [tel.nouveau]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const attribCol = boardId === LEADS_BOARD_ID ? LEAD_COLUMNS.find((c) => c.key === ATTRIBUE_KEY) : undefined;
   const attribCount = (name: string) => (leads ?? []).filter((l) => l.fields[ATTRIBUE_KEY] === name).length;
   // Menu « À traiter » (barre d'outils) : à appeler, rappels en retard, à ranger, listes, chiffres de la semaine.
@@ -2185,7 +2193,8 @@ export default function LeadsCRM({
           Les groupes sont dans le menu « Groupes » de la barre d'outils. */}
       {(() => {
         const ordi = !isMobile && (view === "tableau" || view === "dossiers" || view === "liste");
-        if (!attribCol && !ordi) return null;
+        // Téléphone : personnes et filtres sont dans l'appli (MobileLeads).
+        if (!ordi) return null;
         const onglet = (actif: boolean) =>
           `inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors ${actif ? "bg-gray-100 text-gray-900" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"}`;
         const compte = (actif: boolean) => `text-[11px] font-bold rounded-full px-1.5 ${actif ? "text-gray-500" : "text-gray-400"}`;
@@ -2393,7 +2402,7 @@ export default function LeadsCRM({
 
       {(!leads || !columnsReady || !groupsReady) && !error && <BrandLoader />}
 
-      {leads && columnsReady && groupsReady && total === 0 && view !== "tableau" && (
+      {leads && columnsReady && groupsReady && total === 0 && view !== "tableau" && view !== "mobile" && (
         <p className="text-center text-gray-400 text-sm py-10">
           Aucun lead pour l'instant. Les demandes du site arrivent ici automatiquement ;
           vous pouvez aussi en ajouter un avec « Nouveau ».
@@ -2478,23 +2487,19 @@ export default function LeadsCRM({
           total={total}
           query={query}
           onQuery={(v: string) => { chrono.debut("recherche"); setQuery(v); }}
-          rappelsOnly={rappelsOnly}
-          onRappelsOnly={setRappelsOnly}
-          statusFilter={statusFilter}
-          onStatusFilter={setStatusFilter}
+          onglet={pacpac && !vueFixe ? tel.onglet : "liste"}
+          personnes={(attribCol?.options ?? []).filter((x) => !x.off).map((x) => ({ key: x.key, label: x.label, n: attribCount(x.key) }))}
+          personne={attribTab}
+          onPersonne={setAttribTab}
+          filtres={pacpac && !vueFixe ? filtresTraiter.filter((x) => x.k !== "rappels").map((x) => ({ ...x, f: () => { if (!x.on) { setStatusFilter(""); setRangerOnly(false); } x.f(); } })) : []}
           lateCount={rappelsCount}
-          newCount={leads.filter((l) => l.status === "nouveau_lead").length}
           onPatch={patchFromTable}
           onStatus={moveLead}
           onNote={async (id, text) => {
             await callFn("postUpdate", { kind: "lead", id, text });
           }}
           onChat={(id) => ouvrirClient(id, { bulle: true })}
-          onAddLead={() => setAjoutDans("")}
-          onFull={(id) => {
-            ouvrirClient(id);
-          }}
-          onToTable={() => setViewPersist("tableau")}
+          onFull={(id) => ouvrirClient(id, { complete: true })}
         />
       )}
 

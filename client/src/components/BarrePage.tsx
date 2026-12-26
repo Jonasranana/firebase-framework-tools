@@ -29,7 +29,7 @@ export const LibelleBarre = ({ children }: { children: ReactNode }) => (
 
 // Phrase d'explication de la page : petite, grise, dans la barre (au lieu d'un paragraphe au-dessus).
 export const TexteBarre = ({ children }: { children: ReactNode }) => (
-  <span className="min-w-0 px-1.5 text-[12.5px] text-gray-500">{children}</span>
+  <span data-texte-barre="" className="min-w-0 px-1.5 text-[12.5px] text-gray-500">{children}</span>
 );
 
 export function Onglets<T extends string>({

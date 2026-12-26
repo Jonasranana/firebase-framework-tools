@@ -640,6 +640,7 @@ export default function LeadChat({
       <SheetContent
         side="right"
         dir="ltr"
+        data-plein-ecran="bulle"
         overlayClassName="bg-black/40"
         onOpenAutoFocus={(e) => {
           // Ordinateur : on peut écrire tout de suite. Téléphone : le clavier ne s'ouvre pas tout seul.
