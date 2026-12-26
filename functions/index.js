@@ -1551,9 +1551,10 @@ const CRM_ALLOWED_EMAILS = [
 
 // Membre du CRM : administrateur d'origine (liste ci-dessus) ou personne
 // ajoutée depuis la page « Équipe » (revendication crm sur son compte).
+const { estCompteDemo } = require("./compteDemo");
 const isCrmMember = (request) => {
   const t = request.auth?.token;
-  if (!t?.email_verified) return false;
+  if (!t?.email_verified || estCompteDemo(request)) return false;
   return CRM_ALLOWED_EMAILS.includes(String(t.email ?? "").toLowerCase()) || t.crm === true;
 };
 

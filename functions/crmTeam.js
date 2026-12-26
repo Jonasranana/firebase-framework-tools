@@ -9,6 +9,7 @@
 //   et prévient toute l'équipe par e-mail.
 
 const B = require("./bulleMail");
+const { COMPTE_DEMO } = require("./compteDemo");
 
 const ROOT_NAMES = {
   "jonassitbon8@gmail.com": "Jonas Sitbon",
@@ -116,6 +117,7 @@ module.exports = function buildCrmTeam({
     }
     const email = String(request.data?.email ?? "").trim().toLowerCase();
     if (!EMAIL_RE.test(email)) throw new HttpsError("invalid-argument", "Adresse e-mail invalide.");
+    if (action === "add" && email === COMPTE_DEMO) throw new HttpsError("invalid-argument", "Le compte de démonstration ne peut pas entrer dans l'équipe.");
     if (CRM_ALLOWED_EMAILS.includes(email)) throw new HttpsError("invalid-argument", "Cette personne est déjà administratrice.");
 
     if (action === "add") {
@@ -149,7 +151,7 @@ module.exports = function buildCrmTeam({
   // n'a pas encore l'accès : si son e-mail est dans crm_team, on le lui donne.
   const claimTeamAccess = onCall({ region: "europe-west9" }, async (request) => {
     const email = callerEmail(request);
-    if (!request.auth?.token?.email_verified || !email) throw new HttpsError("permission-denied", "Accès refusé.");
+    if (!request.auth?.token?.email_verified || !email || email === COMPTE_DEMO) throw new HttpsError("permission-denied", "Accès refusé.");
     const doc = await db.doc(`crm_team/${email}`).get();
     if (!doc.exists) return { ok: false };
     await getAuth().setCustomUserClaims(request.auth.uid, { ...(request.auth.token.customClaims ?? {}), crm: true });
