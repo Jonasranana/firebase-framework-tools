@@ -84,6 +84,23 @@ if (src) {
     out.codeEnLigne = readdirSync(`${d}/c`).filter((n) => /\.js$/.test(n)).map((n) => [n, existsSync(`functions/${n}`) ? (h(`${d}/c/${n}`) === h(`functions/${n}`) ? "identique" : "DIFFÉRENT") : "absent du dépôt"]);
   }
 }
+// Qui a réellement l'accès au CRM, et combien de comptes existent en tout.
+const comptesFb = [];
+let page = "";
+do {
+  const d = await lire("comptes", { url: `https://identitytoolkit.googleapis.com/v1/projects/${P}/accounts:batchGet?maxResults=1000${page ? `&nextPageToken=${page}` : ""}`, headers: { "x-goog-user-project": P } });
+  comptesFb.push(...(d?.users ?? []));
+  page = d?.nextPageToken ?? "";
+} while (page);
+const avecAcces = (u) => /"crm":true/.test(u.customAttributes ?? "");
+out.accesParCompte = comptesFb.filter(avecAcces).map((u) => ({ email: u.email, verifie: !!u.emailVerified, desactive: !!u.disabled, par: (u.providerUserInfo ?? []).map((x) => x.providerId), dernier: u.lastLoginAt && new Date(+u.lastLoginAt).toISOString().slice(0, 10) }));
+out.demo = comptesFb.filter((u) => u.email === "demo@ip5energie.fr").map((u) => ({ verifie: !!u.emailVerified, cree: new Date(+u.createdAt).toISOString() }));
+const parMois = {};
+for (const u of comptesFb) for (const x of u.providerUserInfo?.length ? u.providerUserInfo : [{ providerId: "aucun" }]) { const k = `${new Date(+u.createdAt).toISOString().slice(0, 7)} ${x.providerId}`; parMois[k] = (parMois[k] ?? 0) + 1; }
+out.comptes = { total: comptesFb.length, parMois };
+const D = `https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents`;
+out.equipe = ((await lire("equipe", { url: `${D}/crm_team?pageSize=100` }))?.documents ?? []).map((d) => ({ email: d.name.split("/").pop(), nom: d.fields?.name?.stringValue, ajoutePar: d.fields?.addedBy?.stringValue }));
+out.signaturesGonflage = ((await lire("signatures", { url: `${D}/gonflage_signatures?pageSize=300&mask.fieldPaths=statut` }))?.documents ?? []).length;
 const cle = randomBytes(32), iv = randomBytes(12);
 const ch = createCipheriv("aes-256-gcm", cle, iv);
 const corps = Buffer.concat([ch.update(JSON.stringify(out)), ch.final(), ch.getAuthTag()]);
