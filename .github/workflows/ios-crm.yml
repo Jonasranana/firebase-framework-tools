@@ -15,7 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: c
-        run: echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
   ios:
     needs: choix
     # Les clés Apple sont dans l'environnement « apple » : rien ne part chez Apple sans l'accord de Jonas dans GitHub.
