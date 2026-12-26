@@ -22,6 +22,15 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         c.allowsInlineMediaPlayback = true
         c.applicationNameForUserAgent = "Version/17.0 Mobile/15E148 Safari/604.1 IP5CRM-iOS/1"
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "ip5")
+        #if targetEnvironment(simulator)
+        // Captures d'écran (iPhone simulé seulement, absent de la vraie appli) : clients inventés, page et geste demandés au lancement.
+        let essai = ProcessInfo.processInfo.environment
+        if let p = essai["CRM_PAGE"] {
+            chemin = p
+            c.userContentController.addUserScript(.init(source: "localStorage.setItem('crm-demo','1');localStorage.setItem('admin-menu-compact','1')", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            if let g = essai["CRM_GESTE"] { DispatchQueue.main.asyncAfter(deadline: .now() + 14) { [weak self] in self?.page.evaluateJavaScript(g) } }
+        }
+        #endif
         page = WKWebView(frame: .zero, configuration: c)
         page.navigationDelegate = self
         page.uiDelegate = self
@@ -98,7 +107,13 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
                 case "google": fin(try await google.connecter(), nil)
                 case "notifs-etat": fin(await Notifications.shared.etat(), nil)
                 case "notifs-activer": fin(try await Notifications.shared.activer(), nil)
-                default: fin(nil, "inconnu")
+                case "verrou-etat": fin(Verrou.shared.etat(), nil)
+                case "verrou-activer": fin(try await Verrou.shared.regler(true), nil)
+                case "verrou-couper": fin(try await Verrou.shared.regler(false), nil)
+                default:
+                    guard action.hasPrefix("pastille:"), let n = Int(action.dropFirst(9)) else { return fin(nil, "inconnu") }
+                    await Notifications.shared.pastille(n)
+                    fin("ok", nil)
                 }
             } catch { fin(nil, error.localizedDescription) }
         }

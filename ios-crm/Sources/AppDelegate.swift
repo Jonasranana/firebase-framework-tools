@@ -18,12 +18,23 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         w.rootViewController = ecran
         w.makeKeyAndVisible()
         window = w
+        Verrou.shared.ouverture()
         // Notifications déjà acceptées : l'appareil se réinscrit à chaque ouverture (demandé par Apple).
         UNUserNotificationCenter.current().getNotificationSettings { s in
             guard s.authorizationStatus == .authorized else { return }
             DispatchQueue.main.async { application.registerForRemoteNotifications() }
         }
         return true
+    }
+
+    func applicationDidEnterBackground(_ a: UIApplication) { Verrou.shared.enArrierePlan() }
+    func applicationWillEnterForeground(_ a: UIApplication) { Verrou.shared.auRetour() }
+    func applicationDidBecomeActive(_ a: UIApplication) { Verrou.shared.active() }
+
+    // Raccourcis de l'icône (appui long) : « client », « rappels », « formulaire » (project.yml).
+    func application(_ application: UIApplication, performActionFor item: UIApplicationShortcutItem, completionHandler fin: @escaping (Bool) -> Void) {
+        ecran.ouvrir(chemin: "/admin?raccourci=\(item.type)")
+        fin(true)
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
@@ -66,6 +77,9 @@ final class Notifications {
         default: return "default"
         }
     }
+
+    /// Nombre de notifications non lues, sur l'icône de l'appli.
+    func pastille(_ n: Int) async { try? await UNUserNotificationCenter.current().setBadgeCount(max(0, min(n, 999))) }
 
     @MainActor func activer() async throws -> String {
         guard try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) else { throw Erreur("refus") }

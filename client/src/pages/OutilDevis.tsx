@@ -8,7 +8,8 @@ import BrandLoader from "@/components/BrandLoader";
 import { chrono } from "@/lib/chrono";
 import { COMPTE_DEMO, DEMO, chargerFonctions, entrerDemo, quitterDemo } from "@/lib/demo";
 import { pagesCachees } from "@/lib/pagesCrm";
-import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
+import { dansAppliIos, demanderIphone, pastille } from "@/lib/appliIos";
+import { majTel } from "@/lib/telephone";
 
 // Chronomètre invisible : fin d'un changement de page (rendu quand le code de la page est chargé).
 function FinPage({ page }: { page: string }) {
@@ -149,6 +150,15 @@ function useCrmTabColor() {
 function useLeadFromUrl() {
   try {
     const u = new URL(window.location.href);
+    // Raccourcis de l'icône de l'appli Apple : /admin?raccourci=client | rappels | formulaire.
+    const raccourci = u.searchParams.get("raccourci");
+    if (raccourci) {
+      u.searchParams.delete("raccourci");
+      window.history.replaceState(null, "", `${u.pathname}${u.search}#${raccourci === "formulaire" ? "terrain" : "leads"}`);
+      if (raccourci === "client") majTel({ onglet: "liste", nouveau: 1 });
+      if (raccourci === "rappels") majTel({ onglet: "agenda" });
+      return;
+    }
     const id = u.searchParams.get("lead");
     if (!id) return;
     sessionStorage.setItem("crm-open-lead", id);
@@ -327,6 +337,7 @@ export default function OutilDevis() {
     setStatus("signed-out");
     // La copie rapide des fiches reste sur l'appareil seulement tant qu'on est connecté.
     await import("@/lib/copieFiches").then((c) => c.effacerCopies()).catch(() => {});
+    pastille(0);
     if (authApi) await authApi.signOut(authApi.authInstance);
   };
 

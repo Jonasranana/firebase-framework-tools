@@ -1,6 +1,6 @@
 name: Application Apple du CRM
 # Lancé seulement quand ios-crm/demande.json change (branche de travail).
-# essai : compile et ouvre l'appli dans un iPhone simulé ; preparer : identifiant chez Apple ; testflight : envoi à Apple.
+# captures : images pour l'App Store dans un iPhone et un iPad simulés, avec les clients inventés ; essai : compile et ouvre l'appli dans un iPhone simulé ; preparer : identifiant chez Apple ; testflight : envoi à Apple.
 on:
   push:
     branches: [claude/ip5-energie-landing-8fhstc]
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - id: c
         run: |
-          echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
+          echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" || require("./ios-crm/demande.json").action === "captures" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
           echo "machine=$(node -p 'require("./ios-crm/demande.json").action === "preparer" ? "ubuntu-latest" : "macos-26-intel"')" >> "$GITHUB_OUTPUT"
   ios:
     needs: choix
@@ -72,14 +72,21 @@ jobs:
           sleep 3; xcrun simctl io "$U" screenshot ../vues/1-ouverture.png
           sleep 25; xcrun simctl io "$U" screenshot ../vues/2-connexion.png
           xcrun simctl spawn "$U" launchctl list | grep fr.ip5energie.crm
+      - name: Captures App Store
+        if: steps.d.outputs.action == 'captures'
+        run: |
+          set -o pipefail
+          mkdir -p ../vues
+          xcodebuild -project CRMIP5.xcodeproj -scheme CRMIP5 -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"
+          node scripts/captures.mjs
       - uses: actions/upload-artifact@v4
-        if: always() && steps.d.outputs.action == 'essai'
+        if: always() && steps.d.outputs.action != 'testflight' && steps.d.outputs.action != 'preparer'
         with:
           name: vues
           path: vues
           retention-days: 3
       - name: Fabrication de l'appli
-        if: steps.d.outputs.action != 'preparer'
+        if: steps.d.outputs.action != 'preparer' && steps.d.outputs.action != 'captures'
         run: |
           set -o pipefail
           # Archive sans signature, puis droits (notifications) posés à la main : aucun iPhone à déclarer chez Apple. La vraie signature est faite à l'export.

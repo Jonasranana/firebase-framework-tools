@@ -2171,7 +2171,7 @@ export default function LeadsCRM({
   // Téléphone : « + » de la barre du bas → « Un client ».
   const tel = useTel();
   useEffect(() => {
-    if (!isMobile || !tel.nouveau || boardId !== LEADS_BOARD_ID) return;
+    if (!tel.nouveau || boardId !== LEADS_BOARD_ID) return;
     setAjoutDans("");
     majTel({ nouveau: 0 });
   }, [tel.nouveau]); // eslint-disable-line react-hooks/exhaustive-deps

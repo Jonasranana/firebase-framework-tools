@@ -3,6 +3,7 @@ import { Moon, Sun } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
 import { ChoixAppel } from "@/components/AppelTel";
 import Avatar from "@/components/Avatar";
+import VerrouIphone from "@/components/VerrouIphone";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { DEMO } from "@/lib/demo";
 import Automatismes from "@/pages/Automatismes";
@@ -161,6 +162,7 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
       </div>
 
       <div className="space-y-3">
+      <VerrouIphone />
       <section className={`${CARTE} p-4`}>
         <ReglagesNotifs email={email} />
       </section>
