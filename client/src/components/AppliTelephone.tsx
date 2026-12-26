@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, Bell, CalendarDays, ChevronRight, ClipboardCheck, AlarmClock, LogOut, MessageSquarePlus, Monitor, Moon, MoreHorizontal, Plus, Search, Sun, UserPlus, Users, X, Zap, Settings, Archive } from "lucide-react";
 import "@/crm-telephone.css";
+import AppelTel from "@/components/AppelTel";
 import Avatar from "@/components/Avatar";
 import BrandLoader from "@/components/BrandLoader";
 import FeuilleBas from "@/components/FeuilleBas";
@@ -88,7 +89,7 @@ export default function AppliTelephone({
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!message) return;
-    const t = setTimeout(() => setMessage(""), 3500);
+    const t = setTimeout(() => setMessage(""), 5000);
     return () => clearTimeout(t);
   }, [message]);
 
@@ -229,6 +230,7 @@ export default function AppliTelephone({
           }}
         />
       )}
+      <AppelTel onMessage={setMessage} />
       {message && (
         <div role="status" className="tel-bas fixed inset-x-3 z-[60] rounded-2xl bg-[#1f2430] px-4 py-3 text-center text-[15px] font-semibold text-white shadow-xl" style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}>
           {message}

@@ -1,13 +1,15 @@
 import { noteLead } from "@/lib/noteLead";
 import ArriveeBadge from "@/components/ArriveeBadge";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
-import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AlarmClock, ArrowLeft, BellRing, ChevronDown, ChevronRight, FileText, MessageCircle, MessagesSquare, Phone, Search, Send, UserRound, X } from "lucide-react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { AlarmClock, ArrowLeft, BellRing, CalendarPlus, Check, ChevronDown, ChevronRight, FileText, MessageSquareText, Phone, Search, Send, UserRound, X } from "lucide-react";
+import { ChoixAppel } from "@/components/AppelTel";
+import FeuilleBas from "@/components/FeuilleBas";
 import RappelRapide from "@/components/RappelRapide";
 import { enregistrerFicheSimple, majTel, useRetour } from "@/lib/telephone";
 import { noterRecent } from "@/lib/ficheClient";
 import { etapeOptions, type DossierMove } from "./DossiersBoard";
-import { authorName, dayLabel, hhmm, isChat, isMailReceived, movementText } from "./LeadChat";
+import { authorName, dayLabel, hhmm, isChat, isMailReceived, movementText, WhatsAppLogo } from "./LeadChat";
 import LienSuivi from "@/components/LienSuivi";
 import { LEAD_STATUSES, formatPhone, isClosedStatus, statusInfo, telHref, whatsappHref, type Lead, type LeadStatus } from "@/lib/crm";
 import { ATTRIBUE, ATTRIBUE_KEY, revenuADemander, type LeadColumn } from "@/lib/crmColumns";
@@ -23,42 +25,6 @@ import { IaAnalyseButton, IaBubble, canUseIa, isIaNote, useIaFiches } from "@/co
 // Tout passe par les mêmes enregistrements que le tableau (rien n'est dupliqué).
 // ─────────────────────────────────────────────────────────────────────────
 
-// ── Appels : application du téléphone ou OnOff Business ──────────────────────────────────────
-// OnOff Business n'a pas de lien d'ouverture direct documenté : avec « OnOff », le bouton Appeler copie le
-// numéro (prêt à coller dans OnOff) ; avec « Téléphone », il lance l'appel normalement (tel:).
-type CallApp = "phone" | "onoff";
-const CALL_KEY = "crm-call-app";
-const readCallApp = (): CallApp => {
-  try {
-    return localStorage.getItem(CALL_KEY) === "onoff" ? "onoff" : "phone";
-  } catch {
-    return "phone";
-  }
-};
-const CallCtx = createContext<{ app: CallApp; copy: (phone: string, name: string) => void; setApp: (a: CallApp) => void }>({ app: "phone", copy: () => {}, setApp: () => {} });
-
-// Choix « Appeler avec » : dans la fiche du client, sous les boutons (mémorisé sur l'appareil).
-const ChoixAppel = () => {
-  const { app, setApp } = useContext(CallCtx);
-  return (
-    <div className="flex items-center justify-center gap-2">
-      <span className="text-[11px] font-semibold text-gray-500">Appeler avec</span>
-      <div className="flex rounded-full bg-gray-200/70 p-0.5">
-        {([["phone", "📞 Téléphone"], ["onoff", "🟣 OnOff Business"]] as const).map(([k, label]) => (
-          <button key={k} onClick={() => setApp(k)} className={`text-[12px] font-bold px-3 py-1 rounded-full ${app === k ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-};
-const nationalPhone = (raw: string) => {
-  let d = String(raw ?? "").replace(/\D/g, "");
-  if (d.startsWith("33") && d.length === 11) d = "0" + d.slice(2);
-  return d;
-};
-
 // Petite note du lead (sur 99) dans la liste : qui appeler en premier.
 const NoteBadge = ({ lead }: { lead: Lead }) => {
   const x = noteLead(lead);
@@ -71,35 +37,6 @@ const NoteBadge = ({ lead }: { lead: Lead }) => {
   );
 };
 
-const CallLabel = () => {
-  const { app } = useContext(CallCtx);
-  return <>{app === "onoff" ? "Copier" : "Appeler"}</>;
-};
-
-// Bouton / lien d'appel : suit le choix « Téléphone » ou « OnOff ».
-const CallAction = ({ phone, name, className, children, style, label }: { phone: string; name: string; label?: string; className?: string; children: React.ReactNode; style?: React.CSSProperties }) => {
-  const { app, copy } = useContext(CallCtx);
-  const tel = telHref(phone);
-  if (!tel) return null;
-  return app === "onoff" ? (
-    <button onClick={() => copy(phone, name)} aria-label={label} className={className} style={style}>
-      {children}
-    </button>
-  ) : (
-    <a href={tel} aria-label={label} className={className} style={style}>
-      {children}
-    </a>
-  );
-};
-
-const GRAD = "var(--brand-grad)";
-const initiales = (nom: string) =>
-  (nom || "?")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((m) => m[0]?.toUpperCase())
-    .join("") || "?";
 const DAY = 86400000;
 
 type Props = {
@@ -136,16 +73,6 @@ const ago = (iso: string) => {
   if (isNaN(t)) return "";
   const d = Math.floor((Date.now() - t) / DAY);
   return d <= 0 ? "aujourd'hui" : d === 1 ? "hier" : d < 30 ? `il y a ${d} j` : new Date(t).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
-};
-
-const StatusPill = ({ status }: { status: LeadStatus }) => {
-  const s = statusInfo(status);
-  const o = LEAD_STATUSES.find((x) => x.key === status);
-  return (
-    <span data-pill="" data-pill-key={status} className="inline-flex items-center text-[11px] font-bold text-white px-2.5 py-1 rounded-full" style={{ background: o?.hex ?? "#9ca3af", ["--pill" as any]: o?.hex ?? "#9ca3af" }}>
-      {s.label || "Sans statut"}
-    </span>
-  );
 };
 
 const TrancheDot = ({ value }: { value: string }) => {
@@ -242,6 +169,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
   };
 
   const [rappel, setRappel] = useState(false);
+  const [etiquettes, setEtiquettes] = useState(false);
   const etiquette = LEAD_STATUSES.find((x) => x.key === lead.status);
   const action = "flex h-[68px] flex-col items-center justify-center gap-1 rounded-2xl text-[13px] font-bold active:scale-[.97] transition-transform";
   useRetour(true, onClose);
@@ -266,35 +194,28 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
           {lead.phone && <p className="text-[22px] font-extrabold tracking-tight text-gray-900">{formatPhone(lead.phone)}</p>}
           <p className="text-[14.5px] text-gray-500">{[lead.postalCode, lead.city].filter(Boolean).join(" ") || "Ville inconnue"}{revenuADemander(lead) ? " · revenu à demander" : ""}</p>
           {/* L'étiquette se change en la touchant. */}
-          <label className="relative mt-3 flex h-12 items-center justify-between rounded-xl px-4 text-[16px] font-extrabold text-white" style={{ background: etiquette?.hex ?? "#9ca3af" }}>
+          <button onClick={() => setEtiquettes(true)} aria-label="Changer l'étiquette" className="mt-3 flex h-12 w-full items-center justify-between rounded-xl px-4 text-[16px] font-extrabold text-white" style={{ background: etiquette?.hex ?? "#9ca3af" }}>
             <span className="truncate" style={{ textShadow: "0 1px 2px rgba(0,0,0,.35)" }}>{statusInfo(lead.status).label || "Sans étiquette"}</span>
             <ChevronDown size={20} className="shrink-0" />
-            <select value={lead.status} aria-label="Changer l'étiquette" onChange={(e) => onStatus(lead.id, e.target.value as LeadStatus)} className="absolute inset-0 h-full w-full opacity-0">
-              {LEAD_STATUSES.filter((s) => !(s as { off?: boolean }).off || s.key === lead.status).map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label || "(vide)"}
-                </option>
-              ))}
-            </select>
-          </label>
+          </button>
         </div>
 
         <div className="grid grid-cols-4 gap-2">
           {tel ? (
-            <CallAction phone={lead.phone} name={lead.name} className={`${action} bg-[#15883e] text-white`}>
+            <a href={tel} className={`${action} bg-[#15883e] text-white`}>
               <Phone size={22} />
-              <CallLabel />
-            </CallAction>
+              Appeler
+            </a>
           ) : (
             <span className={`${action} bg-gray-200 text-gray-400`}>Pas de n°</span>
           )}
           <a href={tel ? whatsappHref(lead.phone) : undefined} target="_blank" rel="noreferrer" aria-disabled={!tel} className={`${action} border border-[#e6eaf2] bg-white ${tel ? "text-[#15883e]" : "text-gray-300"}`}>
-            <MessageCircle size={22} />
+            <WhatsAppLogo size={24} />
             WhatsApp
           </a>
           <button onClick={() => onChat(lead.id)} className={`${action} border border-[#e6eaf2] bg-white text-[#1f4b7f]`}>
-            <MessagesSquare size={22} />
-            Écrire
+            <MessageSquareText size={22} />
+            Commenter
           </button>
           <button onClick={() => setRappel(true)} className={`${action} border border-[#e6eaf2] bg-white text-[#1f4b7f]`}>
             <AlarmClock size={22} />
@@ -311,6 +232,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
             </button>
           </div>
         )}
+        {etiquettes && <ChoixEtiquette lead={lead} onStatus={onStatus} onFermer={() => setEtiquettes(false)} />}
         {rappel && (
           <RappelRapide lead={lead} onFermer={() => setRappel(false)} onSave={(d, t) => onPatch(lead.id, { rappelLe: d, [`fields.${RAPPEL_HEURE_KEY}`]: d ? t : "" })} />
         )}
@@ -446,18 +368,25 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
           <ChevronRight size={18} className="ml-auto text-gray-300" />
         </button>
         <LienSuivi lead={lead} email={email} />
-        {tel && <ChoixAppel />}
+        {tel && <ChoixAppel className="rounded-2xl border border-[#e6eaf2] bg-white px-4" />}
       </div>
     </div>
   );
 };
 
-// ── Agenda des rappels : par jour, avec alarme dans l'agenda du téléphone (.ics) ─────────────
+// ── Rappels, un titre par jour (demande de Jonas du 26/12) ; tout peut aller dans l'agenda du téléphone (.ics) ─────────────
 const ymdOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const addDays = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return ymdOf(d);
+const midi = (ymd: string) => new Date(`${ymd}T12:00:00`);
+const jourCourt = (ymd: string) => midi(ymd).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+/** « Aujourd'hui », « Demain » ou « Mardi 29 décembre », et dans combien de temps. */
+const titreJour = (ymd: string) => {
+  const n = Math.round((midi(ymd).getTime() - midi(ymdOf(new Date())).getTime()) / DAY);
+  const d = midi(ymd).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  if (n <= 0) return { jour: "Aujourd'hui", dans: d };
+  if (n === 1) return { jour: "Demain", dans: d };
+  const semaines = Math.round(n / 7);
+  const dans = n < 7 ? `dans ${n} jours` : n < 60 ? `dans ${semaines} semaine${semaines > 1 ? "s" : ""}` : `dans ${Math.round(n / 30)} mois`;
+  return { jour: d[0].toUpperCase() + d.slice(1), dans };
 };
 
 const rappelEvent = (l: Lead): IcsEvent => ({
@@ -472,171 +401,100 @@ const AgendaView = ({
   all,
   email,
   onOpen,
-  onStatus,
+  onEtiquette,
   onPatch,
 }: {
   all: Lead[];
   email: string;
   onOpen: (id: string) => void;
-  onStatus: (id: string, status: LeadStatus) => void;
+  onEtiquette: (id: string) => void;
   onPatch: (id: string, patch: Record<string, unknown>) => void;
 }) => {
   // « Mes rappels » = les clients qui me sont attribués (le prénom de l'attribution se retrouve dans mon adresse).
   const mine = ATTRIBUE.find((o) => !o.off && email.toLowerCase().includes(o.label.toLowerCase().slice(0, 4)));
   const [scope, setScope] = useState<"mine" | "all">(mine ? "mine" : "all");
-  const [done, setDone] = useState("");
+  const [done, setDone] = useState(false);
+  const [voirRetard, setVoirRetard] = useState(false);
+  const [change, setChange] = useState<Lead | null>(null);
+  const heure = (l: Lead) => l.fields[RAPPEL_HEURE_KEY] ?? "";
 
-  const items = useMemo(
-    () =>
-      all
-        .filter((l) => l.rappelLe && !isClosedStatus(l.status) && (scope === "all" || !mine || l.fields[ATTRIBUE_KEY] === mine.key))
-        .sort((a, b) => (a.rappelLe + (a.fields[RAPPEL_HEURE_KEY] ?? "99:99")).localeCompare(b.rappelLe + (b.fields[RAPPEL_HEURE_KEY] ?? "99:99"))),
-    [all, scope, mine],
+  const { retards, jours, upcoming } = useMemo(() => {
+    const items = all
+      .filter((l) => l.rappelLe && !isClosedStatus(l.status) && (scope === "all" || !mine || l.fields[ATTRIBUE_KEY] === mine.key))
+      .sort((a, b) => (a.rappelLe + (heure(a) || "99:99")).localeCompare(b.rappelLe + (heure(b) || "99:99")));
+    const estRetard = (l: Lead) => rappelEnRetard(l.rappelLe, heure(l));
+    const upcoming = items.filter((l) => !estRetard(l));
+    const jours: { ymd: string; list: Lead[] }[] = [];
+    for (const l of upcoming) {
+      if (jours[jours.length - 1]?.ymd !== l.rappelLe) jours.push({ ymd: l.rappelLe, list: [] });
+      jours[jours.length - 1].list.push(l);
+    }
+    return { retards: items.filter(estRetard).reverse(), jours, upcoming };
+  }, [all, scope, mine]);
+
+  const ligne = (l: Lead, late: boolean) => (
+    <div key={l.id} data-rappel={l.id} className="tel-ligne flex items-center gap-2 pr-2.5">
+      {/* L'heure se touche pour changer ou enlever le rappel. */}
+      <button onClick={() => setChange(l)} aria-label={`Changer le rappel de ${l.name || "ce client"}`} className={`flex h-[68px] w-[66px] shrink-0 flex-col items-center justify-center border-r border-gray-100 active:bg-[#f1f5fa] ${late ? "text-[#b91c1c]" : "text-[#1f4b7f]"}`}>
+        <span className={`font-extrabold leading-tight tabular-nums ${heure(l) ? "text-[17px]" : "text-[12.5px]"}`}>{heure(l) ? heure(l).replace(":", "h").replace(/^0/, "").replace("h00", "h") : "Journée"}</span>
+        {late && <span className="mt-0.5 text-[12px] font-semibold">{jourCourt(l.rappelLe)}</span>}
+      </button>
+      <button onClick={() => onOpen(l.id)} className="flex min-h-[68px] min-w-0 flex-1 flex-col justify-center gap-0.5 py-2 text-left active:bg-[#f1f5fa]">
+        <span className="line-clamp-2 text-[16px] font-bold leading-tight text-gray-900">{l.name || "Sans nom"}</span>
+        <span className="truncate text-[13px] text-gray-500">{l.city || l.postalCode}</span>
+      </button>
+      <Droite l={l} onEtiquette={onEtiquette} />
+    </div>
   );
-
-  const sections = useMemo(() => {
-    const today = ymdOf(new Date());
-    const tomorrow = addDays(1);
-    const week = addDays(7);
-    const defs = [
-      { key: "late", title: "En retard", tone: "text-red-600", test: (l: Lead) => rappelEnRetard(l.rappelLe, l.fields[RAPPEL_HEURE_KEY] ?? "") },
-      { key: "today", title: "Aujourd'hui", tone: "text-orange-600", test: (l: Lead) => l.rappelLe === today },
-      { key: "tomorrow", title: "Demain", tone: "text-gray-800", test: (l: Lead) => l.rappelLe === tomorrow },
-      { key: "week", title: "Cette semaine", tone: "text-gray-800", test: (l: Lead) => l.rappelLe > tomorrow && l.rappelLe <= week },
-      { key: "later", title: "Plus tard", tone: "text-gray-800", test: () => true },
-    ];
-    const used = new Set<string>();
-    const built = defs
-      .map((d) => {
-        const list = items.filter((l) => !used.has(l.id) && d.test(l));
-        list.forEach((l) => used.add(l.id));
-        return { ...d, list };
-      })
-      .filter((d) => d.list.length);
-    // Les rappels à venir d'abord (le plus important) ; les rappels en retard en bas.
-    return [...built.filter((d) => d.key !== "late"), ...built.filter((d) => d.key === "late")];
-  }, [items]);
-
-  const upcoming = items.filter((l) => !rappelEnRetard(l.rappelLe, l.fields[RAPPEL_HEURE_KEY] ?? ""));
-  const addOne = async (l: Lead) => {
-    await openIcs(buildIcs([rappelEvent(l)]), `rappel-${(l.name || "client").replace(/[^a-z0-9]+/gi, "-")}.ics`);
-    setDone(l.id);
-  };
-  const addAll = async () => {
-    await openIcs(buildIcs(upcoming.map(rappelEvent)));
-    setDone("all");
-  };
+  const carte = "divide-y divide-gray-100 overflow-hidden rounded-2xl border border-[#e6eaf2] bg-white";
 
   return (
     <div className="pt-1">
       {mine && (
-        <div className="flex rounded-2xl bg-gray-200/70 p-1 mb-3">
-          {([["mine", `Mes rappels (${mine.label})`], ["all", "Toute l'équipe"]] as const).map(([k, label]) => (
-            <button key={k} onClick={() => setScope(k)} className={`flex-1 text-[13px] font-bold py-2 rounded-xl ${scope === k ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}>
+        <div className="mb-3 grid grid-cols-2 rounded-xl bg-[#e9edf3] p-1 text-[14px] font-bold">
+          {([["mine", "Mes rappels"], ["all", "Toute l'équipe"]] as const).map(([k, label]) => (
+            <button key={k} onClick={() => setScope(k)} className={`h-9 rounded-lg ${scope === k ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}>
               {label}
             </button>
           ))}
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        {(
-          [
-            ["Aujourd'hui", sections.find((x) => x.key === "today")?.list.length ?? 0, "bg-orange-50 text-orange-700 border-orange-100"],
-            ["À venir", items.length - (sections.find((x) => x.key === "late")?.list.length ?? 0) - (sections.find((x) => x.key === "today")?.list.length ?? 0), "bg-white text-gray-700 border-gray-200"],
-            ["En retard", sections.find((x) => x.key === "late")?.list.length ?? 0, "bg-red-50 text-red-700 border-red-100"],
-          ] as const
-        ).map(([label, n, cls]) => (
-          <div key={label} className={`rounded-2xl border px-2 py-2 text-center ${cls}`}>
-            <p className="text-xl font-black leading-none">{n}</p>
-            <p className="text-[11px] font-bold mt-1">{label}</p>
-          </div>
-        ))}
-      </div>
-
-      {sections.length === 0 && <p className="text-center text-gray-400 text-sm py-10">Aucun rappel prévu.</p>}
-      {sections.map((sec) => (
-        <div key={sec.key} className="mb-4">
-          <h3 className={`text-sm font-extrabold mb-1.5 px-1 ${sec.tone}`}>
-            {sec.title} <span className="text-gray-400 font-bold">({sec.list.length})</span>
-          </h3>
-          <div className="space-y-2">
-            {sec.list.map((l) => {
-              const time = l.fields[RAPPEL_HEURE_KEY] ?? "";
-              const tel = telHref(l.phone);
-              const late = sec.key === "late";
-              return (
-                <div key={l.id} className={`relative bg-white rounded-2xl border shadow-sm overflow-hidden ${late ? "border-red-200" : "border-gray-100"}`}>
-                  {late && (
-                    // Petite croix : efface ce rappel en retard (la fiche client, elle, reste).
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Effacer le rappel en retard de ${l.name || "ce client"} ?\nLa fiche client est conservée.`))
-                          onPatch(l.id, { rappelLe: "", [`fields.${RAPPEL_HEURE_KEY}`]: "" });
-                      }}
-                      aria-label={`Effacer le rappel de ${l.name || "ce client"}`}
-                      className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-red-50 text-red-600 border border-red-100 flex items-center justify-center text-lg font-bold leading-none active:bg-red-100"
-                    >
-                      ×
-                    </button>
-                  )}
-                  <button onClick={() => onOpen(l.id)} className="w-full text-left p-3 flex items-center gap-3 active:bg-orange-50/60">
-                    <div className={`shrink-0 w-14 text-center rounded-xl py-1.5 ${late ? "bg-red-50 text-red-700" : "bg-orange-50 text-orange-800"}`}>
-                      <p className="text-base font-extrabold leading-tight">{time || "—"}</p>
-                      <p className="text-[10px] font-semibold">{sec.key === "today" || sec.key === "late" && l.rappelLe === ymdOf(new Date()) ? "aujourd'hui" : rappelShort(l.rappelLe, "").replace(/^\S+\s/, "").slice(0, 9)}</p>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-extrabold text-gray-900 truncate">{l.name || "Sans nom"}</p>
-                      <p className="text-xs text-gray-500 truncate">{[l.phone && formatPhone(l.phone), l.postalCode].filter(Boolean).join(" · ")}</p>
-                      <div className="mt-1">
-                        <StatusPill status={l.status} />
-                        <NoteBadge lead={l} />
-                      </div>
-                    </div>
-                    {!late && <ChevronRight size={18} className="text-gray-300 shrink-0" />}
-                  </button>
-                  <div className="flex border-t border-gray-100 text-sm font-bold">
-                    {tel && (
-                      <CallAction phone={l.phone} name={l.name} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 text-[#2b5a8f] active:bg-gray-50">
-                        <Phone size={15} /> <CallLabel />
-                      </CallAction>
-                    )}
-                    <button onClick={() => addOne(l)} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 text-orange-600 border-l border-gray-100 active:bg-gray-50">
-                      ⏰ {done === l.id ? "Ajouté" : "Alarme"}
-                    </button>
-                    {/* Changer l'étiquette « 📞 Statut appel » (la première colonne du tableau) directement depuis la carte. */}
-                    <label className="relative flex-1 inline-flex items-center justify-center gap-1 py-2.5 text-[#7c3aed] border-l border-gray-100 active:bg-gray-50">
-                      🏷️ Statut ▾
-                      <select
-                        value={l.status}
-                        onChange={(e) => onStatus(l.id, e.target.value as LeadStatus)}
-                        aria-label="Changer le statut d'appel"
-                        className="absolute inset-0 opacity-0 w-full h-full"
-                      >
-                        {LEAD_STATUSES.filter((st) => !(st as { off?: boolean }).off || st.key === l.status).map((st) => (
-                          <option key={st.key} value={st.key}>
-                            {st.label || "(vide)"}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      {upcoming.length > 0 && (
-        <div className="mt-2 mb-4">
-          <button onClick={addAll} className="w-full rounded-2xl py-3 font-bold text-orange-700 border-2 border-orange-200 bg-white active:bg-orange-50">
-            ⏰ Mettre mes {upcoming.length} rappel{upcoming.length > 1 ? "s" : ""} dans l'agenda du téléphone
+      {retards.length > 0 && (
+        <section className="mb-5">
+          <button onClick={() => setVoirRetard((v) => !v)} aria-expanded={voirRetard} className="mb-2 flex h-12 w-full items-center gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 text-[15.5px] font-extrabold text-[#b91c1c] active:bg-red-100">
+            <BellRing size={18} /> {retards.length} rappel{retards.length > 1 ? "s" : ""} en retard
+            <ChevronDown size={18} className={`ml-auto transition-transform ${voirRetard ? "rotate-180" : ""}`} />
           </button>
-          <p className="text-[11px] text-gray-400 mt-1.5 px-1">
-            Avec une alarme 10 minutes avant et à l'heure, et le nom du client.
-            {done === "all" && <b className="text-green-600"> Envoyé à l'agenda.</b>}
-          </p>
-        </div>
+          {voirRetard && <div className={carte}>{retards.map((l) => ligne(l, true))}</div>}
+        </section>
+      )}
+
+      {jours.length === 0 && <p className="py-10 text-center text-[15px] text-gray-500">Aucun rappel à venir.</p>}
+      {jours.map(({ ymd, list }) => {
+        const { jour, dans } = titreJour(ymd);
+        return (
+          <section key={ymd} data-jour={ymd} className="mb-5">
+            <h3 className="mb-2 flex items-baseline gap-2 px-1">
+              <span className="text-[17px] font-extrabold text-gray-900">{jour}</span>
+              <span className="text-[13.5px] font-semibold text-gray-500">{dans}</span>
+              <span className="ml-auto text-[14px] font-bold text-gray-400">{list.length}</span>
+            </h3>
+            <div className={carte}>{list.map((l) => ligne(l, false))}</div>
+          </section>
+        );
+      })}
+
+      {upcoming.length > 0 && (
+        <button
+          onClick={() => openIcs(buildIcs(upcoming.map(rappelEvent))).then(() => setDone(true))}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[#e0e5ec] bg-white text-[14.5px] font-bold text-[#1f4b7f] active:bg-gray-50"
+        >
+          <CalendarPlus size={18} /> {done ? "Envoyé à l'agenda" : "Mettre dans l'agenda du téléphone"}
+        </button>
+      )}
+      {change && (
+        <RappelRapide lead={change} onFermer={() => setChange(null)} onSave={(d, t) => onPatch(change.id, { rappelLe: d, [`fields.${RAPPEL_HEURE_KEY}`]: d ? t : "" })} />
       )}
     </div>
   );
@@ -645,25 +503,69 @@ const AgendaView = ({
 const PAR_GROUPE = 8;
 const PAR_PAGE = 30;
 
-// Une ligne de la liste. Gardée telle quelle tant que la fiche ne change pas : la liste reste fluide.
-const LigneClient = memo(function LigneClient({ l, onOpen }: { l: Lead; onOpen: (id: string) => void }) {
+// Choisir l'étiquette d'un client : toutes les étiquettes en couleur, d'un seul coup d'œil.
+const ChoixEtiquette = ({ lead, onStatus, onFermer }: { lead: Lead; onStatus: Props["onStatus"]; onFermer: () => void }) => (
+  <FeuilleBas titre="Étiquette" sousTitre={lead.name || undefined} onFermer={onFermer}>
+    <div className="grid grid-cols-2 gap-2">
+      {LEAD_STATUSES.filter((s) => !(s as { off?: boolean }).off || s.key === lead.status).map((s) => (
+        <button
+          key={s.key}
+          data-etiquette={s.key}
+          onClick={() => (onFermer(), s.key !== lead.status && onStatus(lead.id, s.key as LeadStatus))}
+          className="relative flex min-h-[52px] items-center justify-center rounded-xl px-2.5 py-1.5 text-center text-[14px] font-bold leading-tight text-white active:opacity-80"
+          style={{ background: s.hex || "#9ca3af", textShadow: "0 1px 2px rgba(0,0,0,.35)" }}
+        >
+          {s.label || "Sans étiquette"}
+          {s.key === lead.status && <Check size={16} strokeWidth={3} className="absolute right-1.5 top-1.5" />}
+        </button>
+      ))}
+    </div>
+  </FeuilleBas>
+);
+
+// À droite de chaque client, partout pareil : son étiquette (on la touche pour la changer), puis l'appel.
+const Droite = ({ l, onEtiquette }: { l: Lead; onEtiquette: (id: string) => void }) => {
+  const s = LEAD_STATUSES.find((x) => x.key === l.status);
+  const tel = telHref(l.phone);
+  return (
+    <>
+      <button
+        onClick={() => onEtiquette(l.id)}
+        aria-label={`Étiquette de ${l.name || "ce client"} : ${s?.label || "aucune"}`}
+        className={`flex h-11 w-[98px] shrink-0 items-center justify-center rounded-full px-2.5 text-center text-[12px] font-bold leading-[1.1] active:opacity-80 ${s?.label ? "text-white" : "border border-dashed border-gray-300 text-gray-500"}`}
+        style={s?.label ? { background: s.hex, textShadow: "0 1px 2px rgba(0,0,0,.35)" } : undefined}
+      >
+        <span className="line-clamp-2 break-words">{s?.label || "Étiquette"}</span>
+      </button>
+      {tel ? (
+        <a href={tel} aria-label={`Appeler ${l.name || "ce client"}`} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#15883e] text-white active:bg-[#0f6b30]">
+          <Phone size={20} />
+        </a>
+      ) : (
+        <span className="w-11 shrink-0" />
+      )}
+    </>
+  );
+};
+
+// Une ligne de la liste : le client à gauche, son étiquette puis l'appel à droite (demande de Jonas du 26/12).
+// Gardée telle quelle tant que la fiche ne change pas : la liste reste fluide.
+const LigneClient = memo(function LigneClient({ l, onOpen, onEtiquette }: { l: Lead; onOpen: (id: string) => void; onEtiquette: (id: string) => void }) {
   const late = !!l.rappelLe && rappelEnRetard(l.rappelLe, l.fields[RAPPEL_HEURE_KEY] ?? "");
   return (
-    <div className="tel-ligne flex items-center">
-      <button onClick={() => onOpen(l.id)} className="flex min-h-[66px] min-w-0 flex-1 flex-col justify-center gap-1.5 py-2.5 pl-4 text-left active:bg-[#f1f5fa]">
-        <span className="flex w-full items-center gap-2">
+    <div className="tel-ligne flex items-center gap-2 pr-2.5">
+      <button onClick={() => onOpen(l.id)} className="flex min-h-[68px] min-w-0 flex-1 flex-col justify-center gap-1 py-2 pl-3.5 text-left active:bg-[#f1f5fa]">
+        <span className="flex w-full items-center gap-1.5">
           <span className="min-w-0 truncate text-[16px] font-bold leading-tight text-gray-900">{l.name || "Sans nom"}</span>
           {l.rappelLe && <BellRing size={15} className={`shrink-0 ${late ? "text-[#dc2626]" : "text-[#d97706]"}`} />}
         </span>
         <span className="flex w-full items-center gap-1.5 overflow-hidden">
-          <StatusPill status={l.status} />
           <NoteBadge lead={l} />
           <ArriveeBadge createdAt={l.createdAt} compact />
+          <span className="min-w-0 truncate text-[13px] text-gray-500">{l.city}</span>
         </span>
       </button>
-      <CallAction phone={l.phone} name={l.name} label={`Appeler ${l.name || "ce client"}`} className="mr-2.5 ml-2 w-12 h-12 shrink-0 rounded-full bg-[#e9f6ee] text-[#15883e] inline-flex items-center justify-center active:bg-[#cfead9]">
-        <Phone size={20} />
-      </CallAction>
+      <Droite l={l} onEtiquette={onEtiquette} />
     </div>
   );
 });
@@ -689,39 +591,8 @@ export default function MobileLeads(props: Props) {
   const [combien, setCombien] = useState(PAR_PAGE);
   useEffect(() => setCombien(PAR_PAGE), [groupe, query]);
   useEffect(() => majTel({ retard: lateCount }), [lateCount]);
-  const [callApp, setCallAppState] = useState<CallApp>(readCallApp);
-  const [toast, setToast] = useState("");
-  const setCallApp = (a: CallApp) => {
-    setCallAppState(a);
-    try {
-      localStorage.setItem(CALL_KEY, a);
-    } catch {
-      /* non essentiel */
-    }
-  };
-  const copyNumber = async (phone: string, name: string) => {
-    const num = nationalPhone(phone);
-    const android = /android/i.test(navigator.userAgent);
-    let ok = true;
-    try {
-      await navigator.clipboard.writeText(num);
-    } catch {
-      ok = false;
-    }
-    setToast(
-      ok
-        ? `✅ Numéro de ${name || "le client"} copié (${formatPhone(phone)}). ${android ? "OnOff s'ouvre : colle-le." : "Ouvre OnOff Business et colle-le."}`
-        : `Numéro à composer dans OnOff : ${formatPhone(phone)}`,
-    );
-    setTimeout(() => setToast(""), 6000);
-    // Android : ouvre directement l'app OnOff Business (iPhone : pas de lien d'ouverture connu)
-    if (android && ok) {
-      window.location.href =
-        "intent://#Intent;package=com.onoffapp.app.b2b;S.browser_fallback_url=" +
-        encodeURIComponent("https://play.google.com/store/apps/details?id=com.onoffapp.app.b2b") +
-        ";end";
-    }
-  };
+  const [etiqId, setEtiqId] = useState<string | null>(null);
+  const etiqLead = useMemo(() => (etiqId ? all.find((l) => l.id === etiqId) ?? null : null), [all, etiqId]);
   const openLead = useMemo(() => (openId ? all.find((l) => l.id === openId) ?? null : null), [all, openId]);
   // Notification, recherche, planning : le client s'ouvre dans cette fiche simple.
   const allRef = useRef(all);
@@ -758,9 +629,8 @@ export default function MobileLeads(props: Props) {
   };
 
   return (
-    <CallCtx.Provider value={{ app: callApp, copy: copyNumber, setApp: setCallApp }}>
     <div style={{ touchAction: "pan-x pan-y" }}>
-      {tab === "agenda" && <AgendaView all={all} email={props.email} onOpen={setOpenId} onStatus={props.onStatus} onPatch={props.onPatch} />}
+      {tab === "agenda" && <AgendaView all={all} email={props.email} onOpen={setOpenId} onEtiquette={setEtiqId} onPatch={props.onPatch} />}
 
       {tab === "liste" && (
       <>
@@ -785,7 +655,8 @@ export default function MobileLeads(props: Props) {
           {personnes.length > 0 && (
             <label className={`relative inline-flex h-12 max-w-[34%] shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-[14px] font-bold ${props.personne ? "border-[#1f4b7f] bg-[#edf2f8] text-[#1f4b7f]" : "border-[#e0e5ec] bg-white text-gray-600"}`}>
               <UserRound size={18} className="shrink-0" />
-              {props.personne && <span className="truncate">{personnes.find((x) => x.key === props.personne)?.label}</span>}
+              <span className="truncate">{personnes.find((x) => x.key === props.personne)?.label ?? "Tous"}</span>
+              <ChevronDown size={15} className="-mr-1 shrink-0" />
               <select value={props.personne} aria-label="Clients de qui ?" onChange={(e) => props.onPersonne(e.target.value)} className="absolute inset-0 h-full w-full opacity-0">
                 <option value="">Tout le monde</option>
                 {personnes.map((x) => (
@@ -829,7 +700,7 @@ export default function MobileLeads(props: Props) {
             )}
             <div className="bg-white rounded-2xl border border-[#e6eaf2] divide-y divide-gray-100 overflow-hidden">
               {rows.slice(0, n).map((l) => (
-                <LigneClient key={l.id} l={l} onOpen={setOpenId} />
+                <LigneClient key={l.id} l={l} onOpen={setOpenId} onEtiquette={setEtiqId} />
               ))}
               {!seul && rows.length > n && (
                 <button onClick={() => choisirGroupe(g.id)} className="h-12 w-full text-[15px] font-bold text-[#1f4b7f] active:bg-gray-50">
@@ -865,12 +736,7 @@ export default function MobileLeads(props: Props) {
         />
       )}
 
-      {toast && (
-        <div className="fixed left-3 right-3 bottom-24 z-[60] rounded-2xl bg-gray-900 text-white text-sm font-semibold px-4 py-3 shadow-2xl" role="status" onClick={() => setToast("")}>
-          {toast}
-        </div>
-      )}
+      {etiqLead && <ChoixEtiquette lead={etiqLead} onStatus={props.onStatus} onFermer={() => setEtiqId(null)} />}
     </div>
-    </CallCtx.Provider>
   );
 }

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
+import { ChoixAppel } from "@/components/AppelTel";
 import Avatar from "@/components/Avatar";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import Automatismes from "@/pages/Automatismes";
@@ -9,6 +10,7 @@ import TeamPage from "@/pages/TeamPage";
 import { useMailbox } from "@/pages/MailSyncStatus";
 import type { PageTools } from "@/pages/AdminShell";
 import type { SideItem } from "@/lib/crmSidebar";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useTeam } from "@/lib/crmTeam";
 import { ouvrirClient } from "@/lib/ficheClient";
 
@@ -102,6 +104,7 @@ export default function Parametres({ email, tools, onNavigate }: { email: string
 function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
   const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
   const [edite, setEdite] = useState(false);
+  const mobile = useIsMobile();
   const [vue, setVue] = useState<"tableau" | "liste">(lire("crm-leads-view") === "liste" ? "liste" : "tableau");
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
@@ -122,6 +125,11 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
         {edite && moi && <ProfileDialog key={moi.email} member={moi} open onClose={() => setEdite(false)} />}
       </section>
 
+      {mobile && (
+        <section className={`${CARTE} px-4`}>
+          <ChoixAppel />
+        </section>
+      )}
       <section className={`${CARTE} px-4 pb-1 pt-4`}>
         <TitreSection>Affichage sur cet appareil</TitreSection>
         <div className="mt-1 divide-y divide-[#eef1f6]">
