@@ -18,7 +18,7 @@ jobs:
       - id: c
         run: |
           echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
-          echo "machine=$(node -p 'require("./ios-crm/demande.json").action === "preparer" ? "ubuntu-latest" : "macos-26"')" >> "$GITHUB_OUTPUT"
+          echo "machine=$(node -p 'require("./ios-crm/demande.json").action === "preparer" ? "ubuntu-latest" : "macos-26-intel"')" >> "$GITHUB_OUTPUT"
   ios:
     needs: choix
     # Les clés Apple sont dans l'environnement « apple » : rien ne part chez Apple sans l'accord de Jonas dans GitHub.
@@ -77,6 +77,16 @@ jobs:
           name: vues
           path: vues
           retention-days: 3
+      - name: Fabrication de l'appli
+        if: steps.d.outputs.action != 'preparer'
+        run: |
+          set -o pipefail
+          # Archive sans signature, puis droits (notifications) posés à la main : aucun iPhone à déclarer chez Apple. La vraie signature est faite à l'export.
+          xcodebuild -project CRMIP5.xcodeproj -scheme CRMIP5 -destination "generic/platform=iOS" -archivePath build/CRM.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO archive | grep -E "error:|ARCHIVE"
+          cp CRMIP5.entitlements build/droits.entitlements
+          /usr/libexec/PlistBuddy -c "Set :aps-environment production" build/droits.entitlements
+          codesign -f -s - --entitlements build/droits.entitlements build/CRM.xcarchive/Products/Applications/CRMIP5.app
+          codesign -d --entitlements - --xml build/CRM.xcarchive/Products/Applications/CRMIP5.app 2>/dev/null | grep -c production
       - name: Envoi à TestFlight
         if: steps.d.outputs.action == 'testflight'
         env:
@@ -88,11 +98,6 @@ jobs:
           set -o pipefail
           K="$RUNNER_TEMP/cle.p8"; printf '%s\n' "$APPLE_KEY_P8" > "$K"; trap 'rm -f "$K"' EXIT
           A=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$APPLE_KEY_ID" -authenticationKeyIssuerID "$APPLE_ISSUER_ID")
-          # Archive sans signature, puis droits (notifications) posés à la main : aucun iPhone à déclarer chez Apple. La vraie signature est faite à l'export.
-          xcodebuild -project CRMIP5.xcodeproj -scheme CRMIP5 -destination "generic/platform=iOS" -archivePath build/CRM.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO archive | grep -E "error:|ARCHIVE"
-          cp CRMIP5.entitlements build/droits.entitlements
-          /usr/libexec/PlistBuddy -c "Set :aps-environment production" build/droits.entitlements
-          codesign -f -s - --entitlements build/droits.entitlements build/CRM.xcarchive/Products/Applications/CRMIP5.app
           for D in export upload; do
             printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>%s</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>%s</string></dict></plist>' "$D" "$TEAM" > "build/$D.plist"
           done
