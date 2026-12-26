@@ -99,6 +99,9 @@ function authErrorMessage(e: any): string {
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return "";
+    // Création de comptes fermée dans Firebase : cette adresse n'a pas été ajoutée par la direction.
+    case "auth/admin-restricted-operation":
+      return "Ce compte Google n'a pas accès au CRM.";
     default:
       return "Connexion impossible. Vérifiez votre compte Google.";
   }
@@ -177,6 +180,7 @@ export default function OutilDevis() {
     "loading" | "signed-out" | "authorized" | "denied"
   >(DEMO ? "authorized" : "loading");
   const refuse = useRef(false); // compte refusé : l'écran « pas accès » reste affiché une fois le compte déconnecté
+  const parGoogle = useRef(false); // connexion Google lancée depuis cet écran
   const [email, setEmail] = useState(DEMO ? COMPTE_DEMO : "");
   const [userName, setUserName] = useState(DEMO ? "Compte Démo" : "");
   const [authApi, setAuthApi] = useState<any>(null);
@@ -258,8 +262,8 @@ export default function OutilDevis() {
           refuse.current = true;
           setStatus("denied");
           // Aucun compte ne se crée depuis le CRM : celui que Google vient d'ouvrir pour un inconnu est supprimé aussitôt.
-          // Un compte plus ancien (espace client du site) est seulement déconnecté.
-          const neuf = Date.now() - Date.parse(user.metadata?.creationTime ?? "") < 60_000;
+          // Tout autre compte (plus ancien, espace client du site, démonstration) est seulement déconnecté, jamais supprimé.
+          const neuf = parGoogle.current && mail !== COMPTE_DEMO && Date.now() - Date.parse(user.metadata?.creationTime ?? "") < 60_000;
           if (inconnu) await (neuf && user.delete ? user.delete() : authInstance.signOut()).catch(() => authInstance.signOut());
         }
       });
@@ -275,6 +279,7 @@ export default function OutilDevis() {
     if (!authApi) return;
     setError("");
     refuse.current = false;
+    parGoogle.current = true;
     const provider = new authApi.GoogleAuthProvider();
     // Toujours proposer le choix du compte Google (sinon Chrome reprend le compte du profil, ex. contact@).
     provider.setCustomParameters({ prompt: "select_account" });
@@ -306,6 +311,7 @@ export default function OutilDevis() {
   const signInDemo = async (mail: string, motDePasse: string) => {
     setError("");
     refuse.current = false;
+    parGoogle.current = false;
     if (!authApi) return setError("Connexion impossible. Réessayez.");
     if (mail.trim().toLowerCase() !== COMPTE_DEMO) return setError("Cet accès est réservé au compte de démonstration.");
     try {
