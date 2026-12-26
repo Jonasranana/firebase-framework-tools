@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
+import { ChoixAppel } from "@/components/AppelTel";
 import Avatar from "@/components/Avatar";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import Automatismes from "@/pages/Automatismes";
@@ -9,6 +10,7 @@ import TeamPage from "@/pages/TeamPage";
 import { useMailbox } from "@/pages/MailSyncStatus";
 import type { PageTools } from "@/pages/AdminShell";
 import type { SideItem } from "@/lib/crmSidebar";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useTeam } from "@/lib/crmTeam";
 import { ouvrirClient } from "@/lib/ficheClient";
 
@@ -64,7 +66,9 @@ function Choix<T extends string>({ valeur, options, onChange, nom }: { valeur: T
 
 export default function Parametres({ email, tools, onNavigate }: { email: string; tools: PageTools; onNavigate: (it: SideItem) => void }) {
   const [onglet, setOnglet] = useState<Onglet>("moi");
-  const autres = tools.pagesHorsMenu;
+  // Téléphone : toutes les pages sont déjà dans « Plus ».
+  const mobile = useIsMobile();
+  const autres = mobile ? [] : tools.pagesHorsMenu;
   return (
     <div data-parametres={onglet}>
       <BarrePage>
@@ -102,6 +106,7 @@ export default function Parametres({ email, tools, onNavigate }: { email: string
 function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
   const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
   const [edite, setEdite] = useState(false);
+  const mobile = useIsMobile();
   const [vue, setVue] = useState<"tableau" | "liste">(lire("crm-leads-view") === "liste" ? "liste" : "tableau");
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
@@ -122,6 +127,11 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
         {edite && moi && <ProfileDialog key={moi.email} member={moi} open onClose={() => setEdite(false)} />}
       </section>
 
+      {mobile && (
+        <section className={`${CARTE} px-4`}>
+          <ChoixAppel />
+        </section>
+      )}
       <section className={`${CARTE} px-4 pb-1 pt-4`}>
         <TitreSection>Affichage sur cet appareil</TitreSection>
         <div className="mt-1 divide-y divide-[#eef1f6]">
@@ -136,12 +146,16 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
               ]}
             />
           </Reglage>
-          <Reglage titre="Menu de gauche" aide="Sur ordinateur">
-            <Choix nom="Menu de gauche" valeur={tools.compact ? "reduit" : "ouvert"} onChange={(v) => tools.setCompact(v === "reduit")} options={[{ id: "ouvert", label: "Ouvert" }, { id: "reduit", label: "Réduit" }]} />
-          </Reglage>
-          <Reglage titre="Pac Pac sur ordinateur" aide="La vue affichée quand on l'ouvre">
-            <Choix nom="Pac Pac sur ordinateur" valeur={vue} onChange={(v) => (setVue(v), ecrire("crm-leads-view", v))} options={[{ id: "tableau", label: "Tableau" }, { id: "liste", label: "Liste" }]} />
-          </Reglage>
+          {!mobile && (
+            <>
+              <Reglage titre="Menu de gauche" aide="Sur ordinateur">
+                <Choix nom="Menu de gauche" valeur={tools.compact ? "reduit" : "ouvert"} onChange={(v) => tools.setCompact(v === "reduit")} options={[{ id: "ouvert", label: "Ouvert" }, { id: "reduit", label: "Réduit" }]} />
+              </Reglage>
+              <Reglage titre="Pac Pac sur ordinateur" aide="La vue affichée quand on l'ouvre">
+                <Choix nom="Pac Pac sur ordinateur" valeur={vue} onChange={(v) => (setVue(v), ecrire("crm-leads-view", v))} options={[{ id: "tableau", label: "Tableau" }, { id: "liste", label: "Liste" }]} />
+              </Reglage>
+            </>
+          )}
         </div>
       </section>
       </div>
