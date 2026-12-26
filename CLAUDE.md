@@ -1481,3 +1481,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 73 tests, 70 fonctions chargées. Reste : essai avec le vrai compte de démo, puis Face ID, nombre sur l'icône, raccourcis et captures dans les simulateurs.
 - Même jour, « oui corrige, bloque, ferme l'espace client et mets en ligne » (Jonas), par une tâche ponctuelle retirée, relu puis essayé sur le vrai serveur : règle `gonflage_signatures` resserrée (une signature par son lien, la liste pour l'équipe seulement) ; **création de comptes fermée dans Firebase** (Google, SMS, e-mail) ; **espace client fermé** (`crm_settings/client_space` : `enabled: false`), le mail de bienvenue demande l'avis d'imposition par mail.
 - Conséquence : pour ajouter quelqu'un dans « Équipe », créer d'abord son compte dans la console Firebase (Authentication → Ajouter un utilisateur). Rouvrir l'espace client demande de rouvrir la création de comptes.
+- Statut : go de Jonas du 26/12, PR 581, version `211738f`, déploiement n° 700 réussi (accès de démo de la PR 580 compris). Contrôlé sur le vrai site : connexion du CRM avec « Accès démo », confidentialité, /pac, accueil. Le compte de démo n'est pas encore créé : l'entrée réelle n'est pas essayée.
+
+### 2026-12-26 — Appli iPhone : Face ID, nombre sur l'icône, raccourcis (préparé, pas en ligne)
+
+- Accord de Jonas du 26/12 (« OK aussi pour Face ID, le nombre sur l'icône et les raccourcis avant l'envoi » ; widget et scanner plus tard).
+- `ios-crm/Sources/Verrou.swift` (nouveau) : ouverture par Face ID, Touch ID ou le code, choisie par chacun dans Paramètres (`client/src/components/VerrouIphone.tsx`, visible seulement dans l'appli) ; redemandé après 2 minutes hors de l'appli ; les fiches sont cachées dans la liste des applis ouvertes.
+- Nombre sur l'icône : notifications non lues, par la page (`crmNotifs.ts`) et par chaque notification (`functions/crmPush.js`). Raccourcis en appui long (`project.yml`) : Nouveau client, Rappels à faire, Formulaire de chantier → `/admin?raccourci=…` (`OutilDevis.tsx`).
+- Captures App Store dans l'iPhone et l'iPad simulés : action `captures` de `ios-crm.yml`, `ios-crm/scripts/captures.mjs`. À lancer après la mise en ligne de la partie CRM.
+- `/mon-espace` : dit tout de suite que l'espace client est fermé, au lieu de proposer de créer un compte (`ClientSpace.tsx`).
+- Vérifié : tsc 0 erreur, build OK, 73 tests, raccourcis et réglage Face ID avec une fausse appli (téléphone, iPad). Non vérifié : vrai iPhone, compilation (essai n° 9 lancé).
+- Statut : branche seulement, en attente du go de Jonas.
