@@ -141,7 +141,10 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         if ["http", "https"].contains(u.scheme ?? ""), !applis.contains(u.host ?? "") {
             // Notre site ouvert depuis l'appli : sans suivi publicitaire (client/src/lib/accordPub.ts).
             var c = URLComponents(url: u, resolvingAgainstBaseURL: false)
-            if u.host == "ip5energie.fr" { c?.queryItems = (c?.queryItems ?? []) + [URLQueryItem(name: "appli", value: "1")] }
+            if u.host == "ip5energie.fr" {
+                let deja = c?.queryItems ?? []
+                c?.queryItems = deja + [URLQueryItem(name: "appli", value: "1")]
+            }
             present(SFSafariViewController(url: c?.url ?? u), animated: true)
         } else if ["http", "https", "tel", "sms", "mailto", "whatsapp", "maps"].contains(u.scheme ?? "") {
             UIApplication.shared.open(u)
