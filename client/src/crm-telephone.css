@@ -1,0 +1,30 @@
+/* CRM sur téléphone : comportement d'une appli (classe posée par AdminShell, téléphone seulement). */
+html.crm-appli { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
+html.crm-appli body { -webkit-tap-highlight-color: transparent; }
+html.crm-appli :is(button, a, label, select) { touch-action: manipulation; }
+html.crm-appli :is(button, nav) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Moins de 16 px : l'iPhone zoome tout seul dans la case. */
+html.crm-appli :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px !important; }
+/* Barres de défilement du CRM (16 px) : inutiles au doigt. */
+html.crm-appli ::-webkit-scrollbar { width: 0; height: 0; }
+html.crm-appli * { scrollbar-width: none; }
+/* Barres des pages : onglets assez hauts pour le pouce, phrase d'explication cachée s'il y a autre chose. */
+html.crm-appli [data-barre-page] button { min-height: 38px; }
+html.crm-appli [data-barre-page] > [data-texte-barre]:not(:only-child) { display: none; }
+html.crm-appli main[data-crm-page] { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+
+.tel-barre { transition: transform .2s ease; }
+html.crm-clavier .tel-barre { transform: translateY(130%); }
+/* Écrans plein téléphone (fiche, bulle, formulaire) : collés à la place laissée par le clavier. */
+html.crm-appli [data-plein-ecran] { top: var(--ecran-y, 0px); bottom: auto; height: var(--ecran-h, 100dvh); max-height: none; }
+html.crm-appli:not(.crm-clavier) [data-plein-ecran="bulle"] { padding-bottom: env(safe-area-inset-bottom); }
+
+@keyframes tel-droite { from { transform: translate3d(100%, 0, 0); } }
+@keyframes tel-bas { from { transform: translate3d(0, 100%, 0); } }
+@keyframes tel-fondu { from { opacity: 0; } }
+.tel-droite { animation: tel-droite .24s cubic-bezier(.22, .8, .3, 1); }
+.tel-bas { animation: tel-bas .24s cubic-bezier(.22, .8, .3, 1); }
+.tel-fondu { animation: tel-fondu .16s ease-out; }
+/* Lignes de la liste : le téléphone ne dessine que ce qui est à l'écran. */
+.tel-ligne { content-visibility: auto; contain-intrinsic-size: auto 66px; }
+@media (prefers-reduced-motion: reduce) { .tel-droite, .tel-bas, .tel-fondu, .tel-barre { animation: none; transition: none; } }

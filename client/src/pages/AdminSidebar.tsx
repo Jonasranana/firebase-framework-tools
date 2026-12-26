@@ -37,7 +37,7 @@ import { allItems, newId, type AdminPageKey, type MenuGroupe, type SideConfig, t
 // crée un titre de groupe vide ; « ⋯ » d'un groupe : renommer, ajouter un tableau, supprimer.
 // La configuration reste partagée (crm_boards/sidebar, champ « menu ») : toute l'équipe voit le même menu.
 // ─────────────────────────────────────────────────────────────────────────
-const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
+export const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
   leads: BoardIcon,
   artisans: BoardIcon,
   documents: FolderOpen,
@@ -86,7 +86,7 @@ const COULEURS_GROUPES = ["#0ea5e9", "#6366f1", "#c026d3", "#0e7490", "#475569"]
 
 const POP = "bg-white text-gray-900 border border-gray-200 shadow-xl";
 // Planning et Tournées réunis (14/12) : ancien nom enregistré dans le menu → nouveau nom.
-const nom = (i: SideItem) => (i.kind === "page" && i.page === "planning" && i.title === "Planning chantiers" ? "Chantiers et tournées" : i.title);
+export const nom = (i: SideItem) => (i.kind === "page" && i.page === "planning" && i.title === "Planning chantiers" ? "Chantiers et tournées" : i.title);
 const visible = (i: SideItem, hidden: string[]) => !i.archived && !i.deletedAt && !hidden.includes(i.page);
 
 const replie = (id: string) => {

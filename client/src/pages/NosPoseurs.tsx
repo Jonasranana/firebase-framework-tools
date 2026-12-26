@@ -43,7 +43,10 @@ export default function NosPoseurs({
   installes,
   onFixer,
   onOpenLead,
+  visible = true,
 }: {
+  // Page cachée derrière le calendrier : la carte (1 Mo) n'est chargée qu'à la première ouverture.
+  visible?: boolean;
   email: string;
   onPlan?: (prevus: PrevuLoan[]) => void;
   baremes?: Record<string, Bareme>;
@@ -52,6 +55,10 @@ export default function NosPoseurs({
   onFixer: (leadId: string, date: string, poseur: string) => void;
   onOpenLead: (id: string) => void;
 }) {
+  const [carteVue, setCarteVue] = useState(visible);
+  useEffect(() => {
+    if (visible) setCarteVue(true);
+  }, [visible]);
   const [poseurs, setPoseurs] = useState<Poseur[]>([LOAN]);
   const [tousDossiers, setDossiers] = useState<DossierLoan[]>([]);
   const dossiersRef = useRef(tousDossiers);
@@ -286,7 +293,7 @@ export default function NosPoseurs({
         <div className={`${CARTE} p-1.5 lg:sticky lg:top-16`}>
           <div className="h-[320px] sm:h-[420px] lg:h-[calc(100vh-215px)] lg:min-h-[500px]">
             <Suspense fallback={<div className="h-full w-full rounded-xl bg-[#dce9f5]" />}>
-              <CartePoseurs points={points} trajets={trajets} departs={departs} choisi={choisi} onChoisir={(id) => { setChoisi(id); if (id) document.querySelector(`[data-client="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} cadrage={`${filtre}|${semaine}|${points.length}`} />
+              {carteVue && <CartePoseurs points={points} trajets={trajets} departs={departs} choisi={choisi} onChoisir={(id) => { setChoisi(id); if (id) document.querySelector(`[data-client="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }} cadrage={`${filtre}|${semaine}|${points.length}`} />}
             </Suspense>
           </div>
         </div>

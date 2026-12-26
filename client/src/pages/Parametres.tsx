@@ -103,7 +103,6 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
   const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
   const [edite, setEdite] = useState(false);
   const [vue, setVue] = useState<"tableau" | "liste">(lire("crm-leads-view") === "liste" ? "liste" : "tableau");
-  const [tel, setTel] = useState<"mobile" | "tableau">(lire("crm-mobile-simple") !== "0" ? "mobile" : "tableau");
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
       <div className="space-y-3">
@@ -142,9 +141,6 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
           </Reglage>
           <Reglage titre="Pac Pac sur ordinateur" aide="La vue affichée quand on l'ouvre">
             <Choix nom="Pac Pac sur ordinateur" valeur={vue} onChange={(v) => (setVue(v), ecrire("crm-leads-view", v))} options={[{ id: "tableau", label: "Tableau" }, { id: "liste", label: "Liste" }]} />
-          </Reglage>
-          <Reglage titre="Pac Pac sur téléphone">
-            <Choix nom="Pac Pac sur téléphone" valeur={tel} onChange={(v) => (setTel(v), ecrire("crm-mobile-simple", v === "mobile" ? "1" : "0"))} options={[{ id: "mobile", label: "Simple" }, { id: "tableau", label: "Tableau" }]} />
           </Reglage>
         </div>
       </section>
