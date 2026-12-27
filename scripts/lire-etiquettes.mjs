@@ -16,9 +16,10 @@ const pac = actifs.filter((d) => (d.board || "leads") === "leads");
 const compte = (l, f) => l.reduce((m, x) => ((m[f(x)] = (m[f(x)] ?? 0) + 1), m), {});
 const parStatut = compte(pac, (d) => d.status || "vide");
 console.log("ETIQ total", pac.length);
-for (const o of cols.data()?.options?.status ?? []) console.log("ETIQ", o.off ? "-" : "+", o.key, "|", o.label, "|", o.hex, "|", parStatut[o.key] ?? 0);
-const connus = new Set((cols.data()?.options?.status ?? []).map((o) => o.key));
+for (const o of (cols.data()?.config ?? cols.data())?.options?.status ?? []) console.log("ETIQ", o.off ? "-" : "+", o.key, "|", o.label, "|", o.hex, "|", parStatut[o.key] ?? 0);
+const connus = new Set(((cols.data()?.config ?? cols.data())?.options?.status ?? []).map((o) => o.key));
 for (const [k, n] of Object.entries(parStatut)) if (!connus.has(k)) console.log("ETIQ ?", k, n);
+console.log("ETIQ cles", Object.keys(cols.data() ?? {}).join(","));
 const g = compte(pac, (d) => d.group || "");
 for (const x of board.data()?.groups ?? []) {
   const l = pac.filter((d) => d.group === x.id);
@@ -28,4 +29,4 @@ const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).for
 const r = pac.filter((d) => d.rappelLe);
 const j = (d) => Math.round((Date.parse(String(d.rappelLe).slice(0, 10)) - Date.parse(today)) / 86400000);
 console.log("RAPPELS", r.length, JSON.stringify(compte(r, (d) => (j(d) < -14 ? "retard>14j" : j(d) < 0 ? "retard" : j(d) === 0 ? "aujourd'hui" : j(d) < 8 ? "7 jours" : "plus tard"))), "sans heure", r.filter((d) => !d.fields?.rappelHeure).length, "attribue", JSON.stringify(compte(r, (d) => d.fields?.attribue || "personne")));
-for (const o of robotCols.data()?.options?.status ?? []) console.log("ROBOT", o.off ? "-" : "+", o.key, "|", o.label, "|", o.hex);
+for (const o of (robotCols.data()?.config ?? robotCols.data())?.options?.status ?? []) console.log("ROBOT", o.off ? "-" : "+", o.key, "|", o.label, "|", o.hex);
