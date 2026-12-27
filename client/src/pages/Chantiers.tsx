@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { ongletClasse } from "@/components/BarrePage";
 import { CalendarDays, HardHat } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
@@ -8,6 +8,8 @@ import { TOTALS_VIEWERS } from "@/lib/crm";
 import { baremeOf } from "@/lib/chantiers";
 import type { Bareme } from "@/lib/margeSimu";
 import type { PrevuLoan } from "@/lib/tourneesLoan";
+import BrandLoader from "@/components/BrandLoader";
+import { NosPoseurs, PlanningChantiers } from "./pagesAPart";
 
 // ─────────────────────────────────────────────────────────────────────────
 // « Chantiers et tournées » : le calendrier des chantiers (pré-visites, poses, dépôts MPR) et
@@ -15,9 +17,6 @@ import type { PrevuLoan } from "@/lib/tourneesLoan";
 // apparaissent dans le calendrier (en pointillé) ; un clic les inscrit dans la fiche Pac Pac.
 // « Nos poseurs » (avec les marges) reste réservé aux administrateurs.
 // ─────────────────────────────────────────────────────────────────────────
-const PlanningChantiers = lazy(() => import("./PlanningChantiers"));
-const NosPoseurs = lazy(() => import("./NosPoseurs"));
-
 type Onglet = "calendrier" | "tournees";
 const CLE = "crm-chantiers-onglet";
 
@@ -100,7 +99,7 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
           {erreur && <span className="w-full text-sm font-semibold text-red-600">{erreur}</span>}
         </div>
       )}
-      <Suspense fallback={<p className="py-10 text-center text-sm text-gray-500">Chargement…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         {onglet === "calendrier" && <PlanningChantiers email={email} onOpenLead={onOpenLead} prevusLoan={admin ? prevus : undefined} />}
         {/* « Nos poseurs » reste chargé (calcul des poses prévues pour le calendrier), cachées sur l'onglet Calendrier. */}
         {admin && (

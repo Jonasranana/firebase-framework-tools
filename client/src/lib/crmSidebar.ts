@@ -86,6 +86,9 @@ export type SideConfig = {
   menuV?: number;
 };
 
+/** Le tableau Pac Pac entier : ni une vue enregistrée, ni un tableau ajouté (qui s'ouvrent aussi sur la page « leads »). */
+export const estPacPac = (page: string, item?: SideItem | null) => page === "leads" && item?.kind !== "view";
+
 const item = (page: AdminPageKey): SideItem => ({ id: `p_${page}`, kind: "page", page, title: PAGE_TITLES[page], core: true });
 
 export const DEFAULT_SIDEBAR: SideConfig = {

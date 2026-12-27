@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import BrandLoader from "@/components/BrandLoader";
 import FeuilleBas from "@/components/FeuilleBas";
-import { BoutonAppel, Combine, EtiquetteTel, LigneTel, jourLong } from "@/components/appli/Morceaux";
+import { BoutonAppel, Combine, EtiquetteTel, HeureChantier, LigneTel, dansCombien, jourLong } from "@/components/appli/Morceaux";
 import { ChevronLeft, ChevronRight, ChevronDown, Check, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, Plus, PenLine, type LucideIcon } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
@@ -251,13 +252,11 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
 
   if (mobile) {
     const lieu = (l: Lead) => [l.postalCode, l.city].filter(Boolean).join(" ");
-    const heure = (h: string, l?: Lead) =>
-      l && lieu(l) ? (
-        <a href={lienAller(lieu(l))} target="_blank" rel="noreferrer" aria-label={`Y aller : ${l.city || l.postalCode}`} className="tel-quand">
-          <MapPin size={19} strokeWidth={2.1} /> {h}
+    const yAller = (l: Lead) =>
+      lieu(l) ? (
+        <a href={lienAller(lieu(l))} target="_blank" rel="noreferrer" aria-label={`Y aller : ${l.city || l.postalCode}`} className="tel-quand vide">
+          <MapPin size={20} strokeWidth={2.1} />
         </a>
-      ) : h ? (
-        <span className="tel-quand info">{h}</span>
       ) : null;
     const choixPoseur = poseurs.length > 1 && (
       <label className="tel-choixqui">
@@ -276,7 +275,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
       <section key={iso}>
         <h2 className="tel-section" data-jour={iso}>
           <span>{jourLong(iso)}</span>
-          {!i && choixPoseur}
+          {!i && choixPoseur ? choixPoseur : <small>{dansCombien(iso)}</small>}
         </h2>
         <ul className="tel-lignes">
           {(evenements.get(iso) ?? []).map((ev) => {
@@ -289,13 +288,14 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
                 infos={[ev.l.city, f(ev.l, "poseur")].filter(Boolean).join(", ")}
                 texte={ev.alerte ? "MaPrimeRénov' pas reçue" : undefined}
                 rouge
-                droite={heure(ev.heure, ev.l)}
+                gauche={<HeureChantier heure={ev.heure} />}
+                droite={yAller(ev.l)}
                 onOuvrir={() => setOuvert(ev.l.id)}
               />
             );
           })}
           {(loanParJour.get(iso) ?? []).map((p) => (
-            <LigneTel key={`loan-${p.ref}`} nom={p.client} etiquette={<EtiquetteTel texte="Prévu" />} infos={[p.ville, p.poseur].filter(Boolean).join(", ")} onOuvrir={() => setPrevu(p)} />
+            <LigneTel key={`loan-${p.ref}`} gauche={<HeureChantier heure="" />} nom={p.client} etiquette={<EtiquetteTel texte="Prévu" />} infos={[p.ville, p.poseur].filter(Boolean).join(", ")} onOuvrir={() => setPrevu(p)} />
           ))}
         </ul>
       </section>
@@ -308,7 +308,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
       <>
         {erreur && <p className="tel-alerte rouge">{erreur}</p>}
         {!allLeads ? (
-          <p className="tel-rien">Chargement…</p>
+          <BrandLoader />
         ) : partie === "agenda" ? (
           <>
             {apres.length ? (

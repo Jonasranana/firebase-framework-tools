@@ -51,7 +51,7 @@ export function BoutonChercher({ email, ici }: { email: string; ici?: RechercheI
 const DANS = new Set(["leads", ""]);
 export function Recherche({ email, champ, ici, onChoisir }: { email: string; ici?: RechercheIci; champ?: RefObject<HTMLInputElement>; /** On cherche un client pour lui faire quelque chose (rappel, commentaire) : pas d'appel ni de groupes. */ onChoisir?: (l: Lead) => void }) {
   const { data, partiel } = useLeads();
-  const { clientsDe } = useTel();
+  const clientsDe = useTel((e) => e.clientsDe);
   const fermer = useFermerFeuille();
   const [q, setQ] = useState("");
   const [, setPretes] = useState(0);

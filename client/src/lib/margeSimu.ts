@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { aGarde, useGarde } from "@/lib/garde";
 import { crmFirestore } from "@/lib/crmDb";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -168,10 +169,11 @@ export function profilDe(cat: string): Profil | null {
 
 // ── Réglages partagés (Firestore) ──────────────────────────────────────────
 export function useSimuParams(email: string) {
-  const [params, setParams] = useState<SimuParams>(SIMU_DEFAUT);
-  const [loaded, setLoaded] = useState(false);
+  const [params, setParams] = useGarde<SimuParams>("marges", SIMU_DEFAUT);
+  const [loaded, setLoaded] = useState(aGarde("marges"));
   const [error, setError] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  const lu = useRef(false); // réglages à jour reçus : avant, on montre ceux de la dernière fois sans rien enregistrer
   useEffect(() => {
     let unsub: (() => void) | undefined;
     let cancelled = false;
@@ -182,8 +184,9 @@ export function useSimuParams(email: string) {
           m.doc(db, "crm_boards", "simulateur_marge"),
           (snap: any) => {
             if (cancelled) return;
+            lu.current = true;
             const d = snap.data();
-            if (d?.params) setParams({ ...SIMU_DEFAUT, ...d.params });
+            setParams({ ...SIMU_DEFAUT, ...d?.params });
             setLoaded(true);
           },
           () => !cancelled && setLoaded(true),
@@ -198,6 +201,7 @@ export function useSimuParams(email: string) {
     };
   }, []);
   const save = (next: SimuParams) => {
+    if (!lu.current) return;
     setParams(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {

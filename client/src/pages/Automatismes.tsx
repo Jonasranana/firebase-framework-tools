@@ -1,5 +1,7 @@
 import { chargerFonctions } from "@/lib/demo";
 import { useEffect, useMemo, useState } from "react";
+import BrandLoader from "@/components/BrandLoader";
+import { aGarde, garder, useGarde } from "@/lib/garde";
 import { AlertTriangle, Check, Clock, Lightbulb, RefreshCw, Search } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
 import { getEspaceProApp } from "@/lib/espacePro";
@@ -25,8 +27,10 @@ async function appeler(data: Record<string, unknown>): Promise<Donnees> {
   return r.data as Donnees;
 }
 
-// Gardé en mémoire : revenir sur la page l'affiche tout de suite, puis elle se met à jour.
-let garde: Donnees | null = null;
+/** Lus d'avance la première fois. */
+export const avance = async () => {
+  if (!aGarde("automatismes")) garder("automatismes", await appeler({ action: "liste" }));
+};
 
 // Les emojis des titres (données du serveur) ne sont pas affichés : la page reste sobre.
 const propre = (s: string) => s.replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "");
@@ -77,7 +81,7 @@ function groupes(taches: Tache[]): [string, Tache[]][] {
 }
 
 export default function Automatismes() {
-  const [d, setD] = useState<Donnees | null>(garde);
+  const [d, setD] = useGarde<Donnees | null>("automatismes", null);
   const [busy, setBusy] = useState("");
   const [erreur, setErreur] = useState("");
   const [idee, setIdee] = useState("");
@@ -88,8 +92,7 @@ export default function Automatismes() {
     setBusy(cle);
     setErreur("");
     try {
-      garde = await appeler(data);
-      setD(garde);
+      setD(await appeler(data));
       return true;
     } catch (e: any) {
       setErreur(e?.message || "Impossible de joindre le serveur.");
@@ -99,7 +102,7 @@ export default function Automatismes() {
     }
   };
   useEffect(() => {
-    charger({ action: "liste" }, "liste");
+    charger({ action: "liste" }, "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const envoyerIdee = async () => {
@@ -149,7 +152,7 @@ export default function Automatismes() {
       </BarrePage>
 
       {erreur && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
-      {!d && !erreur && <p className="px-1 text-sm text-gray-500">Chargement…</p>}
+      {!d && !erreur && <BrandLoader />}
 
       {d && verrou && filtre !== "idees" && <p className="mb-3 px-1 text-[13px] text-gray-500">Seul Jonas peut activer ou couper. Vous pouvez proposer une idée dans l'onglet « Idées ».</p>}
       {retards.length > 0 && filtre !== "idees" && filtre !== "regles" && (

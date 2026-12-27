@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { crmFirestore } from "@/lib/crmDb";
-import { LEAD_COLUMNS, MONEY_COLUMN_KEYS, applyColumnsConfig, colDaysLeft, type ColTrashEntry, type ColType, type ColumnsConfig, type LeadColumn } from "@/lib/crmColumns";
+import { LEAD_COLUMNS, MONEY_COLUMN_KEYS, applyColumnsConfig, colDaysLeft, placerMail, type ColTrashEntry, type ColType, type ColumnsConfig, type LeadColumn } from "@/lib/crmColumns";
 import { TOTALS_VIEWERS, type Opt } from "@/lib/crm";
 
 // Colonnes du tableau Leads modifiables depuis le menu du titre de colonne
@@ -126,7 +126,7 @@ export function useColumnsConfig(email: string, boardId = "leads") {
           m.doc(db, "crm_boards", columnsDocId(boardId)),
           (snap) => {
             if (cancelled) return;
-            let c = (snap.data()?.config as ColumnsConfig | undefined) ?? {};
+            let c = placerMail((snap.data()?.config as ColumnsConfig | undefined) ?? {});
             // Colonnes restées trop longtemps en corbeille : retirées pour de bon (leurs valeurs restent dans les fiches).
             const old = expiredColumns(c);
             if (old.length) {

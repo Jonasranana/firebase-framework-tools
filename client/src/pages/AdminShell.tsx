@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Camera,
@@ -48,7 +48,7 @@ import { useAdminTheme, type Theme } from "@/lib/crmTheme";
 import AppliTelephone, { RetourAppli } from "@/components/AppliTelephone";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { poserAdresse, poserEcran, versionOrdi } from "@/lib/telephone";
-import { allItems, useSidebar, type SideConfig, type SideItem } from "@/lib/crmSidebar";
+import { allItems, estPacPac, useSidebar, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Coquille de /admin façon Monday : menu à gauche (groupes repliables, un
@@ -453,6 +453,9 @@ export default function AdminShell({
     />
   );
 
+  // Appli : Clients et Planning restent ouverts derrière les autres pages. Élément stable : changer de page ne les redessine pas.
+  const accueil = useMemo(() => <ErrorBoundary page>{renderPage("leads", null, tools)}</ErrorBoundary>, [email]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (appli)
     return (
       <AppliTelephone
@@ -467,8 +470,10 @@ export default function AdminShell({
         onNavigate={onNavigate}
         onSignOut={onSignOut}
         attente={waitingView}
+        accueil={accueil}
       >
-        <ErrorBoundary key={activeId || page} page>{renderPage(page, activeItem, tools)}</ErrorBoundary>
+        {/* Le planning de l'appli est dans « accueil ». */}
+        {!estPacPac(page, activeItem) && page !== "planning" && <ErrorBoundary key={activeId || page} page>{renderPage(page, activeItem, tools)}</ErrorBoundary>}
       </AppliTelephone>
     );
 

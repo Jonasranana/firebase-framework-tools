@@ -718,6 +718,13 @@ const colsTemplate = (cols: LeadColumn[], isMobile = false, nameW?: (c: LeadColu
 // On retient les colonnes MASQUÉES (et non les affichées) : une colonne ajoutée plus tard apparaît seule.
 function readHidden(boardId: string): string[] {
   try {
+    // « Email » réaffichée une fois sur chaque appareil (demande de Jonas du 27/12) ; on peut toujours la masquer ensuite.
+    const cle = `${COLS_STORAGE}:${boardId}`;
+    if (!localStorage.getItem(`crm-mail-affiche:${boardId}`)) {
+      const a = JSON.parse(localStorage.getItem(cle) ?? "null");
+      if (Array.isArray(a?.hidden)) localStorage.setItem(cle, JSON.stringify({ hidden: a.hidden.filter((k: string) => k !== "email") }));
+      localStorage.setItem(`crm-mail-affiche:${boardId}`, "1");
+    }
     const v = JSON.parse(localStorage.getItem(`${COLS_STORAGE}:${boardId}`) ?? "null");
     if (v && Array.isArray(v.hidden)) return v.hidden;
   } catch {

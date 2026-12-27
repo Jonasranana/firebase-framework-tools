@@ -37,8 +37,8 @@ function derniereNote(l: Lead) {
 }
 
 // Colonnes (même grille pour l'en-tête et les lignes). En mode « Par groupe », la colonne Groupe est retirée.
-const COLS_TOUT = "52px minmax(160px,1.2fr) 112px minmax(104px,0.8fr) 84px minmax(140px,1.7fr) 76px 150px 108px";
-const COLS_GROUPE = "52px minmax(160px,1.2fr) 112px 84px minmax(140px,1.9fr) 76px 150px 108px";
+const COLS_TOUT = "52px minmax(160px,1.2fr) minmax(150px,1fr) minmax(104px,0.8fr) 84px minmax(140px,1.7fr) 76px 150px 108px";
+const COLS_GROUPE = "52px minmax(160px,1.2fr) minmax(150px,1fr) 84px minmax(140px,1.9fr) 76px 150px 108px";
 
 function lireMode() {
   try {
@@ -136,7 +136,10 @@ export default function LeadsListe({
           </div>
           <div className="text-[12px] text-gray-500 truncate">{ville || <span className="text-gray-300">Ville non renseignée</span>}</div>
         </div>
-        <span className="text-[12.5px] text-gray-700 tabular-nums whitespace-nowrap">{l.phone ? formatPhone(l.phone) : <span className="text-gray-300">—</span>}</span>
+        <div className="min-w-0">
+          <div className="text-[12.5px] text-gray-700 tabular-nums whitespace-nowrap">{l.phone ? formatPhone(l.phone) : <span className="text-gray-300">—</span>}</div>
+          <div className="truncate text-[12px] text-gray-500" title={l.email || undefined}>{l.email || <span className="text-gray-300">Pas de mail</span>}</div>
+        </div>
         {!parGroupe && (
           <span className="min-w-0">
             {g ? (
@@ -198,7 +201,7 @@ export default function LeadsListe({
     >
       <span className="text-center">Arrivée</span>
       <span>Client</span>
-      <span>Téléphone</span>
+      <span>Téléphone, mail</span>
       {!parGroupe && <span>Groupe</span>}
       <span>Suivi par</span>
       <span>Dernière note</span>

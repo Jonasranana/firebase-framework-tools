@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import BrandLoader from "@/components/BrandLoader";
+import { useGarde } from "@/lib/garde";
 import { BarrePage, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import { AlertTriangle } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
@@ -62,7 +64,7 @@ export function useUnreadNews(enabled: boolean) {
 }
 
 export default function ActusCRM() {
-  const [days, setDays] = useState<NewsDay[] | null>(null);
+  const [days, setDays] = useGarde<NewsDay[] | null>("actualites", null);
   // Jour affiché (par défaut le plus récent) ; « all » = tous les jours à la suite.
   const [pick, setPick] = useState<string>("");
   const [error, setError] = useState("");
@@ -122,7 +124,7 @@ export default function ActusCRM() {
         <span className="ml-auto shrink-0"><TexteBarre>Chaque soir vers 20 h : MaPrimeRénov', primes CEE, BAR-TH-171 et réglementation, avec les sources.</TexteBarre></span>
       </BarrePage>
       {error && <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl p-3">{error}</p>}
-      {!error && days === null && <p className="text-sm text-gray-400 py-10 text-center">Chargement…</p>}
+      {!error && days === null && <BrandLoader />}
       {!error && days?.length === 0 && (
         <p className="text-sm text-gray-500 py-10 text-center">La première veille arrivera ce soir vers 20 h.</p>
       )}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bell, ChevronRight, Settings2 } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
+import { Attente } from "@/components/appli/Ecran";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import { EtiquetteTel, LigneTel, ListeTel, jourLong } from "@/components/appli/Morceaux";
 import { markAllNotifsRead, markNotifRead, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
@@ -45,7 +46,7 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
             <Bell size={22} className="shrink-0" /> <span style={{ flex: 1, textAlign: "left" }}>Recevoir les notifications</span> <ChevronRight size={19} />
           </button>
         )}
-        {!loaded && <p className="tel-rien">Chargement…</p>}
+        {!loaded && <Attente />}
         {loaded && !vus.length && <p className="tel-rien">Rien pour l'instant.</p>}
         {jours.map(([j, l], i) => (
           <div key={j}>

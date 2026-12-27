@@ -6,6 +6,7 @@ import { nomCourt } from "@/lib/etiquetteTel";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { estInstalle } from "@/lib/motsWhatsApp";
 import { useEffect, useMemo, useState } from "react";
+import { useGarde } from "@/lib/garde";
 import { BarrePage, TexteBarre } from "@/components/BarrePage";
 import { Check, Loader2, MessageSquare, RotateCcw, Wallet } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
@@ -45,14 +46,15 @@ export default function ParrainageCRM({ email }: { email: string }) {
   const [envoi, setEnvoi] = useState(""); // fiche dont le SMS est en train de partir
   const [aConfirmer, setAConfirmer] = useState(""); // 2e envoi au même client : on demande avant
   const [envoyes, setEnvoyes] = useState<Set<string>>(new Set());
-  const [solde, setSolde] = useState<Solde | null | undefined>(undefined); // undefined : lecture en cours, null : illisible
+  const [solde, setSolde] = useGarde<Solde | null | undefined>("twilio", undefined); // undefined : jamais lu, null : illisible
+  const [lecture, setLecture] = useState(false); // « Relire le crédit » touché
   const [msg, setMsg] = useState("");
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
-  const lireSolde = () => {
-    setSolde(undefined);
-    appeler({ action: "solde" }).then((r) => setSolde(r?.solde ?? null)).catch(() => setSolde(null));
+  const lireSolde = (demande = true) => {
+    setLecture(demande);
+    appeler({ action: "solde" }).then((r) => setSolde(r?.solde ?? null)).catch(() => setSolde(null)).finally(() => setLecture(false));
   };
-  useEffect(lireSolde, []);
+  useEffect(() => lireSolde(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   const leads = useMemo(() => (tous ?? []).filter((l) => !l.deletedAt && (l.board || "leads") === "leads"), [tous]);
 
   // Clients à qui proposer le parrainage : signés ou installés.
@@ -126,8 +128,8 @@ export default function ParrainageCRM({ email }: { email: string }) {
               {solde === null && <p className="text-xs text-gray-500">Twilio n'a pas répondu. Réessayez avec le bouton à droite.</p>}
               {vide && <p className="text-xs font-semibold text-red-700">Plus de crédit : les SMS ne partiront pas tant que le compte n'est pas rechargé.</p>}
             </div>
-            <button onClick={lireSolde} disabled={solde === undefined} title="Relire le crédit" aria-label="Relire le crédit" className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40">
-              <RotateCcw size={16} className={solde === undefined ? "animate-spin" : ""} />
+            <button onClick={() => lireSolde()} disabled={lecture} title="Relire le crédit" aria-label="Relire le crédit" className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40">
+              <RotateCcw size={16} className={lecture ? "animate-spin" : ""} />
             </button>
             {solde && bas && (
               <a href="https://console.twilio.com/" target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#f97316] px-3 py-2 text-sm font-bold text-white hover:bg-[#ea580c]">Recharger Twilio</a>

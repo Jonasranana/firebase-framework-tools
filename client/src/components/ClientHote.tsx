@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import LeadChat, { type MailPreview } from "@/pages/LeadChat";
-import { LeadSheet, callFn, newId, patchLead } from "@/pages/LeadsCRM";
+import { LeadSheet, callFn, modifierClient, newId, patchLead } from "@/pages/LeadsCRM";
 import { useLeads, useTrashedLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { chrono } from "@/lib/chrono";
@@ -174,6 +174,7 @@ function ClientOuvert({ simple, email, demande, setDemande, setMessage }: { simp
         onSend={async (leadId, text) => {
           await callFn("postUpdate", { kind: "lead", id: leadId, text });
         }}
+        onMail={(leadId, adresse) => modifierClient(lead ?? undefined, leadId, { email: adresse }, email)}
         onSendMail={async (leadId, mail) => {
           await callFn("sendLeadMessage", { leadId, channel: "mail", template: mail.template, subject: mail.subject, body: mail.body, files: mail.files?.map((f) => ({ name: f.name, type: f.type, data: f.data })) });
         }}

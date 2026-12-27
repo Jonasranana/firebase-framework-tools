@@ -313,7 +313,7 @@ const TITRES = { etiquette: "Étiquette de", rappel: "Quand rappeler", dossier: 
 
 /** Posé une fois dans l'appli (AppliTelephone). */
 export default function FeuillesTel({ email }: { email: string }) {
-  const { feuille } = useTel();
+  const feuille = useTel((e) => e.feuille);
   const { data } = useLeads();
   const [quand, setQuand] = useState(false);
   useEffect(() => setQuand(false), [feuille]);

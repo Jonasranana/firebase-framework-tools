@@ -1,7 +1,7 @@
 import { DEMO, chargerFonctions } from "@/lib/demo";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import BrandLoader from "@/components/BrandLoader";
-import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   Phone,
   MessageCircle,
@@ -75,7 +75,7 @@ import AvisGoogle from "@/components/AvisGoogle";
 import { useIsMobile } from "@/hooks/use-mobile";
 import DocumentsPanel from "./DocumentsPanel";
 import { FORMULAIRES, formulaireDe } from "@/lib/formulaires";
-const FormulaireTerrain = lazy(() => import("@/components/FormulaireTerrain"));
+import { FormulaireTerrain } from "./pagesAPart";
 import {
   CRM_BOARDS_COLLECTION,
   CRM_LEADS_COLLECTION,
@@ -1611,7 +1611,7 @@ export default function LeadsCRM({
     } catch {
       return;
     }
-    const garder = new Set(["name", "status", "phone", "rappel"]);
+    const garder = new Set(["name", "status", "phone", "email", "rappel"]);
     const vides = LEAD_COLUMNS.filter((c) => {
       if (garder.has(c.key) || ["formula", "files", "autodate", "appels"].includes(c.type) || !visibleCols.includes(c.key)) return false;
       const remplies = leads.reduce((n, l) => n + (String(cellValue(l, c) ?? "").trim() ? 1 : 0), 0);
@@ -2202,12 +2202,12 @@ export default function LeadsCRM({
   const total = leads?.length ?? 0;
 
   // Téléphone : « + » de la barre du bas → « Un client ».
-  const tel = useTel();
+  const nouveau = useTel((e) => e.nouveau);
   useEffect(() => {
-    if (!tel.nouveau || boardId !== LEADS_BOARD_ID) return;
+    if (!nouveau || boardId !== LEADS_BOARD_ID) return;
     setAjoutDans("");
     majTel({ nouveau: 0 });
-  }, [tel.nouveau]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [nouveau]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const attribCol = boardId === LEADS_BOARD_ID ? LEAD_COLUMNS.find((c) => c.key === ATTRIBUE_KEY) : undefined;
   const attribCount = (name: string) => (leads ?? []).filter((l) => l.fields[ATTRIBUE_KEY] === name).length;

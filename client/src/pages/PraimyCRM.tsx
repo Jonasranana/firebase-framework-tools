@@ -1,7 +1,9 @@
 import { chargerFonctions } from "@/lib/demo";
 import NomClient from "@/components/NomClient";
 import { ouvrirClient, useRechercheDemandee } from "@/lib/ficheClient";
-import React, { lazy, Suspense, useEffect, useState, useMemo, type ReactNode } from "react";
+import React, { Suspense, useEffect, useState, useMemo, type ReactNode } from "react";
+import { aGarde, dateGarde, garder, useGarde } from "@/lib/garde";
+import { SuiviPac } from "./pagesAPart";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import {
   ExternalLink,
@@ -306,8 +308,6 @@ const contient = (d: PraimyDossier, texte: string) => {
   return !q || [d.reference, d.client_nom, d.client_ville, d.ville].some((x) => x?.toLowerCase().includes(q));
 };
 
-const SuiviPac = lazy(() => import("@/components/SuiviPac"));
-
 // Deux vues dans la page (21/12) : les dossiers lus chez PRAIMY, et le suivi des poses
 // (fichier Kanban PAC d'Alexis, rangé dans le CRM). Choix gardé sur l'appareil.
 export default function PraimyCRM({ email }: { email: string }) {
@@ -349,7 +349,7 @@ export default function PraimyCRM({ email }: { email: string }) {
     </>
   );
   return vue === "suivi" ? (
-    <Suspense fallback={<p className="py-16 text-center text-sm text-gray-500">Chargement…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <SuiviPac email={email} entete={entete} voirMarges={TOTALS_VIEWERS.includes(email.toLowerCase())} />
     </Suspense>
   ) : (
@@ -362,6 +362,7 @@ function DossierTel({ d, lead, leads, email, onFermer }: { d: PraimyDossier; lea
   const vt = dateVtOf(lead);
   const pose = datePoseOf(lead);
   const lignes = [
+    ["Mail", lead?.email],
     ["Chez PRAIMY", formatStatus(d.statut, d.global_status).label],
     [d.awaiting_me ? "PRAIMY attend" : "Prochaine étape PRAIMY", d.next_action_label],
     ["À faire chez nous", prochainesEtapes(lead).filter((e) => !e.startsWith("✅")).join(", ")],
@@ -392,11 +393,23 @@ function DossierTel({ d, lead, leads, email, onFermer }: { d: PraimyDossier; lea
   );
 }
 
+const lireDossiers = async () => {
+  const app = await getEspaceProApp();
+  const { getFunctions, httpsCallable } = await chargerFonctions();
+  const r = await httpsCallable<void, { items: PraimyDossier[] }>(getFunctions(app, "europe-west9"), "listPraimyDossiers")();
+  return r.data?.items ?? [];
+};
+/** Lus d'avance la première fois : PRAIMY met plusieurs secondes à répondre. */
+export const avance = async () => {
+  if (!aGarde("praimy")) garder("praimy", await lireDossiers());
+};
+
 function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode }) {
   const { data: allLeads } = useLeads();
   const matchLead = useMemo(() => makeMatcher(allLeads ?? []), [allLeads]);
-  const [dossiers, setDossiers] = useState<PraimyDossier[]>([]);
-  const [loading, setLoading] = useState(true);
+  // PRAIMY met quelques secondes à répondre : on affiche d'abord les dossiers de la dernière fois.
+  const [dossiers, setDossiers] = useGarde<PraimyDossier[]>("praimy", []);
+  const [loading, setLoading] = useState(!aGarde("praimy"));
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -431,17 +444,13 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
   };
 
   const loadDossiers = async (isManual = false) => {
+    if (!isManual && Date.now() - dateGarde("praimy") < 60_000) return;
     if (isManual) setRefreshing(true);
-    else setLoading(true);
+    else if (!aGarde("praimy")) setLoading(true);
     setError(null);
 
     try {
-      const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await chargerFonctions();
-      const functions = getFunctions(app, "europe-west9");
-      const listFn = httpsCallable<void, { items: PraimyDossier[] }>(functions, "listPraimyDossiers");
-      const res = await listFn();
-      setDossiers(res.data?.items ?? []);
+      setDossiers(await lireDossiers());
     } catch (err: any) {
       setError(err?.message || "Impossible de récupérer les dossiers Praimy.");
     } finally {
@@ -486,6 +495,8 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
   const aRelier = dossiers.filter((d) => !matchLead(d.reference, d.client_nom)).length;
   const liste = filterStatut === "__attente" ? filtered.filter((d) => d.awaiting_me) : filterStatut === "__relier" ? filtered.filter((d) => !matchLead(d.reference, d.client_nom)) : filtered;
 
+  const vieux = error && dossiers.length ? `PRAIMY ne répond pas. Voici les dossiers du ${new Date(dateGarde("praimy")).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.` : "";
+
   // Appli : un onglet par chose à faire, une ligne par dossier.
   const tel = useIsMobile();
   const [ouvertId, setOuvertId] = useState("");
@@ -523,6 +534,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
         n: rows.length,
         contenu: () => (
           <>
+            {vieux && <p className="tel-aide rouge">{vieux}</p>}
             {cherche && (
               <button type="button" onClick={() => setQuery("")} className="tel-filtre">
                 {cherche} <X size={16} strokeWidth={2.4} />
@@ -534,7 +546,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
         ),
       }));
     const pages: PageTel[] =
-      !loading && !error && groupes.length
+      groupes.length
         ? groupes
         : [
             {
@@ -542,9 +554,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
               t: "Dossiers",
               contenu: () =>
                 loading ? (
-                  <div style={{ paddingTop: 48 }}>
-                    <BrandLoader />
-                  </div>
+                  <BrandLoader />
                 ) : error ? (
                   <div role="alert" className="tel-alerte" style={{ marginTop: 16 }}>
                     <b>PRAIMY ne répond pas</b>
@@ -638,12 +648,13 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
         </a>
       </BarrePage>
 
+      {vieux && <p className="px-1 text-[13px] font-semibold text-red-700">{vieux}</p>}
       {loading ? (
         <div className="py-20 flex flex-col items-center justify-center">
           <BrandLoader />
           <p className="text-sm text-gray-500 mt-4">Connexion à PRAIMY…</p>
         </div>
-      ) : error ? (
+      ) : error && !dossiers.length ? (
         <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 flex items-start gap-3">
           <AlertCircle size={18} className="mt-0.5 flex-shrink-0" />
           <div>
@@ -730,6 +741,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
                                   <div className="text-[11px] text-gray-500 flex items-center gap-1 truncate">
                                     <MapPin size={11} className="shrink-0" /> {d.client_ville || d.ville || "—"}
                                   </div>
+                                  {lead?.email && <div className="truncate text-[11px] text-gray-500" title={lead.email}>{lead.email}</div>}
                                 </div>
                               </td>
                               <td>
