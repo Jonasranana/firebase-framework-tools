@@ -25,7 +25,7 @@ import { getEspaceProApp } from "@/lib/espacePro";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Link2 } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
-import { Capsule, GroupeTel, LigneTel, TeteListe, VuesTel, puceTel } from "@/components/ListeTel";
+import { CarteClient, GroupeTel, TeteListe, VuesTel, puceTel } from "@/components/ListeTel";
 import { useIsMobile } from "@/hooks/use-mobile";
 import BrandLoader from "@/components/BrandLoader";
 import { useLeads } from "@/lib/crmStore";
@@ -505,13 +505,16 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
                     const j = relance(derniereAction(d.updated_at, lead)).jours;
                     const nom = d.client_nom || lead?.name || "Client sans nom";
                     return (
-                      <LigneTel
+                      <CarteClient
                         key={d.id}
                         nom={nom}
                         infos={[d.client_ville || d.ville, j === null ? "" : j === 0 ? "auj." : `${j} j`].filter(Boolean).join(" · ")}
                         alerte={d.awaiting_me ? d.next_action_label : undefined}
+                        texte={formatStatus(d.statut, d.global_status).label}
+                        hex={STEPS[stepIndex(d.statut)]?.color ?? "#9ca3af"}
+                        phone={lead?.phone}
                         onOuvrir={() => setOuvertId(d.id)}
-                        capsule={<Capsule texte={formatStatus(d.statut, d.global_status).label} hex={STEPS[stepIndex(d.statut)]?.color ?? "#9ca3af"} nom={nom} phone={lead?.phone} onTexte={() => setOuvertId(d.id)} />}
+                        onEtiquette={() => setOuvertId(d.id)}
                       />
                     );
                   })}

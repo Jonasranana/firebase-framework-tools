@@ -38,8 +38,9 @@ export const poserEcran = (largeur: "ordi" | "appli") => {
 
 // ── Petit magasin commun à la barre du bas et à la page des clients ──
 export type OngletTel = "liste" | "agenda";
-type Etat = { onglet: OngletTel; retard: number; nouveau: number };
-let etat: Etat = { onglet: "liste", retard: 0, nouveau: 0 };
+// `fermer` : on touche la barre du bas, la fiche ouverte par-dessus la liste se ferme.
+type Etat = { onglet: OngletTel; retard: number; nouveau: number; fermer: number };
+let etat: Etat = { onglet: "liste", retard: 0, nouveau: 0, fermer: 0 };
 const abonnes = new Set<() => void>();
 export const majTel = (p: Partial<Etat>) => {
   if ((Object.keys(p) as (keyof Etat)[]).every((k) => etat[k] === p[k])) return;

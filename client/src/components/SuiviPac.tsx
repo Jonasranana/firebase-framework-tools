@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, FileUp, MessageSquare, Search } from "lucide-react";
 import { BarrePage, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import FeuilleBas from "@/components/FeuilleBas";
-import { Capsule, GroupeTel, LigneTel, TeteListe, puceTel } from "@/components/ListeTel";
+import { CarteClient, GroupeTel, TeteListe, puceTel } from "@/components/ListeTel";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
@@ -237,12 +237,15 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
             {c.cartes.map((d) => {
               const j = d.etape === "installe" ? null : joursDepuis(d.derniereAction ?? "");
               return (
-                <LigneTel
+                <CarteClient
                   key={d.ref}
                   nom={d.nom || d.ref}
                   infos={[d.ville, j === null ? "" : j <= 0 ? "auj." : `${j} j`].filter(Boolean).join(" · ")}
+                  texte={c.court}
+                  hex={c.couleur}
+                  phone={trouver(d.ref, d.nom)?.phone}
                   onOuvrir={() => setOuvert(d.ref)}
-                  capsule={<Capsule texte={c.court} hex={c.couleur} nom={d.nom} phone={trouver(d.ref, d.nom)?.phone} onTexte={() => setOuvert(d.ref)} />}
+                  onEtiquette={() => setOuvert(d.ref)}
                 />
               );
             })}
