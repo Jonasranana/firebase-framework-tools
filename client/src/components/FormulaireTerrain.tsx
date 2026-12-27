@@ -6,6 +6,7 @@
 // que rien n'est envoyé ; « Réessayer » ne renvoie pas ce qui est déjà parti.
 // ─────────────────────────────────────────────────────────────────────────
 import { chargerFichiers } from "@/lib/demo";
+import { useRetour } from "@/lib/telephone";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -412,6 +413,8 @@ export default function FormulaireTerrain({
   const completes = parties.filter((x) => x === "ok").length;
   const pct = Math.round((completes / parties.length) * 100);
 
+  // Appli : le geste « retour » ferme le formulaire (les réponses restent gardées), pas la page.
+  useRetour(true, () => !envoi && onClose());
   const Titre = dansLaPage ? "h2" : DialogTitle;
   const corps = (
       <>

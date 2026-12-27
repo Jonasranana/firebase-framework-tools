@@ -13,6 +13,8 @@ const { estActif } = require("./automatismes");
 const ACTIF = true;
 const SMS_ACTIF = false; // passer à true après la recharge de Twilio (go de Jonas)
 const DEPUIS = "2026-11-28";
+// Chantier posé. « Installation prévue » et « installer bets » n'en sont pas : la demande partait avant la pose (corrigé le 27/12).
+const estInstalle = (pipeline, etiquette) => pipeline === "Installé" || /^\s*install[ée](?!r)/i.test(String(etiquette ?? ""));
 
 module.exports = ({ db, logger, FieldValue, onSchedule, google, toE164French, sendTwilioSms, buildRawMessageWithAttachment, EMAIL_RE, MONDAY_EMAIL_TEMPLATES, secrets }) => {
   const { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN } = secrets;
@@ -62,8 +64,7 @@ module.exports = ({ db, logger, FieldValue, onSchedule, google, toE164French, se
       for (const d of snap.docs) {
         const x = d.data();
         if (x.deletedAt || (x.board ?? "leads") !== "leads") continue;
-        const installe = x.fields?.pipeline === "Installé" || /^\s*install/i.test(String(noms[x.status] ?? x.status ?? ""));
-        if (!installe) continue;
+        if (!estInstalle(x.fields?.pipeline, noms[x.status] ?? x.status)) continue;
         // Date de pose : colonne « Date de pose » sinon dernier changement de statut.
         const pose = String(x.fields?.datePose ?? "").slice(0, 10) || (x.statusChangedAt?.toDate ? x.statusChangedAt.toDate().toISOString().slice(0, 10) : String(x.statusChangedAt ?? "").slice(0, 10));
         if (!/^\d{4}-\d{2}-\d{2}$/.test(pose) || pose < DEPUIS) continue;
@@ -112,3 +113,4 @@ module.exports = ({ db, logger, FieldValue, onSchedule, google, toE164French, se
   );
   return { demandeAvisApresPose };
 };
+module.exports.estInstalle = estInstalle;

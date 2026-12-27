@@ -23,7 +23,7 @@ const CLE = "crm-chantiers-onglet";
 
 export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: string; onOpenLead: (id: string) => void; ongletDepart?: Onglet }) {
   const admin = TOTALS_VIEWERS.includes(email.toLowerCase());
-  // Téléphone : une page par sujet (« Planning » et « Nos poseurs » dans « Plus »), pas d'onglets en plus.
+  // Téléphone : une page par sujet (« Planning » et « Nos poseurs » dans « Menu »), pas d'onglets en plus.
   const tel = useIsMobile();
   const [ongletOrdi, setOngletState] = useState<Onglet>(() => {
     if (!admin) return "calendrier";
@@ -83,8 +83,8 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
   ];
 
   return (
-    <div className="w-full space-y-3">
-      {tel && erreur && <p className="text-[15px] font-semibold text-red-600">{erreur}</p>}
+    <div className={tel ? "" : "w-full space-y-3"}>
+      {tel && erreur && <p className="tel-alerte rouge">{erreur}</p>}
       {admin && !tel && (
         <div data-barre-page="" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#e6eaf2] bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
           {ONGLETS.map(({ k, label, I, info }) => (

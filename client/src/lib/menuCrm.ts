@@ -34,7 +34,7 @@ export const PAGE_TITLES: Record<AdminPageKey, string> = {
   gonflage: "Gonflage",
 };
 
-// Petite explication grise : sous le titre de la page, et sous le nom dans l'écran « Plus ».
+// Petite explication grise : sous le titre de la page, et sous le nom dans le menu du téléphone.
 export const PAGE_KINDS: Record<AdminPageKey, string> = {
   leads: "Tous les clients",
   praimy: "Nos dossiers",

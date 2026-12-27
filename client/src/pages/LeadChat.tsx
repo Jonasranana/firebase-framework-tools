@@ -1,6 +1,11 @@
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, IdCard, Paperclip, Phone, Send, MessageSquareText, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronUp, IdCard, Mail, Paperclip, Phone, Send, MessageSquareText, X } from "lucide-react";
+import { Combine, WhatsAppPlein } from "@/components/appli/Morceaux";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { nomCourt } from "@/lib/etiquetteTel";
+import { memberName } from "@/lib/crmTeam";
+import { useRetour } from "@/lib/telephone";
 import { LieuxClient } from "@/components/NomClient";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { APPEL_SLOTS, LEAD_COLUMNS } from "@/lib/crmColumns";
@@ -16,6 +21,9 @@ export const authorName = (by: string) => {
   const local = by.split("@")[0].split(/[._-]/)[0];
   return local ? local[0].toUpperCase() + local.slice(1) : by;
 };
+
+/** Prénom de la personne de l'équipe qui a écrit. */
+export const quiEcrit = (by: string) => memberName(by, authorName(by)).split(/\s+/)[0];
 
 const GmailLogo = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -88,6 +96,20 @@ export const movementText = (n: LeadNote) => {
   if (t.startsWith("📤 Mail envoyé")) return `${who} a envoyé un mail ${t.replace(/^📤 Mail envoyé\s*—?\s*/, "— ").split("\n")[0]}`;
   if (n.by === "automation") return `⚡ ${t.replace(/^⚡\s*/, "")}`;
   return `${who} : ${t}`;
+};
+
+// Une ligne courte par changement : « Carole : Rappel demandé ».
+export const mouvement = (n: LeadNote) => {
+  const qui = quiEcrit(n.by);
+  const t = n.text.replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "");
+  const champ = t.match(/^(.+?) : (.*) → (.*)$/);
+  if (champ) return `${qui} : ${champ[1] === "Groupe" ? "rangé dans" : champ[1]} ${nomCourt(champ[3]) || "vide"}`;
+  const etiquette = t.match(/^(.*) → (.+)$/);
+  if (n.kind === "statut" && etiquette) return `${qui} : ${nomCourt(etiquette[2])}`;
+  if (n.kind === "statut") return `${qui} : ${t.replace(/^Demande à être rappelé/, "à rappeler").replace(/^Appel : /, "appel, ").replace(/^./, (c) => c.toLowerCase())}`;
+  if (/^(WhatsApp :|Demande d'avis Google)/.test(t) && n.by !== "automation") return `${qui} : ${t.replace(/^WhatsApp\s*:\s*/, "WhatsApp ").replace(/^Demande/, "demande")}`;
+  const m = movementText(n).replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "");
+  return m.length > 150 ? `${m.slice(0, 150)}…` : m;
 };
 
 export const hhmm = (iso: string) => {
@@ -175,6 +197,7 @@ const Discussion = memo(function Discussion({ lead, email, tab, canIa }: { lead:
   }, [lead.notes, tab]);
   const blocs = useMemo(() => enBlocs(notes.slice(-max), tab === "tout"), [notes, max, tab]);
   const reste = Math.max(0, notes.length - max);
+  const appli = useIsMobile();
 
   // Toujours en bas à l'ouverture et à chaque nouveau message, sans attente ni saut.
   useLayoutEffect(() => {
@@ -187,6 +210,54 @@ const Discussion = memo(function Discussion({ lead, email, tab, canIa }: { lead:
     zone.current.scrollTop += zone.current.scrollHeight - hauteur.current;
     hauteur.current = 0;
   }, [max]);
+
+  // Appli du téléphone : les mêmes bulles que sur la fiche du client (components/appli/Fiche.tsx).
+  if (appli)
+    return (
+      <div ref={zone} data-discussion="" className="tel-discussion">
+        <div className="tel-fil">
+          {reste > 0 && (
+            <button type="button" onClick={() => ((hauteur.current = zone.current?.scrollHeight ?? 0), setMax((x) => x + 80))} className="tel-lien" style={{ marginTop: 0 }}>
+              Voir plus ancien
+            </button>
+          )}
+          {!notes.length && <p className="fait">Aucun message pour l'instant.</p>}
+          {blocs.map((b) => {
+            if (b.type === "jour") return <p key={b.id} className="jour">{b.label[0]?.toUpperCase() + b.label.slice(1)}</p>;
+            if (b.type === "plis") {
+              const ouvert = ouverts.includes(b.id);
+              return (
+                <div key={b.id} style={{ display: "contents" }}>
+                  <button type="button" aria-expanded={ouvert} onClick={() => setOuverts((o) => (ouvert ? o.filter((x) => x !== b.id) : [...o, b.id]))} className="fait">
+                    {ouvert ? "Replier" : `Voir ${b.notes.length} changements`}
+                  </button>
+                  {(ouvert ? b.notes : b.notes.slice(-1)).map((n) => (
+                    <p key={n.id} className="fait">{mouvement(n)}</p>
+                  ))}
+                </div>
+              );
+            }
+            const n = b.note;
+            if (isIaNote(n)) return <IaBubble key={b.id} lead={lead} note={n} email={email} etapeCol={etapeCol} />;
+            if (!estMessage(n)) return <p key={b.id} className="fait">{mouvement(n)}</p>;
+            const client = isMailReceived(n);
+            const moi = !client && n.by === email;
+            return (
+              <div key={b.id} className={`tel-bulle ${moi ? "moi" : client ? "client" : ""}`}>
+                {!moi && (
+                  <small>
+                    {client ? "Mail reçu du client" : quiEcrit(n.by)}, {hhmm(n.at)}
+                  </small>
+                )}
+                {client ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : <MentionText text={n.text} light={moi} />}
+                <TaggedLine note={n} light={moi} />
+                {isChat(n) && canIa && <IaAnalyseButton lead={lead} note={n} etapeCol={etapeCol} light={moi} />}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
 
   return (
     <div ref={zone} data-discussion="" className="flex-1 overflow-y-auto overscroll-contain px-4 py-3">
@@ -291,6 +362,26 @@ function Composeur({ onEnvoyer, canIa, zoneRef }: { onEnvoyer: (t: string) => Pr
       setBusy(false);
     }
   };
+  const appli = useIsMobile();
+  if (appli)
+    return (
+      <form
+        className="tel-ecrire"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+      >
+        <div className="tel-noms">
+          {error && <p className="tel-aide rouge">{error}</p>}
+          <MentionPicker text={text} onPick={setText} />
+        </div>
+        <textarea ref={zoneRef} value={text} onChange={(e) => setText(e.target.value)} rows={1} placeholder="Écrire un commentaire" aria-label="Écrire un commentaire" />
+        <button type="submit" disabled={!text.trim() || busy} aria-label="Envoyer">
+          <ArrowUp size={23} strokeWidth={2.4} />
+        </button>
+      </form>
+    );
   return (
     <div className="border-t border-[#eceef3] bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
       {error && <p className="mb-1 px-1 text-xs text-red-600">{error}</p>}
@@ -596,6 +687,9 @@ export default function LeadChat({
     setSmsOpen(false);
     setWaOpen(false);
   };
+  const appli = useIsMobile();
+  // Appli : « retour » referme d'abord le message en cours d'écriture.
+  useRetour(appli && !!leadOuvert && composing, closeAll);
   const smsTemplates = templates.filter((t) => t.sms);
   const initiales = (lead?.name || "?")
     .split(/\s+/)
@@ -610,7 +704,7 @@ export default function LeadChat({
         onClick={onClick}
         className={`w-full h-full text-left rounded-xl border px-3 py-2 pr-14 transition ${on ? "border-[#1f4b7f] bg-[#edf2f8] ring-1 ring-[#1f4b7f]" : "border-gray-200 bg-white hover:border-[#c5d4e6] hover:bg-[#f6f8fe]"}`}
       >
-        <span className="block text-[13px] font-bold text-gray-900 leading-tight">{title}</span>
+        <span className="block text-[13px] font-bold text-gray-900 leading-tight">{appli ? title.replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "") : title}</span>
         {sub && <span className="block text-[11.5px] text-gray-500 mt-0.5 line-clamp-2">{sub}</span>}
       </button>
       {(onEdit || onDelete) && (
@@ -650,8 +744,50 @@ export default function LeadChat({
         className="flex w-full flex-col gap-0 bg-[#f4f6fa] p-0 data-[state=open]:duration-200 data-[state=closed]:duration-150 sm:max-w-xl xl:max-w-2xl"
       >
         {/* ── En-tête : client, coordonnées, statut ─────────────────────────── */}
+        {appli ? (
+          <header className="tel-haut">
+            <div className="tel-titre">
+              <button type="button" onClick={composing ? closeAll : onClose} aria-label="Retour" className="tel-rond">
+                <ChevronLeft size={27} strokeWidth={2.2} />
+              </button>
+              <SheetTitle asChild>
+                <h2>{composing ? (mailOpen ? "Mail au client" : smsOpen ? "SMS au client" : "WhatsApp au client") : lead?.name || "Sans nom"}</h2>
+              </SheetTitle>
+              {tel ? (
+                <a href={tel} data-client={lead?.id} aria-label="Appeler" className="tel-rond">
+                  <Combine taille={21} />
+                </a>
+              ) : (
+                <span className="tel-rond" />
+              )}
+            </div>
+            <SheetDescription className="sr-only">Discussion, mails et SMS</SheetDescription>
+            {composing ? (
+              <p className="tel-sous-titre">
+                {mailOpen ? lead?.email || "Pas d'adresse mail" : formatPhone(lead?.phone ?? "")}
+                {smsOpen && balance && balance !== "err" && `, crédit ${balance.balance.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${balance.currency === "USD" ? "$" : "€"}`}
+              </p>
+            ) : (
+              <div className="tel-rapide canaux">
+                <button type="button" onClick={() => setMailOpen(true)}>
+                  <span className="tel-rond"><Mail size={23} strokeWidth={1.9} /></span>
+                  Mail
+                </button>
+                <button type="button" disabled={!lead?.phone} onClick={() => setSmsOpen(true)}>
+                  <span className="tel-rond"><MessageSquareText size={23} strokeWidth={1.9} /></span>
+                  SMS
+                </button>
+                <button type="button" disabled={!lead || !whatsappHref(lead.phone)} onClick={() => setWaOpen(true)}>
+                  <span className="tel-rond"><WhatsAppPlein taille={25} /></span>
+                  WhatsApp
+                </button>
+              </div>
+            )}
+            <i aria-hidden className="tel-coins" />
+          </header>
+        ) : (
         <SheetHeader className="shrink-0 space-y-2.5 border-b border-[#eceef3] bg-white px-4 pb-2.5 pt-4 text-left sm:px-5">
-          <div data-tete-tel="bulle" className="flex items-center gap-3 pr-7">
+          <div className="flex items-center gap-3 pr-7">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#1f4b7f] font-bold text-white">{initiales}</span>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
@@ -709,11 +845,12 @@ export default function LeadChat({
             </>
           )}
         </SheetHeader>
+        )}
 
         {/* ── Grande fenêtre d'envoi (Gmail / SMS / WhatsApp) ─────────────────── */}
         {composing && lead && (
-          <div className="flex-1 min-h-0 flex flex-col bg-white">
-            <div className="flex items-center gap-2 px-5 py-2.5 border-b border-[#eceef3]">
+          <div data-ecrire-client="" className="flex-1 min-h-0 flex flex-col bg-white">
+            {!appli && <div className="flex items-center gap-2 px-5 py-2.5 border-b border-[#eceef3]">
               <span className="text-[13px] font-extrabold text-gray-900">
                 {mailOpen ? `Mail à ${lead.email || "— (pas d'adresse)"}` : smsOpen ? `SMS au ${formatPhone(lead.phone)}` : `WhatsApp à ${formatPhone(lead.phone)}`}
               </span>
@@ -724,7 +861,7 @@ export default function LeadChat({
               <button onClick={closeAll} className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-gray-900">
                 <X size={14} /> Fermer
               </button>
-            </div>
+            </div>}
 
             <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
               {/* Modèles, visibles tout de suite */}
@@ -759,7 +896,7 @@ export default function LeadChat({
                     smsTemplates.map((t) => <TplCard key={t.key} on={waText === t.sms} title={t.key} sub={t.sms} onClick={() => setWaText(t.sms ?? "")} />)}
                 </div>
                 {templates.length === 0 && <p className="text-xs text-gray-400 mt-1">Chargement des modèles…</p>}
-                {mailOpen && canManage && (
+                {mailOpen && canManage && !appli && (
                   <p className="text-[11.5px] text-gray-500 mt-2">
                     Pour ajouter un modèle : écrivez un mail libre puis « 💾 Enregistrer comme modèle ». Survolez un modèle pour le modifier ✏️ ou le supprimer 🗑.
                     {masques > 0 && (
@@ -795,7 +932,7 @@ export default function LeadChat({
                   <div className="flex flex-wrap items-center gap-1.5">
                     {canManage && (
                       <button onClick={enregistrerModele} className="inline-flex items-center gap-1 text-xs font-bold text-[#1f4b7f] border border-[#c5d4e6] bg-[#edf2f8] rounded-lg px-2.5 py-1.5 hover:bg-[#dde6f1]">
-                        💾 {editId ? "Mettre à jour le modèle" : "Enregistrer comme modèle"}
+                        {!appli && "💾 "}{editId ? "Mettre à jour le modèle" : "Enregistrer comme modèle"}
                       </button>
                     )}
                     {editId && (

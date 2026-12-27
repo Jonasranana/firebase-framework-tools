@@ -1,5 +1,10 @@
 import { chargerFonctions } from "@/lib/demo";
 import NomClient from "@/components/NomClient";
+import { LigneTel } from "@/components/appli/Morceaux";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { nomCourt } from "@/lib/etiquetteTel";
+import { ouvrirClient } from "@/lib/ficheClient";
+import { estInstalle } from "@/lib/motsWhatsApp";
 import { useEffect, useMemo, useState } from "react";
 import { BarrePage, TexteBarre } from "@/components/BarrePage";
 import { Check, Loader2, MessageSquare, RotateCcw, Wallet } from "lucide-react";
@@ -30,10 +35,11 @@ const appeler = async (data: Record<string, unknown>): Promise<{ solde?: Solde |
   const { getFunctions, httpsCallable } = await chargerFonctions();
   return (await httpsCallable(getFunctions(app, "europe-west9"), "parrainageSms")(data)).data as any;
 };
-const installe = (l: Lead) => l.fields?.pipeline === "Installé" || /install/i.test(String(statusInfo(l.status).label ?? ""));
+const installe = estInstalle;
 const jour = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—");
 
 export default function ParrainageCRM({ email }: { email: string }) {
+  const appli = useIsMobile();
   const { data: tous } = useLeads();
   const { version } = useColumnsConfig(email, "leads");
   const [envoi, setEnvoi] = useState(""); // fiche dont le SMS est en train de partir
@@ -184,7 +190,36 @@ export default function ParrainageCRM({ email }: { email: string }) {
       <div className="rounded-xl border border-[#e6eaf2] bg-white p-4">
         <h2 className="text-[15px] font-bold text-gray-900">Proposer le parrainage aux clients signés</h2>
         <p className="text-sm text-gray-600">Le bon moment : juste après la pose, quand le client est content. Un clic : le SMS part tout seul, avec son lien personnel.</p>
-        <div className="mt-2 overflow-x-auto">
+        {appli && (
+          <ul className="tel-lignes mt-2">
+            {!parrains.length && <li className="tel-rien">Aucun client signé pour l'instant.</li>}
+            {parrains.map((l) => (
+              <LigneTel
+                key={l.id}
+                nom={l.name || "Sans nom"}
+                infos={installe(l) ? "Installé" : nomCourt(String(statusInfo(l.status).label || "Signé"))}
+                texte={erreurs[l.id] || undefined}
+                rouge={!!erreurs[l.id]}
+                onOuvrir={() => ouvrirClient(l.id)}
+                droite={
+                  !portable(l.phone) ? (
+                    <small>pas de portable</small>
+                  ) : envoyes.has(l.id) ? (
+                    <span className="tel-quand auj"><Check size={19} strokeWidth={2.6} /> Envoyé</span>
+                  ) : aConfirmer === l.id ? (
+                    <button type="button" onClick={() => envoyerSms(l, true)} className="tel-quand retard">Renvoyer ?</button>
+                  ) : (
+                    <button type="button" data-envoyer-sms="" disabled={!!envoi} onClick={() => (dejaEnvoye(l) ? setAConfirmer(l.id) : envoyerSms(l, false))} className="tel-quand info">
+                      {envoi === l.id ? <Loader2 size={18} className="animate-spin" /> : null}
+                      {envoi === l.id ? "Envoi…" : dejaEnvoye(l) ? "Renvoyer" : "Envoyer"}
+                    </button>
+                  )
+                }
+              />
+            ))}
+          </ul>
+        )}
+        {!appli && <div className="mt-2 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-[12px] font-bold text-gray-700">
               <tr className="[&>th]:py-2 [&>th]:px-3 [&>th]:text-left">
@@ -234,7 +269,7 @@ export default function ParrainageCRM({ email }: { email: string }) {
               )}
             </tbody>
           </table>
-        </div>
+        </div>}
       </div>
     </div>
   );

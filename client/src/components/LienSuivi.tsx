@@ -1,5 +1,6 @@
 import { chargerFonctions } from "@/lib/demo";
 import { useState } from "react";
+import { ChevronRight, Link2 } from "lucide-react";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { lienSms, TEL_IP5 } from "@/lib/relances";
 import { whatsappHref, type Lead } from "@/lib/crm";
@@ -10,7 +11,7 @@ import { whatsappHref, type Lead } from "@/lib/crm";
 // WhatsApp. Le message s'ouvre déjà écrit : c'est le commercial qui l'envoie, jamais le CRM.
 // ─────────────────────────────────────────────────────────────────────────
 // Aucun prénom de l'équipe dans le message : le client avancé a affaire à « votre conseiller IP5 Énergie ».
-export default function LienSuivi({ lead }: { lead: Lead; email?: string }) {
+export default function LienSuivi({ lead, appli }: { lead: Lead; email?: string; /** Dans l'appli du téléphone : une ligne du dossier. */ appli?: boolean }) {
   const [info, setInfo] = useState<{ url: string; vues: number; vuLe: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -45,6 +46,38 @@ export default function LienSuivi({ lead }: { lead: Lead; email?: string }) {
   };
   const wa = whatsappHref(lead.phone);
   const btn = "rounded-lg px-3 py-2 text-sm font-bold";
+
+  if (appli)
+    return (
+      <>
+        <button type="button" onClick={ouvrir} disabled={busy || !!info} className="tel-rang">
+          <Link2 size={22} strokeWidth={1.9} />
+          <span>{busy ? "Création du lien…" : info ? "Lien de suivi prêt" : "Lien de suivi pour le client"}</span>
+          {!info && <ChevronRight size={19} strokeWidth={2.2} />}
+        </button>
+        {info && (
+          <div className="tel-choix" style={{ marginTop: 4, marginBottom: 10 }}>
+            {lead.phone && (
+              <a href={lienSms(lead.phone, texte)} className="tel-case ronde">
+                Par SMS
+              </a>
+            )}
+            {wa && (
+              <a href={`${wa}?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" className="tel-case ronde">
+                Par WhatsApp
+              </a>
+            )}
+            <button type="button" onClick={copier} className="tel-case ronde">
+              Copier
+            </button>
+            <a href={info.url} target="_blank" rel="noreferrer" className="tel-case ronde">
+              Voir la page
+            </a>
+          </div>
+        )}
+        {(msg || info) && <p className="tel-aide">{msg.replace("✅ ", "") || (info!.vues > 0 ? `Déjà ouvert ${info!.vues} fois par le client.` : "Pas encore ouvert par le client.")}</p>}
+      </>
+    );
 
   if (!info)
     return (

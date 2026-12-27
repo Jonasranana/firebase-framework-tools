@@ -1,14 +1,20 @@
 import { useMemo, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { rondTel } from "@/components/Bandeau";
-import { CarteClient, GroupeTel, VuesTel, puceTel } from "@/components/ListeTel";
-import { ChevronLeft, ChevronRight, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, CalendarDays, ClipboardList, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, ArrowRight, Plus, Truck, type LucideIcon, PenLine } from "lucide-react";
+import FeuilleBas from "@/components/FeuilleBas";
+import { BoutonAppel, Combine, EtiquetteTel, LigneTel, jourLong } from "@/components/appli/Morceaux";
+import { ChevronLeft, ChevronRight, ChevronDown, Check, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, Plus, PenLine, type LucideIcon } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
-import { LEAD_STATUSES, TOTALS_VIEWERS, type Lead } from "@/lib/crm";
+import { TOTALS_VIEWERS, type Lead } from "@/lib/crm";
 import { POSEUR } from "@/lib/crmColumns";
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 import { baremeOf, ceeSeule, mprRecue, isSigne, moisSigne, peutPoser } from "@/lib/chantiers";
+import { quandAppeler } from "@/lib/fileAppel";
+import { ouvrirClient } from "@/lib/ficheClient";
+import { lienAller } from "@/lib/liensMaps";
+import { LogoGoogle } from "@/components/AvisGoogle";
+import { noterMot } from "@/components/appli/actions";
+import { avisDemande, lienMot, motsPour, peutDonnerAvis } from "@/lib/motsWhatsApp";
 import type { PrevuLoan } from "@/lib/tourneesLoan";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -44,6 +50,23 @@ const installe = (l: Lead) => l.fields.pipeline === "Installé";
 const montantsInconnus = (l: Lead) => ceeSeule(l) === null;
 const poseurOf = (l: Lead) => f(l, "poseur") || "Sans poseur";
 
+/** Peut-on installer ce client ? */
+const avis = (l: Lead) =>
+  montantsInconnus(l)
+    ? "Zone + profil manquant : impossible de savoir si la CEE couvre la pose."
+    : peutPoser(l)
+      ? mprRecue(l) ? "MaPrimeRénov' reçue : on peut poser." : baremeOf(l) === "2027" ? "Barème 2027 : CEE seules, pas de MaPrimeRénov' à attendre. On peut poser." : "La CEE couvre la pose : on peut poser."
+      : "La CEE ne couvre pas la pose : on attend l'octroi MaPrimeRénov' avant d'installer.";
+
+// Case de date ou d'heure de l'appli : la valeur en toutes lettres, le calendrier du téléphone au toucher.
+const ChampDate = ({ nom, valeur, heure, onChoisir }: { nom: string; valeur: string; heure?: boolean; onChoisir: (v: string) => void }) => (
+  <label className="tel-champ date">
+    <span>{nom}</span>
+    <b className={valeur ? "" : "vide"}>{valeur ? (heure ? valeur : frDate(valeur)) : heure ? "–" : "Choisir"}</b>
+    <input type={heure ? "time" : "date"} value={valeur} onChange={(e) => onChoisir(e.target.value)} />
+  </label>
+);
+
 type Etape = "vt" | "mpr" | "pret" | "pose" | "fait";
 const etapeOf = (l: Lead): Etape => {
   if (installe(l)) return "fait";
@@ -68,7 +91,7 @@ const TYPES: Record<TypeEv, { label: string; icone: LucideIcon; couleur: string;
 };
 type Ev = { l: Lead; type: TypeEv; heure: string; alerte: boolean };
 
-export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { email: string; onOpenLead: (id: string) => void; prevusLoan?: PrevuLoan[] }) {
+export default function PlanningChantiers({ email, onOpenLead, prevusLoan, partie = "agenda" }: { email: string; onOpenLead: (id: string) => void; prevusLoan?: PrevuLoan[]; /** Appli : l'onglet du planning affiché. */ partie?: "agenda" | "organiser" }) {
   const { data: allLeads } = useLeads();
   const { version: colsVersion } = useColumnsConfig(email, "leads");
   const admin = TOTALS_VIEWERS.includes(email.toLowerCase());
@@ -80,14 +103,15 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [voirFaits, setVoirFaits] = useState(false);
   const [erreur, setErreur] = useState("");
-  // Téléphone : deux onglets (agenda en liste jour par jour / ce qu'il faut organiser) au lieu du calendrier 7 colonnes.
+  // Appli : une liste jour par jour, ou ce qu'il reste à organiser, au lieu du calendrier de 7 colonnes.
   const mobile = useIsMobile();
-  const [onglet, setOnglet] = useState<"agenda" | "organiser">("agenda");
+  const [passes, setPasses] = useState(false);
   // Jour ouvert (clic sur une case du calendrier) : ses rendez-vous, modifiables, et l'ajout d'un rendez-vous.
   const [jourOuvert, setJourOuvert] = useState<string | null>(null);
   const [ajout, setAjout] = useState<{ type: "vt" | "pose"; id: string; heure: string }>({ type: "vt", id: "", heure: "" });
   const [enregistre, setEnregistre] = useState("");
   const [voirLoan, setVoirLoan] = useState(true);
+  const [prevu, setPrevu] = useState<PrevuLoan | null>(null);
 
   // Clients signés (étiquettes « Signé en … ») + ceux déjà passés en pose / installés.
   const tous = useMemo(
@@ -185,8 +209,8 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
 
   const sel = tous.find((l) => l.id === ouvert) ?? null;
   const compte = (e: Etape) => parEtape(e).length;
-  const prochains = [today, addDays(today, 1)].map((iso) => ({ iso, evs: evenements.get(iso) ?? [] }));
-
+  // Appli : chantiers posés dont on n'a pas encore demandé l'avis Google.
+  const avisADemander = clients.filter((l) => installe(l) && peutDonnerAvis(l) && !avisDemande(l));
   // Rendez-vous sur une ligne : point de la couleur du type, heure, nom. Couleur seulement pour le type et l'alerte.
   const Puce = ({ ev, grand, ville }: { ev: Ev; grand?: boolean; ville?: boolean }) => {
     const fait = ev.type === "pose" && installe(ev.l);
@@ -225,114 +249,233 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
     </button>
   );
 
+  if (mobile) {
+    const lieu = (l: Lead) => [l.postalCode, l.city].filter(Boolean).join(" ");
+    const heure = (h: string, l?: Lead) =>
+      l && lieu(l) ? (
+        <a href={lienAller(lieu(l))} target="_blank" rel="noreferrer" aria-label={`Y aller : ${l.city || l.postalCode}`} className="tel-quand">
+          <MapPin size={19} strokeWidth={2.1} /> {h}
+        </a>
+      ) : h ? (
+        <span className="tel-quand info">{h}</span>
+      ) : null;
+    const choixPoseur = poseurs.length > 1 && (
+      <label className="tel-choixqui">
+        {poseur === "tous" ? "Tous les poseurs" : poseur} <ChevronDown size={16} strokeWidth={2.4} />
+        <select value={poseur} onChange={(e) => setPoseur(e.target.value)} aria-label="Poseur">
+          <option value="tous">Tous les poseurs</option>
+          {poseurs.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+    const jour = (iso: string, i = 1) => (
+      <section key={iso}>
+        <h2 className="tel-section" data-jour={iso}>
+          <span>{jourLong(iso)}</span>
+          {!i && choixPoseur}
+        </h2>
+        <ul className="tel-lignes">
+          {(evenements.get(iso) ?? []).map((ev) => {
+            const fait = ev.type === "pose" && installe(ev.l);
+            return (
+              <LigneTel
+                key={`${ev.l.id}-${ev.type}`}
+                nom={ev.l.name || "Sans nom"}
+                etiquette={<EtiquetteTel texte={fait ? "Installé" : TYPES[ev.type].label} hex={fait ? "#0f8a5f" : TYPES[ev.type].hex} />}
+                infos={[ev.l.city, f(ev.l, "poseur")].filter(Boolean).join(", ")}
+                texte={ev.alerte ? "MaPrimeRénov' pas reçue" : undefined}
+                rouge
+                droite={heure(ev.heure, ev.l)}
+                onOuvrir={() => setOuvert(ev.l.id)}
+              />
+            );
+          })}
+          {(loanParJour.get(iso) ?? []).map((p) => (
+            <LigneTel key={`loan-${p.ref}`} nom={p.client} etiquette={<EtiquetteTel texte="Prévu" />} infos={[p.ville, p.poseur].filter(Boolean).join(", ")} onOuvrir={() => setPrevu(p)} />
+          ))}
+        </ul>
+      </section>
+    );
+    const dates = Array.from(new Set([...Array.from(evenements.keys()), ...Array.from(loanParJour.keys())])).sort();
+    const avant = dates.filter((d) => d < today).reverse();
+    const apres = dates.filter((d) => d >= today);
+    const lPrevu = prevu ? leadDe(prevu) : undefined;
+    return (
+      <>
+        {erreur && <p className="tel-alerte rouge">{erreur}</p>}
+        {!allLeads ? (
+          <p className="tel-rien">Chargement…</p>
+        ) : partie === "agenda" ? (
+          <>
+            {apres.length ? (
+              apres.map(jour)
+            ) : (
+              <>
+                <h2 className="tel-section">
+                  <span>Aujourd'hui</span>
+                  {choixPoseur}
+                </h2>
+                <p className="tel-rien">Aucun chantier prévu.</p>
+              </>
+            )}
+            {avant.length > 0 && (
+              <button type="button" onClick={() => setPasses(!passes)} className="tel-lien">
+                {passes ? "Cacher les dates passées" : "Voir les dates passées"}
+              </button>
+            )}
+            {passes && avant.map((iso) => jour(iso))}
+          </>
+        ) : (
+          <>
+            {ETAPES.filter((e) => e.key !== "fait" || voirFaits).map((e) => {
+              const ls = parEtape(e.key).sort((a, b) => (e.key === "pose" ? datePose(a).localeCompare(datePose(b)) : 0));
+              return ls.length ? (
+                <section key={e.key}>
+                  <h2 className="tel-section">
+                    <span>
+                      {e.titre} <small>{ls.length}</small>
+                    </span>
+                  </h2>
+                  <ul className="tel-lignes">
+                    {ls.map((l) => {
+                      const passee = !!datePose(l) && datePose(l) < today && !installe(l);
+                      const manque = [passee && "Date passée : installé ?", e.key === "mpr" && !f(l, "dateDepotMpr") && "Dépôt MaPrimeRénov' à noter", e.key === "mpr" && montantsInconnus(l) && "Zone ou profil manquant"].filter(Boolean).join(". ");
+                      const date = datePose(l) ? `Pose ${frDate(datePose(l))}` : dateVt(l) ? `Pré-visite ${frDate(dateVt(l))}` : "";
+                      return (
+                        <LigneTel
+                          key={l.id}
+                          nom={l.name || "Sans nom"}
+                          etiquette={date ? <EtiquetteTel texte={date} hex={datePose(l) ? TYPES.pose.hex : TYPES.vt.hex} /> : undefined}
+                          infos={[l.city, f(l, "poseur")].filter(Boolean).join(", ") || (date ? "" : "Date à choisir")}
+                          texte={manque || undefined}
+                          rouge
+                          droite={<BoutonAppel a={{ ...quandAppeler(l), quand: "libre" }} />}
+                          onOuvrir={() => setOuvert(l.id)}
+                        />
+                      );
+                    })}
+                  </ul>
+                </section>
+              ) : null;
+            })}
+            {avisADemander.length > 0 && (
+              <section>
+                <h2 className="tel-section">
+                  <span>
+                    Avis Google à demander <small>{avisADemander.length}</small>
+                  </span>
+                </h2>
+                <ul className="tel-lignes">
+                  {avisADemander.map((l) => {
+                    const mot = motsPour(l, email).find((m) => m.k === "avis")!;
+                    return (
+                      <LigneTel
+                        key={l.id}
+                        nom={l.name || "Sans nom"}
+                        etiquette={<EtiquetteTel texte="Installé" hex="#0f8a5f" />}
+                        infos={l.city}
+                        droite={
+                          <a href={lienMot(l, mot)} target="_blank" rel="noreferrer" data-avis-google="" onClick={() => void noterMot(l, mot, email)} className="tel-quand google">
+                            <LogoGoogle taille={19} /> Demander
+                          </a>
+                        }
+                        onOuvrir={() => setOuvert(l.id)}
+                      />
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+            {!clients.some((l) => !installe(l)) && !avisADemander.length && <p className="tel-rien">Rien à organiser.</p>}
+            {compte("fait") > 0 && (
+              <button type="button" onClick={() => setVoirFaits(!voirFaits)} className="tel-lien">
+                {voirFaits ? "Cacher les installés" : `Voir les ${compte("fait")} installés`}
+              </button>
+            )}
+          </>
+        )}
+
+        {/* Pose placée dans « Poseurs », pas encore écrite dans la fiche. */}
+        {prevu && (
+          <FeuilleBas titre={prevu.client} sousTitre={[`Pose prévue ${jourLong(prevu.date).toLowerCase()}`, prevu.poseur && `avec ${prevu.poseur}`].filter(Boolean).join(" ")} onFermer={() => setPrevu(null)}>
+            {lPrevu ? (
+              <>
+                <button type="button" onClick={() => (void poserPose(lPrevu, prevu.date), setPrevu(null))} className="tel-gros">
+                  Fixer la pose ce jour
+                </button>
+                <button type="button" onClick={() => (setPrevu(null), ouvrirClient(lPrevu.id))} className="tel-lien">
+                  Ouvrir la fiche
+                </button>
+              </>
+            ) : (
+              <p className="tel-rien">Client ajouté à la main, sans fiche dans Pac Pac.</p>
+            )}
+          </FeuilleBas>
+        )}
+
+        {sel && (
+          <FeuilleBas titre={sel.name || "Sans nom"} sousTitre={[sel.city, sel.fields.zoneProfil, sel.fields.pipeline].filter(Boolean).join(", ")} onFermer={() => setOuvert(null)}>
+            <p className={`tel-avis ${montantsInconnus(sel) ? "" : peutPoser(sel) ? "vert" : "orange"}`}>{avis(sel)}</p>
+            <div className="tel-champs date">
+              <ChampDate nom="Pré-visite" valeur={dateVt(sel)} onChoisir={(v) => void poserVt(sel, v)} />
+              <ChampDate heure nom="Heure" valeur={f(sel, "heureVt")} onChoisir={(heureVt) => void enregistrer(sel, { heureVt })} />
+              <ChampDate nom="Pose" valeur={datePose(sel)} onChoisir={(v) => void poserPose(sel, v)} />
+              <ChampDate heure nom="Heure" valeur={f(sel, "heurePose")} onChoisir={(heurePose) => void enregistrer(sel, { heurePose })} />
+            </div>
+            <div className="tel-champs">
+              <label className="tel-champ choix">
+                <span>Poseur</span>
+                <select value={f(sel, "poseur")} onChange={(e) => enregistrer(sel, { poseur: e.target.value })}>
+                  <option value="">Personne</option>
+                  {POSEUR.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={19} />
+              </label>
+              <ChampDate nom="Devis signé le" valeur={f(sel, "dateSignature").slice(0, 10)} onChoisir={(dateSignature) => void enregistrer(sel, { dateSignature })} />
+              {baremeOf(sel) === "2026" && <ChampDate nom="Dépôt MaPrimeRénov'" valeur={f(sel, "dateDepotMpr").slice(0, 10)} onChoisir={(dateDepotMpr) => void enregistrer(sel, { dateDepotMpr })} />}
+              {admin && <ChampDate nom="Paiement prévu" valeur={f(sel, "datePaiementPrevue").slice(0, 10)} onChoisir={(datePaiementPrevue) => void enregistrer(sel, { datePaiementPrevue })} />}
+            </div>
+            <div style={{ marginTop: 14 }}>
+              {baremeOf(sel) === "2026" && (
+                <button type="button" aria-pressed={mprRecue(sel)} onClick={() => void basculerMpr(sel)} className="tel-rang coche">
+                  <i>{mprRecue(sel) && <Check size={17} strokeWidth={3} />}</i>
+                  <span>MaPrimeRénov' reçue</span>
+                </button>
+              )}
+              <button type="button" aria-pressed={installe(sel)} disabled={installe(sel)} onClick={() => void marquerInstalle(sel)} className="tel-rang coche">
+                <i>{installe(sel) && <Check size={17} strokeWidth={3} />}</i>
+                <span>Installé</span>
+              </button>
+            </div>
+            <div className="tel-deux">
+              {sel.phone && (
+                <a href={`tel:${sel.phone.replace(/\s/g, "")}`} data-client={sel.id} className="tel-gros vert">
+                  <Combine taille={19} /> Appeler
+                </a>
+              )}
+              <button type="button" onClick={() => (setOuvert(null), onOpenLead(sel.id))} className="tel-gros doux">
+                Ouvrir la fiche
+              </button>
+            </div>
+          </FeuilleBas>
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="w-full space-y-4 sm:space-y-5">
       {erreur && <p className="text-sm font-semibold text-red-600">{erreur}</p>}
 
-      {/* Appli du téléphone : même présentation que « Rappels » (un titre par jour, une carte par rendez-vous). */}
-      {mobile && (
-        <div>
-          <VuesTel vues={[{ t: "Agenda", on: onglet === "agenda", f: () => setOnglet("agenda") }, { t: `À organiser ${compte("vt") + compte("mpr") + compte("pret") + compte("pose")}`, on: onglet === "organiser", f: () => setOnglet("organiser") }]} />
-          {onglet === "agenda" ? (
-            <>
-              <div className="flex items-center gap-2 pb-1 pt-4">
-                <button onClick={() => setRef(today)} className="min-w-0 flex-1 truncate pl-1 text-left text-[21px] font-semibold tracking-[-.035em] text-[#0b1b2e] first-letter:uppercase">{titre}</button>
-                <button onClick={() => deplacer(-1)} aria-label="Précédent" className={rondTel}><ChevronLeft size={21} /></button>
-                <button onClick={() => deplacer(1)} aria-label="Suivant" className={rondTel}><ChevronRight size={21} /></button>
-              </div>
-              <div className="no-scrollbar -mx-4 mb-2 flex items-center gap-[22px] overflow-x-auto px-5">
-                {(["mois", "semaine"] as const).map((v) => (
-                  <button key={v} onClick={() => setVue(v)} className={puceTel(vue === v)}>{v === "mois" ? "Mois" : "Semaine"}</button>
-                ))}
-                <span aria-hidden className="h-4 w-px shrink-0 bg-[#c9d6e5]" />
-                {(Object.keys(TYPES) as TypeEv[])
-                  .filter((t) => t !== "paiement" || admin)
-                  .map((t) => (
-                    <button key={t} onClick={() => setTypes({ ...types, [t]: !types[t] })} aria-pressed={!!types[t]} className={`${puceTel(false)} ${types[t] ? "" : "line-through opacity-50"}`}>
-                      <i className={`h-2 w-2 rounded-full ${types[t] ? TYPES[t].couleur : "bg-gray-300"}`} /> {TYPES[t].label}
-                    </button>
-                  ))}
-                {prevusLoan && (
-                  <button onClick={() => setVoirLoan(!voirLoan)} aria-pressed={voirLoan} className={`${puceTel(false)} ${voirLoan ? "" : "line-through opacity-50"}`}>Prévu</button>
-                )}
-                {poseurs.length > 0 && (
-                  <select value={poseur} onChange={(e) => setPoseur(e.target.value)} aria-label="Poseur" className="h-11 shrink-0 bg-transparent text-[15.5px] font-semibold text-[#64768c]">
-                    <option value="tous">Tous les poseurs</option>
-                    {poseurs.map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
-                )}
-              </div>
-              {(() => {
-                const jl = jours.filter((iso) => (vue === "semaine" || Number(iso.slice(5, 7)) - 1 === moisRef) && ((evenements.get(iso)?.length ?? 0) > 0 || (loanParJour.get(iso)?.length ?? 0) > 0));
-                if (!jl.length) return <p className="px-4 py-10 text-center text-[15px] text-[#64768c]">Aucun rendez-vous sur cette période.</p>;
-                const heure = (t: string) => <span className={`-ml-1.5 w-[58px] shrink-0 text-center font-semibold tabular-nums tracking-[-.02em] text-[#1f4b7f] ${t ? "text-[16.5px]" : "text-[13px]"}`}>{t || "Journée"}</span>;
-                return jl.map((iso) => (
-                  <section key={iso} data-jour-chantier={iso} className={`mb-3 ${iso < today ? "opacity-60" : ""}`}>
-                    <h3 className="flex items-baseline gap-2 px-1 pb-2.5 pt-1">
-                      <span className="text-[18px] font-semibold tracking-[-.03em] text-[#0b1b2e] first-letter:uppercase">{iso === today ? "Aujourd'hui" : frJour(iso)}</span>
-                      {iso === today && <span className="text-[14.5px] text-[#64768c]">{frJour(iso)}</span>}
-                    </h3>
-                    {(evenements.get(iso) ?? []).map((ev) => {
-                      const fait = ev.type === "pose" && installe(ev.l);
-                      return (
-                        <CarteClient
-                          key={`${ev.l.id}-${ev.type}`}
-                          nom={ev.l.name || "Sans nom"}
-                          gauche={heure(ev.heure)}
-                          texte={fait ? "Installé" : TYPES[ev.type].label}
-                          hex={fait ? "#0f8a5f" : TYPES[ev.type].hex}
-                          infos={[ev.l.city, f(ev.l, "poseur")].filter(Boolean).join(" · ")}
-                          alerte={ev.alerte ? "MaPrimeRénov' pas reçue" : undefined}
-                          phone={ev.l.phone}
-                          onOuvrir={() => setOuvert(ev.l.id)}
-                          onEtiquette={() => setOuvert(ev.l.id)}
-                        />
-                      );
-                    })}
-                    {(loanParJour.get(iso) ?? []).map((p) => {
-                      const ouvrir = () => (setJourOuvert(p.date), setAjout({ type: "vt", id: "", heure: "" }));
-                      return <CarteClient key={`loan-${p.ref}`} nom={p.client} gauche={heure("")} texte="Prévu" infos={[p.ville, p.poseur].filter(Boolean).join(" · ")} onOuvrir={ouvrir} onEtiquette={ouvrir} />;
-                    })}
-                  </section>
-                ));
-              })()}
-            </>
-          ) : (
-            <div className="pt-4">
-              {ETAPES.filter((e) => e.key !== "fait" || voirFaits).map((e) => {
-                const ls = parEtape(e.key).sort((a, b) => (e.key === "pose" ? datePose(a).localeCompare(datePose(b)) : 0));
-                return ls.length ? (
-                  <GroupeTel key={e.key} titre={e.titre} couleur="#3576b5" nombre={ls.length}>
-                    {ls.map((l) => {
-                      const passee = !!datePose(l) && datePose(l) < today && !installe(l);
-                      return (
-                        <CarteClient
-                          key={l.id}
-                          nom={l.name || "Sans nom"}
-                          hex={LEAD_STATUSES.find((x) => x.key === l.status)?.hex}
-                          texte={datePose(l) ? `Pose ${frDate(datePose(l))}` : dateVt(l) ? `Pré-visite ${frDate(dateVt(l))}` : "Choisir une date"}
-                          infos={[l.city, f(l, "poseur")].filter(Boolean).join(" · ")}
-                          alerte={[passee && "Date passée : installé ?", e.key === "mpr" && !f(l, "dateDepotMpr") && "Dépôt MPR à noter", montantsInconnus(l) && "Zone ou profil manquant"].filter(Boolean).join(" · ") || undefined}
-                          phone={l.phone}
-                          onOuvrir={() => setOuvert(l.id)}
-                          onEtiquette={() => setOuvert(l.id)}
-                        />
-                      );
-                    })}
-                  </GroupeTel>
-                ) : null;
-              })}
-              <button onClick={() => setVoirFaits(!voirFaits)} className="h-12 w-full text-[15px] font-semibold text-[#1f4b7f]">
-                {voirFaits ? "Masquer les installés" : `Voir les installés (${compte("fait")})`}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {!mobile && <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className={`self-start rounded-xl border border-[#e6eaf2] bg-white overflow-hidden`}>
           <div className="flex flex-wrap items-center justify-between gap-2 bg-white text-gray-700 border-b border-gray-100 px-3 py-2">
             <div className="flex items-center gap-1">
@@ -490,7 +633,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
             );
           })}
         </aside>
-      </div>}
+      </div>
 
       {/* Jour ouvert : ses rendez-vous (heure, poseur, date, installé) et l'ajout d'un rendez-vous ce jour-là */}
       {jourOuvert && (() => {
@@ -685,11 +828,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
 
             <div className={`flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${montantsInconnus(sel) ? "bg-gray-100 text-gray-700" : peutPoser(sel) ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
               {(() => { const I = montantsInconnus(sel) ? HelpCircle : peutPoser(sel) ? CheckCircle2 : Hourglass; return <I size={17} className="mt-0.5 shrink-0" />; })()}
-              <span>{montantsInconnus(sel)
-                ? "Zone + profil manquant : impossible de savoir si la CEE couvre la pose."
-                : peutPoser(sel)
-                  ? mprRecue(sel) ? "MaPrimeRénov' reçue : on peut poser." : baremeOf(sel) === "2027" ? "Barème 2027 : CEE seules, pas de MaPrimeRénov' à attendre. On peut poser." : "La CEE couvre la pose : on peut poser."
-                  : "La CEE ne couvre pas la pose : on attend l'octroi MaPrimeRénov' avant d'installer."}</span>
+              <span>{avis(sel)}</span>
             </div>
 
             <div className="grid grid-cols-[1fr_110px] gap-2">

@@ -78,15 +78,16 @@ export const noterRecent = (id: string) => {
 };
 
 // Groupes de Pac Pac, tels que déjà gardés sur l'appareil par le tableau.
-export const groupesPacPac = (): LeadGroup[] => {
+export const groupesDe = (board: string): LeadGroup[] => {
   try {
-    const c = JSON.parse(localStorage.getItem("crm-groupes-leads") ?? "null");
+    const c = JSON.parse(localStorage.getItem(`crm-groupes-${board}`) ?? "null");
     if (Array.isArray(c) && c.length) return c as LeadGroup[];
   } catch {
     /* pas de copie */
   }
-  return DEFAULT_LEAD_GROUPS;
+  return board === "leads" ? DEFAULT_LEAD_GROUPS : [];
 };
+export const groupesPacPac = () => groupesDe("leads");
 
 export const STATUTS_BETS = ["en_cours_bets", "vt_faite_bets", "installer_bets"];
 export const estBets = (l: Lead) =>
