@@ -26,7 +26,7 @@ export const doux = (hex?: string) => {
 
 /** Filtre du haut : un mot, souligné quand il est choisi. */
 export const puceTel = (on: boolean) =>
-  `relative inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[15.5px] font-semibold tracking-[-.01em] ${on ? "text-[#0b1b2e] after:absolute after:inset-x-0 after:bottom-1 after:mx-auto after:h-[3px] after:w-5 after:rounded-full after:bg-[#1f4b7f]" : "text-[#64768c]"}`;
+  `tel-puce relative inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[15.5px] font-semibold tracking-[-.01em] ${on ? "tel-puce-on text-[#0b1b2e] after:absolute after:inset-x-0 after:bottom-1 after:mx-auto after:h-[3px] after:w-5 after:rounded-full after:bg-[#1f4b7f]" : "text-[#64768c]"}`;
 
 /** Suite du haut : vues au choix, puis les filtres. La loupe se range à droite du titre et ouvre la recherche. */
 export function TeteListe({ vues, aide = "Nom, tél., ville", recherche, onRecherche, droite, children }: { vues?: ReactNode; aide?: string; recherche: string; onRecherche: (q: string) => void; droite?: ReactNode; children?: ReactNode }) {
@@ -72,7 +72,7 @@ export function TeteListe({ vues, aide = "Nom, tél., ville", recherche, onReche
         </div>
       )}
       {vues && <div className="pb-1 pt-1">{vues}</div>}
-      {children && <div className="no-scrollbar -mx-4 flex gap-[22px] overflow-x-auto px-5">{children}</div>}
+      {children && <div data-glisse="" className="no-scrollbar relative -mx-4 flex gap-[22px] overflow-x-auto px-5">{children}</div>}
     </div>
   );
 }

@@ -44,15 +44,16 @@ html.crm-appli body { background: #f3f6fb; color: #0b1b2e; }
 .tel-fond-suite::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; background: linear-gradient(rgb(236 243 251 / .9), rgb(236 243 251 / 0)); pointer-events: none; }
 .tel-couche { background: var(--tel-fond) 0 0 / 100vw 100dvh no-repeat #f3f6fb; }
 .tel-carte { background: #fff; border-radius: 24px; box-shadow: 0 8px 22px -18px rgb(31 75 127 / .5); }
-.tel-menu { background: #12304f; box-shadow: 0 16px 30px -14px rgb(18 48 79 / .85); }
-html.crm-sombre .tel-menu { background: #0a2644; box-shadow: 0 0 0 1px rgb(150 185 225 / .22), 0 16px 30px -14px #000; }
+.tel-menu { background: #fff; box-shadow: 0 0 0 1px rgb(31 75 127 / .06), 0 14px 34px -10px rgb(23 51 90 / .38); }
+html.crm-sombre .tel-menu { background: #d6e1ef; box-shadow: 0 0 0 1px rgb(31 75 127 / .18); }
+html.crm-sombre .tel-menu [aria-current] > span:first-child { background: #bed2ea; }
 /* Mode sombre : la page est inversée, donc le fond est ici blanc (il devient noir) et les cartes un peu bleutées (un ton au-dessus). */
 html.crm-appli.crm-sombre { --tel-fond: radial-gradient(120% 42% at 88% 0, #cfe1f8 0, #eef4fb 55%, #fbfcfe 100%); }
 html.crm-appli.crm-sombre body { background: #fbfcfe; }
 html.crm-sombre .tel-carte { background: #e4ebf5; box-shadow: none; }
 .tel-coins { background: radial-gradient(circle at 100% 100%, transparent 21.5px, #173a5e 22.5px) 0 0 / 22px 22px no-repeat, radial-gradient(circle at 0 100%, transparent 21.5px, #173a5e 22.5px) 100% 0 / 22px 22px no-repeat; }
-@keyframes tel-onglet { from { opacity: .3; transform: scale(.9); } }
-.tel-onglet { animation: tel-onglet .18s ease-out; }
+/* Glisser à gauche ou à droite change d'onglet (lib/glisser.ts) : l'écran ne défile que de haut en bas. */
+[data-zone-glisse] { touch-action: pan-y; }
 
 /* Toutes les autres pages. */
 html.crm-appli body :is(.font-black, .font-extrabold, .font-bold) { font-weight: 600; }

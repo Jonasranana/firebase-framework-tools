@@ -630,6 +630,12 @@ export default function MobileLeads(props: Props) {
     return groups.filter((g) => (m.get(g.id)?.length ?? 0) > 0).map((g) => ({ g, rows: m.get(g.id)! }));
   }, [leads, groups, groupIdOf]);
 
+  // Onglets du haut : les groupes restent affichés, avec leur vrai nombre, même quand « À appeler » ou « À ranger » est choisi.
+  const filtre = filtres.some((x) => x.on);
+  const gardes = useRef({ qui: props.personne, liste: parGroupeListe });
+  if (!filtre || gardes.current.qui !== props.personne) gardes.current = { qui: props.personne, liste: parGroupeListe };
+  const ongletsGroupes = gardes.current.liste;
+
   const seul = parGroupeListe.find((x) => x.g.id === groupe);
   const visibles = seul ? [seul] : parGroupeListe;
   const choisirGroupe = (id: string) => {
@@ -638,7 +644,7 @@ export default function MobileLeads(props: Props) {
   };
 
   return (
-    <div style={{ touchAction: "pan-x pan-y" }}>
+    <div>
       {tab === "agenda" && <AgendaView all={all} email={props.email} onOpen={setOpenId} onEtiquette={setEtiqId} onPatch={props.onPatch} />}
 
       {tab === "liste" && (
@@ -667,13 +673,13 @@ export default function MobileLeads(props: Props) {
             Tous
           </button>
           {filtres.filter((x) => x.v > 0 || x.on).map((x) => (
-            <button key={x.k} onClick={x.f} className={puceTel(x.on)}>
+            <button key={x.k} onClick={() => (setGroupe(""), x.f())} className={puceTel(x.on)}>
               {x.t} <span className="opacity-60">{x.v}</span>
             </button>
           ))}
-          {parGroupeListe.length > 1 &&
-            parGroupeListe.map(({ g, rows }) => (
-              <button key={g.id} onClick={() => choisirGroupe(groupe === g.id ? "" : g.id)} className={puceTel(groupe === g.id)}>
+          {ongletsGroupes.length > 1 &&
+            ongletsGroupes.map(({ g, rows }) => (
+              <button key={g.id} onClick={() => (filtres.find((x) => x.on)?.f(), choisirGroupe(groupe === g.id ? "" : g.id))} className={puceTel(groupe === g.id)}>
                 {g.title} <span className="opacity-60">{rows.length}</span>
               </button>
             ))}

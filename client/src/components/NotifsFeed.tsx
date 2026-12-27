@@ -41,7 +41,7 @@ export default function NotifsFeed({ onOpen, compact, cartes }: { onOpen: (n: Cr
         )}
       </div>
       {types.length > 1 && (
-        <div className={`no-scrollbar mb-2 flex overflow-x-auto px-1 ${cartes ? "-mx-4 gap-[22px] !px-5" : "-mx-1 gap-1.5"}`}>
+        <div data-glisse="" className={`no-scrollbar relative mb-2 flex overflow-x-auto px-1 ${cartes ? "-mx-4 gap-[22px] !px-5" : "-mx-1 gap-1.5"}`}>
           <button onClick={() => setType("")} className={puce(!type)}>Toutes</button>
           {types.map((k) => {
             const { I, plur, c } = TYPES[k];
