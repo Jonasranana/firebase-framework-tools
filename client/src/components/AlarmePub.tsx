@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { crmFirestore } from "@/lib/crmDb";
 
 // Bandeau rouge en haut de Pac Pac quand l'alarme « pas de lead » est déclenchée
@@ -21,6 +22,7 @@ const lireLocal = () => {
 
 export default function AlarmePub({ email }: { email: string }) {
   const [etat, setEtat] = useState<Etat | null>(null);
+  const appli = useIsMobile();
   const [envoi, setEnvoi] = useState(false);
   const [fermeLocal, setFermeLocal] = useState(lireLocal);
   useEffect(() => {
@@ -67,6 +69,24 @@ export default function AlarmePub({ email }: { email: string }) {
     etat.raison === "paiement"
       ? `Paiement refusé (« ${etat.paiementSujet ?? ""} ») : la pub risque de s'arrêter. Vérifiez le moyen de paiement dans Meta et le compte Finom.`
       : `Aucun lead de la pub depuis ${h == null ? "plus de 3 jours" : `${h} heures`}. Vérifiez dans Meta que les pubs sont actives et que le paiement passe.`;
+  if (appli)
+    return (
+      <div role="alert" className="tel-alerte">
+        <b>{etat.raison === "paiement" ? "Paiement de la pub refusé" : "Plus de lead de la pub"}</b>
+        <p>{texte.replace(/^Aucun lead de la pub/, "Rien reçu")}</p>
+        <div>
+          <a href="https://adsmanager.facebook.com/" target="_blank" rel="noreferrer">
+            Ouvrir Meta
+          </a>
+          <button type="button" disabled={envoi} onClick={pause}>
+            Pub coupée exprès
+          </button>
+        </div>
+        <button type="button" onClick={fermer} aria-label="Fermer l'alerte" className="fermer">
+          <X size={20} strokeWidth={2.2} />
+        </button>
+      </div>
+    );
   return (
     <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-[13px] text-red-800">
       <span className="font-extrabold">🚨 Alarme pub</span>

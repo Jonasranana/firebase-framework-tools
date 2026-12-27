@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 // Haut commun à toutes les pages du CRM (demande de Jonas du 16/12 : « que les pages se ressemblent »).
 // Une seule barre blanche, comme celle de Pac Pac : à gauche les onglets ou filtres, à droite la
@@ -11,7 +13,13 @@ export const ongletClasse = (actif: boolean) =>
 
 export const CARTE = "rounded-xl border border-[#e6eaf2] bg-white";
 
+/** Appli du téléphone : la place des onglets d'une page, dans le haut bleu nuit (posée par AppliTelephone). */
+export const PlaceBarre = createContext<HTMLElement | null>(null);
+
 export function BarrePage({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const appli = useIsMobile();
+  const place = useContext(PlaceBarre);
+  if (appli) return place && createPortal(<div className="tel-barre-page">{children}</div>, place);
   return (
     <div
       data-barre-page=""

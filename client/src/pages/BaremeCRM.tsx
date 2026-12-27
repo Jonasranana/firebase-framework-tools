@@ -141,7 +141,7 @@ export default function BaremeCRM() {
       {/* Trouver le profil d'un client */}
       <section className="rounded-xl border border-[#e6eaf2] bg-white px-4 py-3">
         <div className="flex flex-wrap items-end gap-4">
-          <div>
+          <div className="max-sm:w-full">
             <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[#1f4b7f]">
               <Calculator size={14} /> Personnes dans le foyer fiscal
             </p>
@@ -158,7 +158,7 @@ export default function BaremeCRM() {
               ))}
             </div>
           </div>
-          <label className="w-56">
+          <label className="w-56 max-sm:w-full">
             <span className="mb-1 block text-xs font-bold text-[#1f4b7f]">Revenu fiscal de référence (€)</span>
             <input value={rfrText} onChange={(e) => setRfrText(e.target.value)} inputMode="numeric" placeholder="ex. 50000" className={champ} />
           </label>

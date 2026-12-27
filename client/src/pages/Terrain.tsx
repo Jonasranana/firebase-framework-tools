@@ -9,6 +9,7 @@
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardCheck, ExternalLink, FileText, Link2, Loader2, Search, UserPlus, UserRound, X } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useLeads } from "@/lib/crmStore";
 import { chercherClients, sansAccent } from "@/lib/chercherClients";
 import { crmFirestore } from "@/lib/crmDb";
@@ -104,13 +105,15 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   const clients = useMemo(() => (leads ?? []).filter((l) => !l.board || l.board === "leads"), [leads]);
   const suggestions = useMemo(() => chercherClients(q, clients, 1), [q, clients]);
 
+  const appli = useIsMobile();
   const def = formulaireDe(formId)!;
   const defOuvert = ouvert ? formulaireDe(ouvert.formId)! : def;
   // Le formulaire s'affiche dans la page, juste sous la recherche.
   const ouvrir = (lead: Lead, libre: boolean) => {
     setOuvert({ lead, libre, formId });
     setQ("");
-    setTimeout(() => zoneForm.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    // Appli : le formulaire prend toute la page, on repart du haut.
+    setTimeout(() => (appli ? zoneForm.current?.closest("main")?.scrollTo(0, 0) : zoneForm.current?.scrollIntoView({ behavior: "smooth", block: "start" })), 60);
   };
   // Depuis une étape du guide : le formulaire est choisi, il reste à taper le client.
   const demarrer = (id: string) => {
@@ -167,15 +170,15 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   };
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <BarrePage className="!mb-0">
+    <div data-terrain={ouvert ? "ouvert" : ""} className="flex w-full flex-col gap-4">
+      {!(appli && ouvert) && <BarrePage className="!mb-0">
         <LibelleBarre>Formulaire</LibelleBarre>
         {FORMULAIRES.map((f) => (
           <button key={f.id} onClick={() => setFormId(f.id)} title={AIDE[f.id]} className={ongletClasse(formId === f.id)}>
             <ClipboardCheck size={14} /> {f.nom}
           </button>
         ))}
-      </BarrePage>
+      </BarrePage>}
 
       {!ouvert && <div className="max-sm:order-1"><GestesCRM /></div>}
 
@@ -194,7 +197,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
                 valider();
               }
             }}
-            placeholder="Nom, ville ou téléphone (ou un nouveau nom)"
+            placeholder="Nom, ville ou téléphone"
             className="w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 py-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-[#1f4b7f]/30"
             data-recherche-client
           />

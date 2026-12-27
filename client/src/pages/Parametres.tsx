@@ -69,7 +69,7 @@ function Choix<T extends string>({ valeur, options, onChange, nom }: { valeur: T
 
 export default function Parametres({ email, tools, onNavigate }: { email: string; tools: PageTools; onNavigate: (it: SideItem) => void }) {
   const [onglet, setOnglet] = useState<Onglet>("moi");
-  // Téléphone : toutes les pages sont déjà dans « Plus ».
+  // Téléphone : toutes les pages sont déjà dans « Menu ».
   const mobile = useIsMobile();
   const autres = mobile ? [] : tools.pagesHorsMenu;
   return (

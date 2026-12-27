@@ -1,6 +1,7 @@
 import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/lib/crm";
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import LeadsCRM from "./LeadsCRM";
+import { nom } from "@/lib/menuCrm";
 import { memberName } from "@/lib/crmTeam";
 import { whenIdle } from "@/lib/netSpeed";
 import AccueilCRM from "@/components/AccueilCRM";
@@ -364,6 +365,7 @@ export default function OutilDevis() {
             boardView={item?.kind === "view" ? item.view : undefined}
             boardId={item?.kind === "view" ? item.board : undefined}
             onBoardViewChange={item?.kind === "view" ? (v) => tools.updateItem(item.id, { view: v }) : undefined}
+            titre={item?.kind === "view" ? nom(item) : undefined}
           />
         )}
         {p === "artisans" && <ArtisansCRM email={email} />}

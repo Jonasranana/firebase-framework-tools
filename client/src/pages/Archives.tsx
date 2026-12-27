@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TexteBarre } from "@/components/BarrePage";
 import NomClient from "@/components/NomClient";
+import { EtiquetteTel, LigneTel, ListeTel } from "@/components/appli/Morceaux";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { nomCourt } from "@/lib/etiquetteTel";
 import { newId, patchLead } from "@/pages/LeadsCRM";
 import PacPacArchive from "@/pages/PacPacArchive";
 import ArchivesMonday from "@/pages/ArchivesMonday";
@@ -57,6 +60,7 @@ const jour = (iso: string) => (iso ? new Date(iso).toLocaleDateString("fr-FR", {
 
 function AnciensClients({ email }: { email: string }) {
   const { data: leads, partiel } = useLeads();
+  const appli = useIsMobile();
   // Noms et couleurs des étiquettes de Pac Pac.
   useColumnsConfig(email, LEADS_BOARD_ID);
   const [groupes, setGroupes] = useState<LeadGroup[]>(groupesPacPac);
@@ -117,6 +121,71 @@ function AnciensClients({ email }: { email: string }) {
       setEnCours("");
     }
   };
+
+  // Appli du téléphone : une ligne par client, comme partout.
+  if (appli)
+    return (
+      <>
+        <div className="tel-chercher">
+          <Search size={22} strokeWidth={2.1} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" autoComplete="off" placeholder="Nom, téléphone, ville" aria-label="Chercher un ancien client" />
+        </div>
+        <h2 className="tel-section">
+          <label className="tel-choixqui">
+            {groupe ? nomCourt(archives.find((g) => g.id === groupe)?.title ?? "") : "Tous les anciens clients"} <ChevronDown size={16} strokeWidth={2.4} />
+            <select value={groupe} onChange={(e) => setGroupe(e.target.value)} aria-label="Groupe">
+              <option value="">Tous ({fiches.length})</option>
+              {archives.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {nomCourt(g.title)} ({compte(g.id)})
+                </option>
+              ))}
+            </select>
+          </label>
+          <small>{vues.length}</small>
+        </h2>
+        {message && (
+          <p role="status" className="tel-avis vert">
+            {message}
+          </p>
+        )}
+        {!leads || partiel ? (
+          <p className="tel-rien">Chargement…</p>
+        ) : !vues.length ? (
+          <p className="tel-rien">Aucun client ici.</p>
+        ) : (
+          <ListeTel
+            liste={vues}
+            ligne={(l) => {
+              const st = statusInfo(l.status);
+              return (
+                <LigneTel
+                  key={l.id}
+                  data-ancien={l.id}
+                  nom={l.name || "Sans nom"}
+                  etiquette={st?.label ? <EtiquetteTel texte={st.label} hex={st.hex} /> : undefined}
+                  infos={l.city}
+                  onOuvrir={() => ouvrirClient(l.id)}
+                  droite={
+                    <label className="tel-quand info">
+                      Remettre
+                      <select value="" disabled={enCours === l.id} onChange={(e) => e.target.value && remettre(l, e.target.value)} aria-label={`Remettre ${l.name} dans Pac Pac`}>
+                        <option value="">Remettre dans…</option>
+                        {actifs.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {nomCourt(g.title)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  }
+                />
+              );
+            }}
+          />
+        )}
+      </>
+    );
 
   return (
     <div className={CARTE}>

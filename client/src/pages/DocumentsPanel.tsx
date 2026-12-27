@@ -1,5 +1,6 @@
 import { chargerFichiers } from "@/lib/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   CheckCircle2,
   Circle,
@@ -69,6 +70,7 @@ export default function DocumentsPanel({
   stored: { docCount: number; docCats: string[] };
   onSummary: (summary: { docCount: number; docCats: string[] }) => void;
 }) {
+  const appli = useIsMobile();
   const [docs, setDocs] = useState<CrmDocument[] | null>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [error, setError] = useState("");
@@ -261,7 +263,7 @@ export default function DocumentsPanel({
 
       {docs === null && <p className="text-xs text-gray-400">Chargement…</p>}
       {docs && docs.length === 0 && uploads.length === 0 && (
-        <p className="text-xs text-gray-400 mb-2">Aucun document. Glissez des fichiers ici.</p>
+        <p className="text-xs text-gray-400 mb-2">{appli ? "Aucun document pour l'instant." : "Aucun document. Glissez des fichiers ici."}</p>
       )}
 
       {docs && docs.length > 0 && (
@@ -352,11 +354,11 @@ export default function DocumentsPanel({
           {uploads.some((u) => !u.error) ? <Loader2 size={18} className="animate-spin" /> : <CloudUpload size={18} strokeWidth={2} />}
         </span>
         <span className="min-w-0 flex-1 text-[11.5px] leading-tight text-gray-500">
-          <b className="block text-[12.5px] text-gray-700">Glissez vos fichiers ici</b>
+          <b className="block text-[12.5px] text-gray-700">{appli ? "Ajouter des documents" : "Glissez vos fichiers ici"}</b>
           PDF, photos, Excel… plusieurs à la fois
         </span>
         <span className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-bold px-3 py-1.5 shadow-sm">
-          <Upload size={14} strokeWidth={2.5} /> Ajouter un fichier
+          <Upload size={14} strokeWidth={2.5} /> {appli ? "Choisir" : "Ajouter un fichier"}
         </span>
         <input
           type="file"

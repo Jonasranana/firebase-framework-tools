@@ -189,7 +189,7 @@ export default function TeamPage({ email, onOpenLead }: { email: string; onOpenL
       )}
       {members &&
         (admin ? (
-          <div className="grid lg:grid-cols-[400px_1fr] gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[400px_1fr] gap-6 items-start">
             <div className="space-y-6 lg:sticky lg:top-4">
               {liste}
               {ajout}
