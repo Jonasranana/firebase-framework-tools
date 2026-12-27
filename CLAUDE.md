@@ -1508,7 +1508,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 73 tests ; 12 écrans en 1032 × 1352 et 1376 × 1008, rien ne déborde ; aller-retour appli / ordinateur ; 14 pages du site et du CRM comparées avant / après (téléphone, ordinateur) : identiques ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPad.
 - Statut : « Oui » de Jonas du 27/12, PR 586, version `c6c236a`, déploiement n° 705, contrôlé sur le vrai site avec un iPad simulé.
 
-### 2026-12-27 — Appli du CRM : accueil refait, tout en bleu IP5 (préparé, pas en ligne)
+### 2026-12-27 — Appli du CRM : accueil refait, tout en bleu IP5
 
 - Demande de Jonas. `client/src/pages/MobileLeads.tsx` : l'étiquette et l'appel forment un seul bouton arrondi en deux zones (à gauche l'étiquette en couleur douce, à droite le rond vert `#0f8a5f` pour appeler, vert demandé par Jonas), dans Clients et Rappels. La note « ⭐ 95 » devient un mot : « Bon profil » (70 et plus), « À vérifier » (45 et plus), « Profil faible » ; la fiche en donne les raisons (« propriétaire, maison, chauffage fioul »). Calcul de la note inchangé.
 - `AppliTelephone.tsx`, `RappelRapide.tsx`, `crm-telephone.css` : haut de l'appli bleu nuit (même bleu que la barre d'état de l'appli iPhone), bouton « + » et tous les boutons orange en bleu, titre en haut de « Notifications » et « Plus ». Ordinateur inchangé.
@@ -1516,5 +1516,15 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Même présentation pour tous les tableaux (`client/src/components/ListeTel.tsx`, à réutiliser pour tout nouveau tableau dans l'appli) : recherche, filtres, groupes, une ligne par client. Dossiers PRAIMY et Suivi des poses étaient encore des tableaux d'ordinateur sur téléphone ; un dossier touché s'ouvre en bas de l'écran avec les étapes à cocher.
 - Défaut corrigé (`client/src/index.css`) : une règle insérée au milieu d'une autre inversait les couleurs des photos en mode sombre, aussi sur ordinateur.
 - Vérifié : tsc 0 erreur, build OK, 73 tests ; 390 px clair et sombre, 360 px, 12 écrans sur iPad debout et couché, étiquette changée et numéro d'appel, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
-- Les captures de la fiche App Store montrent l'ancien style.
+- Les captures de la fiche App Store montrent l'ancien style : laissées telles quelles (choix de Jonas, l'appli va encore changer).
+- Statut : « Oui » de Jonas du 27/12, PR 587, version `1d95550`, déploiement n° 706 réussi, contrôlé sur le vrai site avec un téléphone et un iPad simulés.
+
+### 2026-12-27 — Appli du CRM : nouveau style « blanc et bleu doux » sur toutes les pages (préparé, pas en ligne)
+
+- Maquette choisie par Jonas (« 1 » : liste en cartes, menu bleu nuit qui flotte avec le « + » à part), puis sa demande : toutes les autres pages dans ce style. Téléphone et tablette seulement, l'ordinateur ne change pas.
+- `client/src/crm-telephone.css` : fond bleu très doux, cartes blanches arrondies sans cadre, onglets en mots soulignés, boutons arrondis ; les règles « Toutes les autres pages » habillent chaque page sans la réécrire. Une nouvelle page qui utilise `BarrePage` et `CARTE` prend ce style toute seule.
+- `client/src/components/ListeTel.tsx` : `CarteClient`, la carte unique d'un client (initiales, nom, étiquette qu'on touche pour la changer, rond vert pour appeler) : Pac Pac, BETS, PRAIMY, Suivi des poses, Rappels, Chantiers. La recherche s'ouvre avec la loupe à côté du titre. À réutiliser pour tout nouveau tableau.
+- `AppliTelephone.tsx` : menu du bas ; toucher ce menu ferme la fiche ouverte (`fermer` dans `lib/telephone.ts`). `Bandeau.tsx` : petit « Tableau », grand « Pac Pac ». `MobileLeads.tsx` : fiche centrée, 4 ronds (Appeler, WhatsApp, Commenter, Rappel), « … » ouvre la fiche complète. `PlanningChantiers.tsx` : Chantiers présenté comme les rappels. `NotifsFeed.tsx` : une carte par notification.
+- Appli iPhone actuelle : la barre de l'heure reste bleu nuit (elle fait partie de l'appli envoyée à Apple) ; la page en sort avec des coins arrondis.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 73 tests ; 21 pages en 390 px, claires et sombres, écrans qui s'ouvrent par-dessus en 390 et 360 px, 24 écrans d'iPad, rien ne déborde, aucune erreur ; étiquette changée, recherche, retours du téléphone ; 5 pages d'ordinateur à 1440 et 1920 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30). Non vérifié : un vrai iPhone, le clavier réel, BETS avec des clients dedans.
 - Statut : en attente du go de Jonas.

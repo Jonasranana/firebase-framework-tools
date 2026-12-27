@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { rondTel } from "@/components/Bandeau";
+import { CarteClient, GroupeTel, VuesTel, puceTel } from "@/components/ListeTel";
 import { ChevronLeft, ChevronRight, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, CalendarDays, ClipboardList, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, ArrowRight, Plus, Truck, type LucideIcon, PenLine } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
-import { TOTALS_VIEWERS, type Lead } from "@/lib/crm";
+import { LEAD_STATUSES, TOTALS_VIEWERS, type Lead } from "@/lib/crm";
 import { POSEUR } from "@/lib/crmColumns";
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 import { baremeOf, ceeSeule, mprRecue, isSigne, moisSigne, peutPoser } from "@/lib/chantiers";
@@ -58,11 +60,11 @@ const ETAPES: { key: Etape; titre: string; Icone: LucideIcon; aide: string; ton:
 ];
 
 type TypeEv = "vt" | "pose" | "depot" | "paiement";
-const TYPES: Record<TypeEv, { label: string; icone: LucideIcon; couleur: string; date: string; heure?: string }> = {
-  vt: { label: "Pré-visite", icone: Search, couleur: "bg-sky-500", date: "dateVt", heure: "heureVt" },
-  pose: { label: "Pose", icone: Wrench, couleur: "bg-violet-500", date: "datePose", heure: "heurePose" },
-  depot: { label: "Dépôt MPR", icone: Send, couleur: "bg-fuchsia-500", date: "dateDepotMpr" },
-  paiement: { label: "Paiement prévu", icone: Banknote, couleur: "bg-emerald-500", date: "datePaiementPrevue" },
+const TYPES: Record<TypeEv, { label: string; icone: LucideIcon; couleur: string; hex: string; date: string; heure?: string }> = {
+  vt: { label: "Pré-visite", icone: Search, couleur: "bg-sky-500", hex: "#0ea5e9", date: "dateVt", heure: "heureVt" },
+  pose: { label: "Pose", icone: Wrench, couleur: "bg-violet-500", hex: "#8b5cf6", date: "datePose", heure: "heurePose" },
+  depot: { label: "Dépôt MPR", icone: Send, couleur: "bg-fuchsia-500", hex: "#d946ef", date: "dateDepotMpr" },
+  paiement: { label: "Paiement prévu", icone: Banknote, couleur: "bg-emerald-500", hex: "#10b981", date: "datePaiementPrevue" },
 };
 type Ev = { l: Lead; type: TypeEv; heure: string; alerte: boolean };
 
@@ -227,25 +229,111 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
     <div className="w-full space-y-4 sm:space-y-5">
       {erreur && <p className="text-sm font-semibold text-red-600">{erreur}</p>}
 
+      {/* Appli du téléphone : même présentation que « Rappels » (un titre par jour, une carte par rendez-vous). */}
       {mobile && (
-        <div className="sticky top-0 z-20 -mx-1 px-1 py-1.5 bg-gray-50/95 backdrop-blur">
-          <div className="flex rounded-2xl bg-gray-200/70 p-1">
-            {([["agenda", "Agenda", CalendarDays], ["organiser", `À organiser (${compte("vt") + compte("mpr") + compte("pret") + compte("pose")})`, ClipboardList]] as const).map(([k, label, I]) => (
-              <button
-                key={k}
-                onClick={() => setOnglet(k)}
-                className={`flex flex-1 items-center justify-center gap-1.5 text-[14px] font-bold py-2 rounded-xl ${onglet === k ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}
-              >
-                <I size={16} />
-                {label}
+        <div>
+          <VuesTel vues={[{ t: "Agenda", on: onglet === "agenda", f: () => setOnglet("agenda") }, { t: `À organiser ${compte("vt") + compte("mpr") + compte("pret") + compte("pose")}`, on: onglet === "organiser", f: () => setOnglet("organiser") }]} />
+          {onglet === "agenda" ? (
+            <>
+              <div className="flex items-center gap-2 pb-1 pt-4">
+                <button onClick={() => setRef(today)} className="min-w-0 flex-1 truncate pl-1 text-left text-[21px] font-semibold tracking-[-.035em] text-[#0b1b2e] first-letter:uppercase">{titre}</button>
+                <button onClick={() => deplacer(-1)} aria-label="Précédent" className={rondTel}><ChevronLeft size={21} /></button>
+                <button onClick={() => deplacer(1)} aria-label="Suivant" className={rondTel}><ChevronRight size={21} /></button>
+              </div>
+              <div className="no-scrollbar -mx-4 mb-2 flex items-center gap-[22px] overflow-x-auto px-5">
+                {(["mois", "semaine"] as const).map((v) => (
+                  <button key={v} onClick={() => setVue(v)} className={puceTel(vue === v)}>{v === "mois" ? "Mois" : "Semaine"}</button>
+                ))}
+                <span aria-hidden className="h-4 w-px shrink-0 bg-[#c9d6e5]" />
+                {(Object.keys(TYPES) as TypeEv[])
+                  .filter((t) => t !== "paiement" || admin)
+                  .map((t) => (
+                    <button key={t} onClick={() => setTypes({ ...types, [t]: !types[t] })} aria-pressed={!!types[t]} className={`${puceTel(false)} ${types[t] ? "" : "line-through opacity-50"}`}>
+                      <i className={`h-2 w-2 rounded-full ${types[t] ? TYPES[t].couleur : "bg-gray-300"}`} /> {TYPES[t].label}
+                    </button>
+                  ))}
+                {prevusLoan && (
+                  <button onClick={() => setVoirLoan(!voirLoan)} aria-pressed={voirLoan} className={`${puceTel(false)} ${voirLoan ? "" : "line-through opacity-50"}`}>Prévu</button>
+                )}
+                {poseurs.length > 0 && (
+                  <select value={poseur} onChange={(e) => setPoseur(e.target.value)} aria-label="Poseur" className="h-11 shrink-0 bg-transparent text-[15.5px] font-semibold text-[#64768c]">
+                    <option value="tous">Tous les poseurs</option>
+                    {poseurs.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              {(() => {
+                const jl = jours.filter((iso) => (vue === "semaine" || Number(iso.slice(5, 7)) - 1 === moisRef) && ((evenements.get(iso)?.length ?? 0) > 0 || (loanParJour.get(iso)?.length ?? 0) > 0));
+                if (!jl.length) return <p className="px-4 py-10 text-center text-[15px] text-[#64768c]">Aucun rendez-vous sur cette période.</p>;
+                const heure = (t: string) => <span className={`-ml-1.5 w-[58px] shrink-0 text-center font-semibold tabular-nums tracking-[-.02em] text-[#1f4b7f] ${t ? "text-[16.5px]" : "text-[13px]"}`}>{t || "Journée"}</span>;
+                return jl.map((iso) => (
+                  <section key={iso} data-jour-chantier={iso} className={`mb-3 ${iso < today ? "opacity-60" : ""}`}>
+                    <h3 className="flex items-baseline gap-2 px-1 pb-2.5 pt-1">
+                      <span className="text-[18px] font-semibold tracking-[-.03em] text-[#0b1b2e] first-letter:uppercase">{iso === today ? "Aujourd'hui" : frJour(iso)}</span>
+                      {iso === today && <span className="text-[14.5px] text-[#64768c]">{frJour(iso)}</span>}
+                    </h3>
+                    {(evenements.get(iso) ?? []).map((ev) => {
+                      const fait = ev.type === "pose" && installe(ev.l);
+                      return (
+                        <CarteClient
+                          key={`${ev.l.id}-${ev.type}`}
+                          nom={ev.l.name || "Sans nom"}
+                          gauche={heure(ev.heure)}
+                          texte={fait ? "Installé" : TYPES[ev.type].label}
+                          hex={fait ? "#0f8a5f" : TYPES[ev.type].hex}
+                          infos={[ev.l.city, f(ev.l, "poseur")].filter(Boolean).join(" · ")}
+                          alerte={ev.alerte ? "MaPrimeRénov' pas reçue" : undefined}
+                          phone={ev.l.phone}
+                          onOuvrir={() => setOuvert(ev.l.id)}
+                          onEtiquette={() => setOuvert(ev.l.id)}
+                        />
+                      );
+                    })}
+                    {(loanParJour.get(iso) ?? []).map((p) => {
+                      const ouvrir = () => (setJourOuvert(p.date), setAjout({ type: "vt", id: "", heure: "" }));
+                      return <CarteClient key={`loan-${p.ref}`} nom={p.client} gauche={heure("")} texte="Prévu" infos={[p.ville, p.poseur].filter(Boolean).join(" · ")} onOuvrir={ouvrir} onEtiquette={ouvrir} />;
+                    })}
+                  </section>
+                ));
+              })()}
+            </>
+          ) : (
+            <div className="pt-4">
+              {ETAPES.filter((e) => e.key !== "fait" || voirFaits).map((e) => {
+                const ls = parEtape(e.key).sort((a, b) => (e.key === "pose" ? datePose(a).localeCompare(datePose(b)) : 0));
+                return ls.length ? (
+                  <GroupeTel key={e.key} titre={e.titre} couleur="#3576b5" nombre={ls.length}>
+                    {ls.map((l) => {
+                      const passee = !!datePose(l) && datePose(l) < today && !installe(l);
+                      return (
+                        <CarteClient
+                          key={l.id}
+                          nom={l.name || "Sans nom"}
+                          hex={LEAD_STATUSES.find((x) => x.key === l.status)?.hex}
+                          texte={datePose(l) ? `Pose ${frDate(datePose(l))}` : dateVt(l) ? `Pré-visite ${frDate(dateVt(l))}` : "Choisir une date"}
+                          infos={[l.city, f(l, "poseur")].filter(Boolean).join(" · ")}
+                          alerte={[passee && "Date passée : installé ?", e.key === "mpr" && !f(l, "dateDepotMpr") && "Dépôt MPR à noter", montantsInconnus(l) && "Zone ou profil manquant"].filter(Boolean).join(" · ") || undefined}
+                          phone={l.phone}
+                          onOuvrir={() => setOuvert(l.id)}
+                          onEtiquette={() => setOuvert(l.id)}
+                        />
+                      );
+                    })}
+                  </GroupeTel>
+                ) : null;
+              })}
+              <button onClick={() => setVoirFaits(!voirFaits)} className="h-12 w-full text-[15px] font-semibold text-[#1f4b7f]">
+                {voirFaits ? "Masquer les installés" : `Voir les installés (${compte("fait")})`}
               </button>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <section className={`self-start rounded-xl border border-[#e6eaf2] bg-white overflow-hidden ${mobile && onglet !== "agenda" ? "hidden" : ""}`}>
+      {!mobile && <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section className={`self-start rounded-xl border border-[#e6eaf2] bg-white overflow-hidden`}>
           <div className="flex flex-wrap items-center justify-between gap-2 bg-white text-gray-700 border-b border-gray-100 px-3 py-2">
             <div className="flex items-center gap-1">
               <button onClick={() => deplacer(-1)} className="rounded-md p-1 text-gray-500 hover:bg-gray-100" aria-label="Précédent">
@@ -270,7 +358,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
             </div>
           </div>
           {/* Filtres : types de rendez-vous et poseur */}
-          <div className={`flex items-center gap-1 px-3 py-1.5 border-b border-gray-100 text-xs ${mobile ? "overflow-x-auto no-scrollbar [&>*]:shrink-0" : "flex-wrap"}`}>
+          <div className={`flex items-center gap-1 px-3 py-1.5 border-b border-gray-100 text-xs flex-wrap`}>
             {(Object.keys(TYPES) as TypeEv[])
               .filter((t) => t !== "paiement" || admin)
               .map((t) => (
@@ -304,30 +392,6 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
               </select>
             </span>
           </div>
-          {mobile ? (
-            <div className="divide-y divide-gray-100">
-              {(() => {
-                const jl = jours.filter((iso) => (vue === "semaine" || Number(iso.slice(5, 7)) - 1 === moisRef) && ((evenements.get(iso)?.length ?? 0) > 0 || (loanParJour.get(iso)?.length ?? 0) > 0));
-                if (!jl.length) return <p className="px-4 py-10 text-center text-sm text-gray-400">Aucun rendez-vous sur cette période.</p>;
-                return jl.map((iso) => (
-                  <div key={iso} className={`px-3 py-2.5 ${iso < today ? "opacity-60" : ""}`}>
-                    <div className={`mb-1 text-[13px] font-bold capitalize ${iso === today ? "text-[#1f4b7f]" : "text-gray-900"}`}>
-                      {iso === today ? "Aujourd'hui · " : ""}
-                      {frJour(iso)}
-                    </div>
-                    <div>
-                      {(evenements.get(iso) ?? []).map((ev) => (
-                        <Puce key={`${ev.l.id}-${ev.type}`} ev={ev} grand ville />
-                      ))}
-                      {(loanParJour.get(iso) ?? []).map((p) => (
-                        <PuceLoan key={`loan-${p.ref}`} p={p} grand ville />
-                      ))}
-                    </div>
-                  </div>
-                ));
-              })()}
-            </div>
-          ) : (
           <>
           <div className="grid grid-cols-7 border-b border-gray-100 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
             {jours.slice(0, 7).map((iso, i) => (
@@ -377,11 +441,10 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
             })}
           </div>
           </>
-          )}
         </section>
 
         {/* Ce qu'il faut organiser */}
-        <aside className={`self-start rounded-xl border border-[#e6eaf2] bg-white xl:sticky xl:top-2 xl:max-h-[calc(100vh-24px)] xl:overflow-y-auto ${mobile && onglet !== "organiser" ? "hidden" : ""}`}>
+        <aside className={`self-start rounded-xl border border-[#e6eaf2] bg-white xl:sticky xl:top-2 xl:max-h-[calc(100vh-24px)] xl:overflow-y-auto`}>
           <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2.5">
             <h3 className="text-[15px] font-bold text-gray-900">À organiser</h3>
             <button onClick={() => setVoirFaits(!voirFaits)} className="text-xs font-semibold text-gray-500 hover:text-gray-800">
@@ -427,7 +490,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
             );
           })}
         </aside>
-      </div>
+      </div>}
 
       {/* Jour ouvert : ses rendez-vous (heure, poseur, date, installé) et l'ajout d'un rendez-vous ce jour-là */}
       {jourOuvert && (() => {

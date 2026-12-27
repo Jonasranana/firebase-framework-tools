@@ -2,13 +2,13 @@ import { noteLead } from "@/lib/noteLead";
 import { arrivee } from "@/components/ArriveeBadge";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { AlarmClock, ArrowLeft, BellRing, CalendarPlus, Check, ChevronDown, ChevronRight, FileText, MessageSquareText, Phone, Send, UserRound } from "lucide-react";
+import { AlarmClock, BellRing, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, FileText, MessageSquareText, Phone, Send, UserRound } from "lucide-react";
 import { ChoixAppel } from "@/components/AppelTel";
-import { TitreBandeau } from "@/components/Bandeau";
-import { Capsule, GroupeTel, TeteListe, doux, puceTel } from "@/components/ListeTel";
+import { rondTel } from "@/components/Bandeau";
+import { CarteClient, GroupeTel, Initiales, TeteListe, VuesTel, doux, puceTel } from "@/components/ListeTel";
 import FeuilleBas from "@/components/FeuilleBas";
 import RappelRapide from "@/components/RappelRapide";
-import { enregistrerFicheSimple, majTel, useRetour } from "@/lib/telephone";
+import { enregistrerFicheSimple, majTel, useRetour, useTel } from "@/lib/telephone";
 import { noterRecent } from "@/lib/ficheClient";
 import { etapeOptions, type DossierMove } from "./DossiersBoard";
 import { authorName, dayLabel, hhmm, isChat, isMailReceived, movementText, WhatsAppLogo } from "./LeadChat";
@@ -84,8 +84,8 @@ const TrancheDot = ({ value }: { value: string }) => {
 };
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="bg-white rounded-2xl border border-[#e6eaf2] p-4">
-    <h3 className="text-[16px] font-extrabold text-gray-900 mb-3">{title}</h3>
+  <section className="tel-carte p-4">
+    <h3 className="mb-3 text-[17px] font-semibold tracking-[-.025em] text-[#0b1b2e]">{title}</h3>
     {children}
   </section>
 );
@@ -97,7 +97,7 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
   </label>
 );
 
-const inputCls = "w-full h-12 text-base bg-[#f6f8fb] border border-gray-200 rounded-xl px-3 outline-none focus:border-[#1f4b7f]";
+const inputCls = "w-full h-12 text-base bg-[#f3f6fa] border border-transparent rounded-2xl px-3.5 outline-none focus:border-[#1f4b7f]";
 
 // Champ texte enregistré quand on quitte la case.
 const TextRow = ({ label, value, onSave, type = "text", inputMode }: { label: string; value: string; onSave: (v: string) => void; type?: string; inputMode?: "numeric" | "text" }) => {
@@ -142,6 +142,8 @@ const Steps = ({ col, current, onPick }: { col?: LeadColumn; current: string; on
   );
 };
 
+const ligneFiche = "flex min-h-[52px] w-full items-center justify-between gap-4 py-2 text-left";
+
 const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGroup, onClose, onPatch, onStatus, onNote, onChat, onFull }: { lead: Lead; groupId: string; onClose: () => void } & Pick<Props, "email" | "etapeCol" | "onMoveEtape" | "groups" | "onGroup" | "onPatch" | "onStatus" | "onNote" | "onChat" | "onFull">) => {
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
@@ -167,79 +169,107 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
     }
   };
 
+  const maison = [f.surface && `${f.surface.replace(/\s*m[²2]?$/i, "")} m²`, (f.chauffageSite ?? "").toLowerCase()].filter(Boolean).join(", ");
   const [rappel, setRappel] = useState(false);
   const [etiquettes, setEtiquettes] = useState(false);
   const etiquette = LEAD_STATUSES.find((x) => x.key === lead.status);
-  const action = "flex h-[68px] flex-col items-center justify-center gap-1 rounded-2xl text-[13px] font-bold active:scale-[.97] transition-transform";
+  const rond = "mb-2 inline-flex h-[60px] w-[60px] items-center justify-center rounded-full shadow-[0_8px_20px_-14px_rgba(31,75,127,.9)] transition-transform group-active:scale-95";
+  const action = "group flex flex-col items-center text-[13px] font-medium text-[#526174]";
+  // Le nom passe dans le haut de l'écran quand on est descendu dans la fiche.
+  const [descendu, setDescendu] = useState(false);
   useRetour(true, onClose);
 
   return (
-    <div data-plein-ecran="" data-fiche-tel="" className="tel-droite fixed inset-x-0 z-50 bg-[#f6f7fb] overflow-y-auto overscroll-contain" dir="ltr" style={{ touchAction: "pan-y" }}>
-      <div data-garder-couleurs="" className="sticky top-0 z-10 rounded-b-[22px] bg-[#173a5e] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-        <div className="flex h-[62px] items-center px-1">
-          <button onClick={onClose} aria-label="Retour" className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-full active:bg-white/15">
-            <ArrowLeft size={22} />
+    <div data-plein-ecran="" data-fiche-tel="" onScroll={(e) => setDescendu(e.currentTarget.scrollTop > 150)} className="tel-couche tel-droite fixed inset-x-0 z-[44] overflow-y-auto overscroll-contain" dir="ltr" style={{ touchAction: "pan-y" }}>
+      <div className="tel-fond-haut sticky top-0 z-10" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <div className="flex h-[62px] items-center gap-2 px-4">
+          <button onClick={onClose} aria-label="Retour" className={rondTel}>
+            <ChevronLeft size={23} />
           </button>
-          <TitreBandeau titre={lead.name || "Sans nom"} sous={["Fiche client", groups.find((g) => g.id === groupId)?.title].filter(Boolean).join(" · ")} />
+          <span aria-hidden={!descendu} className={`min-w-0 flex-1 truncate text-center text-[17px] font-semibold tracking-[-.025em] text-[#0b1b2e] transition-opacity ${descendu ? "" : "opacity-0"}`}>{lead.name || "Sans nom"}</span>
+          <button onClick={() => onFull(lead.id)} aria-label="Fiche complète et documents" className={rondTel}>
+            <Ellipsis size={22} />
+          </button>
         </div>
       </div>
 
-      <div className="px-3 pt-3 space-y-3" style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}>
-        <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4">
-          {lead.phone && <p className="text-[22px] font-extrabold tracking-tight text-gray-900">{formatPhone(lead.phone)}</p>}
-          <p className="text-[14.5px] text-gray-500">{[lead.postalCode, lead.city].filter(Boolean).join(" ") || "Ville inconnue"}{revenuADemander(lead) ? " · revenu à demander" : ""}</p>
-          {profil && (
-            <p className="mt-1 text-[14.5px] text-gray-500">
-              <span className="font-bold" style={{ color: profil.couleur }}>{profil.mot}</span>
-              {profil.raisons.length > 0 && ` : ${profil.raisons.join(", ")}`}
-            </p>
-          )}
-          {/* L'étiquette se change en la touchant. */}
-          <button onClick={() => setEtiquettes(true)} aria-label="Changer l'étiquette" className="mt-3 flex h-12 w-full items-center justify-between rounded-xl px-4 text-[16px] font-extrabold active:opacity-70" style={doux(etiquette?.hex)}>
-            <span className="truncate">{statusInfo(lead.status).label || "Sans étiquette"}</span>
-            <ChevronDown size={20} className="shrink-0" />
-          </button>
+      <div className="space-y-3 px-4" style={{ paddingBottom: "calc(7.5rem + env(safe-area-inset-bottom))" }}>
+        <div className="pb-2 text-center">
+          <Initiales nom={lead.name} hex={etiquette?.hex} grand />
+          <h1 className="mt-3 text-balance text-[27px] font-semibold leading-[1.1] tracking-[-.045em] text-[#0b1b2e]">{lead.name || "Sans nom"}</h1>
+          <p className="mt-1.5 text-[16px] text-[#64768c]">{[lead.phone && formatPhone(lead.phone), lead.city || lead.postalCode].filter(Boolean).join(" · ") || "Pas de coordonnées"}</p>
         </div>
 
-        <div className="grid grid-cols-4 gap-2">
+        <div className="mx-auto grid max-w-[440px] grid-cols-4 pb-2">
           {tel ? (
-            <a href={tel} className={`${action} bg-[#0f8a5f] text-white`}>
-              <Phone size={22} />
+            <a href={tel} className={action}>
+              <span data-garder-couleurs="" className={`${rond} bg-[#0f8a5f] text-white`}><Phone size={23} fill="currentColor" strokeWidth={0} /></span>
               Appeler
             </a>
           ) : (
-            <span className={`${action} bg-gray-200 text-gray-400`}>Pas de n°</span>
+            <span className={`${action} opacity-50`}>
+              <span className={`${rond} bg-white text-gray-400`}><Phone size={23} /></span>
+              Pas de n°
+            </span>
           )}
-          <a href={tel ? whatsappHref(lead.phone) : undefined} target="_blank" rel="noreferrer" aria-disabled={!tel} className={`${action} border border-[#e6eaf2] bg-white ${tel ? "text-[#15883e]" : "text-gray-300"}`}>
-            <WhatsAppLogo size={24} />
+          <a href={tel ? whatsappHref(lead.phone) : undefined} target="_blank" rel="noreferrer" aria-disabled={!tel} className={`${action} ${tel ? "" : "opacity-50"}`}>
+            <span className={`${rond} bg-white text-[#15883e]`}><WhatsAppLogo size={26} /></span>
             WhatsApp
           </a>
-          <button onClick={() => onChat(lead.id)} className={`${action} border border-[#e6eaf2] bg-white text-[#1f4b7f]`}>
-            <MessageSquareText size={22} />
+          <button onClick={() => onChat(lead.id)} className={action}>
+            <span className={`${rond} bg-white text-[#1f4b7f]`}><MessageSquareText size={23} strokeWidth={1.9} /></span>
             Commenter
           </button>
-          <button onClick={() => setRappel(true)} className={`${action} border border-[#e6eaf2] bg-white text-[#1f4b7f]`}>
-            <AlarmClock size={22} />
+          <button onClick={() => setRappel(true)} className={action}>
+            <span className={`${rond} bg-white text-[#1f4b7f]`}><AlarmClock size={23} strokeWidth={1.9} /></span>
             Rappel
           </button>
         </div>
 
-        {lead.rappelLe && (
-          <div className={`rounded-2xl px-4 py-2.5 flex items-center gap-2 text-[15px] font-semibold ${late ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
-            <BellRing size={18} className="shrink-0" />
-            <span className="min-w-0 flex-1">{late ? "En retard : " : "Rappel "}{rappelShort(lead.rappelLe, time)}</span>
-            <button onClick={() => onPatch(lead.id, { __rappelFait: true })} className="h-10 shrink-0 rounded-xl bg-[#0f8a5f] text-white text-[14px] font-bold px-4 active:bg-[#0b6e4b]">
-              Fait
+        <div className="tel-carte divide-y divide-[#f0f3f7] px-[18px] text-[15.5px]">
+          {/* L'étiquette et le rappel se changent en les touchant. */}
+          <button onClick={() => setEtiquettes(true)} aria-label="Changer l'étiquette" className={ligneFiche}>
+            <span className="text-[#64768c]">Étiquette</span>
+            <span className="flex min-w-0 items-center gap-1 font-semibold" style={{ color: doux(etiquette?.hex).color }}>
+              <span className="truncate">{statusInfo(lead.status).label || "Sans étiquette"}</span>
+              <ChevronDown size={16} strokeWidth={2.5} className="shrink-0 opacity-60" />
+            </span>
+          </button>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setRappel(true)} className={`${ligneFiche} flex-1`}>
+              <span className="text-[#64768c]">Rappel</span>
+              <span className={`min-w-0 text-right font-semibold ${late ? "text-[#c3272d]" : lead.rappelLe ? "text-[#0b1b2e]" : "text-[#1f4b7f]"}`}>{lead.rappelLe ? `${late ? "En retard, " : ""}${rappelShort(lead.rappelLe, time)}` : "Ajouter"}</span>
             </button>
+            {lead.rappelLe && (
+              <button onClick={() => onPatch(lead.id, { __rappelFait: true })} className="-mr-1.5 h-10 shrink-0 rounded-full bg-[#e5f5ee] px-4 text-[14px] font-semibold text-[#0b6e4b] active:opacity-70">
+                Fait
+              </button>
+            )}
           </div>
-        )}
+          {(profil || revenuADemander(lead)) && (
+            <div className={ligneFiche}>
+              <span className="text-[#64768c]">Profil</span>
+              <span className="min-w-0 text-right">
+                {profil && <span className="block font-semibold" style={{ color: profil.couleur }}>{profil.mot}</span>}
+                {profil && profil.raisons.length > 0 && <span className="block text-[13px] leading-snug text-[#64768c]">{profil.raisons.join(", ")}</span>}
+                {revenuADemander(lead) && <span className="block text-[13px] leading-snug text-[#a35b00]">Revenu à demander</span>}
+              </span>
+            </div>
+          )}
+          {maison && (
+            <div className={ligneFiche}>
+              <span className="text-[#64768c]">Maison</span>
+              <span className="min-w-0 text-right font-semibold text-[#0b1b2e]">{maison}</span>
+            </div>
+          )}
+        </div>
         {etiquettes && <ChoixEtiquette lead={lead} onStatus={onStatus} onFermer={() => setEtiquettes(false)} />}
         {rappel && (
           <RappelRapide lead={lead} onFermer={() => setRappel(false)} onSave={(d, t) => onPatch(lead.id, { rappelLe: d, [`fields.${RAPPEL_HEURE_KEY}`]: d ? t : "" })} />
         )}
 
         <Section title="Commentaires">
-          <div className={`space-y-1.5 ${thread.length ? "rounded-2xl bg-[#f1f4f8] p-2" : ""}`}>
+          <div className={`space-y-1.5 ${thread.length ? "rounded-[20px] bg-[#f3f6fa] p-2.5" : ""}`}>
             {thread.length === 0 && <p className="text-[14.5px] text-gray-500 pb-1">Aucun commentaire pour l'instant.</p>}
             {(() => {
               let lastDay = "";
@@ -269,7 +299,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
                       <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                         <div
                           className={`max-w-[85%] rounded-2xl px-3 py-2 shadow-sm ${
-                            mine ? "bg-[#2b5a8f] text-white rounded-br-sm" : client ? "bg-[#fff1d6] text-gray-900 rounded-bl-sm" : "bg-white text-gray-900 rounded-bl-sm"
+                            mine ? "bg-[#1f4b7f] text-white rounded-br-md" : client ? "bg-[#fff1d6] text-gray-900 rounded-bl-sm" : "bg-white text-gray-900 rounded-bl-sm"
                           }`}
                         >
                           {!mine && (
@@ -310,10 +340,10 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
               onChange={(e) => setNote(e.target.value)}
               rows={1}
               placeholder="Écrire un commentaire…"
-              className="flex-1 resize-none max-h-32 text-base bg-gray-100 text-gray-900 rounded-2xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-[#2b5a8f]/30"
+              className="flex-1 resize-none max-h-32 text-base bg-[#f3f6fa] text-gray-900 rounded-[22px] px-4 py-2.5 outline-none focus:ring-2 focus:ring-[#2b5a8f]/30"
               style={{ fieldSizing: "content" } as React.CSSProperties}
             />
-            <button onClick={send} disabled={!note.trim() || sending} aria-label="Envoyer" className="shrink-0 h-11 w-11 rounded-full bg-[#2b5a8f] text-white flex items-center justify-center disabled:opacity-40">
+            <button onClick={send} disabled={!note.trim() || sending} aria-label="Envoyer" className="shrink-0 h-11 w-11 rounded-full bg-[#1f4b7f] text-white flex items-center justify-center disabled:opacity-40">
               <Send size={19} />
             </button>
           </div>
@@ -363,13 +393,13 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
           </div>
         </Section>
 
-        <button onClick={() => onFull(lead.id)} className="flex h-[54px] w-full items-center gap-3 rounded-2xl border border-[#e6eaf2] bg-white px-4 text-[16px] font-bold text-gray-800 active:bg-gray-50">
+        <button onClick={() => onFull(lead.id)} className="flex h-[54px] w-full items-center gap-3 tel-carte px-4 text-[16px] font-bold text-gray-800 active:bg-gray-50">
           <FileText size={20} className="text-[#1f4b7f]" /> Fiche complète et documents
           {lead.docCount > 0 && <span className="text-[13px] bg-gray-100 rounded-full px-2 py-0.5">{lead.docCount}</span>}
           <ChevronRight size={18} className="ml-auto text-gray-300" />
         </button>
         <LienSuivi lead={lead} email={email} />
-        {tel && <ChoixAppel className="rounded-2xl border border-[#e6eaf2] bg-white px-4" />}
+        {tel && <ChoixAppel className="tel-carte px-4" />}
       </div>
     </div>
   );
@@ -433,41 +463,45 @@ const AgendaView = ({
     return { retards: items.filter(estRetard).reverse(), jours, upcoming };
   }, [all, scope, mine]);
 
-  const ligne = (l: Lead, late: boolean) => (
-    <div key={l.id} data-rappel={l.id} className="tel-ligne flex items-center gap-2 pr-2.5">
-      {/* L'heure se touche pour changer ou enlever le rappel. */}
-      <button onClick={() => setChange(l)} aria-label={`Changer le rappel de ${l.name || "ce client"}`} className={`flex h-[68px] w-[66px] shrink-0 flex-col items-center justify-center border-r border-gray-100 active:bg-[#f1f5fa] ${late ? "text-[#b91c1c]" : "text-[#1f4b7f]"}`}>
-        <span className={`font-extrabold leading-tight tabular-nums ${heure(l) ? "text-[17px]" : "text-[12.5px]"}`}>{heure(l) ? heure(l).replace(":", "h").replace(/^0/, "").replace("h00", "h") : "Journée"}</span>
-        {late && <span className="mt-0.5 text-[12px] font-semibold">{jourCourt(l.rappelLe)}</span>}
-      </button>
-      <button onClick={() => onOpen(l.id)} className="flex min-h-[68px] min-w-0 flex-1 flex-col justify-center gap-0.5 py-2 text-left active:bg-[#f1f5fa]">
-        <span className="line-clamp-2 text-[16px] font-bold leading-tight text-gray-900">{l.name || "Sans nom"}</span>
-        <span className="truncate text-[13px] text-gray-500">{l.city || l.postalCode}</span>
-      </button>
-      <Droite l={l} onEtiquette={onEtiquette} />
-    </div>
-  );
-  const carte = "divide-y divide-gray-100 overflow-hidden rounded-2xl border border-[#e6eaf2] bg-white";
+  const ligne = (l: Lead, late: boolean) => {
+    const e = LEAD_STATUSES.find((x) => x.key === l.status);
+    return (
+      <div key={l.id} data-rappel={l.id}>
+        <CarteClient
+          nom={l.name || "Sans nom"}
+          texte={e?.label ?? ""}
+          hex={e?.label ? e.hex : undefined}
+          infos={l.city || l.postalCode}
+          phone={l.phone}
+          onOuvrir={() => onOpen(l.id)}
+          onEtiquette={() => onEtiquette(l.id)}
+          gauche={
+            // L'heure se touche pour changer ou enlever le rappel.
+            <button onClick={() => setChange(l)} aria-label={`Changer le rappel de ${l.name || "ce client"}`} className={`relative -ml-1.5 flex h-[54px] w-[58px] shrink-0 flex-col items-center justify-center rounded-2xl active:bg-[#eaf1fa] ${late ? "text-[#c3272d]" : "text-[#1f4b7f]"}`}>
+              <span className={`font-semibold leading-tight tracking-[-.02em] tabular-nums ${heure(l) ? "text-[16.5px]" : "text-[13px]"}`}>{heure(l) || "Journée"}</span>
+              {late && <span className="mt-0.5 text-[12px] font-medium">{jourCourt(l.rappelLe)}</span>}
+            </button>
+          }
+        />
+      </div>
+    );
+  };
 
   return (
     <div className="pt-1">
       {mine && (
-        <div className="mb-3 grid grid-cols-2 rounded-xl bg-[#e9edf3] p-1 text-[14px] font-bold">
-          {([["mine", "Mes rappels"], ["all", "Toute l'équipe"]] as const).map(([k, label]) => (
-            <button key={k} onClick={() => setScope(k)} className={`h-9 rounded-lg ${scope === k ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}>
-              {label}
-            </button>
-          ))}
+        <div className="mb-3">
+          <VuesTel vues={[{ t: "Mes rappels", on: scope === "mine", f: () => setScope("mine") }, { t: "Toute l'équipe", on: scope === "all", f: () => setScope("all") }]} />
         </div>
       )}
 
       {retards.length > 0 && (
         <section className="mb-5">
-          <button onClick={() => setVoirRetard((v) => !v)} aria-expanded={voirRetard} className="mb-2 flex h-12 w-full items-center gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 text-[15.5px] font-extrabold text-[#b91c1c] active:bg-red-100">
+          <button onClick={() => setVoirRetard((v) => !v)} aria-expanded={voirRetard} className="mb-2.5 flex h-[54px] w-full items-center gap-2.5 rounded-[24px] bg-[#fdecec] px-[18px] text-[15.5px] font-semibold text-[#b91c1c] active:opacity-70">
             <BellRing size={18} /> {retards.length} rappel{retards.length > 1 ? "s" : ""} en retard
             <ChevronDown size={18} className={`ml-auto transition-transform ${voirRetard ? "rotate-180" : ""}`} />
           </button>
-          {voirRetard && <div className={carte}>{retards.map((l) => ligne(l, true))}</div>}
+          {voirRetard && retards.map((l) => ligne(l, true))}
         </section>
       )}
 
@@ -476,12 +510,11 @@ const AgendaView = ({
         const { jour, dans } = titreJour(ymd);
         return (
           <section key={ymd} data-jour={ymd} className="mb-5">
-            <h3 className="mb-2 flex items-baseline gap-2 px-1">
-              <span className="text-[17px] font-extrabold text-gray-900">{jour}</span>
-              <span className="text-[13.5px] font-semibold text-gray-500">{dans}</span>
-              <span className="ml-auto text-[14px] font-bold text-gray-400">{list.length}</span>
+            <h3 className="mb-2.5 flex items-baseline gap-2 px-2">
+              <span className="text-[18px] font-semibold tracking-[-.03em] text-[#0b1b2e]">{jour}</span>
+              <span className="text-[14.5px] font-medium text-[#64768c]">{dans}</span>
             </h3>
-            <div className={carte}>{list.map((l) => ligne(l, false))}</div>
+            {list.map((l) => ligne(l, false))}
           </section>
         );
       })}
@@ -489,7 +522,7 @@ const AgendaView = ({
       {upcoming.length > 0 && (
         <button
           onClick={() => openIcs(buildIcs(upcoming.map(rappelEvent))).then(() => setDone(true))}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[#e0e5ec] bg-white text-[14.5px] font-bold text-[#1f4b7f] active:bg-gray-50"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[14.5px] font-semibold text-[#1f4b7f] active:opacity-70"
         >
           <CalendarPlus size={18} /> {done ? "Envoyé à l'agenda" : "Mettre dans l'agenda du téléphone"}
         </button>
@@ -524,35 +557,23 @@ const ChoixEtiquette = ({ lead, onStatus, onFermer }: { lead: Lead; onStatus: Pr
   </FeuilleBas>
 );
 
-// À droite de chaque client : son étiquette (on la touche pour la changer) et l'appel.
-const Droite = ({ l, onEtiquette }: { l: Lead; onEtiquette: (id: string) => void }) => {
-  const s = LEAD_STATUSES.find((x) => x.key === l.status);
-  return <Capsule texte={s?.label ?? ""} hex={s?.label ? s.hex : undefined} nom={l.name} phone={l.phone} onTexte={() => onEtiquette(l.id)} />;
-};
-
-// Une ligne de la liste : le client à gauche, son étiquette puis l'appel à droite (demande de Jonas du 26/12).
-// Gardée telle quelle tant que la fiche ne change pas : la liste reste fluide.
+// Un client de la liste. Gardé tel quel tant que la fiche ne change pas : la liste reste fluide.
 const LigneClient = memo(function LigneClient({ l, onOpen, onEtiquette }: { l: Lead; onOpen: (id: string) => void; onEtiquette: (id: string) => void }) {
   const late = !!l.rappelLe && rappelEnRetard(l.rappelLe, l.fields[RAPPEL_HEURE_KEY] ?? "");
-  const profil = profilDe(l);
-  const quand = arrivee(l.createdAt)?.court.replace("Auj.", "auj.").replace("Hier", "hier");
+  const s = LEAD_STATUSES.find((x) => x.key === l.status);
+  // L'arrivée ne se dit que si elle est toute récente.
+  const quand = { "Auj.": "auj.", Hier: "hier" }[arrivee(l.createdAt)?.court ?? ""];
   return (
-    <div className="tel-ligne flex items-center gap-2 pr-2.5">
-      <button onClick={() => onOpen(l.id)} className="flex min-h-[68px] min-w-0 flex-1 flex-col justify-center gap-1 py-2 pl-3.5 text-left active:bg-[#f1f5fa]">
-        <span className="flex w-full items-center gap-1.5">
-          <span className="min-w-0 truncate text-[16px] font-bold leading-tight text-gray-900">{l.name || "Sans nom"}</span>
-          {l.rappelLe && <BellRing size={15} className={`shrink-0 ${late ? "text-[#dc2626]" : "text-[#3576b5]"}`} />}
-        </span>
-        <span className="flex w-full items-center gap-1.5 whitespace-nowrap text-[13px] text-gray-500">
-          {profil && <span className="shrink-0 font-bold" style={{ color: profil.couleur }}>{profil.mot}</span>}
-          {profil && l.city && <span aria-hidden>·</span>}
-          {l.city && <span className="min-w-0 truncate">{l.city}</span>}
-          {quand && (profil || l.city) && <span aria-hidden>·</span>}
-          {quand && <span className="shrink-0">{quand}</span>}
-        </span>
-      </button>
-      <Droite l={l} onEtiquette={onEtiquette} />
-    </div>
+    <CarteClient
+      nom={l.name || "Sans nom"}
+      texte={s?.label ?? ""}
+      hex={s?.label ? s.hex : undefined}
+      infos={[l.city, quand].filter(Boolean).join(" · ")}
+      signal={l.rappelLe && <BellRing size={15} className={`shrink-0 ${late ? "text-[#dc2626]" : "text-[#3576b5]"}`} />}
+      phone={l.phone}
+      onOuvrir={() => onOpen(l.id)}
+      onEtiquette={() => onEtiquette(l.id)}
+    />
   );
 });
 
@@ -594,6 +615,9 @@ export default function MobileLeads(props: Props) {
   useEffect(() => {
     if (openId) noterRecent(openId);
   }, [openId]);
+  // La barre du bas ferme la fiche ouverte.
+  const { fermer } = useTel();
+  useEffect(() => setOpenId(null), [fermer]);
   const { groups, groupIdOf } = props;
   // Clients de chaque groupe, dans l'ordre des groupes du tableau (groupes vides masqués).
   const parGroupeListe = useMemo(() => {
@@ -624,10 +648,9 @@ export default function MobileLeads(props: Props) {
         onRecherche={onQuery}
         droite={
           personnes.length > 0 && (
-            <label className={`relative inline-flex h-12 max-w-[34%] shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-[14px] font-bold ${props.personne ? "border-white bg-white text-[#1f4b7f]" : "border-transparent bg-white/[.14] text-white"}`}>
-              <UserRound size={18} className="shrink-0" />
-              <span className="truncate">{personnes.find((x) => x.key === props.personne)?.label ?? "Tous"}</span>
-              <ChevronDown size={15} className="-mr-1 shrink-0" />
+            <label className={`relative ${rondTel} ${props.personne ? "!w-auto max-w-[116px] gap-1.5 !bg-[#1f4b7f] px-3.5 text-[14.5px] font-semibold !text-white" : ""}`}>
+              <UserRound size={20} className="shrink-0" />
+              {props.personne && <span className="truncate">{personnes.find((x) => x.key === props.personne)?.label}</span>}
               <select value={props.personne} aria-label="Clients de qui ?" onChange={(e) => props.onPersonne(e.target.value)} className="absolute inset-0 h-full w-full text-gray-900 opacity-0">
                 <option value="">Tout le monde</option>
                 {personnes.map((x) => (
@@ -651,7 +674,6 @@ export default function MobileLeads(props: Props) {
           {parGroupeListe.length > 1 &&
             parGroupeListe.map(({ g, rows }) => (
               <button key={g.id} onClick={() => choisirGroupe(groupe === g.id ? "" : g.id)} className={puceTel(groupe === g.id)}>
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.color }} />
                 {g.title} <span className="opacity-60">{rows.length}</span>
               </button>
             ))}
@@ -666,7 +688,7 @@ export default function MobileLeads(props: Props) {
                 <LigneClient key={l.id} l={l} onOpen={setOpenId} onEtiquette={setEtiqId} />
               ))}
               {!seul && rows.length > n && (
-                <button onClick={() => choisirGroupe(g.id)} className="h-12 w-full text-[15px] font-bold text-[#1f4b7f] active:bg-gray-50">
+                <button onClick={() => choisirGroupe(g.id)} className="h-11 w-full text-[15px] font-semibold text-[#1f4b7f] active:opacity-60">
                   Voir les {rows.length} clients
                 </button>
               )}

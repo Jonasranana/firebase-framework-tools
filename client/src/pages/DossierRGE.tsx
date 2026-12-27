@@ -282,7 +282,7 @@ export default function DossierRGE({ email }: { email: string }) {
         <span className="ml-auto hidden lg:inline text-[12px] text-gray-400">Ajoutez chaque document sur sa ligne : Claude le vérifie et coche.</span>
       </BarrePage>
       {etat && <p className="text-sm text-gray-500">{etat}</p>}
-      <div className="rounded-xl border border-[#e6eaf2] bg-white overflow-hidden">
+      <div data-parties="" className="rounded-xl border border-[#e6eaf2] bg-white overflow-hidden">
         <EnTete />
         {PARTIES.map((p, k) => {
           const nb = p.etapes.filter((e) => c(e.id).fait).length;

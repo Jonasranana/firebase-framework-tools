@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlarmClock, Bell, CalendarDays, MessageSquareText, Tag, UserPlus, type LucideIcon } from "lucide-react";
 import Avatar from "@/components/Avatar";
+import { puceTel } from "@/components/ListeTel";
 import { useTeam } from "@/lib/crmTeam";
 import { markAllNotifsRead, markNotifRead, notifTime, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 
@@ -19,20 +20,20 @@ const AUTRE = { nom: "Info", plur: "Autres", I: Bell, c: "#64748b" };
 const EMOJI = new RegExp("^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D]*)+\\s*", "u");
 const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
 
-export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) => void; compact?: boolean }) {
+export default function NotifsFeed({ onOpen, compact, cartes }: { onOpen: (n: CrmNotif) => void; compact?: boolean; /** Appli du téléphone : filtres et cartes comme les autres écrans. */ cartes?: boolean }) {
   const { items, unread, loaded } = useNotifs();
   const team = useTeam();
   const [type, setType] = useState("");
   const types = Object.keys(TYPES).filter((k) => items.some((n) => n.kind === k));
   const vus = type && types.includes(type) ? items.filter((n) => n.kind === type) : items;
-  const puce = (on: boolean) => `inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-bold ${on ? "border-[#1f4b7f] bg-[#1f4b7f] text-white" : "border-[#e0e5ec] bg-white text-gray-700"}`;
+  const puce = (on: boolean) => cartes ? puceTel(on) : `inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-bold ${on ? "border-[#1f4b7f] bg-[#1f4b7f] text-white" : "border-[#e0e5ec] bg-white text-gray-700"}`;
 
   return (
     <div className="text-left" dir="ltr">
-      <div className="flex items-center justify-between gap-2 px-1 pb-2">
-        <p className="font-extrabold text-gray-900">
+      <div className={`flex items-center justify-between gap-2 px-1 ${cartes ? "justify-end" : "pb-2"}`}>
+        {!cartes && <p className="font-extrabold text-gray-900">
           Notifications {unread > 0 && <span className="ml-1 rounded-full bg-red-500 px-2 py-0.5 text-xs font-black text-white">{unread}</span>}
-        </p>
+        </p>}
         {unread > 0 && (
           <button onClick={markAllNotifsRead} className="min-h-[36px] text-[13px] font-semibold text-sky-700 hover:underline">
             Tout marquer comme lu
@@ -40,13 +41,13 @@ export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) 
         )}
       </div>
       {types.length > 1 && (
-        <div className="no-scrollbar -mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1">
+        <div className={`no-scrollbar mb-2 flex overflow-x-auto px-1 ${cartes ? "-mx-4 gap-[22px] !px-5" : "-mx-1 gap-1.5"}`}>
           <button onClick={() => setType("")} className={puce(!type)}>Toutes</button>
           {types.map((k) => {
             const { I, plur, c } = TYPES[k];
             return (
               <button key={k} data-type-notif={k} onClick={() => setType(type === k ? "" : k)} className={puce(type === k)}>
-                <I size={15} style={{ color: type === k ? "#fff" : c }} /> {plur}
+                {!cartes && <I size={15} style={{ color: type === k ? "#fff" : c }} />} {plur}
               </button>
             );
           })}
@@ -54,7 +55,7 @@ export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) 
       )}
       {!loaded && <p className="px-1 py-6 text-center text-sm text-gray-400">Chargement…</p>}
       {loaded && items.length === 0 && <p className="px-1 py-6 text-center text-sm text-gray-400">Aucune notification pour l'instant.</p>}
-      <div className={`divide-y divide-gray-100 ${compact ? "max-h-[60vh] overflow-y-auto" : ""}`}>
+      <div className={`${cartes ? "space-y-2" : "divide-y divide-gray-100"} ${compact ? "max-h-[60vh] overflow-y-auto" : ""}`}>
         {vus.map((n) => {
           const who = n.by ? team?.find((m) => m.email === n.by.toLowerCase()) : undefined;
           const { I, nom, c } = TYPES[n.kind] ?? AUTRE;
@@ -65,7 +66,7 @@ export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) 
                 if (!n.read) markNotifRead(n.id);
                 onOpen(n);
               }}
-              className={`flex w-full items-start gap-3 rounded-xl px-2 py-3 text-left transition-colors ${n.read ? "hover:bg-gray-50" : "bg-sky-50 hover:bg-sky-100"}`}
+              className={`flex w-full items-start gap-3 text-left transition-colors ${cartes ? "tel-carte px-3.5 py-3.5 active:opacity-70" : "rounded-xl px-2 py-3"} ${cartes ? "" : n.read ? "hover:bg-gray-50" : "bg-sky-50 hover:bg-sky-100"}`}
             >
               <span className="relative shrink-0">
                 {who ? (
@@ -76,7 +77,7 @@ export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) 
                     </span>
                   </>
                 ) : (
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full text-white" style={{ background: c }}>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full" style={cartes ? { background: `${c}1f`, color: c } : { background: c, color: "#fff" }}>
                     <I size={21} />
                   </span>
                 )}
