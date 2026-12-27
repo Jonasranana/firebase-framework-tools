@@ -1,7 +1,6 @@
 // Captures pour l'App Store : la vraie appli dans un iPhone 6,9 pouces et un iPad 13 pouces simulés, sur les clients inventés de la démo.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 const sim = (...a) => execFileSync("xcrun", ["simctl", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
 const attendre = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const appareils = Object.entries(JSON.parse(sim("list", "devices", "available", "-j")).devices).filter(([k]) => /iOS/.test(k)).sort(([a], [b]) => b.localeCompare(a, "en", { numeric: true })).flatMap(([, d]) => d);
@@ -25,18 +24,19 @@ export const VUES = {
     ["3-formulaire", "/admin#terrain", pret("Le logement", formulaire, "Pré-visite")],
   ],
 };
-for (const [nom, motif] of [["iphone", /^iPhone \d+ Pro Max$/], ["ipad", /^iPad Pro 13/]]) {
+// « appareils » dans demande.json : pour n'en refaire qu'un.
+const voulus = JSON.parse(readFileSync("demande.json", "utf8")).appareils ?? ["iphone", "ipad"];
+for (const [nom, motif] of [["iphone", /^iPhone \d+ Pro Max$/], ["ipad", /^iPad Pro 13/]].filter(([n]) => voulus.includes(n))) {
   const a = appareils.find((x) => motif.test(x.name));
   if (!a) throw new Error(`Pas d'appareil simulé pour ${nom}`);
   console.log(nom, a.name);
-  // Appareil en français, réglé avant son premier démarrage.
-  const reglages = `${homedir()}/Library/Developer/CoreSimulator/Devices/${a.udid}/data/Library/Preferences`;
-  if (a.state !== "Booted") {
-    mkdirSync(reglages, { recursive: true });
-    execFileSync("defaults", ["write", `${reglages}/.GlobalPreferences.plist`, "AppleLanguages", "-array", "fr-FR"]);
-    execFileSync("defaults", ["write", `${reglages}/.GlobalPreferences.plist`, "AppleLocale", "-string", "fr_FR"]);
-    sim("boot", a.udid);
-  }
+  // Appareil en français : réglé après un premier démarrage, puis redémarré.
+  if (a.state !== "Booted") sim("boot", a.udid);
+  sim("bootstatus", a.udid);
+  sim("spawn", a.udid, "defaults", "write", "-g", "AppleLanguages", "-array", "fr-FR");
+  sim("spawn", a.udid, "defaults", "write", "-g", "AppleLocale", "-string", "fr_FR");
+  sim("shutdown", a.udid);
+  sim("boot", a.udid);
   sim("bootstatus", a.udid);
   sim("status_bar", a.udid, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100", "--cellularBars", "4", "--wifiBars", "3");
   sim("install", a.udid, "build/Build/Products/Debug-iphonesimulator/CRMIP5.app");
@@ -47,6 +47,7 @@ for (const [nom, motif] of [["iphone", /^iPhone \d+ Pro Max$/], ["ipad", /^iPad 
     const debut = Date.now();
     while (!existsSync(marque) && Date.now() - debut < 180_000) await attendre(2);
     console.log(vue, existsSync(marque) ? "prête" : "PAS PRÊTE", `${Math.round((Date.now() - debut) / 1000)} s`);
+    await attendre(nom === "ipad" ? 25 : 0); // Le grand écran de l'iPad se dessine plus lentement que la page ne le dit.
     sim("io", a.udid, "screenshot", "--type=png", "--mask=ignored", `../vues/${nom}-${vue}.png`);
   }
   sim("shutdown", a.udid);
