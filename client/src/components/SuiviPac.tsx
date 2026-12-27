@@ -221,12 +221,12 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
       <div>
         <TeteListe vues={entete} aide="Nom, ville, référence" recherche={q} onRecherche={setQ}>
           {dossiers.length > 0 && (
-            <button onClick={() => setVoirInstalles((v) => !v)} aria-pressed={voirInstalles} className={puceTel(voirInstalles)}>
+            <button onClick={() => setVoirInstalles((v) => !v)} aria-pressed={voirInstalles} className={puceTel(voirInstalles).replace(/tel-puce\S*\s/g, "")}>
               Installés <span className="opacity-60">{dossiers.length - enCours}</span>
             </button>
           )}
           <input ref={fichier} type="file" accept=".xlsx" className="hidden" onChange={(e) => e.target.files?.[0] && importer(e.target.files[0])} />
-          <button onClick={() => fichier.current?.click()} className={puceTel(false)}>
+          <button onClick={() => fichier.current?.click()} className={puceTel(false).replace("tel-puce ", "")}>
             <FileUp size={15} /> {dossiers.length ? "Mettre à jour avec le fichier" : "Importer le fichier Kanban"}
           </button>
         </TeteListe>

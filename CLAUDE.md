@@ -1537,3 +1537,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Écran « Plus » du téléphone (`AppliTelephone.tsx`) : deux pages par ligne avec une petite explication, une seule couleur, boutons du haut sur un mot. Ordinateur : Poseurs, Documents, Actualités et Activité sont maintenant dans le menu (mêmes droits qu'avant).
 - Vérifié : tsc 0 erreur, build OK, 73 tests ; « Plus » en 390 et 360 px, sombre et iPad (rien de coupé) ; menu à 1440 et 1920 px avec un ancien menu enregistré, pages ouvertes depuis le menu, page glissée à la souris ; 21 pages du téléphone ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : le vrai menu enregistré de l'équipe.
 - Statut : « Oui » de Jonas du 27/12, PR 589, version `3dd2e60`, déploiement n° 708 réussi, contrôlé sur le vrai site.
+
+### 2026-12-27 — Appli du CRM : barre du bas blanche, glisser pour changer de groupe (préparé, pas en ligne)
+
+- Demandes de Jonas : « pas fan de la barre en bas » (4 barres proposées, il choisit la 2), puis glisser le doigt à gauche ou à droite pour voir les groupes, au lieu de seulement toucher. Téléphone et tablette seulement.
+- `AppliTelephone.tsx`, `crm-telephone.css` : barre blanche arrondie qui flotte, nom écrit sous chaque icône, « + » bleu au milieu ; version sombre.
+- `client/src/lib/glisser.ts` (nouveau) : le glissement marche sur toute rangée d'onglets marquée `data-glisse` avec des boutons `puceTel` (groupes de Pac Pac, BETS et tableaux ajoutés, PRAIMY, types de notifications, Rappels / Chantiers). La liste suit le doigt, l'onglet choisi se place au milieu. Le bord de l'écran reste au geste « retour » du téléphone. Un bouton d'action rangé avec les onglets ne doit pas garder la classe `tel-puce`.
+- `MobileLeads.tsx` : un seul onglet choisi à la fois ; les groupes restent affichés quand « À appeler » ou « À ranger » est choisi.
+- Vérifié (vrais gestes tactiles simulés) : tous les groupes dans les deux sens sur 390 px clair et sombre et 360 px, petit geste, bord de l'écran et défilement vertical sans effet, notifications, Rappels / Chantiers, PRAIMY ; 21 pages en 360 px et en sombre, iPad ; tsc 0 erreur, build OK, 73 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : en attente du go de Jonas.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AlarmClock,
   Archive,
@@ -35,6 +35,7 @@ import RechercheClient from "@/components/RechercheClient";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { patchLead } from "@/pages/LeadsCRM";
 import { iconeDe } from "@/pages/AdminSidebar";
+import { useGlisser } from "@/lib/glisser";
 import { nom, rangementMenu, sousNom } from "@/lib/menuCrm";
 import type { AdminPage } from "@/pages/AdminShell";
 import { chercherClients } from "@/lib/chercherClients";
@@ -108,6 +109,7 @@ export default function AppliTelephone({
     return () => meta?.setAttribute("content", avant);
   }, [theme]);
   useClavier();
+  useGlisser();
   useSansZoom();
 
   const { onglet, retard } = useTel();
@@ -158,7 +160,7 @@ export default function AppliTelephone({
   ];
 
   return (
-    <div className="relative min-h-[100dvh]" dir="ltr">
+    <div data-appli="" className="relative flex min-h-[100dvh] flex-col" dir="ltr">
       <div aria-hidden className="tel-fond fixed inset-0" />
       {/* Appli iPhone actuelle : la barre de l'heure y est bleu nuit, la page en sort comme une feuille arrondie. */}
       {dansAppliIos() && <div aria-hidden data-garder-couleurs="" className="tel-coins pointer-events-none fixed inset-x-0 top-0 z-[80] h-[22px]" />}
@@ -173,14 +175,14 @@ export default function AppliTelephone({
           {surTableau ? <div id="tel-actions" className="flex shrink-0 items-center gap-2" /> : <RechercheClient email={email} />}
         </div>
         {surPlanning && chantiers && (
-          <div className="flex gap-[22px] px-5 pb-1.5">
+          <div data-glisse="" className="flex gap-[22px] px-5 pb-1.5">
             <button onClick={() => clients("agenda")} className={puceTel(page === "leads")}>Rappels</button>
             <button onClick={() => aller("planning")} className={puceTel(page === "planning")}>Chantiers</button>
           </div>
         )}
       </header>
 
-      <main data-crm-page="" className="relative min-w-0 px-4 pt-2">
+      <main data-crm-page="" data-zone-glisse="" className="relative w-full min-w-0 flex-1 px-4 pt-2">
         {attente ? <BrandLoader /> : children}
       </main>
 
@@ -192,37 +194,44 @@ export default function AppliTelephone({
               <TitreBandeau titre={couche === "notifs" ? "Notifications" : "Plus"} sous={couche === "notifs" ? (unread ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est lu") : "Toutes les pages"} />
             </div>
           </div>
-          {couche === "notifs" && <EcranNotifs email={email} onOuvrir={(n) => (setCouche(""), openNotifTarget(n, (p) => aller(p as AdminPage)))} />}
+          {couche === "notifs" && <div data-zone-glisse="" className="min-h-[70dvh]"><EcranNotifs email={email} onOuvrir={(n) => (setCouche(""), openNotifTarget(n, (p) => aller(p as AdminPage)))} /></div>}
           {couche === "plus" && (
             <EcranPlus email={email} userName={userName} config={config} theme={theme} basculerTheme={basculerTheme} aller={aller} onSignOut={onSignOut} actif={activeItem?.id ?? page} />
           )}
         </div>
       )}
 
-      {/* Menu du bas choisi par Jonas le 27/12 : barre bleu nuit qui flotte, la page ouverte en blanc avec son nom, le « + » à part. */}
-      <nav data-garder-couleurs="" className="tel-barre pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center gap-2.5 px-4 pt-3" style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom) * .6)" }} aria-label="Menu de l'appli">
-        <div className="tel-menu pointer-events-auto flex h-[66px] min-w-0 max-w-[440px] flex-1 items-center justify-between rounded-full px-[7px] text-[#a3bad3]">
-          {BARRE.map(({ k, t, I, n, f }) => {
+      {/* Barre du bas choisie par Jonas le 27/12 (« 2 ») : blanche, qui flotte, chaque nom écrit, le « + » au milieu. */}
+      <nav className="tel-barre pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-3.5 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom) * .6)" }}>
+        <div className="tel-menu pointer-events-auto flex h-[68px] w-full max-w-[460px] items-center rounded-[26px] px-1.5">
+          {BARRE.map(({ k, t, I, n, f }, i) => {
             const on = actif === k;
             return (
-              <button
-                key={k}
-                onClick={() => (majTel({ fermer: lireTel().fermer + 1 }), f())}
-                data-onglet={k}
-                aria-label={t}
-                aria-current={on ? "page" : undefined}
-                className={`relative inline-flex h-[52px] items-center justify-center rounded-full ${on ? `tel-onglet shrink-0 bg-white px-4 text-[14.5px] font-semibold text-[#12304f] ${n ? "gap-3" : "gap-2"}` : "min-w-0 flex-1 active:text-white"}`}
-              >
-                <I size={23} strokeWidth={on ? 2.2 : 1.9} className="shrink-0" />
-                {on && <span>{t}</span>}
-                {!!n && <span className={`absolute top-1.5 min-w-[18px] rounded-full bg-[#e5484d] px-1 text-center text-[10.5px] font-bold leading-[18px] text-white ring-2 ${on ? "left-8 ring-white" : "left-1/2 ml-0.5 ring-[#12304f]"}`}>{n > 99 ? "99+" : n}</span>}
-              </button>
+              <Fragment key={k}>
+                {i === 2 && (
+                  <button onClick={() => setAction("ajouter")} aria-label="Ajouter" className="flex h-full flex-1 items-center justify-center">
+                    <span data-garder-couleurs="" className="tel-plus inline-flex h-[50px] w-[50px] items-center justify-center rounded-[19px] bg-[#1f4b7f] text-white transition-transform active:scale-95">
+                      <Plus size={26} strokeWidth={2.4} />
+                    </span>
+                  </button>
+                )}
+                <button
+                  onClick={() => (majTel({ fermer: lireTel().fermer + 1 }), f())}
+                  data-onglet={k}
+                  aria-label={n ? `${t}, ${n}` : t}
+                  aria-current={on ? "page" : undefined}
+                  className={`flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-[3px] ${on ? "text-[#1f4b7f]" : "text-[#66758a]"}`}
+                >
+                  <span className={`relative inline-flex h-[30px] w-[46px] items-center justify-center rounded-full transition-colors ${on ? "bg-[#e3edf9]" : ""}`}>
+                    <I size={23} strokeWidth={on ? 2.2 : 1.9} />
+                    {!!n && <span className="absolute -top-1 left-[26px] min-w-[18px] rounded-full bg-[#d93a40] px-1 text-center text-[10.5px] font-bold leading-[18px] text-white">{n > 99 ? "99+" : n}</span>}
+                  </span>
+                  <span className="text-[11.5px] font-semibold leading-none">{t}</span>
+                </button>
+              </Fragment>
             );
           })}
         </div>
-        <button onClick={() => setAction("ajouter")} aria-label="Ajouter" className="tel-menu pointer-events-auto inline-flex h-[66px] w-[66px] shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-95">
-          <Plus size={28} strokeWidth={2.2} />
-        </button>
       </nav>
 
       {action === "ajouter" && (

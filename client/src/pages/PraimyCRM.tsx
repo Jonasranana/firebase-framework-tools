@@ -479,7 +479,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
                 {t} {n > 0 && <span className="opacity-60">{n}</span>}
               </button>
             ))}
-          <button onClick={mettreAJour} disabled={loading || refreshing} className={puceTel(false)}>
+          <button onClick={mettreAJour} disabled={loading || refreshing} className={puceTel(false).replace("tel-puce ", "")}>
             <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} /> Mettre à jour
           </button>
         </TeteListe>
