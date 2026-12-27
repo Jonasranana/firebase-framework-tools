@@ -153,8 +153,8 @@ export default function SimulateurMarge({ email }: { email: string }) {
 
         {/* Droite : chiffres clés + tableau, sans descendre */}
         <section className="space-y-3 min-w-0">
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-2xl bg-white border border-[#e6eaf2] px-4 py-3 shadow-sm">
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
+            <div className="max-sm:col-span-2 rounded-2xl bg-white border border-[#e6eaf2] px-4 py-3 shadow-sm">
               <p className="text-xs text-gray-500">Marge selon zone et profil</p>
               <p className="text-2xl font-extrabold text-gray-900 leading-tight">
                 {eur(Math.min(...marges))} – {eur(Math.max(...marges))}

@@ -1,3 +1,4 @@
+import { DEMO } from "@/lib/demo";
 import { noteTexte } from "@/lib/noteLead";
 import { LEAD_STATUSES, LEAD_TYPES, type Lead, type Opt } from "@/lib/crm";
 
@@ -60,7 +61,8 @@ export const PIPELINE: Opt[] = [
   o("BETSALEL", "#fdab3d"),
   o("PRAIMY", "#ff5ac4"),
 ];
-export const COMMERCIAL: Opt[] = [
+const EQUIPE_DEMO: Opt[] = [o("Camille", "#9d50dd"), o("Nadia", "#007eb5"), o("Thomas", "#ff6d3b")];
+export const COMMERCIAL: Opt[] = DEMO ? EQUIPE_DEMO : [
   o("Mebarek", "#007eb5"),
   o("Julien", "#579bfc"),
   o("Carole", "#9d50dd"),
@@ -68,7 +70,7 @@ export const COMMERCIAL: Opt[] = [
   o("Jonas", "#00c875"),
 ];
 // « Attribué à » : clients donnés à appeler à quelqu'un (onglets « Mes clients »), sans toucher à « Commercial ».
-export const ATTRIBUE: Opt[] = [
+export const ATTRIBUE: Opt[] = DEMO ? EQUIPE_DEMO : [
   o("Mebarek", "#007eb5"),
   o("Carole", "#9d50dd"),
   o("Alexis", "#ff6d3b"),

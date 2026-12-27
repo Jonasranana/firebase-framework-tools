@@ -1,3 +1,4 @@
+import { chargerFichiers } from "@/lib/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarrePage } from "@/components/BarrePage";
 import { Paperclip, CheckCircle2, AlertTriangle } from "lucide-react";
@@ -132,7 +133,7 @@ export default function DossierRGE({ email }: { email: string }) {
     if (!list || !list.length) return;
     try {
       const app = await getEspaceProApp();
-      const st = await import("firebase/storage");
+      const st = await chargerFichiers();
       const { m, db } = await crmFirestore();
       const nouveaux: Fichier[] = [];
       for (const file of Array.from(list)) {
@@ -281,7 +282,7 @@ export default function DossierRGE({ email }: { email: string }) {
         <span className="ml-auto hidden lg:inline text-[12px] text-gray-400">Ajoutez chaque document sur sa ligne : Claude le vérifie et coche.</span>
       </BarrePage>
       {etat && <p className="text-sm text-gray-500">{etat}</p>}
-      <div className="rounded-xl border border-[#e6eaf2] bg-white overflow-hidden">
+      <div data-parties="" className="rounded-xl border border-[#e6eaf2] bg-white overflow-hidden">
         <EnTete />
         {PARTIES.map((p, k) => {
           const nb = p.etapes.filter((e) => c(e.id).fait).length;

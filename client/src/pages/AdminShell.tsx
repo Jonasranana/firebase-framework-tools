@@ -36,8 +36,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useTeam } from "@/lib/crmTeam";
 import Avatar from "@/components/Avatar";
 import ProfileDialog from "./ProfileDialog";
-import AdminSidebar, { PAGES_DU_MENU } from "./AdminSidebar";
+import AdminSidebar from "./AdminSidebar";
+import { PAGE_KINDS, PAGE_TITLES, PAGES_DU_MENU, nom } from "@/lib/menuCrm";
 import RechercheClient from "@/components/RechercheClient";
+import { DEMO } from "@/lib/demo";
 import { pagesCachees, pagesHorsMenu } from "@/lib/pagesCrm";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import AideRubrique from "@/components/AideRubrique";
@@ -81,63 +83,6 @@ export type AdminPage =
   | "archivage"
   | "automatismes"
   | "parametres";
-
-export const PAGE_TITLES: Record<AdminPage, string> = {
-  leads: "Pac Pac",
-  artisans: "Artisans",
-  stats: "Équipe & leads",
-  documents: "Documents",
-  corbeille: "Corbeille et doublons",
-  bareme: "Barème",
-  equipe: "Équipe",
-  marges: "Marges PRAIMY",
-  gonflage: "Station de gonflage",
-  clients: "Clients (copie Monday)",
-  praimy: "Dossiers PRAIMY",
-  archives: "Archives Monday",
-  actus: "Actualités aides",
-  renta: "Pub Meta",
-  planning: "Chantiers et tournées",
-  bets: "Dossiers BETS",
-  loan: "Nos poseurs",
-  pacarchive: "Les archives de Pac Pac",
-  activite: "Activité de l'équipe",
-  parrainage: "Parrainage",
-  rge: "Dossier RGE",
-  terrain: "Terrain",
-  archivage: "Archives",
-  automatismes: "Automatismes",
-  parametres: "Paramètres",
-};
-
-// Petit nom gris sous le titre de la barre du haut : dit ce qu'est la page (demande de Jonas du 11/12).
-export const PAGE_KINDS: Record<AdminPage, string> = {
-  leads: "Tableau des clients",
-  artisans: "Tableau des artisans",
-  stats: "Statistiques",
-  documents: "Documents partagés",
-  corbeille: "Nettoyage",
-  bareme: "Plafonds de ressources",
-  equipe: "Équipe et accès",
-  marges: "Simulateur de marge",
-  gonflage: "Outil",
-  clients: "Archives",
-  praimy: "Suivi des dossiers",
-  archives: "Archives",
-  actus: "Veille des aides",
-  renta: "Pubs, clients signés, leads, page /pac et équipe",
-  planning: "Calendrier des chantiers et nos poseurs",
-  bets: "Suivi des dossiers",
-  loan: "Planning des tournées",
-  pacarchive: "Colonnes archivées",
-  activite: "Suivi de l'équipe",
-  parrainage: "Programme de parrainage",
-  rge: "Liste des pièces",
-  terrain: "Formulaires de chantier",
-  archivage: "Anciens clients, corbeille, doublons",
-  automatismes: "Ce que le CRM fait tout seul",
-  parametres: "Les réglages du CRM",
-};
 
 const PAGES = Object.keys(PAGE_TITLES) as AdminPage[];
 
@@ -285,7 +230,7 @@ const SidebarBody = ({
           ["archivage", Archive, "Archives", ""],
           ["parametres", Settings, "Paramètres", ""],
         ] as const
-      ).map(([p, Icon, label, cls]) => {
+      ).filter(([p]) => !DEMO || p === "parametres").map(([p, Icon, label, cls]) => {
         const actif = page === p || (p === "archivage" && ["corbeille", "archives", "pacarchive"].includes(page));
         return (
           <button
@@ -448,9 +393,7 @@ export default function AdminShell({
     pagesHorsMenu: pagesHorsMenu(config, email, PAGES_DU_MENU),
   };
   const activeId = activeItem?.id ?? items.find((i) => i.kind === "page" && i.page === page)?.id ?? "";
-  const titleBrut = activeItem?.title ?? items.find((i) => i.kind === "page" && i.page === page)?.title ?? PAGE_TITLES[page];
-  // Planning et Tournées réunis (14/12) : ancien nom enregistré dans le menu → nouveau nom.
-  const title = titleBrut === "Planning chantiers" ? PAGE_TITLES.planning : titleBrut;
+  const title = activeItem ? nom(activeItem) : PAGE_TITLES[page];
   const kind = activeItem?.kind === "view" ? "Tableau" : PAGE_KINDS[page];
 
   // Lien direct vers un tableau « vue » (#view-<id>) : ouvert quand le menu est chargé.
@@ -518,6 +461,7 @@ export default function AdminShell({
         page={page}
         activeItem={activeItem}
         title={title}
+        kind={kind}
         config={config}
         theme={theme}
         basculerTheme={basculerTheme}
@@ -644,7 +588,7 @@ export default function AdminShell({
             {/* Téléphone : seulement l'essentiel dans la barre, pour lire le titre en entier. */}
             <span className="hidden sm:contents"><AideRubrique page={activeItem?.kind === "view" ? "view" : page} /></span>
             <RechercheClient email={email} />
-            <button
+            {!DEMO && <button
               type="button"
               data-haut="automatismes"
               onClick={() => onNavigate("automatismes")}
@@ -653,8 +597,8 @@ export default function AdminShell({
             >
               <Zap size={16} />
               <span className="hidden xl:inline">Automatismes</span>
-            </button>
-            <MailSyncStatus email={email} />
+            </button>}
+            {!DEMO && <MailSyncStatus email={email} />}
             <button
               type="button"
               data-haut="parametres"

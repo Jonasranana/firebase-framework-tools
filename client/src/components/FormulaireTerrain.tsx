@@ -5,6 +5,7 @@
 // mise à jour de la fiche. Les réponses écrites restent sur l'appareil tant
 // que rien n'est envoyé ; « Réessayer » ne renvoie pas ce qui est déjà parti.
 // ─────────────────────────────────────────────────────────────────────────
+import { chargerFichiers } from "@/lib/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -308,7 +309,7 @@ export default function FormulaireTerrain({
     setErreur("");
     try {
       const app = await getEspaceProApp();
-      const st = await import("firebase/storage");
+      const st = await chargerFichiers();
       const { m, db } = await crmFirestore();
       const storage = st.getStorage(app);
       const dossier = `crm/leads/${lead.id}`;
@@ -415,7 +416,7 @@ export default function FormulaireTerrain({
   const corps = (
       <>
         <div className={`${dansLaPage ? "" : "sticky top-0 z-10 "}shrink-0 bg-white border-b border-[#e6eaf2]`}>
-          <div className="px-4 pt-3 pb-2 flex items-center gap-2.5">
+          <div data-tete-tel={dansLaPage ? undefined : ""} className="px-4 pt-3 pb-2 flex items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1f4b7f] text-white">
               <ClipboardCheck size={18} />
             </span>
@@ -448,7 +449,7 @@ export default function FormulaireTerrain({
             <p className="text-lg font-bold text-gray-800">{def.nom} : c'est envoyé</p>
             <p className="text-sm text-gray-600">
               {libre
-                ? "Le PDF et les photos sont enregistrés. Retrouvez-les dans la page Terrain, « Derniers formulaires »."
+                ? "Le PDF et les photos sont enregistrés. Retrouvez-les dans la page Formulaires, « Derniers formulaires »."
                 : "Le PDF et les photos sont dans les Documents de la fiche."}
               {!libre && def.caseFinale && caseCochee ? " La fiche est passée en « Installé »." : ""}
             </p>
@@ -592,7 +593,7 @@ export default function FormulaireTerrain({
             )}
             {erreur && <p className="lg:col-span-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{erreur}</p>}
 
-            <div className="lg:col-span-2 sticky bottom-3 z-10 flex items-center gap-3 rounded-2xl border border-[#e6eaf2] bg-white/95 px-4 py-2.5 shadow-[0_6px_20px_rgba(16,24,40,0.12)] backdrop-blur">
+            <div data-envoi-terrain="" className="lg:col-span-2 sticky bottom-3 z-10 flex items-center gap-3 rounded-2xl border border-[#e6eaf2] bg-white/95 px-4 py-2.5 shadow-[0_6px_20px_rgba(16,24,40,0.12)] backdrop-blur">
               <div className="min-w-0 flex-1 text-[13px]">
                 {envoi ? (
                   <span className="font-semibold text-gray-700">{etape}</span>

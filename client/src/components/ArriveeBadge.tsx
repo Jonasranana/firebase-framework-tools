@@ -14,7 +14,9 @@ export function arrivee(createdAt: string, now = Date.now()) {
   const date = `${d.slice(8, 10)}/${d.slice(5, 7)}${d.slice(0, 4) !== jourParis(now).slice(0, 4) ? `/${d.slice(2, 4)}` : ""}`;
   const texte = jours <= 0 ? "Aujourd'hui" : jours === 1 ? "Hier" : jours < 7 ? `Il y a ${jours} j` : date;
   const style = jours <= 1 ? { background: "#dcfce7", color: "#166534" } : jours < 7 ? { background: "#e0ecff", color: "#1f4b7f" } : jours <= 30 ? { background: "#fef3c7", color: "#92400e" } : { background: "#f3f4f6", color: "#6b7280" };
-  return { texte, style, titre: `Lead arrivé le ${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` };
+  // Colonne étroite du tableau : « 31/12 » (sans l'année) tant qu'il n'y a pas de doute.
+  const court = jours <= 0 ? "Auj." : jours < 7 ? texte.replace("Il y a ", "") : jours < 330 ? date.slice(0, 5) : date;
+  return { texte, court, style, titre: `Lead arrivé le ${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` };
 }
 
 export default function ArriveeBadge({ createdAt, className = "", compact = false }: { createdAt: string; className?: string; compact?: boolean }) {
@@ -23,8 +25,8 @@ export default function ArriveeBadge({ createdAt, className = "", compact = fals
   // Version courte pour la colonne « Arrivée » du tableau : « Auj. », « Hier », « 3 j », « 20/11 ».
   if (compact)
     return (
-      <span title={a.titre} className={`inline-flex items-center justify-center rounded-md px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap tabular-nums ${a.style.background === "#dcfce7" ? "font-bold" : "font-medium text-gray-500"} ${className}`} style={a.style.background === "#dcfce7" ? a.style : undefined}>
-        {a.texte === "Aujourd'hui" ? "Auj." : a.texte.replace("Il y a ", "")}
+      <span title={a.titre} className={`inline-flex items-center justify-center rounded-md ${a.court.length > 5 ? "" : "px-1.5"} py-0.5 text-[11px] leading-none whitespace-nowrap tabular-nums ${a.style.background === "#dcfce7" ? "font-bold" : "font-medium text-gray-500"} ${className}`} style={a.style.background === "#dcfce7" ? a.style : undefined}>
+        {a.court}
       </span>
     );
   return (

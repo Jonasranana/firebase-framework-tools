@@ -356,6 +356,9 @@ html.crm-v2 ::-webkit-scrollbar-thumb:hover, html.crm-v2 ::-webkit-scrollbar-thu
   --brand-or: #fde68a;
 }
 
+/* Voile derrière les fenêtres du CRM : plus léger, on garde la page en vue. */
+html.crm-v2 .bg-black\/80 { background-color: rgb(15 23 42 / 0.45); }
+
 /* ── Mode sombre du CRM (classe crm-sombre sur <html>, posée par AdminShell) ──
    Toute la page est inversée (clair ↔ sombre, mêmes teintes), puis photos, vidéos et cartes
    sont remises à l'endroit. Couvre toutes les pages, fenêtres et menus du CRM. */
@@ -366,8 +369,6 @@ html.crm-sombre video,
 html.crm-sombre canvas,
 html.crm-sombre iframe,
 html.crm-sombre [data-garder-couleurs],
-/* Voile derrière les fenêtres du CRM : plus léger, on garde la page en vue. */
-html.crm-v2 .bg-black\/80 { background-color: rgb(15 23 42 / 0.45); }
 html.crm-sombre .bg-black\/20,
 html.crm-sombre .bg-black\/30,
 html.crm-sombre .bg-black\/40,
@@ -496,3 +497,9 @@ html.dark .ip5-simu .border-gray-200 { border-color: #334155 !important; }
 .ip5-vide-ici { border-color: #ff9d1c; border-style: solid; background-color: rgba(255, 157, 28, 0.14); }
 .ip5-vide-ici::after { content: ""; width: 2px; height: 24px; border-radius: 1px; background: #ff9d1c; animation: ip5-curseur 1.1s steps(1) infinite; }
 @keyframes ip5-curseur { 50% { opacity: 0; } }
+
+/* iPhone et iPad : une date garde la largeur de sa case (sinon Safari la fait déborder sur la case d'à côté). */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"], input[type="time"], input[type="datetime-local"] { min-width: 0; -webkit-appearance: none; appearance: none; }
+  input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
+}

@@ -85,7 +85,7 @@ export default function NouveauLeadDialog({
             : "max-w-lg w-[calc(100vw-16px)] max-h-[92dvh] overflow-y-auto bg-white text-gray-900 rounded-2xl p-0"
         }
       >
-        <div className="px-6 pt-5 pb-3 border-b border-gray-100">
+        <div data-tete-tel="" className="px-6 pt-5 pb-3 border-b border-gray-100">
           <DialogTitle className="text-lg font-extrabold">{appli ? "Nouveau client" : "＋ Ajouter un lead"}</DialogTitle>
           <p className="text-xs text-gray-500 mt-0.5">{appli ? "Seul le numéro est obligatoire." : `Groupe : ${groupe}. Seul le téléphone est obligatoire.`}</p>
         </div>

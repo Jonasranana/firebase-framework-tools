@@ -1,3 +1,4 @@
+import { chargerFonctions } from "@/lib/demo";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
 
@@ -34,7 +35,7 @@ export function pushSupport(): PushSupport {
 
 async function call(data: Record<string, unknown>) {
   const app = await getEspaceProApp();
-  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const { getFunctions, httpsCallable } = await chargerFonctions();
   const r = await httpsCallable(getFunctions(app, "europe-west9"), "crmPushToken")(data);
   return r.data as { ok: boolean; registered?: boolean; prefs?: PushPrefs };
 }

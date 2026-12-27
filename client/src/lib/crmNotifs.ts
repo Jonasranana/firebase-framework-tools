@@ -1,3 +1,5 @@
+import { pastille } from "@/lib/appliIos";
+import { chargerFonctions } from "@/lib/demo";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { useEffect, useState } from "react";
 import { getEspaceProApp } from "@/lib/espacePro";
@@ -23,14 +25,15 @@ export type CrmNotif = {
 type State = { items: CrmNotif[]; unread: number; loaded: boolean };
 let state: State = { items: [], unread: 0, loaded: false };
 const listeners = new Set<(s: State) => void>();
-const emit = (s: State) => {
+const emit = (s: State, sure = true) => {
   state = s;
+  if (sure) pastille(s.unread);
   listeners.forEach((l) => l(s));
 };
 
 async function call(data: Record<string, unknown>) {
   const app = await getEspaceProApp();
-  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const { getFunctions, httpsCallable } = await chargerFonctions();
   return (await httpsCallable(getFunctions(app, "europe-west9"), "crmNotifs")(data)).data as { items?: CrmNotif[]; unread?: number };
 }
 
@@ -39,7 +42,7 @@ export function refreshNotifs() {
   if (!loading) {
     loading = call({ action: "list" })
       .then((r) => emit({ items: r.items ?? [], unread: r.unread ?? 0, loaded: true }))
-      .catch(() => emit({ ...state, loaded: true }))
+      .catch(() => emit({ ...state, loaded: true }, false))
       .finally(() => {
         loading = null;
       });

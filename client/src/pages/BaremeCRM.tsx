@@ -150,7 +150,7 @@ export default function BaremeCRM() {
                 <button
                   key={k}
                   onClick={() => setN(k)}
-                  className={`h-10 w-10 rounded-xl text-base font-extrabold transition ${n === k ? "text-white shadow-md" : "bg-[#edf2f8] text-[#1f4b7f] hover:bg-[#dde6f1]"}`}
+                  className={`h-10 w-10 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 rounded-xl text-base font-extrabold transition ${n === k ? "text-white shadow-md" : "bg-[#edf2f8] text-[#1f4b7f] hover:bg-[#dde6f1]"}`}
                   style={n === k ? { background: "var(--brand-grad-120, #1f4b7f)" } : undefined}
                 >
                   {k}

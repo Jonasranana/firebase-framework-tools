@@ -19,9 +19,9 @@ const { getMessaging } = require("firebase-admin/messaging");
 const KINDS = ["leads", "rappels", "messages", "tags", "planning"];
 const DEFAULT_PREFS = { leads: true, rappels: true, messages: true, tags: true, planning: true };
 // Appli Apple du CRM (ios-crm) : sans ce bloc, l'iPhone n'affiche rien. Ignoré par les autres appareils.
-const alerteApple = (title, body, fil) => ({
+const alerteApple = (title, body, fil, nonLues) => ({
   headers: { "apns-priority": "10" },
-  payload: { aps: { alert: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000) }, sound: "default", "thread-id": String(fil).slice(0, 60) } },
+  payload: { aps: { alert: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000) }, sound: "default", ...(Number.isInteger(nonLues) ? { badge: nonLues } : {}), "thread-id": String(fil).slice(0, 60) } },
 });
 // Sources des demandes qui arrivent toutes seules (pas les imports ni les fiches saisies à la main).
 const AUTO_SOURCE = /landing|simulateur|site|formulaire-facebook|facebook|contact|rappel|whatsapp|espace-client/i;
@@ -68,12 +68,20 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
         return d.get(`prefs.${kind}`) !== false && (!wanted || wanted.has(email)) && !skip.has(email);
       });
       if (!docs.length) return 0;
+      // Nombre sur l'icône de l'appli Apple : les notifications non lues de chaque personne (la liste du CRM en montre 60).
+      const nonLues = {};
+      await Promise.all(
+        Array.from(new Set(docs.map((d) => String(d.get("email")).toLowerCase()))).map(async (e) => {
+          const n = await db.collection(`crm_notifs/${e}/items`).where("read", "==", false).count().get().catch(() => null);
+          if (n) nonLues[e] = Math.min(n.data().count, 60);
+        }),
+      );
       const res = await getMessaging().sendEach(
         docs.map((d) => ({
           token: d.get("token"),
           data: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000), url, tag: tag || kind },
           webpush: { headers: { Urgency: "high", TTL: "86400" } },
-          apns: alerteApple(title, body, tag || kind),
+          apns: alerteApple(title, body, tag || kind, nonLues[String(d.get("email")).toLowerCase()]),
         })),
       );
       await Promise.all(

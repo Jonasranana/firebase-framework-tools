@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 const crypto = require("node:crypto");
 const { buildClientView } = require("./clientSpace");
+const { estCompteDemo } = require("./compteDemo");
 
 const BUCKET = "kachoto-7554c.firebasestorage.app";
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -252,6 +253,7 @@ module.exports = ({ db, logger, FieldValue, onCall, HttpsError, getStorage }) =>
 
   const espaceClient = onCall({ region: "europe-west9", memory: "512MiB", maxInstances: 5 }, async (request) => {
     if (!(await ouvert())) return { ouvert: false };
+    if (estCompteDemo(request)) throw new HttpsError("permission-denied", "Compte de démonstration : aucun accès aux vraies données.");
     const action = String(request.data?.action ?? "voir");
     let fiche = await trouverFiche(request);
     if (!fiche) fiche = await creerFiche(request);

@@ -2,6 +2,9 @@ import { ouvrirClient } from "@/lib/ficheClient";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, FileUp, MessageSquare, Search } from "lucide-react";
 import { BarrePage, TexteBarre, ongletClasse } from "@/components/BarrePage";
+import FeuilleBas from "@/components/FeuilleBas";
+import { CarteClient, GroupeTel, TeteListe, puceTel } from "@/components/ListeTel";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
 import { makeMatcher } from "@/lib/suiviPraimy";
@@ -208,6 +211,67 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
       </div>
     );
   };
+
+  // Téléphone et tablette : même présentation que Pac Pac ; un client touché ouvre sa carte en bas de l'écran.
+  const tel = useIsMobile();
+  const [ouvert, setOuvert] = useState("");
+  if (tel) {
+    const choisi = dossiers.find((d) => d.ref === ouvert);
+    return (
+      <div>
+        <TeteListe vues={entete} aide="Nom, ville, référence" recherche={q} onRecherche={setQ}>
+          {dossiers.length > 0 && (
+            <button onClick={() => setVoirInstalles((v) => !v)} aria-pressed={voirInstalles} className={puceTel(voirInstalles).replace(/tel-puce\S*\s/g, "")}>
+              Installés <span className="opacity-60">{dossiers.length - enCours}</span>
+            </button>
+          )}
+          <input ref={fichier} type="file" accept=".xlsx" className="hidden" onChange={(e) => e.target.files?.[0] && importer(e.target.files[0])} />
+          <button onClick={() => fichier.current?.click()} className={puceTel(false).replace("tel-puce ", "")}>
+            <FileUp size={15} /> {dossiers.length ? "Mettre à jour avec le fichier" : "Importer le fichier Kanban"}
+          </button>
+        </TeteListe>
+        {(info || err) && <p className={`mb-3 rounded-xl px-3 py-2 text-[14px] ${err ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}`}>{err || info}</p>}
+        {!colonnes.length && <p className="py-10 text-center text-[15px] text-gray-500">{charge ? "Aucun dossier." : "Chargement…"}</p>}
+        {colonnes.map((c) => (
+          <GroupeTel key={c.cle} titre={c.titre} couleur={c.couleur} nombre={c.cartes.length}>
+            {c.cartes.map((d) => {
+              const j = d.etape === "installe" ? null : joursDepuis(d.derniereAction ?? "");
+              return (
+                <CarteClient
+                  key={d.ref}
+                  nom={d.nom || d.ref}
+                  infos={[d.ville, j === null ? "" : j <= 0 ? "auj." : `${j} j`].filter(Boolean).join(" · ")}
+                  texte={c.court}
+                  hex={c.couleur}
+                  phone={trouver(d.ref, d.nom)?.phone}
+                  onOuvrir={() => setOuvert(d.ref)}
+                  onEtiquette={() => setOuvert(d.ref)}
+                />
+              );
+            })}
+          </GroupeTel>
+        ))}
+        {choisi && (
+          <FeuilleBas titre={choisi.nom || choisi.ref} sousTitre="Suivi des poses" onFermer={() => setOuvert("")}>
+            <p className="mb-2 text-[14px] font-bold text-gray-500">Étape</p>
+            <div className="mb-4 grid grid-cols-2 gap-2">
+              {ETAPES_SUIVI.map((x) => (
+                <button
+                  key={x.cle}
+                  onClick={() => x.cle !== choisi.etape && changer(choisi.ref, { etape: x.cle, derniereAction: aujourdhui() })}
+                  aria-pressed={x.cle === choisi.etape}
+                  className={`min-h-[46px] rounded-xl px-2 text-[14px] font-bold ${x.cle === choisi.etape ? "bg-[#1f4b7f] text-white" : "bg-[#f1f4f8] text-gray-800"}`}
+                >
+                  {x.court}
+                </button>
+              ))}
+            </div>
+            {carte(choisi)}
+          </FeuilleBas>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2">

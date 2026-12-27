@@ -1,5 +1,6 @@
+import { chargerFonctions } from "@/lib/demo";
 import NomClient from "@/components/NomClient";
-import { useRechercheDemandee } from "@/lib/ficheClient";
+import { ouvrirClient, useRechercheDemandee } from "@/lib/ficheClient";
 import React, { lazy, Suspense, useEffect, useState, useMemo, type ReactNode } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import {
@@ -23,6 +24,9 @@ import {
 import { getEspaceProApp } from "@/lib/espacePro";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Link2 } from "lucide-react";
+import FeuilleBas from "@/components/FeuilleBas";
+import { CarteClient, GroupeTel, TeteListe, VuesTel, puceTel } from "@/components/ListeTel";
+import { useIsMobile } from "@/hooks/use-mobile";
 import BrandLoader from "@/components/BrandLoader";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
@@ -105,7 +109,7 @@ const frCourt = (iso: string) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDate
 // « Avancement » : nos 8 étapes en points reliés. Un clic coche / décoche l'étape (enregistré sur la fiche + trace dans la discussion).
 const COURT = ["Propal", "Signée", "MPR à faire", "MPR faite", "VT à caler", "VT calée", "Pose calée", "Installé"];
 // Dossier PRAIMY sans fiche Pac Pac trouvée : on choisit la fiche du client dans une petite liste.
-function Relier({ d, leads, email }: { d: PraimyDossier; leads: Lead[]; email: string }) {
+function Relier({ d, leads, email, ouvert }: { d: PraimyDossier; leads: Lead[]; email: string; ouvert?: boolean }) {
   const [q, setQ] = useState((d.client_nom || "").split(/\s+/).filter((w) => w.length > 2).slice(-1)[0] ?? "");
   const [busy, setBusy] = useState(false);
   const norm = (v?: string) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -131,18 +135,12 @@ function Relier({ d, leads, email }: { d: PraimyDossier; leads: Lead[]; email: s
       setBusy(false);
     }
   };
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#9fb4cf] px-2.5 py-1 text-[11px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8]" title="Ce dossier PRAIMY n'est rattaché à aucun client de Pac Pac : choisissez le bon client pour suivre son avancement ici">
-          <Link2 size={12} /> Choisir le client dans Pac Pac
-        </button>
-      </PopoverTrigger>
-      <PopoverContent dir="ltr" align="start" className="w-72 p-2 bg-white shadow-xl border border-[#e6eaf2]">
+  const corps = (
+    <>
         <p className="px-1 pb-1.5 text-xs text-gray-600">
           Quel client de Pac Pac correspond à <b>{d.client_nom || "ce dossier"}</b> ?
         </p>
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou téléphone…" className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#1f4b7f]" />
+        <input autoFocus={!ouvert} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou téléphone…" className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#1f4b7f]" />
         <div className="mt-1 max-h-60 overflow-auto">
           {choix.map((l) => (
             <button key={l.id} disabled={busy} onClick={() => relier(l)} className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-[#edf2f8] disabled:opacity-50">
@@ -152,14 +150,27 @@ function Relier({ d, leads, email }: { d: PraimyDossier; leads: Lead[]; email: s
           ))}
           {q.trim().length >= 2 && !choix.length && <p className="px-2 py-2 text-xs text-gray-400">Aucun client trouvé.</p>}
         </div>
+    </>
+  );
+  if (ouvert) return corps;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#9fb4cf] px-2.5 py-1 text-[11px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8]" title="Ce dossier PRAIMY n'est rattaché à aucun client de Pac Pac : choisissez le bon client pour suivre son avancement ici">
+          <Link2 size={12} /> Choisir le client dans Pac Pac
+        </button>
+      </PopoverTrigger>
+      <PopoverContent dir="ltr" align="start" className="w-72 p-2 bg-white shadow-xl border border-[#e6eaf2]">
+        {corps}
       </PopoverContent>
     </Popover>
   );
 }
 
-function Avancement({ lead, email, dossier, leads }: { lead: Lead | null; email: string; dossier: PraimyDossier; leads: Lead[] }) {
+// `ouvert` : le contenu directement dans la page (téléphone), sans petite fenêtre à ouvrir.
+function Avancement({ lead, email, dossier, leads, ouvert }: { lead: Lead | null; email: string; dossier: PraimyDossier; leads: Lead[]; ouvert?: boolean }) {
   const [busy, setBusy] = useState("");
-  if (!lead) return <Relier d={dossier} leads={leads} email={email} />;
+  if (!lead) return <Relier d={dossier} leads={leads} email={email} ouvert={ouvert} />;
   const tags = suiviOf(lead);
   const fait = SUIVI.map((o) => tags.includes(o.key));
   const dernier = fait.lastIndexOf(true);
@@ -190,6 +201,25 @@ function Avancement({ lead, email, dossier, leads }: { lead: Lead | null; email:
   };
   const nb = fait.filter(Boolean).length;
   const fini = fait[SUIVI.length - 1];
+  const corps = (
+    <>
+        <p className="px-1 pb-1 text-xs font-bold text-gray-700">Cochez ce qui est fait</p>
+        {SUIVI.map((o, i) => (
+          <button
+            key={o.key}
+            onClick={() => toggle(o.key)}
+            disabled={!!busy}
+            className="w-full flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-sm hover:bg-[#edf2f8] disabled:opacity-60"
+          >
+            <span className={`h-5 w-5 shrink-0 rounded-md flex items-center justify-center ${fait[i] ? "bg-[#1f4b7f] text-white" : "border-2 border-gray-300"} ${busy === o.key ? "animate-pulse" : ""}`}>
+              {fait[i] && <Check size={13} strokeWidth={3} />}
+            </span>
+            <span className={fait[i] ? "text-gray-900 font-semibold" : "text-gray-600"}>{o.label.replace(/^\d+\.\s*/, "")}</span>
+          </button>
+        ))}
+    </>
+  );
+  if (ouvert) return corps;
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -206,20 +236,7 @@ function Avancement({ lead, email, dossier, leads }: { lead: Lead | null; email:
         </button>
       </PopoverTrigger>
       <PopoverContent dir="ltr" align="start" className="w-64 p-2 bg-white shadow-xl border border-[#e6eaf2]">
-        <p className="px-1 pb-1 text-xs font-bold text-gray-700">Cochez ce qui est fait</p>
-        {SUIVI.map((o, i) => (
-          <button
-            key={o.key}
-            onClick={() => toggle(o.key)}
-            disabled={!!busy}
-            className="w-full flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-sm hover:bg-[#edf2f8] disabled:opacity-60"
-          >
-            <span className={`h-5 w-5 shrink-0 rounded-md flex items-center justify-center ${fait[i] ? "bg-[#1f4b7f] text-white" : "border-2 border-gray-300"} ${busy === o.key ? "animate-pulse" : ""}`}>
-              {fait[i] && <Check size={13} strokeWidth={3} />}
-            </span>
-            <span className={fait[i] ? "text-gray-900 font-semibold" : "text-gray-600"}>{o.label.replace(/^\d+\.\s*/, "")}</span>
-          </button>
-        ))}
+        {corps}
       </PopoverContent>
     </Popover>
   );
@@ -274,11 +291,19 @@ export default function PraimyCRM({ email }: { email: string }) {
       /* non essentiel */
     }
   };
-  const entete = (
+  const tel = useIsMobile();
+  const entete = tel ? (
+    <VuesTel
+      vues={[
+        { t: "Dossiers", on: vue === "praimy", f: () => choisir("praimy") },
+        { t: "Suivi des poses", on: vue === "suivi", f: () => choisir("suivi") },
+      ]}
+    />
+  ) : (
     <>
       <LibelleBarre>Vue</LibelleBarre>
       <button onClick={() => choisir("praimy")} className={ongletClasse(vue === "praimy")}>
-        Dossiers PRAIMY
+        Dossiers
       </button>
       <button onClick={() => choisir("suivi")} className={ongletClasse(vue === "suivi")}>
         Suivi des poses
@@ -292,6 +317,44 @@ export default function PraimyCRM({ email }: { email: string }) {
     </Suspense>
   ) : (
     <DossiersPraimy email={email} entete={entete} />
+  );
+}
+
+// Téléphone : le dossier touché s'ouvre en bas de l'écran, avec tout ce que montre le tableau de l'ordinateur.
+function DossierTel({ d, lead, leads, email, onFermer }: { d: PraimyDossier; lead: Lead | null; leads: Lead[]; email: string; onFermer: () => void }) {
+  const vt = dateVtOf(lead);
+  const pose = datePoseOf(lead);
+  const lignes = [
+    ["Chez PRAIMY", formatStatus(d.statut, d.global_status).label],
+    [d.awaiting_me ? "PRAIMY attend" : "Prochaine étape PRAIMY", d.next_action_label],
+    ["À faire chez nous", prochainesEtapes(lead).filter((e) => !e.startsWith("✅")).join(", ")],
+    ["Pré-visite", vt && [frCourt(vt), lead?.fields.heureVt].filter(Boolean).join(" à ")],
+    ["Pose", pose && [frCourt(pose), lead?.fields.heurePose].filter(Boolean).join(" à ")],
+    ["Reste à charge", typeof d.reste_a_charge_ttc === "number" ? `${d.reste_a_charge_ttc.toLocaleString("fr-FR")} €` : ""],
+  ].filter((x): x is [string, string] => !!x[1]);
+  const bouton = "flex h-12 items-center justify-center gap-2 rounded-2xl text-[15px] font-bold";
+  return (
+    <FeuilleBas titre={d.client_nom || lead?.name || "Client sans nom"} sousTitre={[d.client_ville || d.ville, d.reference].filter(Boolean).join(" · ")} onFermer={onFermer}>
+      <dl className="mb-4 divide-y divide-gray-100 rounded-2xl bg-[#f4f6fa] px-3.5 text-[14.5px]">
+        {lignes.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-4 py-2.5">
+            <dt className="shrink-0 text-gray-500">{k}</dt>
+            <dd className="text-right font-bold text-gray-900">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <Avancement lead={lead} email={email} dossier={d} leads={leads} ouvert />
+      <div className={`mt-4 grid gap-2 ${lead ? "grid-cols-2" : ""}`}>
+        {lead && (
+          <button onClick={() => (onFermer(), ouvrirClient(lead.id))} className={`${bouton} bg-[#1f4b7f] text-white`}>
+            Ouvrir la fiche
+          </button>
+        )}
+        <a href={`https://portail.praimy.fr/dossiers/${d.id}`} target="_blank" rel="noopener noreferrer" className={`${bouton} bg-[#f1f4f8] text-[#1f4b7f]`}>
+          Voir chez PRAIMY <ExternalLink size={16} />
+        </a>
+      </div>
+    </FeuilleBas>
   );
 }
 
@@ -321,7 +384,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
   const syncToPacPac = async () => {
     try {
       const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await import("firebase/functions");
+      const { getFunctions, httpsCallable } = await chargerFonctions();
       const functions = getFunctions(app, "europe-west9");
       const syncFn = httpsCallable<void, { success: boolean; updatedCount: number }>(
         functions,
@@ -340,7 +403,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
 
     try {
       const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await import("firebase/functions");
+      const { getFunctions, httpsCallable } = await chargerFonctions();
       const functions = getFunctions(app, "europe-west9");
       const listFn = httpsCallable<void, { items: PraimyDossier[] }>(functions, "listPraimyDossiers");
       const res = await listFn();
@@ -394,6 +457,76 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
   const attente = dossiers.filter((d) => d.awaiting_me).length;
   const aRelier = dossiers.filter((d) => !matchLead(d.reference, d.client_nom)).length;
   const liste = filterStatut === "__attente" ? filtered.filter((d) => d.awaiting_me) : filterStatut === "__relier" ? filtered.filter((d) => !matchLead(d.reference, d.client_nom)) : filtered;
+
+  // Téléphone et tablette : même présentation que Pac Pac (demande de Jonas du 27/12).
+  const tel = useIsMobile();
+  const [ouvertId, setOuvertId] = useState("");
+  if (tel) {
+    const choisi = dossiers.find((d) => d.id === ouvertId);
+    return (
+      <div>
+        <TeteListe vues={entete} aide="Nom, ville, référence" recherche={query} onRecherche={setQuery}>
+          {(
+            [
+              ["all", "Tous", 0],
+              ["__attente", "PRAIMY attend de nous", attente],
+              ["__relier", "Client à choisir", aRelier],
+            ] as const
+          )
+            .filter(([k, , n]) => k === "all" || n > 0)
+            .map(([k, t, n]) => (
+              <button key={k} onClick={() => setFilterStatut(k)} className={puceTel(filterStatut === k)}>
+                {t} {n > 0 && <span className="opacity-60">{n}</span>}
+              </button>
+            ))}
+          <button onClick={mettreAJour} disabled={loading || refreshing} className={puceTel(false).replace("tel-puce ", "")}>
+            <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} /> Mettre à jour
+          </button>
+        </TeteListe>
+        {loading ? (
+          <BrandLoader />
+        ) : error ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-[15px] text-red-700">
+            <p className="font-bold">PRAIMY ne répond pas</p>
+            <p className="mt-1 text-[14px]">{error}</p>
+            <button onClick={() => loadDossiers()} className="mt-2 h-11 font-bold underline">
+              Réessayer
+            </button>
+          </div>
+        ) : (
+          <>
+            {!liste.length && <p className="py-10 text-center text-[15px] text-gray-500">Aucun dossier.</p>}
+            {A_FAIRE.map((g, gi) => {
+              const rows = liste.filter((d) => aFaire(d, matchLead(d.reference, d.client_nom)) === gi);
+              return rows.length ? (
+                <GroupeTel key={g.k} titre={g.titre} couleur={g.couleur} nombre={rows.length}>
+                  {rows.map((d) => {
+                    const lead = matchLead(d.reference, d.client_nom);
+                    const j = relance(derniereAction(d.updated_at, lead)).jours;
+                    const nom = d.client_nom || lead?.name || "Client sans nom";
+                    return (
+                      <CarteClient
+                        key={d.id}
+                        nom={nom}
+                        infos={[d.client_ville || d.ville, j === null ? "" : j === 0 ? "auj." : `${j} j`].filter(Boolean).join(" · ")}
+                        alerte={d.awaiting_me ? d.next_action_label : undefined}
+                        texte={formatStatus(d.statut, d.global_status).label}
+                        hex={STEPS[stepIndex(d.statut)]?.color ?? "#9ca3af"}
+                        phone={lead?.phone}
+                        onOuvrir={() => setOuvertId(d.id)}
+                        onEtiquette={() => setOuvertId(d.id)}
+                      />
+                    );
+                  })}
+                </GroupeTel>
+              ) : null;
+            })}
+          </>
+        )}
+        {choisi && <DossierTel d={choisi} lead={matchLead(choisi.reference, choisi.client_nom)} leads={allLeads ?? []} email={email} onFermer={() => setOuvertId("")} />}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2">

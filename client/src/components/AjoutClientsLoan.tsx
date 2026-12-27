@@ -1,6 +1,7 @@
 // « Ajouter des clients » dans Nos poseurs (demandes de Jonas du 11/12 et du 23/12) : choisir des
 // clients de Pac Pac ou des Dossiers PRAIMY et les mettre dans le plan. Rien n'est modifié
 // dans Pac Pac ni chez PRAIMY : on copie seulement nom, ville, code postal, profil et surface.
+import { chargerFonctions } from "@/lib/demo";
 import { useEffect, useMemo, useState } from "react";
 import { FileUp, Search, X } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
@@ -71,7 +72,7 @@ export default function AjoutClientsLoan({
     (async () => {
       try {
         const app = await getEspaceProApp();
-        const { getFunctions, httpsCallable } = await import("firebase/functions");
+        const { getFunctions, httpsCallable } = await chargerFonctions();
         const fn = httpsCallable<void, { items: Praimy[] }>(getFunctions(app, "europe-west9"), "listPraimyDossiers");
         const r = await fn();
         setPraimy(r.data?.items ?? []);
@@ -177,7 +178,7 @@ export default function AjoutClientsLoan({
             {(
               [
                 ["pacpac", "Pac Pac"],
-                ["praimy", "Dossiers PRAIMY"],
+                ["praimy", "PRAIMY"],
                 ["main", "À la main"],
               ] as const
             ).map(([k, l]) => (

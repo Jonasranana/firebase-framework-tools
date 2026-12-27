@@ -1,3 +1,4 @@
+import { chargerFichiers } from "@/lib/demo";
 import { useRef, useState } from "react";
 import { Camera, Loader2, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -38,7 +39,7 @@ export default function ProfileDialog({
     setError("");
     try {
       const app = await getEspaceProApp();
-      const st = await import("firebase/storage");
+      const st = await chargerFichiers();
       const safe = member.email.replace(/[^a-z0-9]/gi, "_");
       const ref = st.ref(st.getStorage(app), `crm/profiles/${safe}_${Date.now()}.jpg`);
       await st.uploadBytes(ref, blob, { contentType: "image/jpeg" });

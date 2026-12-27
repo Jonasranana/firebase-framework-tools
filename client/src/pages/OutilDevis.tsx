@@ -1,12 +1,15 @@
 import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/lib/crm";
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import LeadsCRM from "./LeadsCRM";
 import { memberName } from "@/lib/crmTeam";
 import { whenIdle } from "@/lib/netSpeed";
 import AccueilCRM from "@/components/AccueilCRM";
 import BrandLoader from "@/components/BrandLoader";
 import { chrono } from "@/lib/chrono";
-import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
+import { COMPTE_DEMO, DEMO, chargerFonctions, entrerDemo, quitterDemo } from "@/lib/demo";
+import { pagesCachees } from "@/lib/pagesCrm";
+import { dansAppliIos, demanderIphone, pastille } from "@/lib/appliIos";
+import { majTel } from "@/lib/telephone";
 
 // Chronomètre invisible : fin d'un changement de page (rendu quand le code de la page est chargé).
 function FinPage({ page }: { page: string }) {
@@ -81,6 +84,8 @@ function useNoIndex() {
 type FirebaseUser = {
   email: string | null;
   displayName?: string | null;
+  metadata?: { creationTime?: string };
+  delete?: () => Promise<void>;
   getIdToken: (forceRefresh?: boolean) => Promise<string>;
   getIdTokenResult: () => Promise<{ claims: Record<string, unknown> }>;
 } | null;
@@ -95,6 +100,9 @@ function authErrorMessage(e: any): string {
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return "";
+    // Création de comptes fermée dans Firebase : cette adresse n'a pas été ajoutée par la direction.
+    case "auth/admin-restricted-operation":
+      return "Ce compte Google n'a pas accès au CRM.";
     default:
       return "Connexion impossible. Vérifiez votre compte Google.";
   }
@@ -142,6 +150,15 @@ function useCrmTabColor() {
 function useLeadFromUrl() {
   try {
     const u = new URL(window.location.href);
+    // Raccourcis de l'icône de l'appli Apple : /admin?raccourci=client | rappels | formulaire.
+    const raccourci = u.searchParams.get("raccourci");
+    if (raccourci) {
+      u.searchParams.delete("raccourci");
+      window.history.replaceState(null, "", `${u.pathname}${u.search}#${raccourci === "formulaire" ? "terrain" : "leads"}`);
+      if (raccourci === "client") majTel({ onglet: "liste", nouveau: 1 });
+      if (raccourci === "rappels") majTel({ onglet: "agenda" });
+      return;
+    }
     const id = u.searchParams.get("lead");
     if (!id) return;
     sessionStorage.setItem("crm-open-lead", id);
@@ -171,9 +188,11 @@ export default function OutilDevis() {
   }, []);
   const [status, setStatus] = useState<
     "loading" | "signed-out" | "authorized" | "denied"
-  >("loading");
-  const [email, setEmail] = useState("");
-  const [userName, setUserName] = useState("");
+  >(DEMO ? "authorized" : "loading");
+  const refuse = useRef(false); // compte refusé : l'écran « pas accès » reste affiché une fois le compte déconnecté
+  const parGoogle = useRef(false); // connexion Google lancée depuis cet écran
+  const [email, setEmail] = useState(DEMO ? COMPTE_DEMO : "");
+  const [userName, setUserName] = useState(DEMO ? "Compte Démo" : "");
   const [authApi, setAuthApi] = useState<any>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState<AdminPage>(initialPage);
@@ -185,6 +204,7 @@ export default function OutilDevis() {
   };
 
   useEffect(() => {
+    if (DEMO) return; // démonstration : aucune session Firebase
     let unsub = () => {};
     (async () => {
       const [{ getEspaceProApp }, auth] = await Promise.all([
@@ -207,23 +227,30 @@ export default function OutilDevis() {
       unsub = auth.onAuthStateChanged(authInstance, async (user: FirebaseUser) => {
         const mail = (user?.email ?? "").toLowerCase();
         if (!user || !mail) {
-          setStatus("signed-out");
+          setStatus(refuse.current ? "denied" : "signed-out");
+          return;
+        }
+        // Compte de démonstration : l'e-mail et le mot de passe sont bons, on le déconnecte et on ouvre les clients inventés.
+        if (mail === COMPTE_DEMO) {
+          await authInstance.signOut();
+          entrerDemo();
           return;
         }
         // Accès : administrateur d'origine, ou personne ajoutée à l'équipe (claim
         // crm). Une personne tout juste ajoutée reçoit son claim à la première
         // connexion (fonction claimTeamAccess).
         let ok = ALLOWED_EMAILS.includes(mail);
+        let inconnu = false; // le serveur a répondu : cette personne ne fait pas partie de l'équipe
         if (!ok) {
           try {
             ok = (await user.getIdTokenResult()).claims.crm === true;
             if (!ok) {
-              const { getFunctions, httpsCallable } = await import("firebase/functions");
+              const { getFunctions, httpsCallable } = await chargerFonctions();
               const r = await httpsCallable(getFunctions(app, "europe-west9"), "claimTeamAccess")();
               if ((r.data as { ok?: boolean }).ok) {
                 await user.getIdToken(true);
                 ok = true;
-              }
+              } else inconnu = true;
             }
           } catch (e) {
             console.error(e);
@@ -242,7 +269,12 @@ export default function OutilDevis() {
           });
           setStatus("authorized");
         } else {
+          refuse.current = true;
           setStatus("denied");
+          // Aucun compte ne se crée depuis le CRM : celui que Google vient d'ouvrir pour un inconnu est supprimé aussitôt.
+          // Tout autre compte (plus ancien, espace client du site, démonstration) est seulement déconnecté, jamais supprimé.
+          const neuf = parGoogle.current && mail !== COMPTE_DEMO && Date.now() - Date.parse(user.metadata?.creationTime ?? "") < 60_000;
+          if (inconnu) await (neuf && user.delete ? user.delete() : authInstance.signOut()).catch(() => authInstance.signOut());
         }
       });
     })().catch((e) => {
@@ -256,6 +288,8 @@ export default function OutilDevis() {
   const signIn = async () => {
     if (!authApi) return;
     setError("");
+    refuse.current = false;
+    parGoogle.current = true;
     const provider = new authApi.GoogleAuthProvider();
     // Toujours proposer le choix du compte Google (sinon Chrome reprend le compte du profil, ex. contact@).
     provider.setCustomParameters({ prompt: "select_account" });
@@ -283,16 +317,35 @@ export default function OutilDevis() {
     }
   };
 
+  // Accès de démonstration seulement : l'équipe passe toujours par Google.
+  const signInDemo = async (mail: string, motDePasse: string) => {
+    setError("");
+    refuse.current = false;
+    parGoogle.current = false;
+    if (!authApi) return setError("Connexion impossible. Réessayez.");
+    if (mail.trim().toLowerCase() !== COMPTE_DEMO) return setError("Cet accès est réservé au compte de démonstration.");
+    try {
+      await authApi.signInWithEmailAndPassword(authApi.authInstance, COMPTE_DEMO, motDePasse);
+    } catch (e: any) {
+      setError(e?.code === "auth/network-request-failed" ? "Pas de connexion internet." : e?.code === "auth/too-many-requests" ? "Trop d'essais. Réessayez dans quelques minutes." : "Mot de passe incorrect.");
+    }
+  };
+
   const signOut = async () => {
+    if (DEMO) return quitterDemo();
+    refuse.current = false;
+    setStatus("signed-out");
     // La copie rapide des fiches reste sur l'appareil seulement tant qu'on est connecté.
     await import("@/lib/copieFiches").then((c) => c.effacerCopies()).catch(() => {});
+    pastille(0);
     if (authApi) await authApi.signOut(authApi.authInstance);
   };
 
   if (status === "authorized") {
+    const permise = (p: AdminPage) => !DEMO || !(pagesCachees(email) as string[]).includes(p);
     // La station de gonflage a sa propre mise en page plein écran : le menu
     // n'y est pas affiché, le bouton retour ramène aux leads.
-    if (page === "gonflage") {
+    if (page === "gonflage" && permise(page)) {
       return (
         <Suspense fallback={<BrandLoader full />}>
           <GonflageCRM email={email} onBack={() => navigate("leads")} />
@@ -301,7 +354,7 @@ export default function OutilDevis() {
     }
     const narrow = (node: React.ReactNode) => <div className="max-w-2xl mx-auto">{node}</div>;
     // Contenu d'une page (utilisé par l'écran principal et par « Ouvrir en superposition »).
-    const renderPage = (p: AdminPage, item: SideItem | null, tools: PageTools) => (
+    const renderPage = (p: AdminPage, item: SideItem | null, tools: PageTools) => !permise(p) ? <p className="py-10 text-center text-sm text-gray-500">Cette page ne fait pas partie de la démonstration.</p> : (
       <Suspense fallback={<BrandLoader />}>
         <FinPage page={item?.id ?? p} />
         {p === "leads" && (
@@ -372,7 +425,7 @@ export default function OutilDevis() {
     );
     return (
       <>
-      <Nouveautes email={email} />
+      {!DEMO && <Nouveautes email={email} />}
       <AdminShell
         email={email}
         userName={userName}
@@ -391,5 +444,5 @@ export default function OutilDevis() {
   if (status === "loading") return <BrandLoader full />;
 
   // Écran de connexion / accès refusé
-  return <AccueilCRM refuse={status === "denied"} erreur={error} onConnexion={signIn} onSortir={signOut} />;
+  return <AccueilCRM refuse={status === "denied"} erreur={error} onConnexion={signIn} onDemo={signInDemo} onSortir={signOut} />;
 }

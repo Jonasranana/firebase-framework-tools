@@ -1,6 +1,6 @@
 name: Application Apple du CRM
 # Lancé seulement quand ios-crm/demande.json change (branche de travail).
-# essai : compile et ouvre l'appli dans un iPhone simulé ; preparer : identifiant chez Apple ; testflight : envoi à Apple.
+# captures : images pour l'App Store dans un iPhone et un iPad simulés, avec les clients inventés ; essai : compile et ouvre l'appli dans un iPhone simulé ; preparer : identifiant chez Apple ; testflight : envoi à Apple.
 on:
   push:
     branches: [claude/ip5-energie-landing-8fhstc]
@@ -17,14 +17,14 @@ jobs:
       - uses: actions/checkout@v4
       - id: c
         run: |
-          echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
-          echo "machine=$(node -p 'require("./ios-crm/demande.json").action === "preparer" ? "ubuntu-latest" : "macos-26"')" >> "$GITHUB_OUTPUT"
+          echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" || require("./ios-crm/demande.json").action === "captures" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
+          echo "machine=$(node -p 'require("./ios-crm/demande.json").action === "preparer" ? "ubuntu-latest" : "macos-26-intel"')" >> "$GITHUB_OUTPUT"
   ios:
     needs: choix
     # Les clés Apple sont dans l'environnement « apple » : rien ne part chez Apple sans l'accord de Jonas dans GitHub.
     environment: ${{ needs.choix.outputs.coffre }}
     runs-on: ${{ needs.choix.outputs.machine }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: ios-crm
@@ -43,13 +43,14 @@ jobs:
           APPLE_KEY_P8: ${{ secrets.APPLE_KEY_P8 }}
         run: node scripts/preparer-apple.mjs
       - name: Configuration Google
+        timeout-minutes: 3
         if: steps.d.outputs.action != 'preparer'
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
         run: |
           printf '%s' "$FIREBASE_SA" | LC_ALL=C tr -cd '\11\12\15\40-\176' > "$RUNNER_TEMP/sa.json"
-          bash scripts/config-google.sh
+          node scripts/config-google.mjs
           rm -f "$RUNNER_TEMP/sa.json"
       - name: Projet Xcode
         if: steps.d.outputs.action != 'preparer'
@@ -71,12 +72,29 @@ jobs:
           sleep 3; xcrun simctl io "$U" screenshot ../vues/1-ouverture.png
           sleep 25; xcrun simctl io "$U" screenshot ../vues/2-connexion.png
           xcrun simctl spawn "$U" launchctl list | grep fr.ip5energie.crm
+      - name: Captures App Store
+        if: steps.d.outputs.action == 'captures'
+        run: |
+          set -o pipefail
+          mkdir -p ../vues
+          xcodebuild -project CRMIP5.xcodeproj -scheme CRMIP5 -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"
+          node scripts/captures.mjs
       - uses: actions/upload-artifact@v4
-        if: always() && steps.d.outputs.action == 'essai'
+        if: always() && steps.d.outputs.action != 'testflight' && steps.d.outputs.action != 'preparer'
         with:
           name: vues
           path: vues
           retention-days: 3
+      - name: Fabrication de l'appli
+        if: steps.d.outputs.action != 'preparer' && steps.d.outputs.action != 'captures'
+        run: |
+          set -o pipefail
+          # Archive sans signature, puis droits (notifications) posés à la main : aucun iPhone à déclarer chez Apple. La vraie signature est faite à l'export.
+          xcodebuild -project CRMIP5.xcodeproj -scheme CRMIP5 -destination "generic/platform=iOS" -archivePath build/CRM.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO archive | grep -E "error:|ARCHIVE"
+          cp CRMIP5.entitlements build/droits.entitlements
+          /usr/libexec/PlistBuddy -c "Set :aps-environment production" build/droits.entitlements
+          codesign -f -s - --entitlements build/droits.entitlements build/CRM.xcarchive/Products/Applications/CRMIP5.app
+          codesign -d --entitlements - --xml build/CRM.xcarchive/Products/Applications/CRMIP5.app 2>/dev/null | grep -c production
       - name: Envoi à TestFlight
         if: steps.d.outputs.action == 'testflight'
         env:
@@ -88,6 +106,12 @@ jobs:
           set -o pipefail
           K="$RUNNER_TEMP/cle.p8"; printf '%s\n' "$APPLE_KEY_P8" > "$K"; trap 'rm -f "$K"' EXIT
           A=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$APPLE_KEY_ID" -authenticationKeyIssuerID "$APPLE_ISSUER_ID")
-          xcodebuild -project CRMIP5.xcodeproj -scheme CRMIP5 -destination "generic/platform=iOS" -archivePath build/CRM.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${A[@]}" archive | grep -E "error:|ARCHIVE"
-          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>%s</string></dict></plist>' "$TEAM" > build/export.plist
-          xcodebuild -exportArchive -archivePath build/CRM.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export "${A[@]}" | grep -E "error|EXPORT|Upload"
+          for D in export upload; do
+            printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>%s</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>%s</string></dict></plist>' "$D" "$TEAM" > "build/$D.plist"
+          done
+          # 1) fichier signé, contrôlé ici ; 2) envoi seulement si les notifications sont bien dedans.
+          xcodebuild -exportArchive -archivePath build/CRM.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export "${A[@]}" 2>&1 | grep -E "error|EXPORT"
+          unzip -q build/export/*.ipa -d build/ipa
+          codesign -d --entitlements - --xml build/ipa/Payload/CRMIP5.app 2>/dev/null > build/signe.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' build/signe.plist)" = production || { echo "error: notifications absentes"; exit 1; }
+          xcodebuild -exportArchive -archivePath build/CRM.xcarchive -exportOptionsPlist build/upload.plist -exportPath build/envoi "${A[@]}" 2>&1 | grep -E "error|EXPORT|Upload"

@@ -79,7 +79,7 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
   const nbPrevus = prevus.filter((p) => !p.leadId || datesPose[p.leadId] !== p.date).length;
   const ONGLETS: { k: Onglet; label: string; I: typeof HardHat; info?: string }[] = [
     { k: "calendrier", label: "Calendrier", I: CalendarDays },
-    ...(admin ? [{ k: "tournees" as Onglet, label: "Nos poseurs", I: HardHat, info: nbPrevus ? `${nbPrevus} prévue${nbPrevus > 1 ? "s" : ""}` : "" }] : []),
+    ...(admin ? [{ k: "tournees" as Onglet, label: "Poseurs", I: HardHat, info: nbPrevus ? `${nbPrevus} prévue${nbPrevus > 1 ? "s" : ""}` : "" }] : []),
   ];
 
   return (

@@ -11,10 +11,13 @@ html.crm-appli * { scrollbar-width: none; }
 /* Barres des pages : onglets assez hauts pour le pouce, phrase d'explication cachée s'il y a autre chose. */
 html.crm-appli [data-barre-page] button { min-height: 38px; }
 html.crm-appli [data-barre-page] > [data-texte-barre]:not(:only-child) { display: none; }
-html.crm-appli main[data-crm-page] { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+html.crm-appli main[data-crm-page] { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+/* Barre « Envoyer » des formulaires de chantier : au-dessus de la barre du bas, jamais derrière. */
+html.crm-appli main[data-crm-page] [data-envoi-terrain] { bottom: calc(5.6rem + env(safe-area-inset-bottom)); }
+html.crm-clavier main[data-crm-page] [data-envoi-terrain] { bottom: 0.5rem; }
 
 .tel-barre { transition: transform .2s ease; }
-html.crm-clavier .tel-barre { transform: translateY(130%); }
+html.crm-clavier .tel-barre { transform: translateY(200%); }
 /* Écrans plein téléphone (fiche, bulle, formulaire) : collés à la place laissée par le clavier. */
 html.crm-appli [data-plein-ecran] { top: var(--ecran-y, 0px); bottom: auto; height: var(--ecran-h, 100dvh); max-height: none; }
 html.crm-appli:not(.crm-clavier) [data-plein-ecran="bulle"] { padding-bottom: env(safe-area-inset-bottom); }
@@ -26,5 +29,84 @@ html.crm-appli:not(.crm-clavier) [data-plein-ecran="bulle"] { padding-bottom: en
 .tel-bas { animation: tel-bas .24s cubic-bezier(.22, .8, .3, 1); }
 .tel-fondu { animation: tel-fondu .16s ease-out; }
 /* Lignes de la liste : le téléphone ne dessine que ce qui est à l'écran. */
-.tel-ligne { content-visibility: auto; contain-intrinsic-size: auto 66px; }
+.tel-ligne { content-visibility: auto; contain-intrinsic-size: auto 84px; margin: 0 -12px; padding: 0 12px 10px; }
 @media (prefers-reduced-motion: reduce) { .tel-droite, .tel-bas, .tel-fondu, .tel-barre { animation: none; transition: none; } }
+
+/* ── Présentation (maquette choisie par Jonas le 27/12) : fond bleu très doux, cartes blanches arrondies sans cadre,
+   un seul gris pour le secondaire, textes moins gras. Les règles du bas donnent ce style à TOUTES les pages de l'appli
+   sans les réécrire ; l'ordinateur ne change pas. ── */
+html.crm-appli { --bandeau: 76px; --tel-fond: radial-gradient(120% 42% at 88% 0, #c5dcf8 0, #e9f1fb 55%, #f3f6fb 100%); }
+html.crm-appli body { background: #f3f6fb; color: #0b1b2e; }
+.tel-fond { background: var(--tel-fond); }
+/* Le haut reste collé en descendant : il reprend exactement le morceau du fond qu'il couvre. */
+.tel-fond-haut { background: var(--tel-fond) 0 0 / 100vw 100dvh no-repeat; }
+.tel-fond-suite { background: var(--tel-fond) 0 calc(-1 * (var(--bandeau) + env(safe-area-inset-top))) / 100vw 100dvh no-repeat; }
+.tel-fond-suite::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; background: linear-gradient(rgb(236 243 251 / .9), rgb(236 243 251 / 0)); pointer-events: none; }
+.tel-couche { background: var(--tel-fond) 0 0 / 100vw 100dvh no-repeat #f3f6fb; }
+.tel-carte { background: #fff; border-radius: 24px; box-shadow: 0 8px 22px -18px rgb(31 75 127 / .5); }
+.tel-menu { background: #fff; box-shadow: 0 0 0 1px rgb(31 75 127 / .06), 0 14px 34px -10px rgb(23 51 90 / .38); }
+html.crm-sombre .tel-menu { background: #d6e1ef; box-shadow: 0 0 0 1px rgb(31 75 127 / .18); }
+html.crm-sombre .tel-menu [aria-current] > span:first-child { background: #bed2ea; }
+/* Mode sombre : la page est inversée, donc le fond est ici blanc (il devient noir) et les cartes un peu bleutées (un ton au-dessus). */
+html.crm-appli.crm-sombre { --tel-fond: radial-gradient(120% 42% at 88% 0, #cfe1f8 0, #eef4fb 55%, #fbfcfe 100%); }
+html.crm-appli.crm-sombre body { background: #fbfcfe; }
+html.crm-sombre .tel-carte { background: #e4ebf5; box-shadow: none; }
+.tel-coins { background: radial-gradient(circle at 100% 100%, transparent 21.5px, #173a5e 22.5px) 0 0 / 22px 22px no-repeat, radial-gradient(circle at 0 100%, transparent 21.5px, #173a5e 22.5px) 100% 0 / 22px 22px no-repeat; }
+/* Glisser à gauche ou à droite change d'onglet (lib/glisser.ts) : l'écran ne défile que de haut en bas. */
+[data-zone-glisse] { touch-action: pan-y; }
+
+/* Toutes les autres pages. */
+html.crm-appli body :is(.font-black, .font-extrabold, .font-bold) { font-weight: 600; }
+html.crm-appli body :is(h1, h2, h3, .text-xl, .text-2xl, .text-3xl) { letter-spacing: -.03em; }
+html.crm-appli body :is(.text-gray-900, .text-gray-800) { color: #0b1b2e; }
+html.crm-appli body :is(.text-gray-500, .text-gray-400) { color: #64768c; }
+html.crm-appli main[data-crm-page] :is(div, section, article, aside, ul, form, details)[class~="bg-white"][class*="border"]:not([data-barre-page]):is([class*="rounded-lg"], [class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-md"]) { border-color: transparent; border-radius: 24px; box-shadow: 0 8px 22px -18px rgb(31 75 127 / .5); }
+html.crm-appli main[data-crm-page] :is(button, a)[class*="bg-[#1f4b7f]"][class*="rounded-"] { border-radius: 999px; }
+html.crm-appli main[data-crm-page] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-radius: 16px; }
+html.crm-appli.crm-sombre main[data-crm-page] :is(div, section, article, aside, ul, form, details)[class~="bg-white"][class*="border"]:not([data-barre-page]):is([class*="rounded-lg"], [class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-md"]) { background: #e4ebf5; box-shadow: none; }
+/* Barre du haut des pages : plus de cadre. Les onglets se lisent comme les filtres des tableaux (un mot, souligné
+   quand il est choisi) et glissent sur une ligne ; s'il y a aussi une recherche ou des dates, tout passe à la ligne. */
+html.crm-appli main[data-crm-page] [data-barre-page] { background: transparent; box-shadow: none !important; border: 0; border-radius: 0; margin-top: -6px; margin-bottom: 8px !important; padding: 0 4px; gap: 4px 22px !important; }
+html.crm-appli [data-barre-page]:not(:has(input, select, div, [class~="max-sm:w-full"])) { flex-wrap: nowrap; overflow-x: auto; margin-left: -16px; margin-right: -16px; padding: 0 20px !important; }
+html.crm-appli [data-barre-page] button:not([class*="border"]):not([class*="bg-[#"]) { position: relative; flex-shrink: 0; min-height: 44px; padding: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 15.5px; letter-spacing: -.01em; }
+html.crm-appli [data-barre-page] button[class~="bg-gray-100"] { color: #0b1b2e; }
+html.crm-appli [data-barre-page] button[class~="bg-gray-100"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; width: 20px; height: 3px; margin: 0 auto; border-radius: 9px; background: #1f4b7f; }
+html.crm-appli [data-barre-page] button:is([class*="border"], [class*="bg-[#"]) { min-height: 46px; padding: 0 18px; font-size: 15px; justify-content: center; }
+html.crm-appli [data-barre-page] > .uppercase { display: none; }
+html.crm-appli [data-barre-page] :is(select, input) { flex: 1 1 40%; min-width: 0; min-height: 46px; background-color: #fff; border-color: transparent; }
+html.crm-appli main[data-crm-page] [data-barre-page] > :is(div, label, span):has(input:not([type="date"]):not([type="checkbox"])) { flex: 1 1 100%; background: #fff; border-color: transparent; border-radius: 999px; }
+html.crm-appli main[data-crm-page] [data-barre-page] > :is(div, label, span) input:not([type="date"]):not([type="checkbox"]) { background: transparent; }
+/* Boutons et choix dans les pages : arrondis comme le reste ; petits titres en minuscules. */
+html.crm-appli main[data-crm-page] :is(button, a)[class*="px-"]:is([class~="rounded"], [class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"]) { border-radius: 999px; }
+html.crm-appli main[data-crm-page] :is(div, span)[class~="bg-gray-100"][class*="p-"]:is([class~="rounded-lg"], [class~="rounded-xl"]) { border-radius: 999px; background: #eaf0f7; }
+html.crm-appli main[data-crm-page] :is(div, p)[class*="bg-amber-50"], html.crm-appli main[data-crm-page] :is(div, p)[class*="bg-red-50"] { border-color: transparent; border-radius: 18px; }
+html.crm-appli main[data-crm-page] .uppercase:not([class*="text-[9"]):not([class*="text-[10"]) { text-transform: none; letter-spacing: -.01em; font-size: 14px; }
+html.crm-appli main[data-crm-page] :is([class~="bg-indigo-50"], [class~="border-indigo-200"], [class~="text-indigo-700"]) { background: #eaf1fa; border-color: transparent; color: #1f4b7f; }
+/* Dossier RGE : une carte par partie. */
+html.crm-appli main[data-crm-page] [data-parties][class] { background: transparent; box-shadow: none; border-radius: 0; overflow: visible; display: grid; gap: 12px; }
+html.crm-appli [data-parties] > section { background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 22px -18px rgb(31 75 127 / .5); }
+html.crm-appli [data-parties] > section > div:first-child { border-left: 0; padding: 16px 18px 12px; }
+html.crm-appli [data-parties] h2 { font-size: 17px; }
+html.crm-appli.crm-sombre [data-parties] > section, html.crm-appli.crm-sombre [data-parties] > section .bg-white { background: #e4ebf5; }
+html.crm-appli main[data-crm-page] [data-barre-page] label:has(> input) { background: transparent; }
+html.crm-appli main[data-crm-page] th { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+html.crm-appli main[data-crm-page] thead tr { background: #f7f9fc; }
+
+/* Écrans et feuilles qui s'ouvrent par-dessus : mêmes cases grises sans cadre, mêmes boutons arrondis. */
+html.crm-appli [role="dialog"] :is(input:not([type="checkbox"]):not([type="radio"]), select) { border-radius: 16px; border-color: transparent; background-color: #f1f5fa; min-height: 48px; }
+html.crm-appli [role="dialog"] :is(input, select, textarea):focus { border-color: #9dbbe0; }
+html.crm-appli [role="dialog"] :is(button, a):is([class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"]) { border-radius: 16px; }
+/* Appeler est vert partout. */
+html.crm-appli body a[href^="tel:"]:is([class~="bg-[#1f4b7f]"], [class~="bg-[#2b5a8f]"], [class~="bg-[#f97316]"]) { background: #0f8a5f !important; }
+
+/* L'appli est en bleu IP5 (demande de Jonas du 27/12) : les boutons orange du CRM y deviennent bleus. L'ordinateur ne change pas. */
+html.crm-appli body [class~="bg-[#f97316]"] { background-color: #1f4b7f; }
+html.crm-appli body [class~="bg-[#f97316]"]:active { background-color: #173a5e; }
+html.crm-appli body [class~="text-[#f97316]"] { color: #1f4b7f; }
+html.crm-appli header [aria-label="Chercher un client"] { width: 44px; height: 44px; background: rgb(255 255 255 / .8); border-color: transparent; border-radius: 999px; color: #1f4b7f; box-shadow: 0 4px 16px -8px rgb(31 75 127 / .45); }
+/* Même haut clair pour les écrans qui s'ouvrent par-dessus (bulle, fiche complète, nouveau client, formulaire). */
+html.crm-appli [data-tete-tel] { min-height: 66px; background: linear-gradient(100deg, #eaf2fc, #cfe2f9); border: 0; color: #0b1b2e; }
+html.crm-appli [data-tete-tel] :is(h1, h2) { letter-spacing: -.035em; }
+html.crm-appli [data-tete-tel="bulle"] { margin: -16px -16px 0; padding: 12px 44px 12px 16px; }
+html.crm-appli [data-tete-tel="fiche"] { margin: -24px -24px 0; padding: 14px 52px 14px 20px; }
+html.crm-appli [data-tete-tel=""] { padding: 12px 52px 12px 18px; }

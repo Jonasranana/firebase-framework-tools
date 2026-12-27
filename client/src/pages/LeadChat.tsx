@@ -651,7 +651,7 @@ export default function LeadChat({
       >
         {/* ── En-tête : client, coordonnées, statut ─────────────────────────── */}
         <SheetHeader className="shrink-0 space-y-2.5 border-b border-[#eceef3] bg-white px-4 pb-2.5 pt-4 text-left sm:px-5">
-          <div className="flex items-center gap-3 pr-7">
+          <div data-tete-tel="bulle" className="flex items-center gap-3 pr-7">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#1f4b7f] font-bold text-white">{initiales}</span>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">

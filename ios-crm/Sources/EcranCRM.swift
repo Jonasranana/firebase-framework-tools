@@ -22,6 +22,24 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         c.allowsInlineMediaPlayback = true
         c.applicationNameForUserAgent = "Version/17.0 Mobile/15E148 Safari/604.1 IP5CRM-iOS/1"
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "ip5")
+        #if targetEnvironment(simulator)
+        // Captures d'écran (iPhone simulé seulement, absent de la vraie appli) : clients inventés, page demandée au lancement.
+        let essai = ProcessInfo.processInfo.environment
+        if let p = essai["CRM_PAGE"] {
+            chemin = p
+            c.userContentController.addUserScript(.init(source: "localStorage.setItem('crm-demo','1');localStorage.setItem('admin-menu-compact','1')", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            // La page dit elle-même quand elle est prête (essai toutes les 2 s) ; un fichier « pret » prévient alors le script des captures.
+            Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] t in
+                self?.page.evaluateJavaScript(essai["CRM_PRET"] ?? "false") { r, _ in
+                    guard r as? Bool == true, t.isValid else { return }
+                    t.invalidate()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                        try? Data().write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("pret"))
+                    }
+                }
+            }
+        }
+        #endif
         page = WKWebView(frame: .zero, configuration: c)
         page.navigationDelegate = self
         page.uiDelegate = self
@@ -98,7 +116,13 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
                 case "google": fin(try await google.connecter(), nil)
                 case "notifs-etat": fin(await Notifications.shared.etat(), nil)
                 case "notifs-activer": fin(try await Notifications.shared.activer(), nil)
-                default: fin(nil, "inconnu")
+                case "verrou-etat": fin(Verrou.shared.etat(), nil)
+                case "verrou-activer": fin(try await Verrou.shared.regler(true), nil)
+                case "verrou-couper": fin(try await Verrou.shared.regler(false), nil)
+                default:
+                    guard action.hasPrefix("pastille:"), let n = Int(action.dropFirst(9)) else { return fin(nil, "inconnu") }
+                    await Notifications.shared.pastille(n)
+                    fin("ok", nil)
                 }
             } catch { fin(nil, error.localizedDescription) }
         }
@@ -124,7 +148,13 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         // Sites web : dans l'appli, avec un bouton « OK ». Téléphone, SMS, mail, WhatsApp, Plans : leur application.
         let applis = ["wa.me", "api.whatsapp.com", "maps.apple.com", "maps.google.com", "maps.app.goo.gl", "calendar.google.com"]
         if ["http", "https"].contains(u.scheme ?? ""), !applis.contains(u.host ?? "") {
-            present(SFSafariViewController(url: u), animated: true)
+            // Notre site ouvert depuis l'appli : sans suivi publicitaire (client/src/lib/accordPub.ts).
+            var c = URLComponents(url: u, resolvingAgainstBaseURL: false)
+            if u.host == "ip5energie.fr" {
+                let deja = c?.queryItems ?? []
+                c?.queryItems = deja + [URLQueryItem(name: "appli", value: "1")]
+            }
+            present(SFSafariViewController(url: c?.url ?? u), animated: true)
         } else if ["http", "https", "tel", "sms", "mailto", "whatsapp", "maps"].contains(u.scheme ?? "") {
             UIApplication.shared.open(u)
         }

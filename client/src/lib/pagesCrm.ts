@@ -1,3 +1,4 @@
+import { DEMO } from "@/lib/demo";
 import { NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS, TOTALS_VIEWERS } from "@/lib/crm";
 import { ROOT_ADMINS } from "@/lib/crmTeam";
 import { allItems, type AdminPageKey, type SideConfig, type SideItem } from "@/lib/crmSidebar";
@@ -14,13 +15,20 @@ const PAGES_JONAS: AdminPageKey[] = ["stats", "actus", "documents", "pacarchive"
 // Retirées du menu pour tout le monde (audit, « go » de Jonas du 15/12) : rien n'est effacé, il suffit de les retirer d'ici.
 const PAGES_RETIREES: AdminPageKey[] = ["clients", "gonflage", "artisans"];
 
+// Démonstration : seulement ce qui sert à suivre un client (clients, planning, terrain, parrainage).
+const PAGES_DEMO_CACHEES: AdminPageKey[] = [
+  "artisans", "stats", "documents", "bareme", "marges", "gonflage", "clients", "praimy", "archives", "actus", "renta",
+  "bets", "loan", "pacarchive", "activite", "rge", "automatismes", "archivage", "corbeille",
+];
+
 export function pagesCachees(email: string): AdminPageKey[] {
   const e = email.toLowerCase();
+  if (DEMO) return PAGES_DEMO_CACHEES;
   return [
-    "loan",
+    // Réunie dans « Publicité », onglet Équipe.
     "stats",
     ...PAGES_RETIREES,
-    ...(TOTALS_VIEWERS.includes(e) ? [] : (["marges"] as const)),
+    ...(TOTALS_VIEWERS.includes(e) ? [] : (["marges", "loan"] as const)),
     ...(NEWS_VIEWERS.includes(e) ? [] : (["actus", "planning", "rge"] as const)),
     ...(RENTA_VIEWERS.includes(e) ? [] : (["renta"] as const)),
     ...(estJonas(e) ? [] : PAGES_JONAS),
@@ -43,6 +51,6 @@ export function pagesHorsMenu(config: SideConfig, email: string, pagesDuMenu: Ad
       !cachees.includes(i.page) &&
       !PAGES_ARCHIVES.includes(i.page) &&
       !rangees.has(i.id) &&
-      !(!config.menu?.length && pagesDuMenu.includes(i.page)),
+      !pagesDuMenu.includes(i.page),
   );
 }

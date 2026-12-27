@@ -6,6 +6,8 @@
 // Facebook, saisie manuelle) y écrivent directement.
 // ─────────────────────────────────────────────────────────────────────────
 
+import { COMPTE_DEMO, DEMO } from "@/lib/demo";
+
 export const CRM_LEADS_COLLECTION = "crm_leads";
 
 // Statuts « 📞 Statut Appel » : exactement ceux du tableau Monday « Pac Pac »
@@ -439,4 +441,4 @@ export const STATS_VIEWERS = ["jonassitbon8@gmail.com", "alexis.sitbon@gmail.com
 
 export const RENTA_VIEWERS = ["jonassitbon8@gmail.com", "alexis.sitbon@gmail.com"];
 
-export const NEWS_VIEWERS = ["jonassitbon8@gmail.com", "alexis.sitbon@gmail.com", "carol.sitbon05@gmail.com", "contact@ip5energie.com"];
+export const NEWS_VIEWERS = DEMO ? [COMPTE_DEMO] : ["jonassitbon8@gmail.com", "alexis.sitbon@gmail.com", "carol.sitbon05@gmail.com", "contact@ip5energie.com"];
