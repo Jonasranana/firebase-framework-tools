@@ -23,12 +23,21 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         c.applicationNameForUserAgent = "Version/17.0 Mobile/15E148 Safari/604.1 IP5CRM-iOS/1"
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "ip5")
         #if targetEnvironment(simulator)
-        // Captures d'écran (iPhone simulé seulement, absent de la vraie appli) : clients inventés, page et geste demandés au lancement.
+        // Captures d'écran (iPhone simulé seulement, absent de la vraie appli) : clients inventés, page demandée au lancement.
         let essai = ProcessInfo.processInfo.environment
         if let p = essai["CRM_PAGE"] {
             chemin = p
             c.userContentController.addUserScript(.init(source: "localStorage.setItem('crm-demo','1');localStorage.setItem('admin-menu-compact','1')", injectionTime: .atDocumentStart, forMainFrameOnly: true))
-            if let g = essai["CRM_GESTE"] { DispatchQueue.main.asyncAfter(deadline: .now() + 14) { [weak self] in self?.page.evaluateJavaScript(g) } }
+            // La page dit elle-même quand elle est prête (essai toutes les 2 s) ; un fichier « pret » prévient alors le script des captures.
+            Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] t in
+                self?.page.evaluateJavaScript(essai["CRM_PRET"] ?? "false") { r, _ in
+                    guard r as? Bool == true, t.isValid else { return }
+                    t.invalidate()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                        try? Data().write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("pret"))
+                    }
+                }
+            }
         }
         #endif
         page = WKWebView(frame: .zero, configuration: c)

@@ -141,7 +141,7 @@ export const NOTIFS = () => {
   const n = (id: string, min: number, kind: string, title: string, body: string, leadId: string, read: boolean) => ({ id, kind, title, body, leadId, read, url: `/admin?lead=${leadId}`, by: "", at: new Date(Date.now() - min * MIN).toISOString() });
   return [
     n("n1", 25, "leads", "Nouveau client", "Hélène Marchand · Dijon · 120 m² · Fioul", "demo1", false),
-    n("n2", 70, "rappels", "Rappel ce soir à 18 h 30", "Bruno Lefranc", "demo2", false),
+    n("n2", 70, "rappels", "Client à rappeler", "Bruno Lefranc", "demo2", false),
     n("n3", 60 * 5, "messages", "Camille Durand", "Olivier Renaud : portail étroit, prévoir le petit camion.", "demo16", true),
     n("n4", 60 * 26, "planning", "Demain : 1 pré-visite", "Olivier Renaud à Besançon, 9 h 30", "demo16", true),
   ];
