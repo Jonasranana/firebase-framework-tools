@@ -1,1 +1,1 @@
-{ "action": "testflight", "note": "essai | captures | preparer | testflight" }
+{ "action": "captures", "appareils": ["ipad"], "note": "essai | captures | preparer | testflight" }

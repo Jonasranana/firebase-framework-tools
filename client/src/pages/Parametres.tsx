@@ -13,6 +13,7 @@ import { useMailbox } from "@/pages/MailSyncStatus";
 import type { PageTools } from "@/pages/AdminShell";
 import type { SideItem } from "@/lib/crmSidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { appareilTactile, changerVersion } from "@/lib/telephone";
 import { useTeam } from "@/lib/crmTeam";
 import { ouvrirClient } from "@/lib/ficheClient";
 
@@ -147,6 +148,11 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
               ]}
             />
           </Reglage>
+          {appareilTactile() && (
+            <Reglage titre="Version du CRM" aide="Appli comme sur le téléphone, ou page complète">
+              <Choix nom="Version du CRM" valeur={mobile ? "appli" : "ordi"} onChange={(v) => (v === "ordi") === mobile && changerVersion(v === "ordi")} options={[{ id: "appli", label: "Appli" }, { id: "ordi", label: "Ordinateur" }]} />
+            </Reglage>
+          )}
           {!mobile && (
             <>
               <Reglage titre="Menu de gauche" aide="Sur ordinateur">
