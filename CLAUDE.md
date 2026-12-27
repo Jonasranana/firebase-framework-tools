@@ -1568,9 +1568,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives, processeur ÷4) : chargement visible 7,1 s sur 48 changements de page → 0,2 s ; tsc 0 erreur, build OK, 74 tests ; gestes, comptes de Jonas, Carole et Mebarek, 320 à 430 px, téléphone couché, iPad, sombre ; Pac Pac Tableau (vert 5) et Liste (vert 11), aucune erreur ; accès démo parcouru. Non vérifié : un vrai téléphone.
 - Statut : « Mets tout en ligne » de Jonas du 27/12, PR 592, version `d5695bd`, déploiement n° 711 réussi, contrôlé sur le vrai site (appli et ordinateur avec l'accès démo, /pac, accueil).
 
-### 2026-12-27 — Simulateur : case « Votre mail (facultatif) » après l'envoi (préparé, pas en ligne)
+### 2026-12-27 — Simulateur : case « Votre mail (facultatif) » après l'envoi
 
 - « Ajoute la case mail » de Jonas. `client/src/pages/ip5-sections.tsx` (`MailFacultatif`) : sur l'écran « Demande envoyée », sous le choix de l'heure, donc quand la demande est déjà partie. Toutes les pages du simulateur ; pas en zone H3, comme le choix de l'heure. `pac-moderne.css` : bord de la case.
 - `functions/creneauAppel.js` (action `mail`, + `creneauAppel.test.js`, lancé avant chaque déploiement) : une seule fois, dans les 2 h. L'adresse va dans la demande et dans la fiche (une adresse déjà notée n'est pas remplacée), avec une note. Le mail de bienvenue part ensuite (`functions/index.js`), une seule fois et avec le même interrupteur ⚡ qu'avant ; pas pour un client qui a refait la simulation.
 - Vérifié : tsc 0 erreur, build OK, 76 tests ; parcours complets avec une fausse base (412 clair, 390 sombre, 360 depuis l'accueil, ordinateur 1440 px) : une seule demande, adresse fausse signalée, rien ne déborde, aucune erreur. Pac Pac non touché. Non vérifié : le vrai serveur et l'envoi réel du mail.
-- Statut : en attente du go de Jonas.
+- Statut : « Mets la case en ligne » de Jonas du 27/12, PR 593, version `a379853`, déploiement n° 712 réussi. Parcours refaits sur le vrai site sans envoyer de demande.
