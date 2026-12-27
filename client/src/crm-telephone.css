@@ -96,7 +96,7 @@ html.crm-appli [role="dialog"] :is(input:not([type="checkbox"]):not([type="radio
 html.crm-appli [role="dialog"] :is(input, select, textarea):focus { border-color: #9dbbe0; }
 html.crm-appli [role="dialog"] :is(button, a):is([class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"]) { border-radius: 16px; }
 /* Appeler est vert partout. */
-html.crm-appli body a[href^="tel:"]:is([class*="bg-[#1f4b7f]"], [class~="bg-[#f97316]"]) { background-color: #0f8a5f; }
+html.crm-appli body a[href^="tel:"]:is([class~="bg-[#1f4b7f]"], [class~="bg-[#2b5a8f]"], [class~="bg-[#f97316]"]) { background: #0f8a5f !important; }
 
 /* L'appli est en bleu IP5 (demande de Jonas du 27/12) : les boutons orange du CRM y deviennent bleus. L'ordinateur ne change pas. */
 html.crm-appli body [class~="bg-[#f97316]"] { background-color: #1f4b7f; }
