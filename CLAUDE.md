@@ -1500,3 +1500,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - 27/12, captures n° 12 : les 6 iPhone sont bonnes (envoyées à Jonas). iPad à refaire après la mise en ligne de la correction des dates (une image blanche, appareil encore en anglais) : script corrigé, `demande.json` accepte `"appareils": ["ipad"]`.
 - 27/12 : correction des dates mise en ligne (go de Jonas), PR 585, version `b09ca33`, déploiement n° 704. Build 13 validé par Jonas dans GitHub, envoi à Apple en cours. Captures de l'iPad relancées.
 - 27/12 : **build 13 (version 1.0) envoyé à Apple** (lancement n° 13, validé par Jonas), dans le groupe « Équipe IP5 » et choisi dans la fiche. 3 captures iPad bonnes (n° 14, en français, case de date corrigée visible) et envoyées à Jonas. Reste : essai sur un vrai appareil, clé APNs dans Firebase, statut commerçant, puis envoi à Apple avec l'accord de Jonas.
+
+### 2026-12-27 — CRM sur iPad : l'appli du téléphone par défaut (préparé, pas en ligne)
+
+- Demande de Jonas : sur iPad, s'ouvrir comme sur le téléphone, et choisir la version ordinateur dans les réglages. `client/src/hooks/use-mobile.tsx` et `appareilTactile` (`client/src/lib/telephone.ts`) : toutes les tablettes et tous les téléphones, debout ou couchés. Réglage « Version du CRM » (Appli / Ordinateur) dans Paramètres, dans les deux versions ; le bouton « Version ordinateur » de « Plus » reste. `postcss.config.js` : les styles « grand écran » (md, lg, xl) ne s'appliquent pas quand le CRM est en version appli ; rien à faire de plus dans les pages.
+- Les captures iPad de la fiche App Store montrent la version ordinateur : gardées telles quelles (choix de Jonas).
+- Vérifié : tsc 0 erreur, build OK, 73 tests ; 12 écrans en 1032 × 1352 et 1376 × 1008, rien ne déborde ; aller-retour appli / ordinateur ; 14 pages du site et du CRM comparées avant / après (téléphone, ordinateur) : identiques ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPad.
+- Statut : en attente du go de Jonas.

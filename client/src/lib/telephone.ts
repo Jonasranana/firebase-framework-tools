@@ -16,6 +16,9 @@ export const versionOrdi = () => {
     return false;
   }
 };
+// Téléphone ou tablette (un iPad se présente comme un Mac, mais avec un écran tactile).
+export const appareilTactile = () =>
+  /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const changerVersion = (ordi: boolean) => {
   try {
     localStorage.setItem(CLE_ORDI, ordi ? "1" : "0");
