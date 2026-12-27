@@ -2,7 +2,7 @@ name: Compter les adresses (lecture seule)
 on:
   push:
     branches: [claude/optimistic-lamport-tc88wi]
-    paths: [.github/workflows/lire-mails.yml]
+    paths: [scripts/lire-mails.mjs, .github/workflows/lire-mails.yml]
 jobs:
   run:
     runs-on: ubuntu-latest
