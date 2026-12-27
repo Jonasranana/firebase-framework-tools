@@ -37,3 +37,13 @@ html.crm-appli body [class~="bg-[#f97316]"] { background-color: #1f4b7f; }
 html.crm-appli body [class~="bg-[#f97316]"]:active { background-color: #173a5e; }
 html.crm-appli body [class~="text-[#f97316]"] { color: #1f4b7f; }
 html.crm-appli header [aria-label="Chercher un client"] { width: 44px; height: 44px; background: rgb(255 255 255 / .14); border-color: transparent; color: #fff; }
+/* Même bandeau bleu en haut des écrans qui s'ouvrent par-dessus (bulle, fiche complète, nouveau client, formulaire). */
+html.crm-appli { --bandeau: 62px; }
+html.crm-appli [data-tete-tel] { min-height: 62px; background: #173a5e; border: 0; border-radius: 0 0 22px 22px; color: #fff; }
+html.crm-appli [data-tete-tel] :is(h1, h2, p, svg, button) { color: #fff !important; }
+html.crm-appli [data-tete-tel] p { opacity: .8; }
+html.crm-appli [data-tete-tel="bulle"] { margin: -16px -16px 0; padding: 12px 44px 12px 16px; }
+html.crm-appli [data-tete-tel="fiche"] { margin: -24px -24px 0; padding: 12px 48px 14px 20px; }
+html.crm-appli [role="dialog"]:has([data-tete-tel]) > button:last-child { color: #fff; opacity: 1; }
+html.crm-appli.crm-sombre [data-tete-tel], html.crm-appli.crm-sombre [role="dialog"]:has([data-tete-tel]) > button:last-child { filter: invert(1) hue-rotate(180deg); }
+html.crm-appli [data-tete-tel=""] { padding: 10px 48px 12px 16px; }

@@ -519,6 +519,7 @@ export default function AdminShell({
         page={page}
         activeItem={activeItem}
         title={title}
+        kind={kind}
         config={config}
         theme={theme}
         basculerTheme={basculerTheme}

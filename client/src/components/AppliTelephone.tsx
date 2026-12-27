@@ -3,8 +3,10 @@ import { ArrowLeft, Bell, CalendarDays, ChevronRight, ClipboardCheck, AlarmClock
 import "@/crm-telephone.css";
 import AppelTel, { FeuilleAppel, iconeAppel } from "@/components/AppelTel";
 import Avatar from "@/components/Avatar";
+import { TitreBandeau } from "@/components/Bandeau";
 import BrandLoader from "@/components/BrandLoader";
 import FeuilleBas from "@/components/FeuilleBas";
+import { VuesTel } from "@/components/ListeTel";
 import NotifsFeed from "@/components/NotifsFeed";
 import RappelRapide from "@/components/RappelRapide";
 import RechercheClient from "@/components/RechercheClient";
@@ -43,6 +45,7 @@ export default function AppliTelephone({
   page,
   activeItem,
   title,
+  kind,
   config,
   theme,
   basculerTheme,
@@ -56,6 +59,7 @@ export default function AppliTelephone({
   page: AdminPage;
   activeItem: SideItem | null;
   title: string;
+  kind: string;
   config: SideConfig;
   theme: Theme;
   basculerTheme: () => void;
@@ -99,6 +103,13 @@ export default function AppliTelephone({
   const surClients = page === "leads" && !activeItem?.board;
   const surListe = surClients && onglet === "liste";
   const surPlanning = (surClients && onglet === "agenda") || page === "planning";
+  // Tous les tableaux s'annoncent pareil : « Tableau », et son nom dessous.
+  const surTableau = surListe || activeItem?.kind === "view" || page === "praimy" || page === "bets";
+  const [titre, sous] = surTableau
+    ? ["Tableau", surListe ? "Pac Pac" : title.replace(/^[^A-Za-zÀ-ÿ0-9]+/, "").replace(/^Dossiers /, "")]
+    : surPlanning
+      ? ["Planning", page === "planning" ? "Chantiers" : "Rappels des clients"]
+      : [title, page === "renta" ? "Dépense et résultats" : kind];
   const chantiers = NEWS_VIEWERS.includes(email.toLowerCase());
 
   const aller = (p: AdminPage, item?: SideItem) => {
@@ -126,30 +137,24 @@ export default function AppliTelephone({
 
   return (
     <div className="min-h-[100dvh] bg-[#f6f7fb]" dir="ltr">
-      <header data-garder-couleurs="" className="sticky top-0 z-20 bg-[#173a5e] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-        <div className="flex h-[52px] items-center gap-1 px-3">
+      <header data-garder-couleurs="" className={`sticky top-0 z-20 bg-[#173a5e] text-white ${surTableau ? "" : "rounded-b-[22px]"}`} style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <div className="flex h-[62px] items-center gap-1 px-3">
           {!surListe && !surPlanning && (
             <button onClick={() => setCouche("plus")} aria-label="Retour" className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-white/15">
               <ArrowLeft size={22} />
             </button>
           )}
-          <h1 className="min-w-0 flex-1 truncate text-[21px] font-extrabold tracking-tight">{surListe ? "Clients" : surPlanning ? "Planning" : title}</h1>
-          {!surListe && <RechercheClient email={email} />}
+          <TitreBandeau titre={titre} sous={sous} />
+          {!surTableau && <RechercheClient email={email} />}
         </div>
         {surPlanning && chantiers && (
-          <div className="px-3 pb-2.5">
-            <div className="grid grid-cols-2 rounded-xl bg-white/[.14] p-1 text-[14px] font-bold">
-              {(
-                [
-                  ["Rappels", page === "leads", () => clients("agenda")],
-                  ["Chantiers", page === "planning", () => aller("planning")],
-                ] as const
-              ).map(([t, on, f]) => (
-                <button key={t} onClick={f} className={`h-9 rounded-lg ${on ? "bg-white text-[#1f4b7f] shadow-sm" : "text-white/85"}`}>
-                  {t}
-                </button>
-              ))}
-            </div>
+          <div className="px-3 pb-3.5">
+            <VuesTel
+              vues={[
+                { t: "Rappels", on: page === "leads", f: () => clients("agenda") },
+                { t: "Chantiers", on: page === "planning", f: () => aller("planning") },
+              ]}
+            />
           </div>
         )}
       </header>
@@ -161,8 +166,10 @@ export default function AppliTelephone({
       {/* Notifs et Plus : par-dessus la page, qui reste à sa place derrière. */}
       {couche && (
         <div className="tel-fondu fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-[#f6f7fb]" style={{ paddingBottom: "calc(5rem + env(safe-area-inset-bottom))" }}>
-          <div data-garder-couleurs="" className="sticky top-0 z-10 bg-[#173a5e] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-            <p className="flex h-[52px] items-center px-3 text-[21px] font-extrabold tracking-tight">{couche === "notifs" ? "Notifications" : "Plus"}</p>
+          <div data-garder-couleurs="" className="sticky top-0 z-10 rounded-b-[22px] bg-[#173a5e] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+            <div className="flex h-[62px] items-center px-3">
+              <TitreBandeau titre={couche === "notifs" ? "Notifications" : "Plus"} sous={couche === "notifs" ? (unread ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est lu") : "Toutes les pages et les réglages"} />
+            </div>
           </div>
           {couche === "notifs" && <EcranNotifs email={email} onOuvrir={(n) => (setCouche(""), openNotifTarget(n, (p) => aller(p as AdminPage)))} />}
           {couche === "plus" && (
@@ -258,9 +265,9 @@ function ChoixClient({ titre, onChoisir, onFermer }: { titre: string; onChoisir:
   }, [data, q]);
   return (
     <div data-plein-ecran="" className="tel-bas fixed inset-x-0 z-[52] flex flex-col bg-white text-gray-900" role="dialog" aria-label={titre}>
-      <div className="flex items-center gap-1 px-2 pt-2" style={{ paddingTop: "calc(.5rem + env(safe-area-inset-top))" }}>
-        <p className="min-w-0 flex-1 truncate pl-2 text-[19px] font-extrabold">{titre}</p>
-        <button onClick={onFermer} aria-label="Fermer" className="inline-flex h-11 w-11 items-center justify-center rounded-full active:bg-gray-100">
+      <div data-garder-couleurs="" className="flex h-[calc(62px+env(safe-area-inset-top))] shrink-0 items-center gap-1 rounded-b-[22px] bg-[#173a5e] pl-3 pr-1 text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <TitreBandeau titre={titre} sous="Pac Pac" />
+        <button onClick={onFermer} aria-label="Fermer" className="inline-flex h-11 w-11 items-center justify-center rounded-full active:bg-white/15">
           <X size={22} />
         </button>
       </div>

@@ -626,7 +626,7 @@ export const LeadSheet = ({
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="right" overlayClassName="bg-black/40" className="w-full sm:max-w-md overflow-y-auto data-[state=open]:duration-200 data-[state=closed]:duration-150" dir="ltr" onOpenAutoFocus={(e) => !creating && e.preventDefault()}>
-        <SheetHeader className="text-left">
+        <SheetHeader data-tete-tel="fiche" className="text-left">
           <SheetTitle>{creating ? "Nouveau lead" : lead?.name || "Fiche lead"}</SheetTitle>
           <SheetDescription>
             {creating
