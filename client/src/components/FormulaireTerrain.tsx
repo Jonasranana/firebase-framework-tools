@@ -449,7 +449,7 @@ export default function FormulaireTerrain({
             <p className="text-lg font-bold text-gray-800">{def.nom} : c'est envoyé</p>
             <p className="text-sm text-gray-600">
               {libre
-                ? "Le PDF et les photos sont enregistrés. Retrouvez-les dans la page Terrain, « Derniers formulaires »."
+                ? "Le PDF et les photos sont enregistrés. Retrouvez-les dans la page Formulaires, « Derniers formulaires »."
                 : "Le PDF et les photos sont dans les Documents de la fiche."}
               {!libre && def.caseFinale && caseCochee ? " La fiche est passée en « Installé »." : ""}
             </p>

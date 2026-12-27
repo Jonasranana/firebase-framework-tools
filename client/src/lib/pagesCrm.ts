@@ -25,10 +25,10 @@ export function pagesCachees(email: string): AdminPageKey[] {
   const e = email.toLowerCase();
   if (DEMO) return PAGES_DEMO_CACHEES;
   return [
-    "loan",
+    // Réunie dans « Publicité », onglet Équipe.
     "stats",
     ...PAGES_RETIREES,
-    ...(TOTALS_VIEWERS.includes(e) ? [] : (["marges"] as const)),
+    ...(TOTALS_VIEWERS.includes(e) ? [] : (["marges", "loan"] as const)),
     ...(NEWS_VIEWERS.includes(e) ? [] : (["actus", "planning", "rge"] as const)),
     ...(RENTA_VIEWERS.includes(e) ? [] : (["renta"] as const)),
     ...(estJonas(e) ? [] : PAGES_JONAS),
@@ -51,6 +51,6 @@ export function pagesHorsMenu(config: SideConfig, email: string, pagesDuMenu: Ad
       !cachees.includes(i.page) &&
       !PAGES_ARCHIVES.includes(i.page) &&
       !rangees.has(i.id) &&
-      !(!config.menu?.length && pagesDuMenu.includes(i.page)),
+      !pagesDuMenu.includes(i.page),
   );
 }

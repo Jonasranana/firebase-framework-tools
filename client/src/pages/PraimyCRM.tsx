@@ -303,7 +303,7 @@ export default function PraimyCRM({ email }: { email: string }) {
     <>
       <LibelleBarre>Vue</LibelleBarre>
       <button onClick={() => choisir("praimy")} className={ongletClasse(vue === "praimy")}>
-        Dossiers PRAIMY
+        Dossiers
       </button>
       <button onClick={() => choisir("suivi")} className={ongletClasse(vue === "suivi")}>
         Suivi des poses

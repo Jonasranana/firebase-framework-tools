@@ -1,3 +1,4 @@
+import { PAGE_TITLES } from "@/lib/menuCrm";
 import { useEffect, useMemo, useState } from "react";
 import { BarrePage, LibelleBarre, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import { Monitor, Smartphone } from "lucide-react";
@@ -12,22 +13,7 @@ import { memberName, useTeam } from "@/lib/crmTeam";
 // ─────────────────────────────────────────────────────────────────────────
 type Jour = { id: string; email: string; jour: string; connexions?: number; ordi?: number; tel?: number; minutes?: number; pages?: Record<string, number>; derniere?: { toDate?: () => Date } };
 
-const NOMS_PAGES: Record<string, string> = {
-  leads: "Pac Pac",
-  praimy: "PRAIMY",
-  marges: "Marges",
-  bareme: "Barème",
-  planning: "Planning",
-  loan: "Nos poseurs",
-  renta: "Pub Meta",
-  stats: "Équipe & leads",
-  bets: "BETS",
-  documents: "Documents",
-  actus: "Actualités",
-  corbeille: "Corbeille",
-  equipe: "Équipe",
-  activite: "Activité",
-};
+const NOMS_PAGES: Record<string, string> = PAGE_TITLES;
 const PERIODES: [string, number][] = [
   ["Aujourd'hui", 1],
   ["7 jours", 7],

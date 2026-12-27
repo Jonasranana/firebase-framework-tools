@@ -116,7 +116,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
     return m;
   }, [clients, types, admin]);
 
-  // Poses placées dans « Nos poseurs » : en pointillé, tant que la fiche n'a pas cette date.
+  // Poses placées dans « Poseurs » : en pointillé, tant que la fiche n'a pas cette date.
   const loanParJour = useMemo(() => {
     const m = new Map<string, PrevuLoan[]>();
     if (!voirLoan) return m;
@@ -374,7 +374,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
               <button
                 onClick={() => setVoirLoan(!voirLoan)}
                 className={`flex items-center gap-1.5 rounded-md px-2 py-1 hover:bg-gray-50 ${voirLoan ? "text-gray-700" : "text-gray-300"}`}
-                title="Poses placées dans « Nos poseurs », pas encore inscrites dans la fiche"
+                title="Poses placées dans « Poseurs », pas encore inscrites dans la fiche"
               >
                 <i className="h-2 w-2 rounded-full border border-dashed border-gray-400" /> Prévu (nos poseurs)
               </button>
@@ -603,7 +603,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan }: { e
                         <span className="font-extrabold text-gray-900 truncate">{p.client}</span>
                         <span className="ml-auto text-xs text-gray-500 truncate">{p.ville}</span>
                       </div>
-                      <p className="mt-1 text-xs text-gray-600">Pose placée dans « Nos poseurs », pas encore inscrite dans la fiche.</p>
+                      <p className="mt-1 text-xs text-gray-600">Pose placée dans « Poseurs », pas encore inscrite dans la fiche.</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {l ? (
                           <>

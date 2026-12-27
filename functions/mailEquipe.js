@@ -264,7 +264,7 @@ function htmlSemaine({ periode, tuiles, pasAppeles, creneaux, raisons, personnes
   <tr><td style="padding:4px 14px 0 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${POLICE} font-size:15px; line-height:1.4; color:${NAVY};">
     <tr>${["", "Actions", "Intéressés", "Propals", "NRP"].map((t, i) => cel(t, !i, true)).join("")}</tr>${personnes.map((p) => `
     <tr>${[p.nom, p.actions, p.interesses, p.propals, p.nrp].map((v, i) => cel(v, !i)).join("")}</tr>`).join("")}
-  </table></td></tr>` : ""}${boutonBas("https://ip5energie.fr/admin#renta", "Ouvrir Pub Meta")}`,
+  </table></td></tr>` : ""}${boutonBas("https://ip5energie.fr/admin#renta", "Ouvrir Publicité")}`,
   });
 }
 

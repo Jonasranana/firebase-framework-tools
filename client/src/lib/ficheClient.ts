@@ -104,8 +104,8 @@ export function lieuxDe(l: Lead, email: string, groupes: LeadGroup[] = groupesPa
     const g = groupes.find((x) => x.id === l.group) ?? groupes[0];
     out.push({ label: `Pac Pac · ${g?.title ?? ""}`, page: "leads", recherche: l.name || l.phone });
   }
-  if (direction && (String(l.fields.refPraimy ?? "").trim() || l.praimyClientId)) out.push({ label: "Dossier PRAIMY", page: "praimy", recherche: String(l.fields.refPraimy ?? "").trim() || l.name });
-  if (direction && estBets(l)) out.push({ label: "Dossier BETS", page: "bets", recherche: l.name || l.phone });
+  if (direction && (String(l.fields.refPraimy ?? "").trim() || l.praimyClientId)) out.push({ label: "PRAIMY", page: "praimy", recherche: String(l.fields.refPraimy ?? "").trim() || l.name });
+  if (direction && estBets(l)) out.push({ label: "BETS", page: "bets", recherche: l.name || l.phone });
   if (NEWS_VIEWERS.includes(mail)) {
     const jour = (v: unknown) => {
       const m = String(v ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
