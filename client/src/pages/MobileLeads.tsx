@@ -209,7 +209,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
 
         <div className="grid grid-cols-4 gap-2">
           {tel ? (
-            <a href={tel} className={`${action} bg-[#1f4b7f] text-white`}>
+            <a href={tel} className={`${action} bg-[#0f8a5f] text-white`}>
               <Phone size={22} />
               Appeler
             </a>
@@ -234,7 +234,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
           <div className={`rounded-2xl px-4 py-2.5 flex items-center gap-2 text-[15px] font-semibold ${late ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
             <BellRing size={18} className="shrink-0" />
             <span className="min-w-0 flex-1">{late ? "En retard : " : "Rappel "}{rappelShort(lead.rappelLe, time)}</span>
-            <button onClick={() => onPatch(lead.id, { __rappelFait: true })} className="h-10 shrink-0 rounded-xl bg-[#15883e] text-white text-[14px] font-bold px-4 active:bg-[#0f6b30]">
+            <button onClick={() => onPatch(lead.id, { __rappelFait: true })} className="h-10 shrink-0 rounded-xl bg-[#0f8a5f] text-white text-[14px] font-bold px-4 active:bg-[#0b6e4b]">
               Fait
             </button>
           </div>
@@ -548,7 +548,7 @@ const Droite = ({ l, onEtiquette }: { l: Lead; onEtiquette: (id: string) => void
       </button>
       {tel && (
         <a href={tel} aria-label={`Appeler ${l.name || "ce client"}`} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:opacity-70">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1f4b7f] text-white">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0f8a5f] text-white">
             <Phone size={17} fill="currentColor" strokeWidth={0} />
           </span>
         </a>
