@@ -77,9 +77,9 @@ export default function AppliTelephone({
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     const avant = meta?.getAttribute("content") ?? "";
-    meta?.setAttribute("content", theme === "sombre" ? "#1a1a1a" : "#ffffff");
+    meta?.setAttribute("content", "#173a5e");
     return () => meta?.setAttribute("content", avant);
-  }, [theme]);
+  }, []);
   useClavier();
   useSansZoom();
 
@@ -126,26 +126,26 @@ export default function AppliTelephone({
 
   return (
     <div className="min-h-[100dvh] bg-[#f6f7fb]" dir="ltr">
-      <header className="sticky top-0 z-20 border-b border-[#eceef3] bg-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <header data-garder-couleurs="" className="sticky top-0 z-20 bg-[#173a5e] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="flex h-[52px] items-center gap-1 px-3">
           {!surListe && !surPlanning && (
-            <button onClick={() => setCouche("plus")} aria-label="Retour" className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-gray-100">
+            <button onClick={() => setCouche("plus")} aria-label="Retour" className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-white/15">
               <ArrowLeft size={22} />
             </button>
           )}
-          <h1 className="min-w-0 flex-1 truncate text-[21px] font-extrabold tracking-tight text-[#1f2430]">{surListe ? "Clients" : surPlanning ? "Planning" : title}</h1>
+          <h1 className="min-w-0 flex-1 truncate text-[21px] font-extrabold tracking-tight">{surListe ? "Clients" : surPlanning ? "Planning" : title}</h1>
           {!surListe && <RechercheClient email={email} />}
         </div>
         {surPlanning && chantiers && (
           <div className="px-3 pb-2.5">
-            <div className="grid grid-cols-2 rounded-xl bg-[#eef1f5] p-1 text-[14px] font-bold">
+            <div className="grid grid-cols-2 rounded-xl bg-white/[.14] p-1 text-[14px] font-bold">
               {(
                 [
                   ["Rappels", page === "leads", () => clients("agenda")],
                   ["Chantiers", page === "planning", () => aller("planning")],
                 ] as const
               ).map(([t, on, f]) => (
-                <button key={t} onClick={f} className={`h-9 rounded-lg ${on ? "bg-white text-[#1f4b7f] shadow-sm" : "text-gray-500"}`}>
+                <button key={t} onClick={f} className={`h-9 rounded-lg ${on ? "bg-white text-[#1f4b7f] shadow-sm" : "text-white/85"}`}>
                   {t}
                 </button>
               ))}
@@ -160,7 +160,10 @@ export default function AppliTelephone({
 
       {/* Notifs et Plus : par-dessus la page, qui reste à sa place derrière. */}
       {couche && (
-        <div className="tel-fondu fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-[#f6f7fb]" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "calc(5rem + env(safe-area-inset-bottom))" }}>
+        <div className="tel-fondu fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-[#f6f7fb]" style={{ paddingBottom: "calc(5rem + env(safe-area-inset-bottom))" }}>
+          <div data-garder-couleurs="" className="sticky top-0 z-10 bg-[#173a5e] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+            <p className="flex h-[52px] items-center px-3 text-[21px] font-extrabold tracking-tight">{couche === "notifs" ? "Notifications" : "Plus"}</p>
+          </div>
           {couche === "notifs" && <EcranNotifs email={email} onOuvrir={(n) => (setCouche(""), openNotifTarget(n, (p) => aller(p as AdminPage)))} />}
           {couche === "plus" && (
             <EcranPlus email={email} userName={userName} config={config} theme={theme} basculerTheme={basculerTheme} aller={aller} onSignOut={onSignOut} actif={activeItem?.id ?? page} />
@@ -172,7 +175,7 @@ export default function AppliTelephone({
         <div className="grid h-[60px] grid-cols-5 items-center">
           {BARRE.map(({ k, t, I, n, f }) =>
             k === "+" ? (
-              <button key={k} onClick={f} aria-label="Ajouter" className="mx-auto inline-flex h-[50px] w-[50px] items-center justify-center rounded-full bg-[#f97316] text-white shadow-md transition-transform active:scale-95">
+              <button key={k} onClick={f} aria-label="Ajouter" className="mx-auto inline-flex h-[50px] w-[50px] items-center justify-center rounded-full bg-[#1f4b7f] text-white shadow-md transition-transform active:scale-95">
                 <I size={27} strokeWidth={2.75} />
               </button>
             ) : (
@@ -445,7 +448,7 @@ function EcranPlus({
 
 // Version ordinateur affichée sur un téléphone : gros bouton pour revenir à l'appli.
 export const RetourAppli = () => (
-  <button onClick={() => changerVersion(false)} className="fixed bottom-8 right-8 z-[70] rounded-full bg-[#f97316] px-10 py-6 text-[34px] font-extrabold text-white shadow-2xl active:bg-[#ea580c]" dir="ltr">
+  <button onClick={() => changerVersion(false)} className="fixed bottom-8 right-8 z-[70] rounded-full bg-[#1f4b7f] px-10 py-6 text-[34px] font-extrabold text-white shadow-2xl active:bg-[#173a5e]" dir="ltr">
     Revenir à l'appli
   </button>
 );

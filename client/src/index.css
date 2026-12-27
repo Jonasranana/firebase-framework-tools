@@ -356,6 +356,9 @@ html.crm-v2 ::-webkit-scrollbar-thumb:hover, html.crm-v2 ::-webkit-scrollbar-thu
   --brand-or: #fde68a;
 }
 
+/* Voile derrière les fenêtres du CRM : plus léger, on garde la page en vue. */
+html.crm-v2 .bg-black\/80 { background-color: rgb(15 23 42 / 0.45); }
+
 /* ── Mode sombre du CRM (classe crm-sombre sur <html>, posée par AdminShell) ──
    Toute la page est inversée (clair ↔ sombre, mêmes teintes), puis photos, vidéos et cartes
    sont remises à l'endroit. Couvre toutes les pages, fenêtres et menus du CRM. */
@@ -366,8 +369,6 @@ html.crm-sombre video,
 html.crm-sombre canvas,
 html.crm-sombre iframe,
 html.crm-sombre [data-garder-couleurs],
-/* Voile derrière les fenêtres du CRM : plus léger, on garde la page en vue. */
-html.crm-v2 .bg-black\/80 { background-color: rgb(15 23 42 / 0.45); }
 html.crm-sombre .bg-black\/20,
 html.crm-sombre .bg-black\/30,
 html.crm-sombre .bg-black\/40,

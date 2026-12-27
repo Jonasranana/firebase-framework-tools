@@ -31,3 +31,9 @@ html.crm-appli:not(.crm-clavier) [data-plein-ecran="bulle"] { padding-bottom: en
 /* Lignes de la liste : le téléphone ne dessine que ce qui est à l'écran. */
 .tel-ligne { content-visibility: auto; contain-intrinsic-size: auto 66px; }
 @media (prefers-reduced-motion: reduce) { .tel-droite, .tel-bas, .tel-fondu, .tel-barre { animation: none; transition: none; } }
+
+/* L'appli est en bleu IP5 (demande de Jonas du 27/12) : les boutons orange du CRM y deviennent bleus. L'ordinateur ne change pas. */
+html.crm-appli body [class~="bg-[#f97316]"] { background-color: #1f4b7f; }
+html.crm-appli body [class~="bg-[#f97316]"]:active { background-color: #173a5e; }
+html.crm-appli body [class~="text-[#f97316]"] { color: #1f4b7f; }
+html.crm-appli header [aria-label="Chercher un client"] { width: 44px; height: 44px; background: rgb(255 255 255 / .14); border-color: transparent; color: #fff; }

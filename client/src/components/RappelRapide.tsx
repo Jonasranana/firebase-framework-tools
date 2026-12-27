@@ -63,7 +63,7 @@ export default function RappelRapide({ lead, onSave, onFermer }: { lead: Lead; o
       <button
         onClick={() => enregistrer(jour, heure)}
         disabled={!jour || !heure || envoi}
-        className="mt-4 h-[52px] w-full rounded-2xl bg-[#f97316] text-[16px] font-extrabold text-white active:bg-[#ea580c] disabled:opacity-40"
+        className="mt-4 h-[52px] w-full rounded-2xl bg-[#1f4b7f] text-[16px] font-extrabold text-white active:bg-[#173a5e] disabled:opacity-40"
       >
         {envoi ? "Enregistrement…" : jour && heure ? `Rappeler ${rappelShort(jour, heure).replace(/^./, (c) => c.toLowerCase())}` : "Choisissez un jour et une heure"}
       </button>
