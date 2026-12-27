@@ -5,7 +5,7 @@
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
 - **Pac Pac : vérifier avant chaque mise en ligne** (demande de Jonas du 8/12, « trop de problèmes à chaque modification ») : aperçu Tableau ET Liste avec fiches fictives, couleurs de ligne présentes (`data-age` vert / orange / rouge), aucune erreur dans la console. Couleurs de ligne : une seule règle, `couleurLigne` / `dateEtiquette` dans `client/src/lib/crm.ts`, utilisée par les deux vues ; ne pas la recopier ailleurs.
 - **Mise en page : tout l'écran, sans surcharge** (demande de Jonas du 15/12, pour le CRM et le site) : sur ordinateur, chaque page utilise toute la largeur de l'écran (pas de colonne étroite `max-w-3xl … mx-auto` pour une page entière), avec seulement l'essentiel à l'écran : retirer ce qui ne sert pas. Sur téléphone, mise en page pensée pour le mobile. Vérifier les deux (ordinateur 1440 et 1920 px, iPhone) avant chaque mise en ligne.
-- **Couleurs du CRM** (demande de Jonas du 11/12, pour tout le CRM) : le CRM reste surtout en bleu (`#1f4b7f`). Les boutons importants, qui doivent se voir (ajouter, ouvrir, action principale demandée par Jonas), sont en **orange** : `bg-[#f97316] hover:bg-[#ea580c] text-white`. Pas d'orange pour le reste.
+- **Couleurs du CRM** (demande de Jonas du 11/12, pour tout le CRM) : le CRM reste surtout en bleu (`#1f4b7f`). Les boutons importants, qui doivent se voir (ajouter, ouvrir, action principale demandée par Jonas), sont en **orange** : `bg-[#f97316] hover:bg-[#ea580c] text-white`. Pas d'orange pour le reste. **Exception (27/12) : l'appli du téléphone et de la tablette est toute en bleu**, `client/src/crm-telephone.css` y passe ces boutons en bleu tout seul.
 
 ## Journal de reprise Codex et Claude
 
@@ -1501,9 +1501,20 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - 27/12 : correction des dates mise en ligne (go de Jonas), PR 585, version `b09ca33`, déploiement n° 704. Build 13 validé par Jonas dans GitHub, envoi à Apple en cours. Captures de l'iPad relancées.
 - 27/12 : **build 13 (version 1.0) envoyé à Apple** (lancement n° 13, validé par Jonas), dans le groupe « Équipe IP5 » et choisi dans la fiche. 3 captures iPad bonnes (n° 14, en français, case de date corrigée visible) et envoyées à Jonas. Reste : essai sur un vrai appareil, clé APNs dans Firebase, statut commerçant, puis envoi à Apple avec l'accord de Jonas.
 
-### 2026-12-27 — CRM sur iPad : l'appli du téléphone par défaut (préparé, pas en ligne)
+### 2026-12-27 — CRM sur iPad : l'appli du téléphone par défaut 
 
 - Demande de Jonas : sur iPad, s'ouvrir comme sur le téléphone, et choisir la version ordinateur dans les réglages. `client/src/hooks/use-mobile.tsx` et `appareilTactile` (`client/src/lib/telephone.ts`) : toutes les tablettes et tous les téléphones, debout ou couchés. Réglage « Version du CRM » (Appli / Ordinateur) dans Paramètres, dans les deux versions ; le bouton « Version ordinateur » de « Plus » reste. `postcss.config.js` : les styles « grand écran » (md, lg, xl) ne s'appliquent pas quand le CRM est en version appli ; rien à faire de plus dans les pages.
 - Les captures iPad de la fiche App Store montrent la version ordinateur : gardées telles quelles (choix de Jonas).
 - Vérifié : tsc 0 erreur, build OK, 73 tests ; 12 écrans en 1032 × 1352 et 1376 × 1008, rien ne déborde ; aller-retour appli / ordinateur ; 14 pages du site et du CRM comparées avant / après (téléphone, ordinateur) : identiques ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPad.
+- Statut : « Oui » de Jonas du 27/12, PR 586, version `c6c236a`, déploiement n° 705, contrôlé sur le vrai site avec un iPad simulé.
+
+### 2026-12-27 — Appli du CRM : accueil refait, tout en bleu IP5 (préparé, pas en ligne)
+
+- Demande de Jonas. `client/src/pages/MobileLeads.tsx` : l'étiquette et l'appel forment un seul bouton arrondi en deux zones (à gauche l'étiquette en couleur douce, à droite le rond vert `#0f8a5f` pour appeler, vert demandé par Jonas), dans Clients et Rappels. La note « ⭐ 95 » devient un mot : « Bon profil » (70 et plus), « À vérifier » (45 et plus), « Profil faible » ; la fiche en donne les raisons (« propriétaire, maison, chauffage fioul »). Calcul de la note inchangé.
+- `AppliTelephone.tsx`, `RappelRapide.tsx`, `crm-telephone.css` : haut de l'appli bleu nuit (même bleu que la barre d'état de l'appli iPhone), bouton « + » et tous les boutons orange en bleu, titre en haut de « Notifications » et « Plus ». Ordinateur inchangé.
+- Même bandeau bleu sur tous les écrans (`client/src/components/Bandeau.tsx`) : titre en gros, dessous ce que c'est. Les tableaux s'annoncent tous « Tableau » puis « Pac Pac », « PRAIMY », « BETS » ou le nom du tableau ajouté. Aussi sur la fiche, la bulle, la fiche complète, « Nouveau client », Notifications et Plus.
+- Même présentation pour tous les tableaux (`client/src/components/ListeTel.tsx`, à réutiliser pour tout nouveau tableau dans l'appli) : recherche, filtres, groupes, une ligne par client. Dossiers PRAIMY et Suivi des poses étaient encore des tableaux d'ordinateur sur téléphone ; un dossier touché s'ouvre en bas de l'écran avec les étapes à cocher.
+- Défaut corrigé (`client/src/index.css`) : une règle insérée au milieu d'une autre inversait les couleurs des photos en mode sombre, aussi sur ordinateur.
+- Vérifié : tsc 0 erreur, build OK, 73 tests ; 390 px clair et sombre, 360 px, 12 écrans sur iPad debout et couché, étiquette changée et numéro d'appel, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai iPhone.
+- Les captures de la fiche App Store montrent l'ancien style.
 - Statut : en attente du go de Jonas.

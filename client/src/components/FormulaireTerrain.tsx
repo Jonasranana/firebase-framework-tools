@@ -416,7 +416,7 @@ export default function FormulaireTerrain({
   const corps = (
       <>
         <div className={`${dansLaPage ? "" : "sticky top-0 z-10 "}shrink-0 bg-white border-b border-[#e6eaf2]`}>
-          <div className="px-4 pt-3 pb-2 flex items-center gap-2.5">
+          <div data-tete-tel={dansLaPage ? undefined : ""} className="px-4 pt-3 pb-2 flex items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1f4b7f] text-white">
               <ClipboardCheck size={18} />
             </span>

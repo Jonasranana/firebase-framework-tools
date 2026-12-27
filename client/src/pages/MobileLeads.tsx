@@ -1,9 +1,11 @@
 import { noteLead } from "@/lib/noteLead";
-import ArriveeBadge from "@/components/ArriveeBadge";
+import { arrivee } from "@/components/ArriveeBadge";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { AlarmClock, ArrowLeft, BellRing, CalendarPlus, Check, ChevronDown, ChevronRight, FileText, MessageSquareText, Phone, Search, Send, UserRound, X } from "lucide-react";
+import { AlarmClock, ArrowLeft, BellRing, CalendarPlus, Check, ChevronDown, ChevronRight, FileText, MessageSquareText, Phone, Send, UserRound } from "lucide-react";
 import { ChoixAppel } from "@/components/AppelTel";
+import { TitreBandeau } from "@/components/Bandeau";
+import { Capsule, GroupeTel, TeteListe, doux, puceTel } from "@/components/ListeTel";
 import FeuilleBas from "@/components/FeuilleBas";
 import RappelRapide from "@/components/RappelRapide";
 import { enregistrerFicheSimple, majTel, useRetour } from "@/lib/telephone";
@@ -25,16 +27,12 @@ import { IaAnalyseButton, IaBubble, canUseIa, isIaNote, useIaFiches } from "@/co
 // Tout passe par les mêmes enregistrements que le tableau (rien n'est dupliqué).
 // ─────────────────────────────────────────────────────────────────────────
 
-// Petite note du lead (sur 99) dans la liste : qui appeler en premier.
-const NoteBadge = ({ lead }: { lead: Lead }) => {
+// Qualité du lead en un mot, au lieu d'une note sur 99 (demande de Jonas du 27/12). Mêmes seuils que la colonne « Note ».
+const profilDe = (lead: Lead) => {
   const x = noteLead(lead);
   if (!x) return null;
-  const cls = x.n >= 70 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : x.n >= 45 ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-gray-50 text-gray-500 border-gray-200";
-  return (
-    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[11px] font-extrabold ${cls}`} title={x.raisons.join(" · ")}>
-      ⭐ {x.n}
-    </span>
-  );
+  const [mot, couleur] = x.n >= 70 ? ["Bon profil", "#12733a"] : x.n >= 45 ? ["À vérifier", "#a35b00"] : ["Profil faible", "#6b7280"];
+  return { mot, couleur, raisons: x.raisons.map((r) => r.replace(/^[+-]?\d+ /, "")) };
 };
 
 const DAY = 86400000;
@@ -149,6 +147,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
   const [sending, setSending] = useState(false);
   const f = lead.fields;
   const tel = telHref(lead.phone);
+  const profil = profilDe(lead);
   const time = f[RAPPEL_HEURE_KEY] ?? "";
   const late = !!lead.rappelLe && rappelEnRetard(lead.rappelLe, time);
   const iaFiches = useIaFiches();
@@ -176,16 +175,12 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
 
   return (
     <div data-plein-ecran="" data-fiche-tel="" className="tel-droite fixed inset-x-0 z-50 bg-[#f6f7fb] overflow-y-auto overscroll-contain" dir="ltr" style={{ touchAction: "pan-y" }}>
-      <div className="sticky top-0 z-10 bg-white border-b border-[#eceef3]" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-        <div className="flex items-center h-[52px] px-1">
-          <button onClick={onClose} aria-label="Retour" className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-full active:bg-gray-100">
+      <div data-garder-couleurs="" className="sticky top-0 z-10 rounded-b-[22px] bg-[#173a5e] text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <div className="flex h-[62px] items-center px-1">
+          <button onClick={onClose} aria-label="Retour" className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-full active:bg-white/15">
             <ArrowLeft size={22} />
           </button>
-          <span className="min-w-0 flex-1 truncate text-[18px] font-extrabold text-[#1f2430]">{lead.name || "Sans nom"}</span>
-          {(() => {
-            const x = noteLead(lead);
-            return x ? <span className="mr-3 shrink-0 text-[14px] font-bold text-gray-500" title={x.raisons.join(" · ")}>⭐ {x.n}</span> : null;
-          })()}
+          <TitreBandeau titre={lead.name || "Sans nom"} sous={["Fiche client", groups.find((g) => g.id === groupId)?.title].filter(Boolean).join(" · ")} />
         </div>
       </div>
 
@@ -193,16 +188,22 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
         <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4">
           {lead.phone && <p className="text-[22px] font-extrabold tracking-tight text-gray-900">{formatPhone(lead.phone)}</p>}
           <p className="text-[14.5px] text-gray-500">{[lead.postalCode, lead.city].filter(Boolean).join(" ") || "Ville inconnue"}{revenuADemander(lead) ? " · revenu à demander" : ""}</p>
+          {profil && (
+            <p className="mt-1 text-[14.5px] text-gray-500">
+              <span className="font-bold" style={{ color: profil.couleur }}>{profil.mot}</span>
+              {profil.raisons.length > 0 && ` : ${profil.raisons.join(", ")}`}
+            </p>
+          )}
           {/* L'étiquette se change en la touchant. */}
-          <button onClick={() => setEtiquettes(true)} aria-label="Changer l'étiquette" className="mt-3 flex h-12 w-full items-center justify-between rounded-xl px-4 text-[16px] font-extrabold text-white" style={{ background: etiquette?.hex ?? "#9ca3af" }}>
-            <span className="truncate" style={{ textShadow: "0 1px 2px rgba(0,0,0,.35)" }}>{statusInfo(lead.status).label || "Sans étiquette"}</span>
+          <button onClick={() => setEtiquettes(true)} aria-label="Changer l'étiquette" className="mt-3 flex h-12 w-full items-center justify-between rounded-xl px-4 text-[16px] font-extrabold active:opacity-70" style={doux(etiquette?.hex)}>
+            <span className="truncate">{statusInfo(lead.status).label || "Sans étiquette"}</span>
             <ChevronDown size={20} className="shrink-0" />
           </button>
         </div>
 
         <div className="grid grid-cols-4 gap-2">
           {tel ? (
-            <a href={tel} className={`${action} bg-[#15883e] text-white`}>
+            <a href={tel} className={`${action} bg-[#0f8a5f] text-white`}>
               <Phone size={22} />
               Appeler
             </a>
@@ -227,7 +228,7 @@ const LeadScreen = ({ lead, email, etapeCol, onMoveEtape, groups, groupId, onGro
           <div className={`rounded-2xl px-4 py-2.5 flex items-center gap-2 text-[15px] font-semibold ${late ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
             <BellRing size={18} className="shrink-0" />
             <span className="min-w-0 flex-1">{late ? "En retard : " : "Rappel "}{rappelShort(lead.rappelLe, time)}</span>
-            <button onClick={() => onPatch(lead.id, { __rappelFait: true })} className="h-10 shrink-0 rounded-xl bg-[#15883e] text-white text-[14px] font-bold px-4 active:bg-[#0f6b30]">
+            <button onClick={() => onPatch(lead.id, { __rappelFait: true })} className="h-10 shrink-0 rounded-xl bg-[#0f8a5f] text-white text-[14px] font-bold px-4 active:bg-[#0b6e4b]">
               Fait
             </button>
           </div>
@@ -523,46 +524,31 @@ const ChoixEtiquette = ({ lead, onStatus, onFermer }: { lead: Lead; onStatus: Pr
   </FeuilleBas>
 );
 
-// À droite de chaque client, partout pareil : son étiquette (on la touche pour la changer), puis l'appel.
+// À droite de chaque client : son étiquette (on la touche pour la changer) et l'appel.
 const Droite = ({ l, onEtiquette }: { l: Lead; onEtiquette: (id: string) => void }) => {
   const s = LEAD_STATUSES.find((x) => x.key === l.status);
-  const tel = telHref(l.phone);
-  return (
-    <>
-      <button
-        onClick={() => onEtiquette(l.id)}
-        aria-label={`Étiquette de ${l.name || "ce client"} : ${s?.label || "aucune"}`}
-        className={`flex h-11 w-[98px] shrink-0 items-center justify-center rounded-full px-2.5 text-center text-[12px] font-bold leading-[1.1] active:opacity-80 ${s?.label ? "text-white" : "border border-dashed border-gray-300 text-gray-500"}`}
-        style={s?.label ? { background: s.hex, textShadow: "0 1px 2px rgba(0,0,0,.35)" } : undefined}
-      >
-        <span className="line-clamp-2 break-words">{s?.label || "Étiquette"}</span>
-      </button>
-      {tel ? (
-        <a href={tel} aria-label={`Appeler ${l.name || "ce client"}`} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#15883e] text-white active:bg-[#0f6b30]">
-          <Phone size={20} />
-        </a>
-      ) : (
-        <span className="w-11 shrink-0" />
-      )}
-    </>
-  );
+  return <Capsule texte={s?.label ?? ""} hex={s?.label ? s.hex : undefined} nom={l.name} phone={l.phone} onTexte={() => onEtiquette(l.id)} />;
 };
 
 // Une ligne de la liste : le client à gauche, son étiquette puis l'appel à droite (demande de Jonas du 26/12).
 // Gardée telle quelle tant que la fiche ne change pas : la liste reste fluide.
 const LigneClient = memo(function LigneClient({ l, onOpen, onEtiquette }: { l: Lead; onOpen: (id: string) => void; onEtiquette: (id: string) => void }) {
   const late = !!l.rappelLe && rappelEnRetard(l.rappelLe, l.fields[RAPPEL_HEURE_KEY] ?? "");
+  const profil = profilDe(l);
+  const quand = arrivee(l.createdAt)?.court.replace("Auj.", "auj.").replace("Hier", "hier");
   return (
     <div className="tel-ligne flex items-center gap-2 pr-2.5">
       <button onClick={() => onOpen(l.id)} className="flex min-h-[68px] min-w-0 flex-1 flex-col justify-center gap-1 py-2 pl-3.5 text-left active:bg-[#f1f5fa]">
         <span className="flex w-full items-center gap-1.5">
           <span className="min-w-0 truncate text-[16px] font-bold leading-tight text-gray-900">{l.name || "Sans nom"}</span>
-          {l.rappelLe && <BellRing size={15} className={`shrink-0 ${late ? "text-[#dc2626]" : "text-[#d97706]"}`} />}
+          {l.rappelLe && <BellRing size={15} className={`shrink-0 ${late ? "text-[#dc2626]" : "text-[#3576b5]"}`} />}
         </span>
-        <span className="flex w-full items-center gap-1.5 overflow-hidden">
-          <NoteBadge lead={l} />
-          <ArriveeBadge createdAt={l.createdAt} compact />
-          <span className="min-w-0 truncate text-[13px] text-gray-500">{l.city}</span>
+        <span className="flex w-full items-center gap-1.5 whitespace-nowrap text-[13px] text-gray-500">
+          {profil && <span className="shrink-0 font-bold" style={{ color: profil.couleur }}>{profil.mot}</span>}
+          {profil && l.city && <span aria-hidden>·</span>}
+          {l.city && <span className="min-w-0 truncate">{l.city}</span>}
+          {quand && (profil || l.city) && <span aria-hidden>·</span>}
+          {quand && <span className="shrink-0">{quand}</span>}
         </span>
       </button>
       <Droite l={l} onEtiquette={onEtiquette} />
@@ -622,7 +608,6 @@ export default function MobileLeads(props: Props) {
 
   const seul = parGroupeListe.find((x) => x.g.id === groupe);
   const visibles = seul ? [seul] : parGroupeListe;
-  const puce = (on: boolean) => `inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-bold ${on ? "border-[#1f4b7f] bg-[#1f4b7f] text-white" : "border-[#e0e5ec] bg-white text-gray-700"}`;
   const choisirGroupe = (id: string) => {
     setGroupe(id);
     window.scrollTo({ top: 0 });
@@ -634,30 +619,16 @@ export default function MobileLeads(props: Props) {
 
       {tab === "liste" && (
       <>
-      <div className="sticky z-10 -mx-2 -mt-2 bg-[#f6f7fb] px-2 pb-2.5 pt-2" style={{ top: "calc(52px + env(safe-area-inset-top))" }}>
-        <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              value={query}
-              onChange={(e) => onQuery(e.target.value)}
-              placeholder="Nom, téléphone, ville"
-              aria-label="Chercher un client"
-              enterKeyHint="search"
-              className="h-12 w-full text-base bg-white border border-[#e0e5ec] rounded-2xl pl-11 pr-10 outline-none focus:border-[#1f4b7f]"
-            />
-            {query && (
-              <button onClick={() => onQuery("")} aria-label="Effacer" className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-gray-400">
-                <X size={18} />
-              </button>
-            )}
-          </div>
-          {personnes.length > 0 && (
-            <label className={`relative inline-flex h-12 max-w-[34%] shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-[14px] font-bold ${props.personne ? "border-[#1f4b7f] bg-[#edf2f8] text-[#1f4b7f]" : "border-[#e0e5ec] bg-white text-gray-600"}`}>
+      <TeteListe
+        recherche={query}
+        onRecherche={onQuery}
+        droite={
+          personnes.length > 0 && (
+            <label className={`relative inline-flex h-12 max-w-[34%] shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-[14px] font-bold ${props.personne ? "border-white bg-white text-[#1f4b7f]" : "border-transparent bg-white/[.14] text-white"}`}>
               <UserRound size={18} className="shrink-0" />
               <span className="truncate">{personnes.find((x) => x.key === props.personne)?.label ?? "Tous"}</span>
               <ChevronDown size={15} className="-mr-1 shrink-0" />
-              <select value={props.personne} aria-label="Clients de qui ?" onChange={(e) => props.onPersonne(e.target.value)} className="absolute inset-0 h-full w-full opacity-0">
+              <select value={props.personne} aria-label="Clients de qui ?" onChange={(e) => props.onPersonne(e.target.value)} className="absolute inset-0 h-full w-full text-gray-900 opacity-0">
                 <option value="">Tout le monde</option>
                 {personnes.map((x) => (
                   <option key={x.key} value={x.key}>
@@ -666,39 +637,31 @@ export default function MobileLeads(props: Props) {
                 ))}
               </select>
             </label>
-          )}
-        </div>
-        <div className="-mx-2 mt-2 flex gap-1.5 overflow-x-auto no-scrollbar px-2">
-          <button onClick={() => (filtres.find((x) => x.on)?.f(), choisirGroupe(""))} className={puce(!groupe && !filtres.some((x) => x.on))}>
+          )
+        }
+      >
+          <button onClick={() => (filtres.find((x) => x.on)?.f(), choisirGroupe(""))} className={puceTel(!groupe && !filtres.some((x) => x.on))}>
             Tous
           </button>
           {filtres.filter((x) => x.v > 0 || x.on).map((x) => (
-            <button key={x.k} onClick={x.f} className={puce(x.on)}>
+            <button key={x.k} onClick={x.f} className={puceTel(x.on)}>
               {x.t} <span className="opacity-60">{x.v}</span>
             </button>
           ))}
           {parGroupeListe.length > 1 &&
             parGroupeListe.map(({ g, rows }) => (
-              <button key={g.id} onClick={() => choisirGroupe(groupe === g.id ? "" : g.id)} className={puce(groupe === g.id)}>
+              <button key={g.id} onClick={() => choisirGroupe(groupe === g.id ? "" : g.id)} className={puceTel(groupe === g.id)}>
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.color }} />
                 {g.title} <span className="opacity-60">{rows.length}</span>
               </button>
             ))}
-        </div>
-      </div>
+      </TeteListe>
 
       {visibles.map(({ g, rows }) => {
         const n = seul ? combien : PAR_GROUPE;
         return (
-          <section key={g.id} className="mb-5">
-            {!seul && (
-              <h2 className="mb-2 flex items-center gap-2 px-1">
-                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.color }} />
-                <span className="text-[16px] font-extrabold text-gray-900 truncate">{g.title}</span>
-                <span className="ml-auto shrink-0 text-[14px] font-bold text-gray-400">{rows.length}</span>
-              </h2>
-            )}
-            <div className="bg-white rounded-2xl border border-[#e6eaf2] divide-y divide-gray-100 overflow-hidden">
+          <div key={g.id}>
+            <GroupeTel titre={seul ? undefined : g.title} couleur={g.color} nombre={rows.length}>
               {rows.slice(0, n).map((l) => (
                 <LigneClient key={l.id} l={l} onOpen={setOpenId} onEtiquette={setEtiqId} />
               ))}
@@ -707,9 +670,9 @@ export default function MobileLeads(props: Props) {
                   Voir les {rows.length} clients
                 </button>
               )}
-            </div>
+            </GroupeTel>
             {seul && rows.length > n && <Suite onVu={() => setCombien((c) => c + PAR_PAGE)} cle={n} />}
-          </section>
+          </div>
         );
       })}
       {leads.length === 0 && (
