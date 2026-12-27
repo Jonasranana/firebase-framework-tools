@@ -969,6 +969,65 @@ export function CreneauAppel({ jeton, onOrigine, onChoisi }: { jeton?: string; o
   );
 }
 
+// Mail facultatif, demandé une fois la demande déjà envoyée (27/12) : personne ne part à cause de lui.
+function MailFacultatif() {
+  const [mail, setMail] = useState("");
+  const [etat, setEtat] = useState<"" | "envoi" | "ok" | "incomplet" | "echec">("");
+  if (!dernierLeadId) return null;
+  if (etat === "ok")
+    return (
+      <div role="status" className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-bold text-emerald-800">
+        C'est noté, merci !
+      </div>
+    );
+  const envoyer = async (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    const m = mail.trim();
+    if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$/i.test(m)) return setEtat("incomplet");
+    setEtat("envoi");
+    try {
+      const r = await fetch(CRENEAU_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "mail", leadId: dernierLeadId, email: m }) });
+      setEtat((await r.json().catch(() => ({})))?.ok ? "ok" : "echec");
+    } catch {
+      setEtat("echec");
+    }
+  };
+  return (
+    // Une « div » blanche avec bordure : c'est elle que pac-moderne.css et le mode sombre savent habiller.
+    <div data-mail-facultatif="" className="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+      <label htmlFor="mail-facultatif" className="block text-center font-bold text-[#0f2a47]">
+        Votre mail <span className="font-normal text-slate-500">(facultatif)</span>
+      </label>
+      <p className="mt-0.5 text-center text-xs text-slate-500">Pour recevoir les prochaines étapes de votre projet.</p>
+      <form onSubmit={envoyer} noValidate className="mt-2.5 flex gap-2">
+        <input
+          id="mail-facultatif"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          placeholder="nom@exemple.fr"
+          value={mail}
+          aria-invalid={etat === "incomplet"}
+          onChange={(e) => {
+            setMail(e.target.value);
+            setEtat("");
+          }}
+          className="min-w-0 flex-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2.5 text-base text-gray-900 outline-none focus:border-[#2b5a8f]"
+        />
+        <button type="button" onClick={envoyer} disabled={etat === "envoi"} className="shrink-0 rounded-xl bg-[#173a5e] px-4 font-bold text-white disabled:opacity-60">
+          {etat === "envoi" ? "…" : "Envoyer"}
+        </button>
+      </form>
+      {(etat === "incomplet" || etat === "echec") && (
+        <div role="alert" className="mt-1.5 text-xs text-red-600">
+          {etat === "incomplet" ? "Cette adresse semble incomplète." : "L'adresse n'a pas pu être enregistrée. Votre demande, elle, est bien envoyée."}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // En-tête du simulateur sur téléphone : sobre, comme un logiciel (fond blanc,
 // retour à gauche, fine barre de progression). L'ordinateur garde son en-tête bleu.
 // Le bouton « retour » du téléphone (geste ou flèche du navigateur) fait la même
@@ -2437,6 +2496,7 @@ export const Simulator = ({
               </p>
             )}
             {result.kind !== "h3" && <CreneauAppel />}
+            {result.kind !== "h3" && <MailFacultatif />}
             <Button variant="outline" className="w-full" onClick={restart}>
               Faire une nouvelle simulation
             </Button>

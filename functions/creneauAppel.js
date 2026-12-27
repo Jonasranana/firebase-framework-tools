@@ -6,8 +6,10 @@
 //    « Nouveau lead » (fil enregistré par notifyNewLead dans ip5_leads.notifThreadId).
 // Une seule fois par demande, seulement dans les 2 h qui suivent la demande.
 // Ce n'est pas un envoi au client : seulement l'équipe est prévenue.
+// Sur le même écran, le client peut laisser son mail (action « mail », 27/12) : il va dans sa demande et sa fiche,
+// puis le mail de bienvenue part (« bienvenue », functions/index.js : une seule fois par demande).
 // ─────────────────────────────────────────────────────────────────────────
-module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, secrets }) => {
+module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, secrets, bienvenue }) => {
   const { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL } = secrets;
   const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -128,6 +130,35 @@ module.exports = ({ db, logger, FieldValue, onRequest, google, buildRawMessage, 
           return void res.status(200).json({ libelle: c.libelle });
         }
         const leadId = String(b?.leadId ?? "");
+        if (b?.action === "mail") {
+          const mail = String(b.email ?? "").trim().toLowerCase();
+          if (!/^[A-Za-z0-9]{10,40}$/.test(leadId) || mail.length > 120 || !/^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$/.test(mail)) return void res.status(400).json({});
+          const ref = db.doc(`ip5_leads/${leadId}`);
+          // Une seule fois, dans les 2 h qui suivent la demande.
+          const lu = await db.runTransaction(async (tx) => {
+            const s = await tx.get(ref);
+            const cree = s.exists ? (s.get("createdAt")?.toMillis?.() ?? 0) : 0;
+            if (!cree || Date.now() - cree > 2 * 3600000 || s.get("email")) return null;
+            tx.update(ref, { email: mail });
+            return s.data();
+          });
+          if (!lu) return void res.status(200).json({});
+          const racine = await require("./leadsSuivi").chercherDoublon(db, leadId, lu).catch(() => "");
+          const note = { id: Math.random().toString(36).slice(2, 10), text: "📧 Le client a laissé son adresse mail sur le site.", by: "Site", at: new Date().toISOString(), kind: "note" };
+          // La fiche peut être créée quelques secondes après la demande. Une adresse déjà notée n'est pas remplacée.
+          for (let i = 0; i < 6; i++) {
+            const f = db.doc(`crm_leads/${racine || leadId}`);
+            const s = await f.get();
+            if (s.exists) {
+              if (!s.get("email")) await f.update({ email: mail, notes: FieldValue.arrayUnion(note) });
+              break;
+            }
+            await attendre(2500);
+          }
+          const creneau = lu.creneau ? { libelle: lu.creneau, texte: lu.creneauTexte || "", ymd: lu.creneauYmd || "", heure: lu.creneauHeure || "" } : null;
+          if (!racine && bienvenue) await bienvenue({ leadId, lead: lu, email: mail, creneau }).catch((e) => logger.warn("Mail de bienvenue (mail laissé après la demande)", { leadId, error: e.message }));
+          return void res.status(200).json({ ok: true });
+        }
         const c = calcul(String(b?.creneau ?? ""));
         if (!/^[A-Za-z0-9]{10,40}$/.test(leadId) || !c) return void res.status(400).json({});
         const ref = db.doc(`ip5_leads/${leadId}`);
