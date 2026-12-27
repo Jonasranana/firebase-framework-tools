@@ -42,6 +42,29 @@ export const WhatsAppLogo = ({ size = 16, white = false }: { size?: number; whit
   </svg>
 );
 
+// Client sans adresse : on la tape ici, elle va dans sa fiche et le mail peut partir tout de suite.
+const AjouterMail = ({ onEnregistrer }: { onEnregistrer: (a: string) => Promise<void> }) => {
+  const [a, setA] = useState("");
+  const [etat, setEtat] = useState("");
+  const envoyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const m = a.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m)) return setEtat("Cette adresse n'est pas complète.");
+    setEtat("…");
+    await onEnregistrer(m).catch(() => setEtat("L'adresse n'a pas pu être enregistrée. Réessayez."));
+  };
+  return (
+    <form data-ajouter-mail="" onSubmit={envoyer} className="rounded-xl bg-[#edf2f8] p-3">
+      <p className="text-[13.5px] font-semibold text-gray-900">Ce client n'a pas d'adresse mail. Ajoutez-la :</p>
+      <div className="mt-2 flex gap-2">
+        <input type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" value={a} onChange={(e) => setA(e.target.value)} placeholder="nom@exemple.fr" aria-label="Adresse mail du client" className="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 text-[14px] text-gray-900" />
+        <button type="submit" className="shrink-0 rounded-xl bg-[#1f4b7f] px-4 text-sm font-bold text-white">Enregistrer</button>
+      </div>
+      {etat && <p className="mt-1.5 text-[12.5px] text-red-600">{etat}</p>}
+    </form>
+  );
+};
+
 export type MailFile = { name: string; type: string; data: string; size: number };
 export type MailPreview = { to: string; subject: string; html: string; attachmentNames: string[] };
 const MAX_TOTAL = 6 * 1024 * 1024;
@@ -424,6 +447,7 @@ export default function LeadChat({
   onClose,
   onSend,
   onSendMail,
+  onMail,
   onLogWhatsApp,
   onSendSms,
   onLoadBalance,
@@ -435,6 +459,8 @@ export default function LeadChat({
   email: string;
   onClose: () => void;
   onSend: (leadId: string, text: string) => Promise<void>;
+  /** Adresse tapée dans la bulle : enregistrée dans la fiche. */
+  onMail: (leadId: string, adresse: string) => Promise<void>;
   onSendMail: (leadId: string, mail: { subject?: string; body?: string; template?: string; files?: MailFile[] }) => Promise<void>;
   onLogWhatsApp: (leadId: string, text: string) => Promise<void>;
   onSendSms: (leadId: string, text: string) => Promise<void>;
@@ -864,6 +890,7 @@ export default function LeadChat({
             </div>}
 
             <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+              {mailOpen && !lead.email && <AjouterMail onEnregistrer={(a) => onMail(lead.id, a)} />}
               {/* Modèles, visibles tout de suite */}
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wide text-gray-400 mb-2">Choisir un modèle</p>

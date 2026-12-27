@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
-import { AlarmClock, Check, ChevronDown } from "lucide-react";
+import { AlarmClock, Check, ChevronDown, Clock } from "lucide-react";
 import { ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { nomCourt, teinte } from "@/lib/etiquetteTel";
 import { estPerdu, quandAppeler, type Appel } from "@/lib/fileAppel";
@@ -58,6 +58,11 @@ export const jourCourt = (ymd: string) => {
   const d = dateOfYmd(ymd);
   return Math.abs(n) > 13 ? d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) : `${maj(d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", ""))}. ${d.getDate()}`;
 };
+/** « dans 4 jours », à droite du nom d'un jour (rien pour aujourd'hui et demain). */
+export const dansCombien = (ymd: string) => {
+  const n = ecart(ymd);
+  return n < 2 ? "" : n < 14 ? `dans ${n} jours` : `dans ${Math.round(n / 7)} semaines`;
+};
 const ilya = (iso: string, now: number) => {
   const min = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
   if (!Number.isFinite(min)) return "";
@@ -69,23 +74,21 @@ const ilya = (iso: string, now: number) => {
 };
 /** Quand l'appeler, en toutes lettres : sous le nom du client. */
 export const phraseAppel = (a: Appel, now = Date.now()) => {
-  if (a.neuf) return `reçu ${ilya(a.l.createdAt, now)}`;
-  if (a.quand === "libre") return "";
+  if (a.quand === "libre") return a.neuf ? `reçu ${ilya(a.l.createdAt, now)}` : "";
   const j = jourLong(a.ymd).toLowerCase();
   const h = a.heure ? ` à ${a.heure}` : "";
+  // Le client a choisi son heure lui-même, sur le site.
+  if (a.neuf && a.quand !== "retard") return `rendez-vous ${j}${h}`;
   return a.quand === "retard" ? `en retard, ${ecart(a.ymd, now) === 0 ? `prévu${h}` : j + h}` : j + h;
 };
-/** Demande reçue depuis moins de deux jours, pas encore appelée. */
-const toutNeuf = (a: Appel) => a.neuf && Date.now() - Date.parse(a.l.createdAt) < 2 * DAY;
-/** Texte du bouton d'une ligne. `parJour` : la ligne est déjà rangée sous son jour, l'heure suffit. */
-const texteBouton = (a: Appel, parJour: boolean) =>
-  toutNeuf(a) ? "Maintenant" : a.neuf || a.quand === "libre" ? "" : a.quand === "auj" ? a.heure || "Auj." : a.quand === "retard" ? (ecart(a.ymd) === 0 ? a.heure : jourCourt(a.ymd)) : parJour ? a.heure : jourCourt(a.ymd);
+/** Texte du bouton d'une ligne : « Appeler » pour un nouveau lead, sinon le moment du rappel. */
+const texteBouton = (a: Appel) => (a.quand === "libre" ? (a.neuf ? "Appeler" : "") : a.quand === "auj" ? a.heure || "Auj." : a.quand === "retard" && ecart(a.ymd) === 0 ? a.heure : jourCourt(a.ymd));
 
-/** Le bouton d'une ligne : quand appeler, et l'appel. Sans numéro, il ne reste que le moment. */
-export const BoutonAppel = ({ a, parJour = false, nom }: { a: Appel; parJour?: boolean; nom?: string }) => {
+/** Le bouton d'une ligne : quand appeler, et l'appel. Sans numéro, il ne reste que le moment. `rond` : l'heure est déjà écrite à gauche. */
+export const BoutonAppel = ({ a, rond = false, nom }: { a: Appel; rond?: boolean; nom?: string }) => {
   const tel = telHref(a.l.phone);
-  const t = texteBouton(a, parJour);
-  const classe = `tel-quand ${a.neuf ? "auj" : a.quand} ${t ? "" : "vide"}`;
+  const t = rond ? "" : texteBouton(a);
+  const classe = `tel-quand ${a.neuf && a.quand === "libre" ? "auj" : rond ? "" : a.quand} ${t ? "" : "vide"}`;
   const dit = a.quand === "libre" && !a.neuf ? "" : `, ${phraseAppel(a)}`;
   if (tel)
     return (
@@ -96,13 +99,27 @@ export const BoutonAppel = ({ a, parJour = false, nom }: { a: Appel; parJour?: b
   return t ? <span className={`${classe} info`}>{t}</span> : null;
 };
 
+/** L'heure exacte, à gauche de la ligne (planning). Un rappel en retard d'un autre jour dit lequel. On la touche pour la changer. */
+export const HeureAppel = ({ a }: { a: Appel }) => {
+  const autreJour = a.quand === "retard" && ecart(a.ymd) !== 0;
+  return (
+    <button type="button" data-heure="" onClick={() => ouvrirFeuille("rappel", a.l.id)} aria-label={`${phraseAppel(a) || "Sans heure"} : changer`} className={`tel-heure ${a.quand}`}>
+      {autreJour && <small>{jourCourt(a.ymd)}</small>}
+      {a.heure || (autreJour ? "" : <Clock size={20} strokeWidth={2} />)}
+    </button>
+  );
+};
+/** La même colonne pour un chantier : l'heure se change dans sa fiche. */
+export const HeureChantier = ({ heure }: { heure: string }) => <span className={`tel-heure ${heure ? "" : "sans"}`}>{heure || "Sans heure"}</span>;
+
 /** « Klein ? » reste sur la même ligne (espace insécable du français). */
 const insecable = (t: ReactNode) => (typeof t === "string" ? t.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : t);
 
 /** Une ligne, la même dans tous les tableaux. */
-export const LigneTel = ({ nom, etiquette, infos, texte, rouge, droite, haute, nonLu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactNode; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; droite?: ReactNode; haute?: boolean; nonLu?: boolean; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => (
+export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, haute, nonLu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactNode; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; haute?: boolean; nonLu?: boolean; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => (
   <li className={`tel-l ${haute || texte ? "haute" : ""} ${nonLu ? "non-lu" : ""}`} {...reste}>
     {onOuvrir && <button type="button" className="ouvre" onClick={onOuvrir} aria-label={`Ouvrir ${nom}`} />}
+    {gauche}
     <div>
       <b>{nom}</b>
       {(etiquette || infos) && (
@@ -128,7 +145,7 @@ const Depuis = ({ l }: { l: Lead }) => {
 };
 
 /** Un client de Pac Pac. Redessiné seulement si sa fiche change : la liste reste fluide. */
-export const LigneClient = memo(function LigneClient({ l, neuf = false, parJour, infos, texte, minute: _minute }: { l: Lead; neuf?: boolean; parJour?: boolean; infos?: string; texte?: string; /** Change chaque minute : l'heure d'un rappel vient de passer. */ minute?: number }) {
+export const LigneClient = memo(function LigneClient({ l, neuf = false, agenda, infos, texte, minute: _minute }: { l: Lead; neuf?: boolean; /** Planning : l'heure est à gauche. */ agenda?: boolean; infos?: string; texte?: string; /** Change chaque minute : l'heure d'un rappel vient de passer. */ minute?: number }) {
   const s = statusInfo(l.status);
   const a = { ...quandAppeler(l), neuf };
   return (
@@ -138,14 +155,15 @@ export const LigneClient = memo(function LigneClient({ l, neuf = false, parJour,
       etiquette={<EtiquetteTel texte={s.label} hex={s.hex} de={l.name} onClick={() => ouvrirFeuille("etiquette", l.id)} />}
       infos={infos ?? <Depuis l={l} />}
       texte={texte}
-      droite={estPerdu(l) && a.quand === "libre" ? null : <BoutonAppel a={a} parJour={parJour} />}
+      gauche={agenda && a.quand !== "libre" ? <HeureAppel a={a} /> : undefined}
+      droite={estPerdu(l) && a.quand === "libre" ? null : <BoutonAppel a={a} rond={agenda} />}
       onOuvrir={() => ouvrirClient(l.id)}
     />
   );
 });
 
-/** Le client en grand : sur l'écran « À appeler », et en haut de sa fiche. */
-export const TeteClient = ({ a, fiche, note }: { a: Appel; fiche?: boolean; note?: string }) => {
+/** Le client en grand : le premier à appeler, et en haut de sa fiche. */
+export const TeteClient = ({ a, fiche, note, infos }: { a: Appel; fiche?: boolean; note?: string; /** Une ligne de plus : son chauffage, sa ville. */ infos?: string }) => {
   const { l } = a;
   const nom = l.name || "Sans nom";
   const s = statusInfo(l.status);
@@ -160,6 +178,7 @@ export const TeteClient = ({ a, fiche, note }: { a: Appel; fiche?: boolean; note
         <EtiquetteTel texte={s.label} hex={s.hex} de={l.name} grande={fiche} onClick={() => ouvrirFeuille("etiquette", l.id)} />
         <span>{note ?? phraseAppel(a)}</span>
       </div>
+      {infos && <p className="tel-sous infos">{infos}</p>}
       <div className="tel-actions">
         {tel ? (
           <a href={tel} data-client={l.id} className="tel-go">
@@ -192,6 +211,18 @@ export const Fini = ({ children }: { children: ReactNode }) => (
     <span className="tel-nom">C'est fait !</span>
     <div className="tel-sous">{children}</div>
   </div>
+);
+
+export const Rien = ({ children, court }: { children: ReactNode; court?: boolean }) => <p className={`tel-rien ${court ? "court" : ""}`}>{children}</p>;
+
+/** Titre d'une partie de la liste (un jour, « En retard »…) ; à droite, à qui sont ces appels. */
+export const Section = ({ children, nombre, droite, jour, rouge }: { children: ReactNode; nombre?: number; droite?: ReactNode; jour?: string; rouge?: boolean }) => (
+  <h2 className={`tel-section ${rouge ? "rouge" : ""}`} data-jour={jour}>
+    <span>
+      {children} {!!nombre && <small>{nombre}</small>}
+    </span>
+    {droite}
+  </h2>
 );
 
 const PAS = 30;

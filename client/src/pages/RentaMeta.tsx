@@ -1,5 +1,6 @@
 import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
+import { useGarde } from "@/lib/garde";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Target, PhoneCall, MapPin, Users, CalendarDays, Receipt, FlaskConical, Download, Siren, AlertTriangle, BarChart3, Globe, Settings } from "lucide-react";
 import StatsCRM from "@/pages/StatsCRM";
@@ -225,10 +226,10 @@ export default function RentaMeta({ email }: { email: string }) {
       /* stockage indisponible */
     }
   };
-  const [depenses, setDepenses] = useState<Depense[]>([]);
+  const [depenses, setDepenses] = useGarde<Depense[]>("pub-depenses", []);
   const [erreur, setErreur] = useState("");
   // Compteur anonyme du formulaire du site (site_entonnoir/<jour>) : combien de visiteurs voient chaque étape.
-  const [entonnoir, setEntonnoir] = useState<{ id: string; data: Record<string, Record<string, number>> }[]>([]);
+  const [entonnoir, setEntonnoir] = useGarde<{ id: string; data: Record<string, Record<string, number>> }[]>("pub-entonnoir", []);
   useEffect(() => {
     let unsub: (() => void) | undefined;
     (async () => {
@@ -247,7 +248,7 @@ export default function RentaMeta({ email }: { email: string }) {
   }, []);
   const [form, setForm] = useState({ du: "", au: "", canal: "site" as Canal, campagne: "", montant: "", leadsMeta: "" });
   // Export Meta jour par jour (crm_meta_jours) : prioritaire sur les dépenses saisies à la main.
-  const [jours, setJours] = useState<MetaJour[]>([]);
+  const [jours, setJours] = useGarde<MetaJour[]>("pub-jours", []);
   const [importMsg, setImportMsg] = useState("");
   useEffect(() => {
     let unsub: (() => void) | undefined;

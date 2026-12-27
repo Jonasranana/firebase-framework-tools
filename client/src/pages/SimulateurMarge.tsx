@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import BrandLoader from "@/components/BrandLoader";
 import { BarrePage, LibelleBarre, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { PROFILS, SIMU_DEFAUT, ZONES, calculMarge, facteurSurface, useSimuParams, type Bareme, type SimuParams } from "@/lib/margeSimu";
@@ -60,7 +61,7 @@ export default function SimulateurMarge({ email }: { email: string }) {
   const surplusMax = Math.max(...lignes.map((l) => l.r.surplus));
   const plafond = lignes.filter((l) => l.r.depassePlafond);
 
-  if (!loaded) return <p className="text-sm text-gray-500 py-10 text-center">Chargement…</p>;
+  if (!loaded) return <BrandLoader />;
 
   const champ = (c: Champ) => (
     <label key={c.k} className="flex items-center justify-between gap-2 text-[13px] text-gray-600">

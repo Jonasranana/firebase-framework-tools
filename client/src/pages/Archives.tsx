@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TexteBarre } from "@/components/BarrePage";
+import BrandLoader from "@/components/BrandLoader";
 import NomClient from "@/components/NomClient";
 import { EtiquetteTel, LigneTel, ListeTel } from "@/components/appli/Morceaux";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -150,7 +151,7 @@ function AnciensClients({ email }: { email: string }) {
           </p>
         )}
         {!leads || partiel ? (
-          <p className="tel-rien">Chargement…</p>
+          <BrandLoader />
         ) : !vues.length ? (
           <p className="tel-rien">Aucun client ici.</p>
         ) : (

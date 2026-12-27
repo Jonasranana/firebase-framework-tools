@@ -1,5 +1,6 @@
 import { chargerFichiers } from "@/lib/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { aGarde, garder, useGarde } from "@/lib/garde";
 import { BarrePage } from "@/components/BarrePage";
 import { Paperclip, CheckCircle2, AlertTriangle } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
@@ -84,12 +85,22 @@ const PARTIES: Partie[] = [
 
 const DEJA: Record<string, Coche> = {};
 
+/** Lu d'avance la première fois. */
+export const avance = async () => {
+  if (aGarde("rge-etapes")) return;
+  const { m, db } = await crmFirestore();
+  const d = (await m.getDoc(m.doc(db, "crm_boards", "dossier_rge"))).data() ?? {};
+  garder("rge-fichiers", d.fichiers ?? {});
+  garder("rge-verifs", d.verifs ?? {});
+  garder("rge-etapes", d.etapes ?? {});
+};
+
 export default function DossierRGE({ email }: { email: string }) {
-  const [coches, setCoches] = useState<Record<string, Coche>>({});
-  const [fichiers, setFichiers] = useState<Record<string, Fichier[]>>({});
-  const [verifs, setVerifs] = useState<Record<string, Verif>>({});
+  const [coches, setCoches] = useGarde<Record<string, Coche>>("rge-etapes", {});
+  const [fichiers, setFichiers] = useGarde<Record<string, Fichier[]>>("rge-fichiers", {});
+  const [verifs, setVerifs] = useGarde<Record<string, Verif>>("rge-verifs", {});
   const [envoi, setEnvoi] = useState("");
-  const [etat, setEtat] = useState("Chargement…");
+  const [etat, setEtat] = useState(aGarde("rge-etapes") ? "" : "Chargement…");
   useEffect(() => {
     let stop: (() => void) | undefined;
     (async () => {
@@ -129,6 +140,11 @@ export default function DossierRGE({ email }: { email: string }) {
     }
   };
 
+  // Relus juste avant d'écrire : jamais à partir de la copie de la dernière fois.
+  const fichiersDe = async (id: string): Promise<Fichier[]> => {
+    const { m, db } = await crmFirestore();
+    return ((await m.getDoc(m.doc(db, "crm_boards", "dossier_rge"))).data()?.fichiers?.[id] as Fichier[] | undefined) ?? [];
+  };
   const ajouter = async (e: Etape, list: FileList | null) => {
     if (!list || !list.length) return;
     try {
@@ -149,7 +165,7 @@ export default function DossierRGE({ email }: { email: string }) {
         nouveaux.push({ id: `f${Date.now().toString(36)}`, name: file.name, url, path, size: file.size, quand: new Date().toLocaleDateString("fr-FR"), par: email });
       }
       if (nouveaux.length) {
-        const liste = [...(fichiers[e.id] ?? []), ...nouveaux];
+        const liste = [...(await fichiersDe(e.id)), ...nouveaux];
         setFichiers((x) => ({ ...x, [e.id]: liste }));
         // Un fichier ajouté part directement en vérification chez Claude.
         const v: Verif = { statut: "demande", at: new Date().toISOString(), par: email };
@@ -164,9 +180,9 @@ export default function DossierRGE({ email }: { email: string }) {
   };
   const retirer = async (e: Etape, f: Fichier) => {
     if (!confirm(`Retirer « ${f.name} » de cette étape ?`)) return;
-    const liste = (fichiers[e.id] ?? []).filter((x) => x.id !== f.id);
-    setFichiers((x) => ({ ...x, [e.id]: liste }));
     const { m, db } = await crmFirestore();
+    const liste = (await fichiersDe(e.id)).filter((x) => x.id !== f.id);
+    setFichiers((x) => ({ ...x, [e.id]: liste }));
     await m.setDoc(m.doc(db, "crm_boards", "dossier_rge"), { fichiers: { [e.id]: liste } }, { merge: true });
   };
   const demanderVerif = async (e: Etape) => {

@@ -231,7 +231,18 @@ export type ColumnsConfig = {
   options?: Record<string, Opt[]>;
   // Tableau à part (ex. intégré depuis Monday) : seules ces colonnes d'origine sont gardées, le reste vient de « custom ».
   baseOnly?: string[];
+  // La colonne « Email » a été mise à côté du téléphone (27/12) ; ensuite, l'équipe la place où elle veut.
+  mailPlace?: boolean;
 };
+
+/** « Email » juste après « Téléphone », une seule fois : elle était loin à droite et personne ne la voyait. */
+export function placerMail(c: ColumnsConfig): ColumnsConfig {
+  if (c.mailPlace || !c.order?.length) return c;
+  const order = c.order.filter((k) => k !== "email");
+  const at = Math.max(order.indexOf("phone"), order.indexOf("name"));
+  order.splice(at + 1, 0, "email");
+  return { ...c, order, mailPlace: true };
+}
 
 const BASE_STATUSES: Opt[] = LEAD_STATUSES.map((x) => ({ ...x }));
 
@@ -243,7 +254,7 @@ export const isMoneyColumn = (c: LeadColumn) => MONEY_COLUMN_KEYS.includes(c.key
 export const ETIQUETTES_AUTO: Opt[] = [{ key: "o_rappel_nrp", label: "🔁 À rappeler (NRP)", hex: "#f59e0b" }];
 
 export function applyColumnsConfig(cfg: ColumnsConfig | null | undefined, boardId = "leads", canSeeMoney = true) {
-  const c = cfg ?? {};
+  const c = placerMail(cfg ?? {});
   // « Statut Appel » : la liste partagée des statuts suit les étiquettes modifiées
   // (mise à jour sur place : tout le CRM la lit).
   const st = (LEAD_STATUSES as unknown) as Opt[];
@@ -259,7 +270,7 @@ export function applyColumnsConfig(cfg: ColumnsConfig | null | undefined, boardI
   for (const e of ETIQUETTES_AUTO) if (!st.some((x) => x.key === e.key)) st.splice(Math.max(0, st.findIndex((x) => x.key === "vide")), 0, { ...e });
   if (!st.some((x) => x.key === "vide")) st.push({ key: "vide", label: "", hex: "#c4c4c4" });
   const deleted = new Set(c.deleted ?? []);
-  const all: LeadColumn[] = [...BASE_LEAD_COLUMNS.filter((x) => !deleted.has(x.key) && (!c.baseOnly || c.baseOnly.includes(x.key) || ((x.key === ATTRIBUE_KEY || ["zoneProfil", "primeCee", "mprPraimy", "refPraimy", "margeNette", "heureVt", "heurePose", "dateDepotMpr", "mprRecue", "noteLead"].includes(x.key)) && boardId === "leads"))), ...(c.custom ?? []).map((x) => ({ ...x, custom: true }))];
+  const all: LeadColumn[] = [...BASE_LEAD_COLUMNS.filter((x) => x.key === "email" || !deleted.has(x.key) && (!c.baseOnly || c.baseOnly.includes(x.key) || ((x.key === ATTRIBUE_KEY || ["zoneProfil", "primeCee", "mprPraimy", "refPraimy", "margeNette", "heureVt", "heurePose", "dateDepotMpr", "mprRecue", "noteLead"].includes(x.key)) && boardId === "leads"))), ...(c.custom ?? []).map((x) => ({ ...x, custom: true }))];
   const byKey = new Map(all.map((x) => [x.key, x]));
   const ordered: LeadColumn[] = [];
   for (const k of c.order ?? []) {

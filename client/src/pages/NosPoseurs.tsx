@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import BrandLoader from "@/components/BrandLoader";
+import { aGarde, useGarde } from "@/lib/garde";
 import { AlertTriangle, CalendarCheck, CalendarDays, CheckCircle2, ExternalLink, HardHat, Hotel, MapPin, Pencil, Plus, Settings, Smartphone, Sparkles, Truck, UserPlus, X } from "lucide-react";
 import { BarrePage, CARTE, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { crmFirestore } from "@/lib/crmDb";
@@ -59,11 +61,12 @@ export default function NosPoseurs({
   useEffect(() => {
     if (visible) setCarteVue(true);
   }, [visible]);
-  const [poseurs, setPoseurs] = useState<Poseur[]>([LOAN]);
-  const [tousDossiers, setDossiers] = useState<DossierLoan[]>([]);
+  const [poseurs, setPoseurs] = useGarde<Poseur[]>("poseurs", [LOAN]);
+  const [tousDossiers, setDossiers] = useGarde<DossierLoan[]>("poseurs-clients", []);
   const dossiersRef = useRef(tousDossiers);
   dossiersRef.current = tousDossiers;
-  const [params, setParams] = useState<ParamsLoan>(PARAMS_DEFAUT);
+  const [params, setParams] = useGarde<ParamsLoan>("poseurs-reglages", PARAMS_DEFAUT);
+  const [connu] = useState(aGarde("poseurs-reglages")); // déjà ouverte : on affiche tout de suite ce qu'on avait
   const [pret, setPret] = useState(false);
   const [geo, setGeo] = useState<Geo | null>(null);
   const [err, setErr] = useState("");
@@ -73,12 +76,13 @@ export default function NosPoseurs({
   const [choisi, setChoisi] = useState<string | null>(null);
   const [ajout, setAjout] = useState(false);
   const [appli, setAppli] = useState(false);
-  const [suivi, setSuivi] = useState<Suivi>({});
+  const [suivi, setSuivi] = useGarde<Suivi>("poseurs-suivi", {});
   const programmeEcrit = useRef<string | null>(null); // dernier programme enregistré pour les applications des poseurs
   const monProgramme = useRef("");
   const adressesVues = useRef(new Set<string>());
   const [edite, setEdite] = useState<Poseur | "nouveau" | null>(null);
   const minuteur = useRef<ReturnType<typeof setTimeout>>();
+  const lu = useRef(false); // planning à jour reçu : avant, on montre celui de la dernière fois sans rien enregistrer
   const poseursEnregistres = useRef(false);
   const attente = useRef<Record<string, unknown>>({});
   const { params: simu } = useSimuParams(email);
@@ -95,13 +99,14 @@ export default function NosPoseurs({
           (snap) => {
             if (!annule && snap.data()?.suivi) setSuivi(snap.data()!.suivi as Suivi);
             if (annule || Object.keys(attente.current).length) return; // un enregistrement est en route : ne pas revenir en arrière
+            lu.current = true;
             const d = snap.data();
             if (Array.isArray(d?.poseurs)) {
               setPoseurs(d.poseurs);
               poseursEnregistres.current = true;
             }
             if (Array.isArray(d?.dossiers)) setDossiers(d.dossiers);
-            if (d?.params) setParams({ ...PARAMS_DEFAUT, ...d.params });
+            setParams({ ...PARAMS_DEFAUT, ...d?.params });
             programmeEcrit.current = JSON.stringify(trie(d?.programme ?? {}));
             setPret(true);
           },
@@ -118,6 +123,7 @@ export default function NosPoseurs({
   }, []);
 
   const enregistrer = (x: { poseurs?: Poseur[]; dossiers?: DossierLoan[]; params?: ParamsLoan; programme?: Programme }) => {
+    if (!lu.current) return setErr("Le planning n'est pas encore à jour. Réessayez dans un instant.");
     if (x.poseurs) setPoseurs(x.poseurs);
     if (x.dossiers) {
       setDossiers(x.dossiers);
@@ -241,7 +247,7 @@ export default function NosPoseurs({
     </select>
   );
 
-  if (!pret) return <p className="py-10 text-center text-sm text-gray-500">Chargement…</p>;
+  if (!pret && !connu) return visible ? <BrandLoader /> : null;
   const vide = !dossiers.length;
 
   return (

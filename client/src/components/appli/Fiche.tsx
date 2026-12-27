@@ -4,6 +4,7 @@ import AvisGoogle from "@/components/AvisGoogle";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { IaAnalyseButton, IaBubble, canUseIa, isIaNote, useIaFiches } from "@/components/RelanceIA";
 import { TeteClient, phraseAppel } from "@/components/appli/Morceaux";
+import { chauffageDe, surfaceDe } from "@/lib/essentielClient";
 import { nomCourt } from "@/lib/etiquetteTel";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
 import { formatPhone, type Lead, type LeadNote } from "@/lib/crm";
@@ -24,24 +25,23 @@ import { callFn, patchLead } from "@/pages/LeadsCRM";
 // ─────────────────────────────────────────────────────────────────────────
 
 const maj = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : "");
-const chauffageCourt = (t: string) => (/fioul/i.test(t) ? "Fioul" : /gaz/i.test(t) ? "Gaz" : /[ée]lectri/i.test(t) ? "Électrique" : /pompe|\bpac\b/i.test(t) ? "PAC" : /bois|granul|pellet/i.test(t) ? "Bois" : maj(t.replace(/_/g, " ").split(/[,(]/)[0].trim()));
 
 /** Ce qu'il faut avoir sous les yeux pendant l'appel ; les cases vides ne s'affichent pas. */
 const faitsDe = (l: Lead): [string, string, boolean?][] => {
   const rep = reponsesFacebook(l);
   const lu = (k: string) => String(rep[k] ?? "");
   const f = l.fields;
-  const surface = (f.surface || l.details["Surface"] || "").replace(/\s*m[²2]?$/i, "");
   const revenus = trancheInfo(f.tranche || lu("Revenus"))?.name;
   return (
     [
       ["Ville", l.city || l.postalCode],
-      ["Chauffage", chauffageCourt(lu("Chauffage") || f.chauffageSite || f.r_chauffage || "")],
-      ["Surface", surface && `${surface} m²`],
+      ["Chauffage", chauffageDe(l)],
+      ["Surface", surfaceDe(l)],
       ["Revenus", revenus || (revenuADemander(l) ? "À demander" : ""), !revenus],
       ["Foyer", f.foyerSite && `${f.foyerSite.replace(/\D+$/, "")} pers.`],
       ["Suivi par", attribueA(l)],
       ["À rappeler", f.r_creneau],
+      ["Mail", l.email || "Pas de mail", !l.email],
     ] as [string, string, boolean?][]
   ).filter(([, v]) => v);
 };

@@ -52,7 +52,7 @@ type Etat = {
   groupe: string;
   /** Groupes limités aux clients d'une personne (recherche → « Clients de »). */
   clientsDe: string;
-  /** Onglet du planning : rappels, chantiers, à organiser. */
+  /** Onglet du planning : « À appeler » (rappels), chantiers, à organiser. */
   planning: string;
   feuille: FeuilleTel | null;
   /** Petit message en bas de l'écran, avec « Annuler » si on peut revenir en arrière. */
@@ -66,14 +66,12 @@ export const majTel = (p: Partial<Etat>) => {
   abonnes.forEach((f) => f());
 };
 export const lireTel = () => etat;
-export const useTel = () =>
-  useSyncExternalStore(
-    (f) => {
-      abonnes.add(f);
-      return () => abonnes.delete(f);
-    },
-    lireTel,
-  );
+const abonner = (f: () => void) => {
+  abonnes.add(f);
+  return () => void abonnes.delete(f);
+};
+/** Une seule valeur de l'appli : l'écran ne se redessine que si elle change (ouvrir une feuille ne redessine plus les listes). */
+export const useTel = <T,>(lire: (e: Etat) => T): T => useSyncExternalStore(abonner, () => lire(etat));
 
 export const ouvrirFeuille = (k: FeuilleTel["k"], id: string) => majTel({ feuille: { k, id }, message: null });
 export const dire = (t: string, annuler?: () => void) => majTel({ message: { t, annuler } });

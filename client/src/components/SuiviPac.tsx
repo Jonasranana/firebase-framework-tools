@@ -12,6 +12,8 @@ import { retourMenu } from "@/lib/telephone";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
+import BrandLoader from "@/components/BrandLoader";
+import { aGarde, useGarde } from "@/lib/garde";
 import { makeMatcher } from "@/lib/suiviPraimy";
 import { lireClasseur } from "@/lib/tourneesLoan";
 import { ETAPES_SUIVI, depuisClasseur, etapeInfo, euros, fusionner, joursDepuis, type DossierSuivi, type EtapeSuivi } from "@/lib/suiviPac";
@@ -28,8 +30,8 @@ const DOC = ["crm_boards", "suivi_pac"] as const;
 export default function SuiviPac({ email, entete, voirMarges }: { email: string; entete?: ReactNode; voirMarges: boolean }) {
   const { data: leads } = useLeads();
   const trouver = useMemo(() => makeMatcher(leads ?? []), [leads]);
-  const [dossiers, setDossiers] = useState<DossierSuivi[]>([]);
-  const [charge, setCharge] = useState(false);
+  const [dossiers, setDossiers] = useGarde<DossierSuivi[]>("suivi-poses", []);
+  const [charge, setCharge] = useState(aGarde("suivi-poses"));
   const [info, setInfo] = useState("");
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
@@ -37,6 +39,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
   const [noteOuverte, setNoteOuverte] = useState("");
   // Les installés sont repliés par défaut : les 6 étapes en cours tiennent sur l'écran, menu ouvert.
   const [voirInstalles, setVoirInstalles] = useState(false);
+  const lu = useRef(false); // liste à jour reçue : avant, on montre celle de la dernière fois sans rien enregistrer
   const fichier = useRef<HTMLInputElement>(null);
   const glisse = useRef("");
 
@@ -50,6 +53,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
           m.doc(db, ...DOC),
           (s) => {
             if (fini) return;
+            lu.current = true;
             setDossiers((s.data()?.dossiers as DossierSuivi[]) ?? []);
             setCharge(true);
           },
@@ -66,6 +70,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
   }, []);
 
   const enregistrer = async (liste: DossierSuivi[], extra: Record<string, unknown> = {}) => {
+    if (!lu.current) return setErr("La liste n'est pas encore à jour. Réessayez dans un instant.");
     setDossiers(liste);
     try {
       const { m, db } = await crmFirestore();
@@ -262,7 +267,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
           </>
         ),
       }));
-    const pages: PageTel[] = etapes.length ? etapes : [{ k: "vide", t: "Poses", contenu: () => (<><p className="tel-rien">{charge ? "Aucun dossier." : "Chargement…"}</p>{charge && pied}</>) }];
+    const pages: PageTel[] = etapes.length ? etapes : [{ k: "vide", t: "Poses", contenu: () => (charge ? <><p className="tel-rien">Aucun dossier.</p>{pied}</> : <BrandLoader />) }];
     const details: [string, string][] = choisi
       ? ([
           ["Prime CEE", euros(choisi.cee)],

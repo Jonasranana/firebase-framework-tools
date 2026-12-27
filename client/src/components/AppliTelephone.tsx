@@ -1,28 +1,30 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlarmClock, ChevronLeft, ClipboardCheck, MessageSquarePlus, UserPlus } from "lucide-react";
 import "@/crm-telephone.css";
 import AppelTel from "@/components/AppelTel";
 import BarreTel, { type EcranTel } from "@/components/appli/Barre";
 import { PlaceBarre } from "@/components/BarrePage";
-import BrandLoader from "@/components/BrandLoader";
 import FeuilleBas from "@/components/FeuilleBas";
 import FeuillesTel from "@/components/appli/Feuilles";
+import { Attente, Ecran } from "@/components/appli/Ecran";
 import MenuTel from "@/components/appli/Menu";
 import NotifsTel from "@/components/appli/Notifs";
 import { BoutonChercher, Recherche } from "@/components/appli/Chercher";
 import type { AdminPage } from "@/pages/AdminShell";
 import type { Lead } from "@/lib/crm";
 import { openNotifTarget, useNotifs } from "@/lib/crmNotifs";
-import type { SideConfig, SideItem } from "@/lib/crmSidebar";
+import { estPacPac, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 import type { Theme } from "@/lib/crmTheme";
 import { useApresAppel } from "@/lib/apresAppel";
 import { teinte } from "@/lib/etiquetteTel";
 import { ouvrirClient } from "@/lib/ficheClient";
+import { repos } from "@/lib/pageAPart";
 import { changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, retourMenu, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Le CRM sur téléphone et tablette, comme une vraie appli. Une barre en bas, la même partout : Clients, Planning,
 // « + », Notifs, Menu. Le haut est bleu nuit, le reste une feuille blanche (crm-telephone.css).
+//  - Clients et Planning restent prêts derrière les autres pages : on y revient d'un coup, à la même hauteur ;
 //  - écrans à onglets (Clients, Planning, PRAIMY…) : ils dessinent leur propre haut (components/appli/Pages.tsx) ;
 //  - autres pages : le haut simple d'ici, avec le nom de la page et le retour au menu ;
 //  - Notifs et Menu : par-dessus la page, qui reste à sa place derrière.
@@ -40,6 +42,7 @@ export default function AppliTelephone({
   onNavigate,
   onSignOut,
   attente,
+  accueil,
   children,
 }: {
   email: string;
@@ -53,6 +56,8 @@ export default function AppliTelephone({
   onNavigate: (p: AdminPage, item?: SideItem) => void;
   onSignOut: () => void;
   attente: boolean;
+  /** Clients et Planning (Pac Pac), gardés ouverts derrière les autres pages. */
+  accueil: ReactNode;
   children: ReactNode;
 }) {
   // Posé avant l'affichage : les écrans enfants en ont besoin dès leur ouverture.
@@ -75,7 +80,8 @@ export default function AppliTelephone({
   useSansZoom();
   useApresAppel();
 
-  const { onglet, pages } = useTel();
+  const onglet = useTel((e) => e.onglet);
+  const sansHaut = useTel((e) => e.pages === 0);
   const { unread } = useNotifs();
   const [couche, setCouche] = useState<"" | "notifs" | "menu">("");
   const [place, setPlace] = useState<HTMLElement | null>(null);
@@ -94,7 +100,19 @@ export default function AppliTelephone({
     onNavigate("leads");
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const surClients = page === "leads" && !activeItem?.board;
+  const surClients = estPacPac(page, activeItem);
+  // Un tableau ajouté a ses propres étiquettes : Pac Pac lui laisse la place (une seule liste d'étiquettes à la fois).
+  const autreTableau = !!activeItem?.board && activeItem.board !== "leads";
+  const [accueilPret, setAccueilPret] = useState(surClients);
+  useEffect(() => {
+    if (accueilPret) return;
+    if (surClients) return setAccueilPret(true);
+    let fini = false;
+    void repos().then(() => !fini && setAccueilPret(true));
+    return () => {
+      fini = true;
+    };
+  }, [surClients, accueilPret]);
   const surListe = surClients && onglet === "liste";
   const surPlanning = (surClients && onglet === "agenda") || page === "planning";
   const aller = (p: AdminPage, item?: SideItem) => {
@@ -106,6 +124,19 @@ export default function AppliTelephone({
     majTel({ onglet: o });
     aller("leads");
   };
+  // Revenu après plus de deux heures : l'appli se rouvre sur les nouveaux leads, sauf si on était en train de faire quelque chose.
+  const libre = useRef(false);
+  libre.current = surClients && !couche && !action;
+  useEffect(() => {
+    let parti = 0;
+    const f = () => {
+      if (document.visibilityState === "hidden") return void (parti = Date.now());
+      if (parti && Date.now() - parti > 7200000 && libre.current && !document.querySelector(".tel-couche, .tel-feuille, [role=dialog]")) majTel({ onglet: "liste", groupe: "*" });
+      parti = 0;
+    };
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, []);
   // « Retour » du téléphone : l'écran du dessus se ferme, puis on revient aux clients.
   useRetour(!surListe, () => clients("liste"));
   useRetour(!!couche, () => setCouche(""));
@@ -120,7 +151,7 @@ export default function AppliTelephone({
 
   return (
     <div data-appli="" className="relative flex min-h-[100dvh] flex-col" dir="ltr">
-      {pages === 0 && (
+      {sansHaut && (
         <header className="tel-haut tel-haut-page">
           <div className="tel-titre">
             {surListe || surPlanning ? (
@@ -138,7 +169,8 @@ export default function AppliTelephone({
         </header>
       )}
       <main data-crm-page="" className="relative w-full min-w-0 flex-1">
-        <PlaceBarre.Provider value={place}>{attente || page === "planning" ? <BrandLoader /> : children}</PlaceBarre.Provider>
+        {accueilPret && !autreTableau && <Ecran visible={surClients && !attente}>{accueil}</Ecran>}
+        <PlaceBarre.Provider value={place}>{attente ? <Attente /> : children}</PlaceBarre.Provider>
       </main>
 
       {couche && (
@@ -199,7 +231,7 @@ function Ajouts({ onClient, onCommentaire, onRappel, onFormulaire }: { onClient:
 
 // Petit message en bas de l'écran ; « Annuler » revient en arrière.
 function MessageTel() {
-  const { message } = useTel();
+  const message = useTel((e) => e.message);
   useEffect(() => {
     if (!message) return;
     const t = setTimeout(() => majTel({ message: null }), message.annuler ? 6000 : 4200);

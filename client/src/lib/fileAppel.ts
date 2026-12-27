@@ -5,7 +5,7 @@ import { noteLead } from "@/lib/noteLead";
 import { RAPPEL_HEURE_KEY, ymdOf } from "@/lib/rappel";
 
 // ─────────────────────────────────────────────────────────────────────────
-// « À appeler » : le premier écran de l'appli. Qui appeler, et quand.
+// Qui appeler, et quand : les nouveaux leads (premier écran de l'appli), et la liste « À appeler » du planning.
 //  1. maintenant : rappels du jour et en retard, nouveaux leads pas encore appelés ;
 //  2. ensuite : clients à appeler sans heure fixée (À appeler, NRP à retenter, propositions sans réponse) ;
 //  3. plus tard : rappels des jours suivants.
@@ -34,7 +34,13 @@ const DORT = /^(contacts|contacts_anciens|nrp_anciens|pas_eligible)$/;
 const PAS_FRAIS = /^(contacts|rdv_mebarek|led_anciens)$/;
 
 /** Étiquette en minuscules sans accent, telle qu'on la lit dans le CRM. */
-const tagDe = (l: Lead) => sans(statusInfo(l.status).label);
+const tags = new Map<string, string>();
+const tagDe = (l: Lead) => {
+  const nom = statusInfo(l.status).label;
+  let t = tags.get(nom);
+  if (t === undefined) tags.set(nom, (t = sans(nom)));
+  return t;
+};
 export const estPerdu = (l: Lead) => PERDU.test(tagDe(l));
 
 /** Dossier déjà bien engagé : un appel sans réponse ne doit pas effacer son étiquette. */
@@ -85,6 +91,23 @@ export function quandAppeler(l: Lead, now = Date.now()): Appel {
 const depuis = (l: Lead, now: number) => now - (ms(l.statusChangedAt) || ms(l.updatedAt) || ms(l.createdAt));
 const stop = (l: Lead) => STOP.test(sans((l.notes ?? []).filter((n) => n.kind === "note").map((n) => n.text).join(" \n ")));
 
+/** Demande que personne n'a encore appelée. */
+const pasAppele = (l: Lead) => l.status === "nouveau_lead" || (l.group === "nouveaux" && (l.status === "a_appeler" || l.status === "vide"));
+const estNouveau = (l: Lead, now: number) => pasAppele(l) && now - ms(l.createdAt) < 21 * J && !stop(l);
+
+/**
+ * Les nouveaux leads, dans l'ordre où les appeler : l'heure choisie par le client vient de sonner, puis les plus
+ * récents, puis ceux qui ont choisi une heure pour plus tard.
+ */
+export function nouveauxLeads(tous: Lead[], now: number): Appel[] {
+  const rang = (a: Appel) => (a.quand === "retard" ? 0 : a.quand === "libre" ? 1 : 2);
+  return tous
+    // Dans « Nouveaux leads », même après 21 jours : personne ne l'a appelé.
+    .filter((l) => !l.deletedAt && !estPerdu(l) && (l.group === "nouveaux" ? pasAppele(l) && !stop(l) : estNouveau(l, now)))
+    .map((l) => ({ ...quandAppeler(l, now), neuf: true }))
+    .sort((a, b) => rang(a) - rang(b) || (rang(a) === 1 ? b.l.createdAt.localeCompare(a.l.createdAt) : (a.ymd + (a.heure || "99")).localeCompare(b.ymd + (b.heure || "99"))));
+}
+
 export function fileAppel(tous: Lead[], now: number, qui = ""): FileAppel {
   const maintenant: (Appel & { rang: number })[] = [];
   const ensuite: (Appel & { rang: number; note: number })[] = [];
@@ -106,9 +129,9 @@ export function fileAppel(tous: Lead[], now: number, qui = ""): FileAppel {
     }
     const t = tagDe(l);
     const age = now - ms(l.createdAt);
-    const neuf = l.status === "nouveau_lead" || (l.group === "nouveaux" && (l.status === "a_appeler" || l.status === "vide"));
+    const neuf = pasAppele(l);
     if (neuf && age < 21 * J) {
-      if (!stop(l)) maintenant.push({ ...a, neuf: true, rang: age < J ? 1 : 3 });
+      if (estNouveau(l, now)) maintenant.push({ ...a, neuf: true, rang: age < J ? 1 : 3 });
       continue;
     }
     if (DORT.test(l.group) && !attribueA(l)) continue;

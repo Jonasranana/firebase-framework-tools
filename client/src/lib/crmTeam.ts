@@ -34,7 +34,8 @@ export type TeamMember = {
 
 // ── Accès à l'équipe (fonction manageTeam), avec cache partagé ─────────────
 import { DEMO, chargerFonctions } from "@/lib/demo";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useGarde } from "@/lib/garde";
 import { getEspaceProApp } from "@/lib/espacePro";
 
 let cache: TeamMember[] | null = null;
@@ -52,7 +53,7 @@ export async function callTeam(data: Record<string, unknown>): Promise<TeamMembe
 
 // Membres de l'équipe (nom, photo, poste…), chargés une fois puis partagés.
 export function useTeam() {
-  const [members, setMembers] = useState<TeamMember[] | null>(cache);
+  const [members, setMembers] = useGarde<TeamMember[] | null>("equipe", cache);
   useEffect(() => {
     listeners.add(setMembers);
     if (!cache) callTeam({ action: "list" }).catch((e) => console.error(e));
