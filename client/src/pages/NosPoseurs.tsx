@@ -385,7 +385,7 @@ export default function NosPoseurs({
                       <span className="flex items-center gap-1"><input type="number" step={c.step ?? 1} value={params[c.k] as number} onChange={(e) => enregistrer({ params: { ...params, [c.k]: Number(e.target.value) || 0 } })} className="w-[72px] rounded-md border border-gray-200 bg-white px-1.5 py-1 text-right text-gray-900" /><span className="w-10 text-gray-400">{c.unite}</span></span>
                     </label>
                   ))}
-                  <p className="text-xs text-gray-400 sm:col-span-2">Distances estimées sans GPS (à 10 % près). La marge vient du simulateur « Marges PRAIMY ».</p>
+                  <p className="text-xs text-gray-400 sm:col-span-2">Distances estimées sans GPS (à 10 % près). La marge vient du simulateur « Marges ».</p>
                 </div>
               </details>
             </>

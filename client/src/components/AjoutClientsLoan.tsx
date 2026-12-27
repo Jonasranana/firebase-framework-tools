@@ -178,7 +178,7 @@ export default function AjoutClientsLoan({
             {(
               [
                 ["pacpac", "Pac Pac"],
-                ["praimy", "Dossiers PRAIMY"],
+                ["praimy", "PRAIMY"],
                 ["main", "À la main"],
               ] as const
             ).map(([k, l]) => (

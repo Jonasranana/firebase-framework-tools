@@ -16,7 +16,11 @@ import {
   PanelLeft as BoardIcon,
   Pencil,
   Percent,
-  PiggyBank,
+  Megaphone,
+  Calculator,
+  FolderKanban,
+  Bot,
+  Table2,
   Plus,
   Settings,
   Trash2,
@@ -27,11 +31,12 @@ import {
   Zap,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { allItems, newId, type AdminPageKey, type MenuGroupe, type SideConfig, type SideItem } from "@/lib/crmSidebar";
+import { MENU_VERSION, nom, rangementMenu } from "@/lib/menuCrm";
+import { newId, type AdminPageKey, type MenuGroupe, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Menu de gauche, pensé pour la PAC : des groupes rangés selon l'usage
-// (Tableau, BETS, PRAIMY, Loan · Chantiers, Rentabilité, LED). « Archives » et « Paramètres » sont
+// (Clients, Chantiers, Chiffres, Entreprise : voir lib/menuCrm.ts). « Archives » et « Paramètres » sont
 // deux boutons fixes en bas du menu (AdminShell.tsx). Rangement à la souris (Jonas, 8/12) : glisser un tableau
 // dans un autre groupe ou à une autre place, glisser un groupe par son titre ; « Nouveau groupe »
 // crée un titre de groupe vide ; « ⋯ » d'un groupe : renommer, ajouter un tableau, supprimer.
@@ -45,15 +50,15 @@ export const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
   bareme: Percent,
   stats: BarChart3,
   equipe: UserPlus,
-  marges: Percent,
+  marges: Calculator,
   gonflage: Gauge,
   clients: Archive,
   praimy: FileCheck2,
   archives: Archive,
   actus: Newspaper,
-  renta: PiggyBank,
+  renta: Megaphone,
   planning: CalendarDays,
-  bets: FileCheck2,
+  bets: FolderKanban,
   loan: Truck,
   pacarchive: Archive,
   activite: Activity,
@@ -65,29 +70,11 @@ export const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
   parametres: Settings,
 };
 
-// Groupes fixes du menu, dans l'ordre d'usage.
-const GROUPES: { id: string; titre: string; couleur: string; pages: AdminPageKey[] }[] = [
-  { id: "g_tableau", titre: "Tableau", couleur: "#1f4b7f", pages: ["leads", "parrainage"] },
-  // Formulaires de chantier (pré-visite, PV de pose) : rubrique à part (demande de Jonas du 15/12).
-  { id: "g_terrain", titre: "Terrain", couleur: "#ea580c", pages: ["terrain"] },
-  { id: "g_bets", titre: "BETS", couleur: "#4f46e5", pages: ["bets"] },
-  { id: "g_praimy", titre: "PRAIMY", couleur: "#7c3aed", pages: ["praimy", "marges", "bareme"] },
-  { id: "g_loan", titre: "Chantiers", couleur: "#0891b2", pages: ["planning", "loan"] },
-  { id: "g_renta", titre: "Rentabilité", couleur: "#db2777", pages: ["renta", "stats"] },
-  { id: "g_entreprise", titre: "Entreprise", couleur: "#0e7490", pages: ["rge"] },
-  // Tableaux de l'activité LED (ex. « Tableau pour Dépôt ») : les tableaux ajoutés avant le nouveau menu.
-  { id: "g_led", titre: "LED", couleur: "#eab308", pages: [] },
-];
-// Rubriques créées après que le menu a été rangé à la souris : elles s'ajoutent seules.
-const GROUPES_NOUVEAUX = ["g_terrain"];
-// Pages qui ont leur place dans un groupe du menu d'origine (les autres : voir « Paramètres », lib/pagesCrm.ts).
-export const PAGES_DU_MENU: AdminPageKey[] = GROUPES.flatMap((g) => g.pages);
 const COULEURS_GROUPES = ["#0ea5e9", "#6366f1", "#c026d3", "#0e7490", "#475569"]; // jamais vert, ambre ni rouge (réservés aux statuts)
 
 const POP = "bg-white text-gray-900 border border-gray-200 shadow-xl";
-// Planning et Tournées réunis (14/12) : ancien nom enregistré dans le menu → nouveau nom.
-export const nom = (i: SideItem) => (i.kind === "page" && i.page === "planning" && i.title === "Planning chantiers" ? "Chantiers et tournées" : i.title);
-const visible = (i: SideItem, hidden: string[]) => !i.archived && !i.deletedAt && !hidden.includes(i.page);
+// Icône d'un élément du menu, la même à l'ordinateur et dans l'appli.
+export const iconeDe = (it: SideItem) => (it.kind === "view" ? (it.board === "appels_robot" ? Bot : Table2) : ICONS[it.page] ?? BoardIcon);
 
 const replie = (id: string) => {
   try {
@@ -115,58 +102,9 @@ export default function AdminSidebar({
   compact: boolean;
   onManage: () => void;
 }) {
-  const items = allItems(config);
-  const parId = new Map(items.map((i) => [i.id, i]));
-  const page = (p: AdminPageKey) => items.find((i) => i.core && i.page === p && visible(i, hiddenPages));
-  const persos = config.folders.filter((f) => f.perso);
-  const dansPerso = new Set(persos.flatMap((f) => f.items.map((i) => i.id)));
-  // « 🤖 Appels robot » : rangé dans « Tableau », juste sous Pac Pac (demande de Jonas du 8/12).
-  const robot = items.find((i) => i.board === "appels_robot" && !dansPerso.has(i.id) && visible(i, hiddenPages));
-  // Tableaux ajoutés avant (ex. « Tableau pour Dépôt », activité LED) : rangés dans le groupe LED.
-  const anciensTableaux = items.filter((i) => !i.core && !dansPerso.has(i.id) && i !== robot && visible(i, hiddenPages));
-
-  // Groupes d'origine (tant que personne n'a rangé le menu à la souris).
-  const defauts: MenuGroupe[] = [
-    ...GROUPES.map((g) => ({
-      id: g.id,
-      titre: g.titre,
-      couleur: g.couleur,
-      items: [
-        ...g.pages.flatMap((p) => (p === "leads" && g.id === "g_tableau" ? [page(p), robot] : [page(p)])).filter((i): i is SideItem => !!i),
-        ...(g.id === "g_led" ? anciensTableaux : []),
-      ].map((i) => i.id),
-    })),
-    ...persos.map((f) => ({ id: f.id, titre: f.title, couleur: f.color, items: f.items.map((i) => i.id) })),
-  ].filter((g) => g.items.length > 0);
-
-  // Menu rangé (config.menu) : complété avec ce qui est arrivé depuis (nouveau tableau, nouvelle page).
-  const rangement: MenuGroupe[] = (() => {
-    if (!config.menu?.length) return defauts;
-    const menu = config.menu.map((g) => ({ ...g, items: g.items.filter((id) => parId.has(id)) }));
-    const places = new Set(menu.flatMap((g) => g.items));
-    // Nouvelle rubrique à part (pas encore dans le menu rangé) : ajoutée en 2e position.
-    for (const id of GROUPES_NOUVEAUX) {
-      const d = defauts.find((g) => g.id === id);
-      if (!d || menu.some((g) => g.id === id) || d.items.every((x) => places.has(x))) continue;
-      menu.splice(Math.min(1, menu.length), 0, { ...d, items: [] });
-    }
-    for (const d of defauts) {
-      for (const id of d.items) {
-        if (places.has(id)) continue;
-        const cible = menu.find((g) => g.id === d.id) ?? (parId.get(id)?.core ? undefined : menu[menu.length - 1]);
-        if (cible) {
-          cible.items.push(id);
-          places.add(id);
-        }
-      }
-    }
-    return menu;
-  })();
-
-  const groupes = rangement.map((g) => ({
-    ...g,
-    liste: g.items.map((id) => parId.get(id)).filter((i): i is SideItem => !!i && visible(i, hiddenPages)),
-  }));
+  // Rubriques et contenu : lib/menuCrm.ts (commun avec l'appli).
+  const groupes = rangementMenu(config, hiddenPages);
+  const rangement: MenuGroupe[] = groupes.map(({ liste: _l, ...g }) => g);
   const rangees = new Set(groupes.flatMap((g) => g.liste.map((i) => i.id)));
   const [ferme, setFerme] = useState<Record<string, boolean>>(() => Object.fromEntries(groupes.map((g) => [g.id, replie(g.id)])));
   const basculer = (id: string) =>
@@ -181,7 +119,7 @@ export default function AdminSidebar({
     });
 
   // ── Rangement à la souris : déplacer un tableau (dans un groupe ou vers un autre) ou un groupe entier ──
-  const ranger = (menu: MenuGroupe[]) => save({ ...config, menu: JSON.parse(JSON.stringify(menu)) });
+  const ranger = (menu: MenuGroupe[]) => save({ ...config, menuV: MENU_VERSION, menu: JSON.parse(JSON.stringify(menu)) });
   const copie = () => rangement.map((g) => ({ ...g, items: [...g.items] }));
   const [glisse, setGlisse] = useState<{ type: "item" | "groupe"; id: string } | null>(null);
   const [vise, setVise] = useState<string | null>(null);
@@ -240,7 +178,7 @@ export default function AdminSidebar({
     const it: SideItem = { id, kind: "view", page: "leads", title: titre, board: `board_${id}`, view: { filters: [], sorts: [], groupBy: "", personKey: "", visible: [] } };
     const folders = config.folders.map((f, n) => (n === 0 ? { ...f, items: [...f.items, it] } : f));
     const menu = copie().map((g) => (g.id === groupeId ? { ...g, items: [...g.items, id] } : g));
-    save({ ...config, folders, menu });
+    save({ ...config, folders, menu, menuV: MENU_VERSION });
     onSelect(it);
   };
   const renommer = (itemId: string, titre: string) =>
@@ -254,7 +192,6 @@ export default function AdminSidebar({
     });
 
   const url = (it: SideItem) => `${window.location.origin}/admin#${it.kind === "view" ? `view-${it.id}` : it.page}`;
-  const Icone = (it: SideItem) => (it.kind === "view" ? BoardIcon : ICONS[it.page] ?? BoardIcon);
 
   if (compact) {
     return (
@@ -263,7 +200,7 @@ export default function AdminSidebar({
           {groupes.filter((g) => g.liste.length).map((g, n) => (
             <div key={g.id} className={n ? "pt-2 mt-2 border-t border-gray-100" : ""}>
               {g.liste.map((it) => {
-                const Icon = Icone(it);
+                const Icon = iconeDe(it);
                 return (
                   <button
                     key={it.id}
@@ -308,7 +245,7 @@ export default function AdminSidebar({
               <button onClick={() => basculer(g.id)} className="flex-1 min-w-0 flex items-center gap-2 py-1 text-left">
                 {/* Titre du groupe : petit, gris, avec une pastille de la couleur du groupe (menu épuré, Jonas 6/12). */}
                 <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: g.couleur }} />
-                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 truncate">{g.titre}</span>
+                <span className="text-[12.5px] font-semibold text-gray-500 truncate">{g.titre}</span>
                 <ChevronDown size={12} className={`shrink-0 text-gray-300 opacity-0 group-hover/head:opacity-100 transition ${ferme[g.id] ? "-rotate-90 opacity-100" : ""}`} />
               </button>
               <MenuPerso
@@ -327,7 +264,7 @@ export default function AdminSidebar({
             {!ferme[g.id] && (
               <ul className="mt-0.5 space-y-px min-h-[6px]">
                 {g.liste.map((it) => {
-                  const Icon = Icone(it);
+                  const Icon = iconeDe(it);
                   const actif = it.id === activeId;
                   return (
                     <li

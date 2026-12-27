@@ -33,7 +33,7 @@ export default function Archives({ email, depart }: { email: string; depart?: On
             { id: "clients", label: "Anciens clients" },
             { id: "corbeille", label: "Corbeille" },
             { id: "doublons", label: "Doublons" },
-            ...(jonas ? ([{ id: "colonnes", label: "Colonnes de Pac Pac" }, { id: "monday", label: "Monday" }] as const) : []),
+            ...(jonas ? ([{ id: "colonnes", label: "Colonnes archivées" }, { id: "monday", label: "Monday" }] as const) : []),
           ]}
           actif={onglet}
           onChange={setOnglet}

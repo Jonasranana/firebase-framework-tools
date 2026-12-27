@@ -1,7 +1,29 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, AlarmClock, LayoutGrid, LogOut, MessageSquarePlus, Monitor, Moon, Plus, Search, Sun, Calculator, FolderKanban, UserPlus, Users, X, Zap, Settings, Archive } from "lucide-react";
+import {
+  AlarmClock,
+  Archive,
+  Bell,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  LayoutGrid,
+  LogOut,
+  MessageSquarePlus,
+  Monitor,
+  Moon,
+  Phone,
+  Plus,
+  Search,
+  Settings,
+  Sun,
+  UserPlus,
+  Users,
+  X,
+  Zap,
+} from "lucide-react";
 import "@/crm-telephone.css";
-import AppelTel, { FeuilleAppel, iconeAppel } from "@/components/AppelTel";
+import AppelTel, { FeuilleAppel } from "@/components/AppelTel";
 import Avatar from "@/components/Avatar";
 import { TitreBandeau, rondTel } from "@/components/Bandeau";
 import BrandLoader from "@/components/BrandLoader";
@@ -12,14 +34,14 @@ import RappelRapide from "@/components/RappelRapide";
 import RechercheClient from "@/components/RechercheClient";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { patchLead } from "@/pages/LeadsCRM";
-import { ICONS, nom } from "@/pages/AdminSidebar";
+import { iconeDe } from "@/pages/AdminSidebar";
+import { nom, rangementMenu, sousNom } from "@/lib/menuCrm";
 import type { AdminPage } from "@/pages/AdminShell";
-import { useAppel } from "@/lib/appel";
 import { chercherClients } from "@/lib/chercherClients";
-import { LEADS_BOARD_ID, LEAD_STATUSES, NEWS_VIEWERS, TOTALS_VIEWERS, formatPhone, type Lead } from "@/lib/crm";
+import { LEADS_BOARD_ID, LEAD_STATUSES, NEWS_VIEWERS, formatPhone, type Lead } from "@/lib/crm";
 import { openNotifTarget, useNotifs } from "@/lib/crmNotifs";
 import { pushStatus, pushSupport } from "@/lib/crmPush";
-import { allItems, type AdminPageKey, type SideConfig, type SideItem } from "@/lib/crmSidebar";
+import { type SideConfig, type SideItem } from "@/lib/crmSidebar";
 import { useLeads } from "@/lib/crmStore";
 import { useTeam } from "@/lib/crmTeam";
 import type { Theme } from "@/lib/crmTheme";
@@ -107,10 +129,10 @@ export default function AppliTelephone({
   // Tous les tableaux s'annoncent pareil : « Tableau » en petit, et son nom en grand.
   const surTableau = surListe || activeItem?.kind === "view" || page === "praimy" || page === "bets";
   const [titre, sous] = surTableau
-    ? [surListe ? "Pac Pac" : title.replace(/^[^A-Za-zÀ-ÿ0-9]+/, "").replace(/^Dossiers /, ""), "Tableau"]
+    ? [surListe ? "Pac Pac" : title, "Tableau"]
     : surPlanning
       ? ["Planning", page === "planning" ? "Chantiers" : "Rappels des clients"]
-      : [title, page === "renta" ? "Dépense et résultats" : kind];
+      : [title, kind];
   const chantiers = NEWS_VIEWERS.includes(email.toLowerCase());
 
   const aller = (p: AdminPage, item?: SideItem) => {
@@ -330,17 +352,7 @@ function EcranNotifs({ email, onOuvrir }: { email: string; onOuvrir: Parameters<
   );
 }
 
-// « Plus » : les pages rangées par usage, comme les icônes d'un téléphone. Une page qui n'est citée nulle
-// part va dans « Entreprise » ; les tableaux ajoutés par l'équipe ont leur rubrique.
-const RUBRIQUES: { titre: string; couleur: string; pages: AdminPageKey[] }[] = [
-  { titre: "Chantiers et dossiers", couleur: "#0e7490", pages: ["terrain", "loan", "praimy", "bets"] },
-  { titre: "Pub et calculs", couleur: "#1f4b7f", pages: ["renta", "parrainage", "marges", "bareme"] },
-  { titre: "Entreprise", couleur: "#5b4bb7", pages: ["rge", "documents", "actus", "activite"] },
-];
-
-// Deux pages voisines n'ont jamais la même icône.
-const ICONES_PLUS: Partial<Record<AdminPageKey, typeof Users>> = { marges: Calculator, bets: FolderKanban };
-
+// Écran « Plus » : les mêmes rubriques et les mêmes noms que le menu de l'ordinateur (lib/menuCrm.ts).
 function EcranPlus({
   email,
   userName,
@@ -361,38 +373,16 @@ function EcranPlus({
   actif: string;
 }) {
   const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
-  const appel = iconeAppel(useAppel());
   const [feuille, setFeuille] = useState<"" | "appel" | "sortir">("");
-  const cachees = pagesCachees(email) as string[];
-  const rang = new Map((config.menu ?? []).flatMap((g) => g.items).map((id, i) => [id, i]));
-  // Clients et Planning sont déjà dans la barre du bas.
-  const pages = allItems(config).filter((i) => !i.archived && !i.deletedAt && !cachees.includes(i.page) && !PAGES_ARCHIVES.includes(i.page) && !(i.core && (i.page === "leads" || i.page === "planning")));
-  type Tuile = { k: string; t: string; I: typeof Users; f: () => void };
-  const tuile = (i: SideItem): Tuile => ({ k: i.id, t: nom(i), I: i.kind === "view" ? ICONS.leads : (ICONES_PLUS[i.page] ?? ICONS[i.page]), f: () => aller(i.page, i) });
-  const tableaux = pages.filter((i) => i.kind === "view").sort((a, b) => (rang.get(a.id) ?? 999) - (rang.get(b.id) ?? 999));
-  const fixes = pages.filter((i) => i.kind !== "view");
-  const citees = RUBRIQUES.flatMap((r) => r.pages);
-  const rubriques: { titre: string; couleur: string; tuiles: Tuile[] }[] = [
-    ...RUBRIQUES.map((r, n) => ({
-      ...r,
-      tuiles: [
-        ...r.pages.flatMap((p): Tuile[] =>
-          p === "loan"
-            ? TOTALS_VIEWERS.includes(email.toLowerCase())
-              ? [{ k: "loan", t: "Nos poseurs", I: ICONS.loan, f: () => aller("loan") }]
-              : []
-            : fixes.filter((i) => i.page === p).map(tuile),
-        ),
-        ...(n === RUBRIQUES.length - 1 ? fixes.filter((i) => !citees.includes(i.page)).map(tuile) : []),
-      ],
-    })),
-    { titre: "Autres tableaux", couleur: "#475569", tuiles: tableaux.map(tuile) },
-  ].filter((r) => r.tuiles.length);
+  // Pac Pac et Planning sont déjà dans la barre du bas.
+  const rubriques = rangementMenu(config, pagesCachees(email))
+    .map((g) => ({ ...g, liste: g.liste.filter((i) => !PAGES_ARCHIVES.includes(i.page) && !(i.core && (i.page === "leads" || i.page === "planning"))) }))
+    .filter((g) => g.liste.length);
   const sombre = theme === "sombre";
-  const rapides: { k: string; t: string; icone: ReactNode; fond?: string; f: () => void }[] = [
-    { k: "appel", t: "Appeler avec", icone: appel.icone, fond: appel.fond, f: () => setFeuille("appel") },
-    { k: "theme", t: sombre ? "Mode clair" : "Mode sombre", icone: sombre ? <Sun size={21} /> : <Moon size={21} />, f: basculerTheme },
-    { k: "ordi", t: "Version ordinateur", icone: <Monitor size={21} />, f: () => changerVersion(true) },
+  const rapides: { k: string; t: string; icone: ReactNode; f: () => void }[] = [
+    { k: "appel", t: "Appels", icone: <Phone size={21} />, f: () => setFeuille("appel") },
+    { k: "theme", t: sombre ? "Clair" : "Sombre", icone: sombre ? <Sun size={21} /> : <Moon size={21} />, f: basculerTheme },
+    { k: "ordi", t: "Ordinateur", icone: <Monitor size={21} />, f: () => changerVersion(true) },
     { k: "parametres", t: "Paramètres", icone: <Settings size={21} />, f: () => aller("parametres") },
   ];
   const ligne = "flex min-h-[54px] w-full items-center gap-3.5 px-4 text-left text-[16px] font-semibold text-gray-800 active:bg-gray-50";
@@ -408,9 +398,9 @@ function EcranPlus({
           <ChevronRight size={18} className="text-gray-300" />
         </button>
         <div className="grid grid-cols-4 px-1 pb-2.5">
-          {rapides.map(({ k, t, icone, fond, f }) => (
+          {rapides.map(({ k, t, icone, f }) => (
             <button key={k} onClick={f} data-rapide={k} className="flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1.5 active:bg-gray-50">
-              <span className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${fond ? "text-white" : "bg-[#eef2f7] text-[#1f4b7f]"}`} style={fond ? { background: fond } : undefined}>
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#eaf1fa] text-[#1f4b7f]">
                 {icone}
               </span>
               <span className="text-center text-[12.5px] font-semibold leading-tight text-gray-700">{t}</span>
@@ -420,22 +410,28 @@ function EcranPlus({
       </section>
 
       {rubriques.map((r) => (
-        <section key={r.titre} data-rubrique={r.titre} className="tel-carte px-1 pb-2.5 pt-3.5">
-          <h2 className="px-3.5 text-[15.5px] font-semibold tracking-[-.02em] text-[#0b1b2e]">{r.titre}</h2>
-          <div className="mt-1.5 grid grid-cols-4">
-            {r.tuiles.map(({ k, t, I, f }) => (
-              <button key={k} onClick={f} data-tuile={k} aria-current={actif === k ? "page" : undefined} className={`flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-2 active:bg-gray-100 ${actif === k ? "bg-[#eef3f9]" : ""}`}>
-                <span className="inline-flex h-[50px] w-[50px] items-center justify-center rounded-[17px]" style={{ background: `${r.couleur}14`, color: r.couleur }}>
-                  <I size={24} strokeWidth={1.9} />
-                </span>
-                <span className="line-clamp-2 w-full text-center text-[12.5px] font-semibold leading-tight text-gray-900 [overflow-wrap:anywhere]">{t}</span>
-              </button>
-            ))}
+        <section key={r.id} data-rubrique={r.titre}>
+          <h2 className="px-1.5 pb-2 pt-3 text-[17px] font-semibold tracking-[-.02em] text-[#0b1b2e]">{r.titre}</h2>
+          <div className="tel-carte grid grid-cols-2 p-1.5 md:grid-cols-4">
+            {r.liste.map((it) => {
+              const I = iconeDe(it);
+              return (
+                <button key={it.id} onClick={() => aller(it.page, it)} data-tuile={it.id} aria-current={actif === it.id ? "page" : undefined} className={`flex min-h-[64px] min-w-0 items-center gap-2.5 rounded-[18px] px-2 text-left active:bg-[#eef3f9] ${actif === it.id ? "bg-[#eef3f9]" : ""}`}>
+                  <span className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[14px] bg-[#eaf1fa] text-[#1f4b7f]">
+                    <I size={21} strokeWidth={1.9} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-[15px] font-semibold leading-tight tracking-[-.01em] text-[#0b1b2e]">{nom(it)}</span>
+                    <span className="mt-0.5 block truncate text-[12px] leading-tight text-gray-500">{sousNom(it)}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
       ))}
 
-      <div className="divide-y divide-gray-100 overflow-hidden tel-carte">
+      <div className="!mt-5 divide-y divide-gray-100 overflow-hidden tel-carte">
         {!DEMO && <>
         <button onClick={() => aller("automatismes")} className={ligne}>
           <Zap size={20} className="text-gray-500" /> <span className="flex-1">Automatismes</span> <ChevronRight size={18} className="text-gray-300" />

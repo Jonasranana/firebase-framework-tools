@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DEMO } from "@/lib/demo";
+import { MENU_VERSION, PAGE_TITLES, menuAJour } from "@/lib/menuCrm";
 import { crmFirestore } from "@/lib/crmDb";
 import type { LeadFilter, LeadSort } from "@/lib/crmFilters";
 
@@ -82,9 +82,11 @@ export type SideConfig = {
   favorites: string[];
   // Absent tant que personne n'a rangé le menu : les groupes d'origine s'affichent.
   menu?: MenuGroupe[];
+  // Version des rubriques (lib/menuCrm.ts) avec laquelle le menu a été rangé.
+  menuV?: number;
 };
 
-const item = (page: AdminPageKey, title: string): SideItem => ({ id: `p_${page}`, kind: "page", page, title, core: true });
+const item = (page: AdminPageKey): SideItem => ({ id: `p_${page}`, kind: "page", page, title: PAGE_TITLES[page], core: true });
 
 export const DEFAULT_SIDEBAR: SideConfig = {
   workspaceName: "IP5 Énergie",
@@ -94,17 +96,17 @@ export const DEFAULT_SIDEBAR: SideConfig = {
       id: "f_tableau",
       title: "Tableau IP5",
       color: "#579bfc",
-      items: [item("leads", DEMO ? "Clients" : "Pac Pac"), item("pacarchive", "Les archives de Pac Pac"), item("artisans", "Artisans"), item("activite", "Activité de l'équipe"), item("parrainage", "Parrainage")],
+      items: [item("leads"), item("pacarchive"), item("artisans"), item("activite"), item("parrainage")],
     },
     {
       id: "f_crm",
       title: "CRM IP5",
       color: "#fb275d",
-      items: [item("planning", "Planning chantiers"), item("bets", "Dossiers BETS"), item("loan", "Nos poseurs"), item("renta", "Pub Meta"), item("actus", "Actualités aides"), item("documents", "Documents"), item("stats", "Équipe & leads"), item("bareme", "Barème"), item("corbeille", "Corbeille et doublons"), item("rge", "Dossier RGE"), item("terrain", "Terrain")],
+      items: [item("planning"), item("bets"), item("loan"), item("renta"), item("actus"), item("documents"), item("stats"), item("bareme"), item("corbeille"), item("rge"), item("terrain")],
     },
-    { id: "f_pac", title: "PRAIMY", color: "#fdab3d", items: [item("marges", "Marges PRAIMY"), item("praimy", "Dossiers PRAIMY")] },
-    { id: "f_autres", title: "Autres métiers", color: "#9d50dd", items: [item("gonflage", "Station de gonflage")] },
-    { id: "f_archives", title: "Archives Monday", color: "#7f8794", items: [item("archives", "Archives Monday"), item("clients", "Clients (copie Monday)")] },
+    { id: "f_pac", title: "PRAIMY", color: "#fdab3d", items: [item("marges"), item("praimy")] },
+    { id: "f_autres", title: "Autres métiers", color: "#9d50dd", items: [item("gonflage")] },
+    { id: "f_archives", title: "Archives Monday", color: "#7f8794", items: [item("archives"), item("clients")] },
   ],
 };
 
@@ -133,7 +135,6 @@ export function normalizeConfig(c: Partial<SideConfig> | null | undefined): Side
       )
       // Corbeille : un tableau supprimé depuis plus de 30 jours quitte définitivement le menu (ses leads ne sont jamais effacés).
       .filter((i) => i.core || !i.deletedAt || Date.now() - new Date(i.deletedAt).getTime() < 30 * 86400000)
-      .map((i) => (i.core && i.page === "corbeille" && i.title === "Corbeille" ? { ...i, title: "Corbeille et doublons" } : i)),
   }));
   // Migration : « Pac Pac » (ex-Leads) et « Artisans » vivent dans le dossier « Tableau IP5 ».
   if (!folders.some((f) => f.id === "f_tableau")) {
@@ -176,25 +177,18 @@ export function normalizeConfig(c: Partial<SideConfig> | null | undefined): Side
       }
     }
   }
-  for (const f of folders) {
-    if (f.id === "f_pac") {
-      f.title = "PRAIMY";
-    }
-    for (const i of f.items) {
-      if (i.core && i.page === "praimy") i.title = "Dossiers PRAIMY";
-      if (i.core && i.page === "marges") i.title = "Marges PRAIMY";
-      // Groupe « Rentabilité » : la page pub et les statistiques de l'équipe.
-      if (i.core && i.page === "renta" && i.title === "Rentabilité Meta") i.title = "Pub Meta";
-      if (i.core && i.page === "stats" && i.title === "Statistiques") i.title = "Équipe & leads";
-      if (i.core && i.page === "pacarchive" && i.title === "Pac Pac archivé") i.title = "Les archives de Pac Pac";
-    }
-  }
+  // Les pages portent toujours le nom de lib/menuCrm.ts (les anciens noms enregistrés ne comptent plus).
+  for (const f of folders) f.items = f.items.map((i) => (i.core && PAGE_TITLES[i.page] ? { ...i, title: PAGE_TITLES[i.page] } : i));
+  const menu = menuAJour(
+    Array.isArray(c.menu) ? c.menu.filter((g) => g && typeof g.id === "string").map((g) => ({ ...g, items: Array.isArray(g.items) ? g.items : [] })) : undefined,
+    c.menuV,
+  );
   return {
     workspaceName: c.workspaceName === "IP5 Energy" || !c.workspaceName ? DEFAULT_SIDEBAR.workspaceName : c.workspaceName,
     folders,
     favorites: Array.isArray(c.favorites) ? c.favorites : [],
     // Jamais « undefined » dans la configuration enregistrée (Firestore le refuse).
-    ...(Array.isArray(c.menu) ? { menu: c.menu.filter((g) => g && typeof g.id === "string").map((g) => ({ ...g, items: Array.isArray(g.items) ? g.items : [] })) } : {}),
+...(menu ? { menu, menuV: MENU_VERSION } : {}),
   };
 }
 
