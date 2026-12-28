@@ -7,21 +7,21 @@
 @font-face { font-family: "Inter Appli"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("./assets/inter-appli.woff2") format("woff2"); }
 
 html.crm-appli {
-  --t-ici: #0b78a8; --t-nuit: #173a5e; --t-halo: #2f679d80; --t-halo0: #2f679d00; --t-blanc: #fff; --t-sous: #cfdeec; --t-voileclair: #ffffff1f;
+  --t-ici: #0b78a8; --t-logo: #8cc4ff; --t-nuit: #173a5e; --t-halo: #2f679d80; --t-halo0: #2f679d00; --t-blanc: #fff; --t-sous: #cfdeec; --t-voileclair: #ffffff1f;
   --t-fond: #dfe6ee; --t-encre: #0b1b2e; --t-gris: #526275; --t-case: #fff; --t-ligne: #e3e9f0; --t-appel: #0f8a5f; --t-appel-texte: #fff; --t-bleu-fond: #e8f0f9; --t-relief: 0 0 0 1px #0b1b2e08, 0 2px 5px #0b1b2e1a; --t-case2: #e6ebf1; --t-trait: #eaeff4;
   --t-bleu: #1f4b7f; --t-plein: #1f4b7f; --t-vert: #0f8a5f; --t-vert-fond: #e1f4eb; --t-vert-texte: #0a6a49; --t-champ: #eef2f7; --t-menthe: #3ed598; --t-menthe-texte: #06281b;
   --t-rouge: #b3261e; --t-rouge-fond: #fdeceb; --t-orange: #a35b00; --t-orange-fond: #fff3e0; --t-barre: #fffffff5; --t-voile: #0b1b2e80; --t-badge: #e0353b; --t-point: #2f7fd6;
   --t-toast: #0b1b2e; --t-toast-texte: #fff; --t-toast-lien: #9fd0ff;
   --t-ombre: 0 0 0 1px #0b1b2e0b, 0 2px 5px #0b1b2e0a, 0 18px 38px -10px #0b1b2e47;
   --t-chat: #e6edf5; --t-bulle: #fff; --t-moi: #cfe5fc; --t-pilule: #f8fbfe; --t-citation: #0b1b2e0f;
-  --t-courbe: cubic-bezier(.22, .8, .3, 1); --t-bas: calc(100px + env(safe-area-inset-bottom));
+  --t-courbe: cubic-bezier(.22, .8, .3, 1); --t-bas: calc(96px + env(safe-area-inset-bottom));
   overscroll-behavior-y: none; -webkit-text-size-adjust: 100%;
 }
 /* Mode sombre : toute la page est inversée (voir index.css), un peu plus fort que sur l'ordinateur pour un vrai bleu nuit.
    Ces couleurs sont celles « à écrire » pour voir à l'écran : feuille #0d171e, texte #f2f2f4, bleu nuit #173a5e, vert menthe… */
 html.crm-appli.crm-sombre {
   filter: invert(.95) hue-rotate(180deg);
-  --t-ici: #00547f; --t-nuit: #b1d8ff; --t-halo: #6eade980; --t-halo0: #6eade900; --t-blanc: #000; --t-sous: #0b1b2b; --t-voileclair: #0000001f;
+  --t-ici: #00547f; --t-logo: #003a73; --t-nuit: #b1d8ff; --t-halo: #6eade980; --t-halo0: #6eade900; --t-blanc: #000; --t-sous: #0b1b2b; --t-voileclair: #0000001f;
   --t-ligne: #c3d5ea; --t-appel: #00722e; --t-appel-texte: #cdf3e4; --t-bleu-fond: #c2d8f0; --t-relief: none; --t-fond: #ecf7ff; --t-encre: #000002; --t-gris: #43576c; --t-case: #cddff4; --t-case2: #c5d8f0; --t-trait: #d2e3f6;
   --t-bleu: #083b6e; --t-plein: #72b0f2; --t-vert: #006c2d; --t-vert-fond: #bee5dc; --t-vert-texte: #004d19; --t-champ: var(--t-fond); --t-menthe: #00722e; --t-menthe-texte: #cdf3e4;
   --t-rouge: #942e25; --t-rouge-fond: #f9dce4; --t-orange: #672600; --t-orange-fond: #f3e2dc; --t-barre: #d6e7fd; --t-voile: #ffffffa6; --t-badge: #ff8087; --t-point: #1c6fc4;
@@ -41,7 +41,12 @@ html.crm-appli ::-webkit-scrollbar { width: 0; height: 0; }
 html.crm-appli * { scrollbar-width: none; }
 
 /* ── Haut : les onglets sont le titre, on glisse de l'un à l'autre ── */
-/* Au-dessus du nom de groupe collé en haut : sinon il passe par-dessus l'arrondi et le coupe net (Jonas, 28/12). */
+/* Tout droit, sans arrondi, avec le vrai logo d'IP5 (pages/ip5-logo.ts) en transparence : en haut à droite, et en rappel
+   en bas à gauche dans la barre (maquette « L1 » choisie par Jonas le 28/12). */
+.tel-haut::before, .tel-tete.jours::before, .tel-barre::before { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: var(--t-logo); opacity: .09; -webkit-mask: url("./assets/logo-symbole.svg") right -34px top calc(env(safe-area-inset-top) - 16px) / auto 150px no-repeat; mask: url("./assets/logo-symbole.svg") right -34px top calc(env(safe-area-inset-top) - 16px) / auto 150px no-repeat; }
+/* Planning : le logo continue derrière la bande des jours. */
+.tel-tete.jours { z-index: 0; } .tel-tete.jours::before { -webkit-mask-position: right -34px top -134px; mask-position: right -34px top -134px; }
+.tel-barre::before { -webkit-mask-position: left -40px bottom calc(env(safe-area-inset-bottom) - 16px); mask-position: left -40px bottom calc(env(safe-area-inset-bottom) - 16px); }
 .tel-haut { position: relative; z-index: 6; flex: none; background: var(--t-nuit); color: var(--t-blanc); padding-top: env(safe-area-inset-top); }
 .tel-rangee { display: flex; align-items: center; padding: 6px 4px 10px 0; } .tel-titre + .tel-rangee { padding: 0 0 12px; } .tel-rangee > .tel-rond { width: 52px; height: 44px; }
 .tel-onglets { position: relative; flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding-left: 14px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000); }
@@ -65,13 +70,12 @@ html.crm-appli .tel-titre > :is(h1, h2, div) { color: inherit; } .tel-titre > .t
 .tel-vues { display: flex; gap: 20px; }
 .tel-vues button { height: 48px; opacity: .55; } .tel-vues [aria-pressed="true"] { opacity: 1; }
 /* Coins arrondis de la feuille blanche : le bleu nuit reste au-dessus quand on descend. */
-.tel-coins { position: absolute; left: 0; right: 0; top: calc(100% - .5px); height: 28px; pointer-events: none; background: radial-gradient(circle at 100% 100%, #0000 27.5px, var(--t-nuit) 28px) 0 0 / 28px 28px no-repeat, radial-gradient(circle at 0 100%, #0000 27.5px, var(--t-nuit) 28px) 100% 0 / 28px 28px no-repeat; }
 
 .tel-cadre { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow: hidden; background: var(--t-nuit); color: var(--t-encre); text-align: left; }
 .tel-cadre.couche { position: absolute; }
 .tel-pages { flex: 1; min-height: 0; display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
 .tel-page { position: relative; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior-y: contain; background: linear-gradient(var(--t-nuit) max(50%, 260px), var(--t-fond) 0); }
-.tel-blanc { position: relative; flex: 1 0 auto; min-width: 0; background: var(--t-fond); border-radius: 28px 28px 0 0; padding: 8px 20px var(--t-bas); }
+.tel-blanc { position: relative; flex: 1 0 auto; min-width: 0; background: var(--t-fond); padding: 6px 20px var(--t-bas); }
 
 /* Écran gardé prêt derrière un autre (components/appli/Ecran.tsx) : il garde sa place et sa hauteur, sans rien montrer. */
 .tel-ecran[data-derriere] { position: absolute; inset: 0 0 auto; height: 0; overflow: hidden; visibility: hidden; }
@@ -93,7 +97,7 @@ html.crm-appli .tel-titre > :is(h1, h2, div) { color: inherit; } .tel-titre > .t
 .tel-go.sans { background: var(--t-voileclair); color: var(--t-blanc); }
 :is(.tel-go, .tel-rond, .tel-quand, .tel-et, .tel-case, .tel-tuile, .tel-gros):active { transform: scale(.95); }
 
-.tel-tete { position: relative; margin-bottom: -28px; border-bottom: 28px solid transparent; background-color: var(--t-nuit); background-origin: border-box; } .tel-papiers { zoom: 1.14; margin-top: 6px; }
+.tel-tete { position: relative; background-color: var(--t-nuit); } .tel-papiers { zoom: 1.14; margin-top: 6px; }
 
 /* ── Une ligne : le client, son étiquette, quand l'appeler ── */
 .tel-lignes { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 10px 12px; margin: 0 -8px; }
@@ -142,10 +146,10 @@ button.tel-et { pointer-events: auto; } button.tel-et::after { content: ""; posi
 .tel-suite { height: 60px; }
 
 /* ── Barre du bas (le « + » au milieu, choix de Jonas) ── */
-/* La barre du bas : collée en bas, sur toute la largeur, sans flotter ; bleu nuit et arrondie, en rappel du haut (Jonas, 28/12). */
-.tel-barre { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; height: calc(72px + env(safe-area-inset-bottom)); display: flex; align-items: center; padding: 0 max(6px, calc(50% - 290px)) env(safe-area-inset-bottom); border-radius: 26px 26px 0 0; background: var(--t-nuit); box-shadow: 0 -6px 20px -8px #0b1b2e66; color: var(--t-sous); transition: transform .3s var(--t-courbe); }
+/* La barre du bas : collée en bas, sur toute la largeur, sans flotter ; bleu nuit et droite, en rappel du haut (Jonas, 28/12). */
+.tel-barre { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; height: calc(68px + env(safe-area-inset-bottom)); display: flex; align-items: center; padding: 0 max(6px, calc(50% - 290px)) env(safe-area-inset-bottom); background: var(--t-nuit); color: var(--t-sous); transition: transform .3s var(--t-courbe); }
 .tel-barre button { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; font-weight: 600; letter-spacing: -.005em; line-height: 1; }
-.tel-barre [aria-current] { color: var(--t-blanc); font-weight: 680; } .tel-barre [aria-current]::before { content: ""; position: absolute; top: calc(50% - 25px); width: 58px; height: 32px; border-radius: 16px; background: var(--t-voileclair); } .tel-barre svg { position: relative; transition: transform .16s; } .tel-barre button:active svg { transform: scale(.9); }
+.tel-barre [aria-current] { color: var(--t-blanc); font-weight: 680; } .tel-barre [aria-current]::before { content: ""; position: absolute; top: calc(50% - 25px); width: 58px; height: 32px; border-radius: 12px; background: var(--t-voileclair); } .tel-barre svg { position: relative; transition: transform .16s; } .tel-barre button:active svg { transform: scale(.9); }
 .tel-barre .plus { flex: 0 0 52px; height: 52px; margin: 0 5px; border-radius: 50%; background: var(--t-blanc); color: var(--t-nuit); }
 .tel-barre em { position: absolute; top: 9px; left: calc(50% + 3px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--t-badge); color: var(--t-blanc); font: 650 11.5px/19px "Inter Appli", Inter, sans-serif; text-align: center; box-shadow: 0 0 0 2.5px var(--t-nuit); }
 html.crm-clavier .tel-barre { transform: translateY(130%); }
@@ -295,7 +299,7 @@ html.crm-appli { --t-or: #ffab0f; --t-or-pale: #ffd36b59; } html.crm-sombre.crm-
 .tel-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(50% - 6px, 200px), 1fr)); gap: 0 10px; padding: 5px 14px; } .tel-tuile { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; text-align: left; font-size: 16px; font-weight: 640; letter-spacing: -.022em; line-height: 1.25; transition: transform .16s; } .tel-tuile svg { flex: none; color: var(--t-bleu); } .tel-tuile span { min-width: 0; } .tel-tuile small { display: block; font-size: 13px; font-weight: 450; letter-spacing: -.005em; color: var(--t-gris); } .tel-tuile.rouge, .tel-tuile.rouge svg { color: var(--t-rouge); }
 .tel-quatre-reglages { display: flex; padding: 0; overflow: hidden; } .tel-quatre-reglages button { flex: 1 1 0; min-width: 0; height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; font-size: 13.5px; font-weight: 600; letter-spacing: -.012em; } .tel-quatre-reglages button + button { border-left: 1px solid var(--t-ligne); } .tel-quatre-reglages svg { color: var(--t-bleu); } .tel-quatre-reglages button:active { background: var(--t-bleu-fond); }
 .tel-moi { flex: none; font-size: 15px; font-weight: 550; color: var(--t-sous); }
-.tel-message { position: fixed; z-index: 70; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 430px; margin: auto; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 20px; border-radius: 27px; background: var(--t-toast); color: var(--t-toast-texte); font-size: 15px; font-weight: 520; line-height: 1.3; box-shadow: 0 14px 34px -10px #0b1b2e99; animation: tel-monte .3s var(--t-courbe); } .tel-message > span { flex: 1; } .tel-message button { flex: none; height: 40px; margin-right: -12px; padding: 0 16px; border-radius: 20px; font-weight: 640; color: var(--t-toast-lien); } html.crm-clavier .tel-message { bottom: auto; top: calc(var(--ecran-y, 0px) + var(--ecran-h, 100dvh) - 130px); }
+.tel-message { position: fixed; z-index: 70; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); max-width: 430px; margin: auto; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 20px; border-radius: 27px; background: var(--t-toast); color: var(--t-toast-texte); font-size: 15px; font-weight: 520; line-height: 1.3; box-shadow: 0 14px 34px -10px #0b1b2e99; animation: tel-monte .3s var(--t-courbe); } .tel-message > span { flex: 1; } .tel-message button { flex: none; height: 40px; margin-right: -12px; padding: 0 16px; border-radius: 20px; font-weight: 640; color: var(--t-toast-lien); } html.crm-clavier .tel-message { bottom: auto; top: calc(var(--ecran-y, 0px) + var(--ecran-h, 100dvh) - 130px); }
 
 /* « Glissez pour voir… » : le doigt va et vient avec la page (components/appli/Glisser.tsx). */
 .tel-montre { justify-content: center; gap: 20px; width: fit-content; max-width: calc(100% - 32px); min-height: 58px; padding: 10px 24px 10px 30px; border-radius: 29px; font-size: 16px; font-weight: 600; letter-spacing: -.015em; pointer-events: none; } .tel-montre > i { display: block; flex: none; } .tel-montre > span { flex: 0 1 auto; }
@@ -355,7 +359,7 @@ html.crm-appli main[data-crm-page] [data-parties][class] { display: grid; gap: 1
 html.crm-appli main[data-crm-page] [data-envoi-terrain] { bottom: calc(74px + env(safe-area-inset-bottom)); } html.crm-clavier main[data-crm-page] [data-envoi-terrain] { bottom: 8px; }
 
 /* Formulaire de chantier ouvert : il a toute la page. */
-html.crm-appli [data-terrain="ouvert"] > .grid { display: none; } html.crm-appli [data-formulaire-dans-la-page] { margin: -18px -20px 0; border: 0; border-radius: 28px 28px 0 0; background: none; } html.crm-appli [data-formulaire-dans-la-page] > div { border: 0; background: none; padding-left: 20px; padding-right: 20px; } html.crm-appli [data-formulaire-dans-la-page] > div:first-child > div { padding-left: 0; padding-right: 0; }
+html.crm-appli [data-terrain="ouvert"] > .grid { display: none; } html.crm-appli [data-formulaire-dans-la-page] { margin: -18px -20px 0; border: 0; border-radius: 0; background: none; } html.crm-appli [data-formulaire-dans-la-page] > div { border: 0; background: none; padding-left: 20px; padding-right: 20px; } html.crm-appli [data-formulaire-dans-la-page] > div:first-child > div { padding-left: 0; padding-right: 0; }
 
 /* Écrans plein téléphone (discussion, fiche complète, formulaire) : dans la place laissée par le clavier. */
 html.crm-appli [data-plein-ecran] { top: var(--ecran-y, 0px); bottom: auto; width: 100%; max-width: none; height: var(--ecran-h, 100dvh); max-height: none; padding: 0; border: 0; background: var(--t-fond); color: var(--t-encre); font-size: 16px; } html.crm-appli [data-plein-ecran] > button:last-child { display: none; }

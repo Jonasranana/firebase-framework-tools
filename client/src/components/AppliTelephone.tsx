@@ -227,7 +227,6 @@ export default function AppliTelephone({
             <BoutonChercher email={email} />
           </div>
           <div ref={setPlace} />
-          <i aria-hidden className="tel-coins" />
         </header>
       )}
       <main ref={pageOuverte} data-crm-page="" className="relative w-full min-w-0 flex-1">
