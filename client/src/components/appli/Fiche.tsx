@@ -1,15 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AlarmClock, ArrowUp, ChevronLeft, ChevronRight, Ellipsis, Headphones } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { AlarmClock, ArrowUp, ChevronLeft, ChevronRight, FileText, Headphones, Mail, Pencil } from "lucide-react";
 import AvisGoogle from "@/components/AvisGoogle";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { IaAnalyseButton, IaBubble, canUseIa, isIaNote, useIaFiches } from "@/components/RelanceIA";
-import { TeteClient, phraseAppel } from "@/components/appli/Morceaux";
+import { Section, TeteClient, WhatsAppPlein, jourLong } from "@/components/appli/Morceaux";
 import { chauffageDe, surfaceDe } from "@/lib/essentielClient";
-import { nomCourt } from "@/lib/etiquetteTel";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
 import { formatPhone, type Lead, type LeadNote } from "@/lib/crm";
-import { LEAD_COLUMNS, revenuADemander } from "@/lib/crmColumns";
+import { LEAD_COLUMNS } from "@/lib/crmColumns";
 import { ouvrirClient } from "@/lib/ficheClient";
+import { aWhatsApp } from "@/lib/motsWhatsApp";
 import { noteLead, reponsesFacebook } from "@/lib/noteLead";
 import { useSortie } from "@/lib/sortie";
 import { dire, ouvrirFeuille, useRetour } from "@/lib/telephone";
@@ -19,39 +19,48 @@ import { dayLabel, hhmm, isChat, isMailReceived, mouvement, quiEcrit } from "@/p
 import { callFn, patchLead } from "@/pages/LeadsCRM";
 
 // ─────────────────────────────────────────────────────────────────────────
-// La fiche d'un client dans l'appli : qui c'est et comment l'appeler (en bleu nuit), l'essentiel de sa maison, son
-// rappel, puis les commentaires, avec la case pour écrire toujours en bas. Le reste (dossier, documents, mails) est
-// dans « … ». Affichée par components/ClientHote.tsx, par-dessus n'importe quel écran.
+// La fiche d'un client dans l'appli, faite pour quelqu'un qui n'est pas à l'aise avec un téléphone (Jonas, 27/12) :
+// Appeler, quatre gestes avec leur nom écrit, ses infos l'une sous l'autre, puis les commentaires et la case pour
+// écrire, toujours en bas. Rien n'est caché derrière un « … ». Affichée par components/ClientHote.tsx, par-dessus n'importe quel écran.
 // ─────────────────────────────────────────────────────────────────────────
 
 const maj = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : "");
 
-/** Ce qu'il faut avoir sous les yeux pendant l'appel ; les cases vides ne s'affichent pas. */
-const faitsDe = (l: Lead): [string, string, boolean?][] => {
+/** Ses infos, toujours les mêmes et dans le même ordre : ce qui manque est écrit « À demander ». */
+const infosDe = (l: Lead): [string, string][] => {
   const rep = reponsesFacebook(l);
   const lu = (k: string) => String(rep[k] ?? "");
   const f = l.fields;
-  const revenus = trancheInfo(f.tranche || lu("Revenus"))?.name;
-  return (
-    [
-      ["Ville", l.city || l.postalCode],
-      ["Chauffage", chauffageDe(l)],
-      ["Surface", surfaceDe(l)],
-      ["Revenus", revenus || (revenuADemander(l) ? "À demander" : ""), !revenus],
-      ["Foyer", f.foyerSite && `${f.foyerSite.replace(/\D+$/, "")} pers.`],
-      ["Suivi par", attribueA(l)],
-      ["À rappeler", f.r_creneau],
-      ["Mail", l.email || "Pas de mail", !l.email],
-    ] as [string, string, boolean?][]
-  ).filter(([, v]) => v);
+  const robot = f.r_creneau ? [["Préfère être appelé", f.r_creneau] as [string, string]] : [];
+  return [
+    ["Téléphone", l.phone && formatPhone(l.phone)],
+    ["Mail", l.email],
+    ["Ville", [l.postalCode, l.city].filter(Boolean).join(" ")],
+    ["Chauffage", chauffageDe(l)],
+    ["Surface", surfaceDe(l)],
+    ["Personnes", f.foyerSite && f.foyerSite.replace(/\D+$/, "")],
+    ["Revenus", trancheInfo(f.tranche || lu("Revenus"))?.name ?? ""],
+    ...robot,
+  ];
 };
 
-// Qualité du lead en un mot (mêmes seuils que la colonne « Note »), et pourquoi.
+// Qualité du lead en un mot (mêmes seuils que la colonne « Note »).
 const profilDe = (l: Lead) => {
   const x = noteLead(l);
   if (!x) return null;
-  return { mot: x.n >= 70 ? "Bon profil" : x.n >= 45 ? "À vérifier" : "Profil faible", classe: x.n >= 70 ? "var(--t-vert)" : x.n >= 45 ? "var(--t-orange)" : "var(--t-gris)", raisons: x.raisons.map((r) => r.replace(/^[+-]?\d+ /, "")) };
+  return { mot: x.n >= 70 ? "Bon profil" : x.n >= 45 ? "À vérifier" : "Profil faible", classe: x.n >= 70 ? "var(--t-vert)" : x.n >= 45 ? "var(--t-orange)" : "var(--t-gris)" };
 };
+
+/** Un geste, avec son nom écrit dessous. */
+const Geste = ({ nom, nombre = 0, onClick, children }: { nom: string; nombre?: number; onClick: () => void; children: ReactNode }) => (
+  <button type="button" onClick={onClick}>
+    <i>
+      {children}
+      {nombre > 0 && <em>{nombre}</em>}
+    </i>
+    {nom}
+  </button>
+);
 
 const VUS = 14;
 export default function FicheTel({ lead, email, onFermer }: { lead: Lead; email: string; onFermer: () => void }) {
@@ -102,47 +111,83 @@ export default function FicheTel({ lead, email, onFermer }: { lead: Lead; email:
   };
 
   const a = quandAppeler(lead);
-  const faits = faitsDe(lead);
+  const suivi = attribueA(lead);
   const profil = profilDe(lead);
   let jour = "";
   return (
     <div data-plein-ecran="" data-fiche-tel="" role="dialog" aria-label={lead.name || "Client"} className={`tel-couche ${part ? "part" : ""}`} dir="ltr">
       <header className="tel-haut">
         <div className="tel-titre">
-          <button type="button" onClick={fermer} aria-label="Retour" className="tel-rond">
-            <ChevronLeft size={27} strokeWidth={2.2} />
+          <button type="button" onClick={fermer} className="tel-retour">
+            <ChevronLeft size={27} strokeWidth={2.2} /> Retour
           </button>
           <div aria-hidden={!descendu} style={{ opacity: descendu ? 1 : 0, transition: "opacity .15s" }}>{lead.name || "Sans nom"}</div>
-          <button type="button" onClick={() => ouvrirFeuille("dossier", lead.id)} aria-label="Dossier, documents, mails" className="tel-rond">
-            <Ellipsis size={25} strokeWidth={2.2} />
-          </button>
         </div>
         <i aria-hidden className="tel-coins" />
       </header>
       <div ref={corps} className="tel-corps" onScroll={(e) => (setDescendu(e.currentTarget.scrollTop > 64), (enBas.current = false))}>
         <div className="tel-tete">
-          <TeteClient a={a} fiche note={lead.phone ? formatPhone(lead.phone) : "Pas de numéro"} />
+          <TeteClient a={a} fiche />
+          <div className="tel-gestes">
+            {aWhatsApp(lead.phone) && (
+              <Geste nom="WhatsApp" onClick={() => ouvrirFeuille("ecrire", lead.id)}>
+                <WhatsAppPlein taille={26} />
+              </Geste>
+            )}
+            <Geste nom="Mail" onClick={() => ouvrirClient(lead.id, { bulle: true, mail: true })}>
+              <Mail size={24} strokeWidth={1.9} />
+            </Geste>
+            <Geste nom="Rappel" onClick={() => ouvrirFeuille("rappel", lead.id)}>
+              <AlarmClock size={24} strokeWidth={1.9} />
+            </Geste>
+            <Geste nom="Documents" nombre={lead.docCount} onClick={() => ouvrirFeuille("documents", lead.id)}>
+              <FileText size={24} strokeWidth={1.9} />
+            </Geste>
+          </div>
         </div>
         <div className="tel-blanc">
-          {faits.length > 0 && (
-            <dl className={`tel-faits ${faits.length < 5 ? "un" : ""}`}>
-              {faits.map(([t, v, alerte]) => (
-                <div key={t}>
-                  <dt>{t}</dt>
-                  <dd className={alerte ? "orange" : ""}>{v}</dd>
-                </div>
-              ))}
-            </dl>
+          {lead.rappelLe && (
+            <button type="button" data-rappel="" onClick={() => ouvrirFeuille("rappel", lead.id)} className={`tel-avis ${a.quand === "retard" ? "retard" : ""}`}>
+              <AlarmClock size={24} strokeWidth={1.9} />
+              <span>
+                {a.quand === "retard" ? "Rappel en retard" : "À rappeler"}
+                <small>{`${jourLong(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}`}</small>
+              </span>
+              <em>Changer</em>
+            </button>
           )}
-          {profil && (
-            <p className="tel-profil">
-              <b style={{ color: profil.classe }}>{profil.mot}</b> {profil.raisons.join(", ")}
-            </p>
-          )}
-          <button type="button" onClick={() => ouvrirFeuille("rappel", lead.id)} className={`tel-rang ${a.quand === "retard" ? "rouge" : ""}`}>
-            <AlarmClock size={22} strokeWidth={1.9} />
-            <span>{lead.rappelLe ? `Rappel ${phraseAppel(a)}` : "Ajouter un rappel"}</span>
-            <ChevronRight size={19} strokeWidth={2.2} />
+          <Section
+            droite={
+              <button type="button" onClick={() => ouvrirFeuille("dossier", lead.id)} className="tel-modifier">
+                <Pencil size={16} strokeWidth={2.2} /> Modifier
+              </button>
+            }
+          >
+            Ses infos
+          </Section>
+          {/* On touche n'importe quelle info pour la remplir ou la corriger. */}
+          <button type="button" onClick={() => ouvrirFeuille("dossier", lead.id)} aria-label="Modifier ses infos" className="tel-infos">
+            {infosDe(lead).map(([t, v]) => (
+              <span key={t}>
+                <i>{t}</i>
+                <b className={v ? "" : "orange"}>{v || "À demander"}</b>
+              </span>
+            ))}
+            {suivi && (
+              <span>
+                <i>Suivi par</i>
+                <b>{suivi}</b>
+              </span>
+            )}
+            {profil && (
+              <span>
+                <i>Profil</i>
+                <b style={{ color: profil.classe }}>{profil.mot}</b>
+              </span>
+            )}
+          </button>
+          <button type="button" onClick={() => ouvrirClient(lead.id, { complete: true })} className="tel-lien">
+            Voir la fiche complète
           </button>
           {/* Leads du robot d'appel : l'enregistrement (functions/appelsRobot.js). */}
           {/^https:\/\//.test(lead.fields.r_ecouter ?? "") && (
@@ -153,12 +198,18 @@ export default function FicheTel({ lead, email, onFermer }: { lead: Lead; email:
             </a>
           )}
           <AvisGoogle lead={lead} email={email} appli />
+          <Section
+            droite={
+              utiles.length > 0 && (
+                <button type="button" onClick={() => ouvrirClient(lead.id, { bulle: true })} className="tel-modifier">
+                  Tout voir
+                </button>
+              )
+            }
+          >
+            Commentaires
+          </Section>
           <div className="tel-fil">
-            {utiles.length > fil.length && (
-              <button type="button" onClick={() => ouvrirClient(lead.id, { bulle: true })} className="tel-lien" style={{ marginTop: 0 }}>
-                Voir toute la discussion
-              </button>
-            )}
             {!fil.length && !attente.length && <p className="fait">Aucun commentaire pour l'instant.</p>}
             {fil.map((n) => {
               const j = dayLabel(n.at);

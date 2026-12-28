@@ -443,6 +443,7 @@ function Composeur({ onEnvoyer, canIa, zoneRef }: { onEnvoyer: (t: string) => Pr
 
 export default function LeadChat({
   lead: leadOuvert,
+  ecrireMail,
   email,
   onClose,
   onSend,
@@ -456,6 +457,8 @@ export default function LeadChat({
   onPreviewMail,
 }: {
   lead: Lead | null;
+  /** Ouverte par le bouton « Mail » de la fiche : le mail à écrire est déjà là. */
+  ecrireMail?: boolean;
   email: string;
   onClose: () => void;
   onSend: (leadId: string, text: string) => Promise<void>;
@@ -511,6 +514,9 @@ export default function LeadChat({
     setTab("tout");
     setEditId(null);
   }, [lead?.id]);
+  useEffect(() => {
+    if (leadOuvert) setMailOpen(!!ecrireMail);
+  }, [leadOuvert?.id, ecrireMail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Crédit SMS : demandé seulement quand on ouvre les SMS.
   const loadBalance = () =>
@@ -686,7 +692,7 @@ export default function LeadChat({
       setBody("");
       setTpl("");
       setFiles([]);
-      setTimeout(() => setMailOpen(false), 900);
+      setTimeout(() => (ecrireMail ? onClose() : setMailOpen(false)), 900);
     } catch (e: any) {
       setMailMsg({ ok: false, text: e?.message || "Échec de l'envoi." });
     } finally {
@@ -714,8 +720,10 @@ export default function LeadChat({
     setWaOpen(false);
   };
   const appli = useIsMobile();
+  // Venu du bouton « Mail » de la fiche : « retour » (et la fin de l'envoi) ramène à la fiche, pas à la bulle.
+  const depuisFiche = appli && !!ecrireMail && mailOpen;
   // Appli : « retour » referme d'abord le message en cours d'écriture.
-  useRetour(appli && !!leadOuvert && composing, closeAll);
+  useRetour(appli && !!leadOuvert && composing && !depuisFiche, closeAll);
   const smsTemplates = templates.filter((t) => t.sms);
   const initiales = (lead?.name || "?")
     .split(/\s+/)
@@ -773,7 +781,7 @@ export default function LeadChat({
         {appli ? (
           <header className="tel-haut">
             <div className="tel-titre">
-              <button type="button" onClick={composing ? closeAll : onClose} aria-label="Retour" className="tel-rond">
+              <button type="button" onClick={composing && !depuisFiche ? closeAll : onClose} aria-label="Retour" className="tel-rond">
                 <ChevronLeft size={27} strokeWidth={2.2} />
               </button>
               <SheetTitle asChild>

@@ -39,7 +39,7 @@ export const poserEcran = (largeur: "ordi" | "appli") => {
 // ── Petit magasin commun à tous les écrans de l'appli ──
 export type OngletTel = "liste" | "agenda";
 /** Feuille du bas ouverte pour un client : son étiquette, son rappel, son dossier, un mot WhatsApp, ou le résultat d'un appel. */
-export type FeuilleTel = { k: "etiquette" | "rappel" | "dossier" | "ecrire" | "apres"; id: string };
+export type FeuilleTel = { k: "etiquette" | "rappel" | "dossier" | "ecrire" | "apres" | "documents"; id: string };
 type Etat = {
   onglet: OngletTel;
   /** « + » → « Un client ». */

@@ -14,10 +14,14 @@ import { nomCourt, teinte } from "@/lib/etiquetteTel";
 import { equipe } from "@/lib/fileAppel";
 import { groupesDe, ouvrirClient } from "@/lib/ficheClient";
 import { aWhatsApp, lienMot, motsPour, type CleMot, type Mot } from "@/lib/motsWhatsApp";
+import { chauffageDe } from "@/lib/essentielClient";
+import { reponsesFacebook } from "@/lib/noteLead";
 import { ymdOf } from "@/lib/rappel";
+import { trancheInfo } from "@/lib/tranche";
 import { dire, majTel, useTel } from "@/lib/telephone";
 import { etapeOptions, findEtapeColumn } from "@/pages/DossiersBoard";
-import { changerEtape, changerGroupe, modifierClient } from "@/pages/LeadsCRM";
+import DocumentsPanel from "@/pages/DocumentsPanel";
+import { changerEtape, changerGroupe, modifierClient, patchLead } from "@/pages/LeadsCRM";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Les feuilles du bas d'un client : son étiquette, quand le rappeler, « Alors ? » au retour d'un appel, son dossier.
@@ -244,13 +248,13 @@ function Ecrire({ lead, email }: { lead: Lead; email: string }) {
 }
 
 // ── Le dossier : les cases qu'on corrige au téléphone, puis tout le reste ──
-const Champ = ({ nom, valeur, onSave, clavier }: { nom: string; valeur: string; onSave: (v: string) => void; clavier?: "numeric" | "tel" }) => {
+const Champ = ({ nom, valeur, onSave, clavier }: { nom: string; valeur: string; onSave: (v: string) => void; clavier?: "numeric" | "tel" | "email" }) => {
   const [v, setV] = useState(valeur);
   useEffect(() => setV(valeur), [valeur]);
   return (
     <label className="tel-champ">
       <span>{nom}</span>
-      <input value={v} inputMode={clavier} autoComplete="off" enterKeyHint="done" onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} onBlur={() => v.trim() !== valeur && onSave(v.trim())} />
+      <input value={v} inputMode={clavier} autoComplete="off" autoCapitalize={clavier === "email" ? "none" : undefined} enterKeyHint="done" onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} onBlur={() => v.trim() !== valeur && onSave(v.trim())} />
     </label>
   );
 };
@@ -268,9 +272,26 @@ const Choix = ({ nom, valeur, options, onSave }: { nom: string; valeur: string; 
   </label>
 );
 
+// Les quatre profils, écrits comme le simulateur du site les enregistre.
+const REVENUS = [
+  { k: "Très modeste (bleu)", t: "Bleu, très modestes" },
+  { k: "Modeste (jaune)", t: "Jaune, modestes" },
+  { k: "Intermédiaire (violet)", t: "Violet, moyens" },
+  { k: "Supérieur (rose)", t: "Rose, élevés" },
+];
+
+/** Ses papiers : la même boîte que sur l'ordinateur, sans rien autour. */
+const Papiers = ({ lead, email }: { lead: Lead; email: string }) => (
+  <div className="tel-papiers">
+    <DocumentsPanel ownerType="lead" ownerId={lead.id} ownerName={lead.name} email={email} stored={{ docCount: lead.docCount, docCats: lead.docCats }} onSummary={(x) => void patchLead(lead.id, email, x).catch(console.error)} />
+  </div>
+);
+
 function Dossier({ lead, email }: { lead: Lead; email: string }) {
   const fermer = useFermerFeuille();
   const f = lead.fields;
+  const profil = trancheInfo(f.tranche || String(reponsesFacebook(lead)["Revenus"] ?? ""))?.name.toLowerCase();
+  const revenus = REVENUS.find((r) => profil && r.k.includes(profil))?.k ?? "";
   const faire = (p: Promise<unknown>) => p.catch(() => dire("Pas enregistré. Vérifiez la connexion et réessayez."));
   const poser = (patch: Record<string, unknown>) => void faire(modifierClient(lead, lead.id, patch, email));
   const col = findEtapeColumn(LEAD_COLUMNS);
@@ -281,20 +302,23 @@ function Dossier({ lead, email }: { lead: Lead; email: string }) {
       <div className="tel-champs" style={{ marginTop: 6 }}>
         <Champ nom="Nom" valeur={lead.name} onSave={(name) => poser({ name })} />
         <Champ nom="Téléphone" clavier="tel" valeur={lead.phone ? formatPhone(lead.phone) : ""} onSave={(v) => poser({ phone: telValide(v) ?? v })} />
+        <div className="large">
+          <Champ nom="Mail" clavier="email" valeur={lead.email} onSave={(email) => poser({ email })} />
+        </div>
         <Choix nom="Suivi par" valeur={f[ATTRIBUE_KEY] ?? ""} options={[{ k: "", t: "Personne" }, ...equipe().map((o) => ({ k: o.key, t: o.label }))]} onSave={(v) => poser({ [`fields.${ATTRIBUE_KEY}`]: v })} />
         {groupes.length > 1 && <Choix nom="Groupe" valeur={(groupes.find((g) => g.id === lead.group) ?? groupes[0]).id} options={groupes.map((g) => ({ k: g.id, t: nomCourt(g.title) }))} onSave={(v) => void faire(changerGroupe(lead, groupes, v, email))} />}
         {col && <Choix nom="Étape" valeur={f[col.key] ?? ""} options={[{ k: "", t: "Pas d'étape" }, ...etapeOptions(col).map((o) => ({ k: o.key, t: nomCourt(o.label) }))]} onSave={(v) => void faire(changerEtape(lead, col, v, email))} />}
         <Champ nom="Code postal" clavier="numeric" valeur={lead.postalCode} onSave={(postalCode) => poser({ postalCode })} />
         <Champ nom="Ville" valeur={lead.city} onSave={(city) => poser({ city })} />
-        <Champ nom="Chauffage" valeur={f.chauffageSite ?? ""} onSave={(v) => poser({ "fields.chauffageSite": v })} />
+        <Champ nom="Chauffage" valeur={f.chauffageSite || chauffageDe(lead)} onSave={(v) => poser({ "fields.chauffageSite": v })} />
         <Champ nom="Surface (m²)" clavier="numeric" valeur={f.surface ?? ""} onSave={(v) => poser({ "fields.surface": v })} />
         <Champ nom="Personnes au foyer" clavier="numeric" valeur={f.foyerSite ?? ""} onSave={(v) => poser({ "fields.foyerSite": v })} />
+        <Choix nom="Revenus" valeur={revenus} options={[{ k: "", t: "À demander" }, ...REVENUS]} onSave={(v) => poser({ "fields.tranche": v })} />
       </div>
       <div style={{ marginTop: 14 }}>
         <button type="button" onClick={() => aller(() => ouvrirClient(lead.id, { complete: true }))} className="tel-rang">
           <FileText size={22} strokeWidth={1.9} />
-          <span>Fiche complète et documents</span>
-          {lead.docCount > 0 && <small>{lead.docCount}</small>}
+          <span>Fiche complète</span>
           <ChevronRight size={19} strokeWidth={2.2} />
         </button>
         <button type="button" onClick={() => aller(() => ouvrirClient(lead.id, { bulle: true }))} className="tel-rang">
@@ -309,7 +333,7 @@ function Dossier({ lead, email }: { lead: Lead; email: string }) {
   );
 }
 
-const TITRES = { etiquette: "Étiquette de", rappel: "Quand rappeler", dossier: "Dossier de", ecrire: "Écrire à", apres: "Alors, avec" };
+const TITRES = { etiquette: "Étiquette de", rappel: "Quand rappeler", dossier: "Les infos de", documents: "Documents de", ecrire: "Écrire à", apres: "Alors, avec" };
 
 /** Posé une fois dans l'appli (AppliTelephone). */
 export default function FeuillesTel({ email }: { email: string }) {
@@ -332,6 +356,7 @@ export default function FeuillesTel({ email }: { email: string }) {
       {feuille.k === "rappel" && <Rappel {...props} />}
       {feuille.k === "apres" && <ApresAppel {...props} onQuand={() => setQuand(true)} />}
       {feuille.k === "dossier" && <Dossier {...props} />}
+      {feuille.k === "documents" && <Papiers {...props} />}
       {feuille.k === "ecrire" && <Ecrire {...props} />}
     </FeuilleBas>
   );
