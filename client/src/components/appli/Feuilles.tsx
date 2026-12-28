@@ -11,7 +11,7 @@ import { telValide } from "@/components/NouveauLeadDialog";
 import { aParis, LEADS_BOARD_ID, LEAD_STATUSES, formatPhone, statusInfo, type Lead } from "@/lib/crm";
 import { ATTRIBUE_KEY, LEAD_COLUMNS, prenomAuto } from "@/lib/crmColumns";
 import { useLeads } from "@/lib/crmStore";
-import { nomCourt, teinte } from "@/lib/etiquetteTel";
+import { couleurTel, estNeuve, nomCourt, teinte } from "@/lib/etiquetteTel";
 import { equipe } from "@/lib/fileAppel";
 import { groupesDe, ouvrirClient } from "@/lib/ficheClient";
 import { aWhatsApp, lienMot, motsPour, type CleMot, type Mot } from "@/lib/motsWhatsApp";
@@ -75,7 +75,7 @@ function MenuEtiquette({ lead, email, ancre, onFermer }: { lead: Lead; email: st
       <div dir="ltr" className={`tel-deroule ${enBas ? "" : "dessus"} ${reste.h ? "encore-haut" : ""} ${reste.b ? "encore-bas" : ""}`} style={{ left: gauche, width: large, height: haut, ...(enBas ? { top: ancre.bottom + 4 } : { bottom: H - ancre.top + 4 }) }}>
         <div ref={boite} onScroll={voir} data-menu-etiquette="" role="menu" aria-label={`Étiquette de ${prenomDe(lead)}`}>
         {liste.map((s) => (
-          <button key={s.key} type="button" data-etiquette={s.key} aria-pressed={s.key === lead.status} onClick={() => (onFermer(), void poserEtiquette(lead, s.key, email))} style={teinte(s.hex)}>
+          <button key={s.key} type="button" data-etiquette={s.key} aria-pressed={s.key === lead.status} onClick={() => (onFermer(), void poserEtiquette(lead, s.key, email))} data-neuve={estNeuve(s.label) || undefined} style={teinte(couleurTel(s))}>
             <span>{nomCourt(s.label)}</span>
             {s.key === lead.status && <Check size={17} strokeWidth={3} />}
           </button>
@@ -211,7 +211,7 @@ function ApresAppel({ lead, email, onQuand }: { lead: Lead; email: string; onQua
         const s = etiquetteApres(lead, r);
         return (
           <button key={r} type="button" data-resultat={r} disabled={attend} onClick={() => void repondre(r)} className="tel-case res">
-            <i className="tel-pastille" style={teinte(s ? statusInfo(s).hex : hex)}>
+            <i className="tel-pastille" style={teinte(s ? couleurTel(statusInfo(s)) : hex)}>
               <I size={22} strokeWidth={2.1} />
             </i>
             {t}

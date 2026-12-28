@@ -7,7 +7,7 @@ import { LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } 
 import { Combine, EtiquetteTel, ilya, jourLong } from "@/components/appli/Morceaux";
 import { LEADS_BOARD_ID, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { chauffageDe, logementDe, surfaceDe } from "@/lib/essentielClient";
-import { nomCourt } from "@/lib/etiquetteTel";
+import { couleurTel, nomCourt } from "@/lib/etiquetteTel";
 import { groupesDe, ouvrirClient } from "@/lib/ficheClient";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
 import { noterMot } from "@/components/appli/actions";
@@ -162,7 +162,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
               <h1>{lead.name || "Sans nom"}</h1>
               <small>{[lead.city, lead.createdAt && `reçu ${ilya(lead.createdAt, Date.now())}`].filter(Boolean).join(" · ")}</small>
             </div>
-            <EtiquetteTel texte={s.label} hex={s.hex} de={lead.name} fleche onClick={(b) => ouvrirFeuille("etiquette", lead.id, b)} />
+            <EtiquetteTel texte={s.label} hex={couleurTel(s)} de={lead.name} fleche onClick={(b) => ouvrirFeuille("etiquette", lead.id, b)} />
           </div>
         </header>
         <div className="tel-corps">
