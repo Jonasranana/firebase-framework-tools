@@ -74,19 +74,6 @@ export const bienvenueEnvoyee = (l: Lead) => (l.notes ?? []).some((n) => n.kind 
 export const aAccueillir = (l: Lead) => aWhatsApp(l.phone) && estAccueil(l) && !bienvenueEnvoyee(l);
 const estAccueil = (l: Lead) => l.board !== "appels_robot" && estFrais(l, Date.now()) && !isSigne(l) && !estInstalle(l) && /nouveau|a appeler|rappel|nrp|^$/.test(etiquette(l));
 
-/** Réponse libre du client sur le moment de l'appel, en mots simples. Même règle que functions/messageLead.js. */
-const momentSouhaite = (t: string) => {
-  const s = sans(t).replace(/[_-]/g, " ");
-  const jours = s.match(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi)\b/g);
-  const m = ["apres midi", "matin", "midi", "soir"].filter((x) => new RegExp(`\\b${x}`).test(x === "midi" ? s.replace(/apres midi/g, "") : s));
-  if (m.length > 1 || (jours && jours.length > 1)) return "";
-  const j = jours?.[0] ?? "";
-  if (!m.length) return j;
-  return j ? `${j} ${m[0].replace("apres", "après").replace(" ", "-")}` : ({ "apres midi": "l'après-midi", matin: "le matin", midi: "le midi", soir: "en fin de journée" } as Record<string, string>)[m[0]];
-};
-/** Ce que le client a répondu à « quand souhaitez-vous être rappelé ? » (formulaire Facebook). */
-const souhaitDe = (l: Lead) => String(Object.entries(l.details ?? {}).find(([k]) => /rappel/.test(sans(k)))?.[1] ?? "");
-
 /** Les messages prêts pour ce client, le plus utile en premier. */
 export function motsPour(l: Lead, email: string): Mot[] {
   const t = etiquette(l);
@@ -94,8 +81,7 @@ export function motsPour(l: Lead, email: string): Mot[] {
   const moi = moiDe(email);
   const ici = moi ? `C'est ${moi}, d'IP5 Énergie.` : "C'est l'équipe IP5 Énergie.";
   const led = l.group === "led_anciens";
-  const paris = aParis();
-  const auj = ymdOf(paris);
+  const auj = ymdOf(aParis());
   const manque = REQUIRED_LEAD_DOCS.filter((c) => !(l.docCats ?? []).includes(c)).map((c) => PIECES[c] ?? c);
   const vt = dateVtOf(l);
   const pose = datePoseOf(l);
@@ -110,27 +96,18 @@ export function motsPour(l: Lead, email: string): Mot[] {
   };
   // Même texte que le bouton du mail « Nouveau lead » (functions/messageLead.js) : changer les deux ensemble.
   const carole = /^carole$/i.test(moi);
-  // Le moment demandé par le client passe avant tout : l'heure ou le jour du rappel, sinon sa réponse au formulaire.
-  const plage = String(l.fields.creneauAppel ?? "").match(/\((\d+ h) – (\d+ h)\)/);
-  const souhait = momentSouhaite(souhaitDe(l));
-  const convenu =
-    (quand === "auj" || quand === "plus") && h
-      ? `*${jour(rappel)}${plage ? ` entre ${plage[1]} et ${plage[2]}` : heure(h)}*, comme convenu,`
-      : quand === "plus"
-        ? `*${jour(rappel)}*, comme convenu,`
-        : souhait
-          ? `*${souhait}*, comme demandé,`
-          : "";
+  const convenu = (quand === "auj" || quand === "plus") && h ? `*${jour(rappel)}${heure(h)}*` : "";
   const bienvenue: Mot = {
     k: "bienvenue",
     titre: "Message de bienvenue",
     aide: bienvenueEnvoyee(l) ? "Déjà envoyé" : "Déjà écrit, avec la brochure",
     texte: [
       `${b} 👋`,
-      `D'après vos réponses, vous pourriez bénéficier de cette pompe à chaleur, financée *jusqu'à 100 %* grâce à la prime CEE, selon vos revenus 👇\n${BROCHURE}`,
-      "L'étude, la pré-visite et le dossier : *tout est gratuit* ✅",
-      `📞 ${carole ? "Je vous appelle" : "Carole vous appelle"} ${convenu || `*${paris.getDay() && paris.getHours() < 17 ? "dans la journée" : "très vite"}*`} pour confirmer tout ça et parler de la suite de votre projet.\n${carole ? "Mon" : "Son"} numéro : *06 95 92 04 09*`,
-      `À bientôt,\n${moi ? `${moi}, ` : ""}IP5 Énergie`,
+      `${moi ? `C'est ${moi}, d'*IP5 Énergie*. J'ai` : "C'est l'équipe *IP5 Énergie*. Nous avons"} bien reçu votre demande pour votre projet de pompe à chaleur, merci !`,
+      "*Voici comment on avance ensemble :*\n1️⃣ Un appel de 5 minutes pour parler de votre maison\n2️⃣ Une pré-visite gratuite chez vous\n3️⃣ On s'occupe du reste : les aides, les papiers et la pose, par un artisan RGE QualiPAC",
+      `📄 Un exemple de pompe à chaleur, en 2 pages :\n${BROCHURE}`,
+      `📞 ${carole ? (convenu ? `Je vous appelle comme convenu ${convenu}.` : "*Quel est le meilleur moment pour vous appeler ?*") : convenu ? `Carole, votre conseillère, vous appelle comme convenu ${convenu}.` : "Carole, votre conseillère, va vous appeler. *Quel est le meilleur moment pour vous ?*"}`,
+      `À très bientôt,\n${moi ? `${moi}, ` : "L'équipe "}IP5 Énergie\n${carole ? "" : "Carole : "}06 95 92 04 09`,
     ].join("\n\n"),
     trace: "💬 WhatsApp : « Message de bienvenue »",
   };
