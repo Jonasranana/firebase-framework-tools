@@ -3,7 +3,7 @@ import { ChevronDown, X } from "lucide-react";
 import { Ecran } from "@/components/appli/Ecran";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import Planning from "@/components/appli/Planning";
-import { Fini, LigneClient, ListeTel, Rien, Section, TeteClient, phraseAppel } from "@/components/appli/Morceaux";
+import { LigneClient, ListeTel, Rien, Section, phraseAppel } from "@/components/appli/Morceaux";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import { raisonARanger } from "@/lib/aRanger";
 import { ATTRIBUE_KEY } from "@/lib/crmColumns";
@@ -171,28 +171,6 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
     if (recherche) setPage("recherche");
   }, [recherche]);
 
-  // ── Le client en grand. Il ne change pas sous le doigt : seulement quand on s'en est occupé, ou au retour dans l'appli. ──
-  const tenu = useRef("");
-  const premierAppel = aAppeler.find((a) => a.l.id === tenu.current) ?? aAppeler[0];
-  tenu.current = premierAppel?.l.id ?? "";
-  useEffect(() => {
-    const f = () => document.visibilityState === "hidden" && (tenu.current = "");
-    document.addEventListener("visibilitychange", f);
-    return () => document.removeEventListener("visibilitychange", f);
-  }, []);
-  const dernier = pacpac && !premierAppel ? all.reduce((x, l) => (l.group === "nouveaux" && l.createdAt > x ? l.createdAt : x), "") : "";
-  const tete = (
-    <div className="tel-tete" data-client-tete={premierAppel?.l.id}>
-      {premierAppel ? (
-        <div key={premierAppel.l.id} className="tel-entre">
-          <TeteClient a={premierAppel} note={phraseAppel(premierAppel, now) || undefined} />
-        </div>
-      ) : (
-        <Fini>{pourMebarek ? "Personne d'autre à appeler." : `Tous les nouveaux leads sont appelés.${dernier ? ` Le dernier est arrivé ${arrivee(dernier)}.` : ""}`}</Fini>
-      )}
-    </div>
-  );
-
   const filtre = clientsDe && (
     <button type="button" onClick={() => majTel({ clientsDe: "" })} className="tel-filtre">
       Clients de {equipe().find((p) => p.key === clientsDe)?.label ?? clientsDe} <X size={16} strokeWidth={2.4} />
@@ -204,46 +182,53 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
   const pageGroupe = (g: Groupe): PageTel => {
     const l = parGroupe.get(g.id) ?? [];
     if (pacpac && g.id === "nouveaux") {
-      const reste = neufs.filter((a) => pourMebarek || a !== premierAppel);
       const aVoir = new Set(neufs.map((a) => a.l.id));
       const vus = l.filter((x) => !aVoir.has(x.id));
       return {
         k: g.id,
         t: nomCourt(g.title),
         n: neufs.length,
-        tete: pourMebarek ? undefined : tete,
         contenu: () => (
           <>
             {!pourMebarek && alerte}
             {filtre}
-            {reste.length > 0 && (
+            {neufs.length > 0 && (
               <>
                 <Section>Pas encore appelés</Section>
-                <ListeTel liste={reste} ligne={ligneNeuf} />
+                <ListeTel liste={neufs} ligne={ligneNeuf} />
               </>
             )}
+            {!neufs.length && vus.length > 0 && <Rien court>Tous les nouveaux leads sont appelés.</Rien>}
             {vus.length > 0 && (
               <>
                 <Section nombre={vus.length}>Déjà appelés</Section>
                 <ListeTel liste={vus} ligne={ligneClient} />
               </>
             )}
-            {!reste.length && !vus.length && <Rien>{premierAppel && !pourMebarek ? "Pas d'autre nouveau lead." : "Aucun nouveau lead."}</Rien>}
+            {!neufs.length && !vus.length && <Rien>Aucun nouveau lead.</Rien>}
           </>
         ),
       };
     }
     const lesSiens = pourMebarek && g.id === "mebarek";
+    // Ses trois prochains appels d'abord, puis tout son groupe.
+    const aFaire = lesSiens ? aAppeler.slice(0, 3) : [];
     return {
       k: g.id,
       t: nomCourt(g.title),
       n: l.length,
-      tete: lesSiens ? tete : undefined,
       contenu: () => (
         <>
           {lesSiens && alerte}
           {filtre}
-          {l.length ? <ListeTel liste={lesSiens ? l.filter((x) => x.id !== premierAppel?.l.id) : l} ligne={ligneClient} /> : <Rien>Aucun client ici.</Rien>}
+          {aFaire.length > 0 && (
+            <>
+              <Section>À appeler en premier</Section>
+              <ListeTel liste={aFaire} ligne={(a) => ligneClient(a.l)} />
+              <Section nombre={l.length}>Tous vos clients</Section>
+            </>
+          )}
+          {l.length ? <ListeTel liste={l} ligne={ligneClient} /> : <Rien>Aucun client ici.</Rien>}
         </>
       ),
     };
@@ -286,10 +271,3 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
 });
 
 const maj = (t: string) => t && t[0].toUpperCase() + t.slice(1);
-/** « hier à 18:20 », « le 21 décembre ». */
-const arrivee = (iso: string) => {
-  const d = new Date(iso);
-  const n = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(iso).setHours(12, 0, 0, 0)) / 86400000);
-  const h = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  return n === 0 ? `aujourd'hui à ${h}` : n === 1 ? `hier à ${h}` : `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
-};

@@ -1613,10 +1613,21 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 ### 2026-12-28 — Appli : carte client et fiche refaites d'après les maquettes de Jonas
 
-- Maquettes proposées, choix de Jonas : **A1** pour la liste, **F1** pour la fiche. Téléphone et tablette seulement. **Règle : pour un écran de l'appli, lui montrer des maquettes avant de coder.**
+- Maquettes proposées, choix de Jonas : **A1** pour la liste, **F1** pour la fiche. Téléphone et tablette seulement. (Maquettes d'abord ; depuis le 28/12, le modèle P1 est validé pour toutes les pages, voir plus bas.)
 - **Liste** (`components/appli/Morceaux.tsx`, `LigneTel`, donc tous les tableaux) : une carte blanche par client sur fond gris clair, son nom et le bouton « Fiche », puis un trait et deux cases séparées, l'étiquette et « Appeler ». WhatsApp n'est plus dans la liste. Premier client en grand : « Appeler » et « Voir la fiche ».
 - **Fiche** (`Fiche.tsx`) : une seule page, sans onglets. « Appeler » en grand, puis WhatsApp, Gmail, Rappel et Documents avec leurs logos en couleur (`Logos.tsx`, nouveau) ; ses infos ; les 2 derniers commentaires « entre nous », la conversation entière s'ouvre par-dessus ; le suivi.
 - `crm-telephone.css` : page gris clair (`--t-fond`), blocs blancs (`--t-case`), l'inverse dans les feuilles du bas. `teinte` (`lib/etiquetteTel.ts`) donne aussi la couleur en texte, toujours lisible.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; 360, 390 sombre, 412 px et iPad, 18 pages ; gestes, retours, étiquette, appel, commentaire, Gmail, avis Google ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Mets tout en ligne » de Jonas du 28/12, PR 597, version `f4abc37`, déploiement n° 716 réussi (avec la demande d'avis Google pour tous), contrôlé sur le vrai site avec l'accès démo.
 - Suite demandée par Jonas : toutes les pages de l'appli, une par une ; à chaque fois une seule image, l'actuelle à gauche et 3 propositions. Planning envoyé (P1, P2, P3), en attente de son choix.
+
+### 2026-12-28 — Appli : modèle « P1 » sur toutes les pages (préparé, pas en ligne)
+
+- Choix de Jonas après les maquettes : Planning P1, puis « pour toutes les pages, c'est P1 ». Téléphone et tablette seulement. **Modèle à suivre pour tout nouvel écran** : nom de la page en haut à gauche, onglets en boutons dessous (`components/appli/Pages.tsx`, `BarrePage`), cartes blanches sur fond gris-bleu (`--t-fond`), pas de phrase d'explication dans le haut.
+- **Clients** (`MobileLeads.tsx`) : les groupes tout en haut, sur deux rangées ; le gros bloc bleu du premier client est retiré.
+- **Étiquette** (`MenuEtiquette` dans `Feuilles.tsx`) : une petite liste s'ouvre juste sous le bouton, de la même largeur, qu'on fait défiler. Style épuré voulu par Jonas : fond blanc, un point de la couleur exacte de l'ordinateur (`--h`), le nom dans la même teinte. **Pas de bandeau de couleur plein** (essayé, refusé).
+- **Planning** (`Planning.tsx`, `lib/agendaChantiers.ts`) : « Ma journée » heure par heure, appels, pré-visites et poses ensemble, trait rouge à l'heure qu'il est ; jours en haut ; « À relancer », « À organiser ».
+- **Notifs** : ce qui reste à voir en grand avec le bouton utile, puis ce qui est vu. **Menu** : une carte par rubrique.
+- **Autres pages** : un tableau d'ordinateur trop large devient tout seul une carte par ligne (`lib/tableauxTel.ts` ; `data-tableau-libre` pour l'éviter). Marges : une carte par zone, réglages repliés. Barème : les quatre profils du foyer choisi. Filtres sur une seule ligne (`RangeeBarre`).
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; 360 sombre, 390 et 412 px, 18 pages sans débordement, iPad debout et couché ; gestes, retours, étiquette, rappel, appel, avis Google ; comptes de Jonas, Carole et Mebarek ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.

@@ -8,8 +8,8 @@
 
 html.crm-appli {
   --t-nuit: #173a5e; --t-halo: #2f679d80; --t-halo0: #2f679d00; --t-blanc: #fff; --t-sous: #cfdeec; --t-voileclair: #ffffff1f;
-  --t-fond: #f0f3f7; --t-encre: #0b1b2e; --t-gris: #5a6a7d; --t-case: #fff; --t-ligne: #e3e9f0; --t-appel: #0f8a5f; --t-appel-texte: #fff; --t-appel-fond: #eefaf4; --t-bleu-fond: #e8f0f9; --t-relief: 0 1px 2px #0b1b2e14; --t-case2: #e6ebf1; --t-trait: #eaeff4;
-  --t-bleu: #1f4b7f; --t-plein: #1f4b7f; --t-vert: #0f8a5f; --t-vert-fond: #e1f4eb; --t-vert-texte: #0a6a49; --t-menthe: #3ed598; --t-menthe-texte: #06281b;
+  --t-fond: #dfe6ee; --t-encre: #0b1b2e; --t-gris: #526275; --t-case: #fff; --t-ligne: #e3e9f0; --t-appel: #0f8a5f; --t-appel-texte: #fff; --t-appel-fond: #eefaf4; --t-bleu-fond: #e8f0f9; --t-relief: 0 0 0 1px #0b1b2e08, 0 2px 5px #0b1b2e1a; --t-case2: #e6ebf1; --t-trait: #eaeff4;
+  --t-bleu: #1f4b7f; --t-plein: #1f4b7f; --t-vert: #0f8a5f; --t-vert-fond: #e1f4eb; --t-vert-texte: #0a6a49; --t-champ: #eef2f7; --t-menthe: #3ed598; --t-menthe-texte: #06281b;
   --t-rouge: #b3261e; --t-rouge-fond: #fdeceb; --t-orange: #a35b00; --t-orange-fond: #fff3e0; --t-barre: #fffffff5; --t-voile: #0b1b2e80; --t-badge: #e0353b; --t-point: #2f7fd6;
   --t-toast: #0b1b2e; --t-toast-texte: #fff; --t-toast-lien: #9fd0ff;
   --t-ombre: 0 0 0 1px #0b1b2e0b, 0 2px 5px #0b1b2e0a, 0 18px 38px -10px #0b1b2e47;
@@ -22,8 +22,8 @@ html.crm-appli {
 html.crm-appli.crm-sombre {
   filter: invert(.95) hue-rotate(180deg);
   --t-nuit: #b1d8ff; --t-halo: #6eade980; --t-halo0: #6eade900; --t-blanc: #000; --t-sous: #0b1b2b; --t-voileclair: #0000001f;
-  --t-ligne: #c3d5ea; --t-appel: #00722e; --t-appel-texte: #cdf3e4; --t-appel-fond: #c6e3e4; --t-bleu-fond: #c2d8f0; --t-relief: none; --t-fond: #ecf7ff; --t-encre: #000002; --t-gris: #43576c; --t-case: #d7e7fa; --t-case2: #c5d8f0; --t-trait: #d2e3f6;
-  --t-bleu: #083b6e; --t-plein: #72b0f2; --t-vert: #006c2d; --t-vert-fond: #bee5dc; --t-vert-texte: #004d19; --t-menthe: #00722e; --t-menthe-texte: #cdf3e4;
+  --t-ligne: #c3d5ea; --t-appel: #00722e; --t-appel-texte: #cdf3e4; --t-appel-fond: #c6e3e4; --t-bleu-fond: #c2d8f0; --t-relief: none; --t-fond: #ecf7ff; --t-encre: #000002; --t-gris: #43576c; --t-case: #cddff4; --t-case2: #c5d8f0; --t-trait: #d2e3f6;
+  --t-bleu: #083b6e; --t-plein: #72b0f2; --t-vert: #006c2d; --t-vert-fond: #bee5dc; --t-vert-texte: #004d19; --t-champ: var(--t-fond); --t-menthe: #00722e; --t-menthe-texte: #cdf3e4;
   --t-rouge: #942e25; --t-rouge-fond: #f9dce4; --t-orange: #672600; --t-orange-fond: #f3e2dc; --t-barre: #d6e7fd; --t-voile: #ffffffa6; --t-badge: #ff8087; --t-point: #1c6fc4;
   --t-chat: #eef9ff; --t-bulle: #d2e0ee; --t-moi: #94ccff; --t-pilule: #dfeaf6; --t-citation: #0000001a;
   --t-toast: #00050d; --t-toast-texte: #e2f4ff; --t-toast-lien: #95c6ff;
@@ -42,19 +42,23 @@ html.crm-appli * { scrollbar-width: none; }
 
 /* ── Haut : les onglets sont le titre, on glisse de l'un à l'autre ── */
 .tel-haut { position: relative; z-index: 3; flex: none; background: var(--t-nuit); color: var(--t-blanc); padding-top: env(safe-area-inset-top); }
-.tel-onglets { position: relative; display: flex; gap: 20px; overflow-x: auto; padding-left: 20px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 44px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 44px), #0000); }
-.tel-onglets.loupe { margin-right: 62px; }
-.tel-onglets::after { content: ""; flex: 0 0 24px; }
-.tel-onglets button { flex: none; height: 56px; font-size: 21.5px; font-weight: 650; letter-spacing: -.032em; white-space: nowrap; opacity: var(--o, .55); }
-.tel-onglets sup { top: 0; margin-left: 4px; font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 0; vertical-align: 7px; opacity: .75; }
+.tel-rangee { display: flex; align-items: center; padding: 6px 4px 10px 0; } .tel-titre + .tel-rangee { padding: 0 0 12px; } .tel-rangee > .tel-rond { width: 52px; height: 44px; }
+.tel-onglets { position: relative; flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding-left: 14px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000); }
+.tel-onglets::after { content: ""; flex: 0 0 20px; }
+.tel-onglets button { flex: none; height: 42px; padding: 0 15px; border-radius: 13px; background: var(--t-voileclair); color: var(--t-sous); font-size: 15px; font-weight: 630; letter-spacing: -.016em; white-space: nowrap; transition: background-color .2s, color .2s; }
+.tel-onglets [aria-selected="true"] { background: var(--t-blanc); color: var(--t-nuit); }
+.tel-onglets sup { top: 0; margin-left: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 0; vertical-align: 0; opacity: .7; }
+/* Beaucoup de groupes (Clients) : sur deux rangées, pour en voir plusieurs d'un coup. */
+.tel-onglets.deux { display: grid; grid-template-rows: 1fr 1fr; grid-auto-flow: column; justify-content: start; gap: 7px 8px; } .tel-onglets.deux::after { grid-row: 1 / 3; width: 16px; } .tel-onglets.deux button { height: 38px; padding: 0 13px; border-radius: 12px; font-size: 14.5px; }
+/* Trois onglets au plus : côte à côte, sur toute la largeur. */
+.tel-onglets.egal { gap: 0; margin: 0 14px; padding: 4px; border-radius: 15px; background: var(--t-voileclair); -webkit-mask: none; mask: none; max-width: 560px; } .tel-onglets.egal::after { content: none; } .tel-onglets.egal button { flex: 1 1 auto; height: 40px; padding: 0 8px; border-radius: 11px; } .tel-onglets.egal button:not([aria-selected="true"]) { background: none; }
 .tel-rond { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; transition: transform .16s, background-color .2s; }
-.tel-haut .tel-loupe { position: absolute; right: 7px; top: env(safe-area-inset-top); }
-.tel-titre { display: flex; align-items: center; height: 56px; padding: 0 7px; }
-.tel-titre > :is(h1, h2, div) { flex: 1; min-width: 0; font-size: 18px; font-weight: 650; letter-spacing: -.025em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.crm-appli .tel-titre > :is(h1, h2, div) { color: inherit; }
-.tel-titre + .tel-onglets button { height: 48px; font-size: 19px; }
+/* Le nom de l'écran, en haut à gauche. */
+.tel-titre { display: flex; align-items: center; height: 58px; padding: 0 4px 0 20px; } .tel-titre:has(> .tel-retour:first-child) { padding-left: 4px; }
+.tel-titre > :is(h1, h2, div) { flex: 1; min-width: 0; font-size: 23px; font-weight: 680; letter-spacing: -.035em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.crm-appli .tel-titre > :is(h1, h2, div) { color: inherit; } .tel-titre > .tel-choixqui { margin: 0; color: var(--t-sous); }
 /* Deux vues d'une même page (PRAIMY : dossiers ou poses), à la place du titre. */
-.tel-vues { display: flex; justify-content: center; gap: 20px; }
+.tel-vues { display: flex; gap: 20px; }
 .tel-vues button { height: 48px; opacity: .55; } .tel-vues [aria-pressed="true"] { opacity: 1; }
 /* Coins arrondis de la feuille blanche : le bleu nuit reste au-dessus quand on descend. */
 .tel-coins { position: absolute; left: 0; right: 0; top: calc(100% - .5px); height: 28px; pointer-events: none; background: radial-gradient(circle at 100% 100%, #0000 27.5px, var(--t-nuit) 28px) 0 0 / 28px 28px no-repeat, radial-gradient(circle at 0 100%, #0000 27.5px, var(--t-nuit) 28px) 100% 0 / 28px 28px no-repeat; }
@@ -67,9 +71,6 @@ html.crm-appli .tel-titre > :is(h1, h2, div) { color: inherit; }
 
 /* Écran gardé prêt derrière un autre (components/appli/Ecran.tsx) : il garde sa place et sa hauteur, sans rien montrer. */
 .tel-ecran[data-derriere] { position: absolute; inset: 0 0 auto; height: 0; overflow: hidden; visibility: hidden; }
-/* Une page est à droite : flèche au bout des onglets, là où ils s'estompent. */
-.tel-suivante { position: absolute; right: 0; top: env(safe-area-inset-top); display: grid; place-items: center; width: 34px; height: 56px; color: var(--t-blanc); opacity: .85; transition: opacity .2s; } .tel-suivante.loupe { right: 58px; } .tel-suivante.fini { opacity: 0; pointer-events: none; }
-.tel-onglets:has(+ .tel-suivante:not(.fini)) { --f: linear-gradient(90deg, #000 calc(100% - 74px), #0000 calc(100% - 30px)); -webkit-mask: var(--f); mask: var(--f); }
 /* En attendant une page jamais ouverte : ses lignes en gris clair (rien du tout si elle arrive tout de suite). */
 .tel-attente { opacity: 0; animation: tel-fondu-in .3s .18s ease forwards; } .tel-attente > div { display: flex; flex-direction: column; justify-content: center; gap: 10px; height: 72px; } .tel-attente i { display: block; height: 14px; border-radius: 9px; background: var(--t-case2); } .tel-attente i + i { height: 11px; background: var(--t-case); }
 
@@ -83,14 +84,12 @@ html.crm-appli .tel-titre > :is(h1, h2, div) { color: inherit; }
 .tel-actions { display: flex; gap: 10px; margin-top: 22px; }
 .tel-actions .tel-rond { width: 58px; height: 58px; background: var(--t-voileclair); }
 .tel-go { flex: 1; display: flex; align-items: center; justify-content: center; gap: 11px; height: 58px; border-radius: 29px; background: var(--t-menthe); color: var(--t-menthe-texte); font-size: 18.5px; font-weight: 670; letter-spacing: -.022em; transition: transform .16s; }
-.tel-premier { margin-bottom: 3px; font-size: 13.5px; font-weight: 600; color: var(--t-menthe); } .tel-partout ~ .tel-premier { pointer-events: none; }
 .tel-go.appel { background: var(--t-appel); color: var(--t-appel-texte); } .tel-go.blanc { background: var(--t-blanc); color: var(--t-nuit); }
 .tel-actions .tel-go { height: 52px; border-radius: 16px; font-size: 16.5px; gap: 9px; white-space: nowrap; }
 .tel-go.sans { background: var(--t-voileclair); color: var(--t-blanc); }
 :is(.tel-go, .tel-rond, .tel-quand, .tel-et, .tel-case, .tel-tuile, .tel-gros):active { transform: scale(.95); }
 
-/* Le premier client à appeler : toucher n'importe où ouvre sa fiche, sauf l'étiquette et « Appeler ». */
-.tel-tete { position: relative; margin-bottom: -28px; border-bottom: 28px solid transparent; background-color: var(--t-nuit); background-origin: border-box; } .tel-papiers { zoom: 1.14; margin-top: 6px; } .tel-partout { position: absolute; inset: 0; animation: none !important; } .tel-partout ~ :is(.tel-nom, .tel-sous) { pointer-events: none; } .tel-partout ~ .tel-actions { position: relative; }
+.tel-tete { position: relative; margin-bottom: -28px; border-bottom: 28px solid transparent; background-color: var(--t-nuit); background-origin: border-box; } .tel-papiers { zoom: 1.14; margin-top: 6px; }
 .tel-l .vert { color: var(--t-vert-texte); }
 
 /* ── Une ligne : le client, son étiquette, quand l'appeler ── */
@@ -117,8 +116,8 @@ html.crm-appli .tel-titre > :is(h1, h2, div) { color: inherit; }
 .tel-l .rouge { color: var(--t-rouge); } .tel-l .orange { color: var(--t-orange); }
 .tel-aller { flex: none; display: flex; align-items: center; gap: 3px; height: 34px; padding: 0 8px 0 13px; border-radius: 11px; background: var(--t-bleu-fond); color: var(--t-bleu); font-size: 14px; font-weight: 650; letter-spacing: -.01em; }
 .tel-l > .bande { position: relative; display: flex; min-height: 46px; border-top: 1px solid var(--t-ligne); pointer-events: none; } .tel-l > .bande > * { pointer-events: auto; }
-.tel-l > .bande > .tel-et { flex: 1; min-width: 0; max-width: none; height: auto; gap: 7px; padding: 0 10px 0 14px; border-radius: 0; background: none; color: var(--c); font-size: 14px; font-weight: 640; } .tel-l > .bande > .tel-et::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; } html.crm-sombre .tel-l > .bande > .tel-et { background: none; color: var(--cn); }
-.tel-l > .bande > span.tel-et { pointer-events: none; } .tel-l > .bande > button:active { transform: none; background: var(--t-bleu-fond) !important; }
+.tel-l > .bande > .tel-et { flex: 1; min-width: 0; max-width: none; height: auto; gap: 7px; padding: 0 10px 0 14px; border-radius: 0; font-size: 14px; font-weight: 650; }
+.tel-l > .bande > span.tel-et { pointer-events: none; } .tel-l > .bande > button:active { transform: none; } .tel-l > .bande > button:not(.tel-et):active { background: var(--t-bleu-fond) !important; }
 .tel-l > .bande > :is(.tel-quand, small) { flex: none; min-width: 128px; height: auto; justify-content: center; align-content: center; gap: 8px; padding: 0 12px; border-left: 1px solid var(--t-ligne); border-radius: 0; font-size: 15px; font-weight: 650; text-align: center; } .tel-l > .bande > small { font-size: 13px; font-weight: 500; color: var(--t-gris); }
 .tel-l > .bande > .tel-quand.info { background: none; color: var(--t-bleu); } .tel-l > .bande > .tel-quand:active { transform: none; opacity: .7; } .tel-l > .bande > :only-child { flex: 1; border-left: 0; }
 .tel-quand.appel { background: var(--t-appel-fond) !important; color: var(--t-vert); } .tel-quand.appel svg { color: inherit; }
@@ -135,7 +134,6 @@ button.tel-et { pointer-events: auto; } button.tel-et::after { content: ""; posi
 .tel-rien { padding: 44px 0; text-align: center; color: var(--t-gris); } .tel-rien.court { padding: 10px 0 14px; text-align: left; }
 .tel-choixqui { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 30px; margin: -6px -4px -6px 0; padding: 0 4px; font-size: 15px; font-weight: 600; color: var(--t-bleu); }
 .tel-choixqui select { position: absolute; inset: -8px 0; width: 100%; height: auto; opacity: 0; color: #0b1b2e; }
-.tel-fini { padding: 8px 0 6px; } .tel-fini i { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--t-menthe); color: var(--t-menthe-texte); margin-bottom: 18px; }
 .tel-alerte { position: relative; margin: 14px 0 6px; padding: 16px 52px 14px 18px; border-radius: 22px; background: var(--t-rouge-fond); font-size: 15px; line-height: 1.38; } .tel-alerte b { display: block; font-size: 16.5px; font-weight: 640; letter-spacing: -.02em; color: var(--t-rouge); } .tel-alerte p { margin-top: 3px; }
 .tel-alerte div { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; } .tel-alerte div > * { min-height: 44px; display: inline-flex; align-items: center; font-weight: 620; color: var(--t-rouge); } .tel-alerte .fermer { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 44px; height: 44px; color: var(--t-gris); } p.tel-alerte { padding-right: 18px; color: var(--t-rouge); }
 .tel-filtre { display: inline-flex; align-items: center; gap: 8px; height: 40px; margin: 8px 0 2px; padding: 0 14px 0 17px; border-radius: 20px; background: var(--t-case); font-size: 15px; font-weight: 600; }
@@ -157,7 +155,7 @@ html.crm-clavier :is(.tel-barre, .tel-fondu-bas) { transform: translateY(130%); 
 /* En haut, toujours visibles : le nom et l'étiquette (« F1 »). */
 .tel-qui { display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 6px 14px 8px 4px; }
 .tel-qui > div { flex: 1; min-width: 0; margin-left: -8px; } .tel-qui h1 { font-size: 20px !important; font-weight: 670; letter-spacing: -.032em !important; line-height: 1.18; color: inherit; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .tel-qui small { display: block; margin-top: 2px; font-size: 13px; color: var(--t-sous); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tel-qui > .tel-et { max-width: 46%; height: 36px; padding: 0 10px 0 12px; border-radius: 11px; background: var(--t-case); color: var(--c); font-size: 13.5px; font-weight: 650; } .tel-qui > .tel-et::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; } html.crm-sombre .tel-qui > .tel-et { background: var(--t-case); color: var(--cn); }
+.tel-qui > .tel-et { max-width: 46%; height: 36px; padding: 0 10px 0 12px; border-radius: 11px; font-size: 13.5px; font-weight: 650; }
 .tel-qui > .tel-rond { width: 46px; height: 46px; background: var(--t-appel); color: var(--t-appel-texte); }
 .tel-retour { display: grid; place-items: center; flex: none; width: 48px; height: 52px; }
 .tel-couche > .tel-page { flex: 1 1 0; min-height: 0; background: none; }
@@ -255,7 +253,36 @@ button.tel-avis.lien { width: 100%; min-height: 64px; margin: 14px 0 0; border-r
 .tel-chercher { position: sticky; top: -10px; z-index: 2; margin: -10px -20px 0; padding: 10px 20px 8px; background: var(--t-fond); } .tel-chercher > svg { position: absolute; left: 38px; bottom: 25px; color: var(--t-gris); } .tel-chercher input { width: 100%; height: 56px; padding: 0 52px; border: 0; border-radius: 28px; outline: 0; background: var(--t-case); color: inherit; font-size: 18px !important; -webkit-appearance: none; appearance: none; } .tel-chercher input::-webkit-search-cancel-button { display: none; } .tel-chercher input::placeholder { color: var(--t-gris); opacity: 1; } .tel-chercher button { position: absolute; right: 22px; bottom: 9px; width: 54px; height: 54px; display: grid; place-items: center; color: var(--t-gris); }
 
 /* ── Semaine, menu, chiffres, message ── */
-.tel-semaine { display: flex; padding: 2px 10px 14px; } .tel-semaine button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 13px; line-height: 1.42; color: var(--t-sous); } .tel-semaine b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 18.5px; font-weight: 620; letter-spacing: -.03em; color: var(--t-blanc); transition: background-color .2s, color .2s; } .tel-semaine [aria-current] b { background: var(--t-blanc); color: var(--t-nuit); } .tel-semaine i { width: 5px; height: 5px; border-radius: 9px; background: var(--t-menthe); } .tel-semaine i.non { opacity: 0; }
+.tel-tete.jours { padding: 0 0 14px; background-image: none; }
+.tel-semaine { position: relative; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; margin: 0 10px; } .tel-semaine button { flex: 0 0 calc(100% / 7); scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; line-height: 1.42; color: var(--t-sous); } @media (min-width: 700px) { .tel-semaine button { flex-basis: calc(100% / 14); } }
+.tel-semaine b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 18.5px; font-weight: 620; letter-spacing: -.03em; color: var(--t-blanc); transition: background-color .2s, color .2s; } .tel-semaine [aria-current] b { background: var(--t-blanc); color: var(--t-nuit); }
+.tel-semaine i { display: flex; gap: 3px; height: 6px; } .tel-semaine u { width: 6px; height: 6px; border-radius: 50%; background: var(--t-menthe); } .tel-semaine .ret { background: #ff8a80; } .tel-semaine .vis { background: #5cc4f0; } .tel-semaine .pos { background: #b794f6; } .tel-semaine .aut { background: var(--t-sous); }
+html.crm-sombre .tel-semaine .ret { background: #8a1c12; } html.crm-sombre .tel-semaine .vis { background: #0a5c80; } html.crm-sombre .tel-semaine .pos { background: #5b36a0; }
+/* « Ma journée » : l'heure, le fil, une carte par moment. */
+.tel-jour { padding: 14px 0 12px; font-size: 19px !important; font-weight: 670; letter-spacing: -.028em !important; } .tel-jour small { display: block; margin-top: 1px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--t-gris); }
+.tel-jour ~ .tel-carte { width: auto; margin: 0 -8px; } .tel-jour ~ button.tel-carte { width: calc(100% + 16px); }
+.tel-fil-jour { list-style: none; display: flex; flex-direction: column; gap: 9px; max-width: 760px; margin: 0 -8px; }
+.tel-ev { position: relative; display: flex; padding-left: 70px; } .tel-ev > time { position: absolute; left: 0; top: 13px; width: 45px; text-align: right; font-size: 14.5px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .tel-ev > time.sans { color: var(--t-gris); }
+.tel-ev::before { content: ""; position: absolute; left: 56px; top: 0; bottom: -9px; width: 2px; background: var(--t-ligne); filter: brightness(.88); } .tel-ev:last-child::before { bottom: 0; } .tel-ev::after { content: ""; position: absolute; left: 51px; top: 16px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px var(--t-fond); } html.crm-sombre .tel-ev::after { background: var(--cn); }
+.tel-ev > .carte { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 10px 11px 10px 14px; border-left: 4px solid var(--c); border-radius: 7px 17px 17px 7px; background: var(--t-case); box-shadow: var(--t-relief); } html.crm-sombre .tel-ev > .carte { border-color: var(--cn); }
+.tel-ev .ouvre { position: absolute; inset: 0; border-radius: inherit; } .tel-ev .ouvre:active { background: var(--t-bleu-fond); } .tel-ev .carte > div { position: relative; flex: 1; min-width: 0; pointer-events: none; } .tel-ev b { display: block; font-size: 17px; font-weight: 640; letter-spacing: -.022em; line-height: 1.25; overflow-wrap: anywhere; } .tel-ev small { display: block; font-size: 13px; line-height: 1.4; color: var(--t-gris); overflow: hidden; text-overflow: ellipsis; } .tel-ev small.rouge { color: var(--t-rouge); }
+.type.type { font-size: 12.5px; font-weight: 650; color: var(--c); } html.crm-sombre .type.type { color: var(--cn); }
+.tel-ev .tel-go { position: relative; flex: none; width: 48px; height: 48px; border-radius: 15px; } .tel-go.ici { background: var(--t-bleu-fond); color: var(--t-bleu); }
+.maintenant { display: flex; align-items: center; gap: 9px; height: 16px; } .maintenant time { width: 45px; text-align: right; font-size: 13.5px; font-weight: 680; color: var(--t-badge); font-variant-numeric: tabular-nums; } .maintenant i { flex: 1; height: 2px; border-radius: 2px; background: var(--t-badge); }
+/* Petite liste d'étiquettes, sous le bouton touché. */
+.tel-dehors { position: fixed; inset: 0; z-index: 57; background: #0b1b2e2e; animation: tel-fondu .15s; } html.crm-sombre .tel-dehors { background: #ffffff66; }
+.tel-deroule { position: fixed; z-index: 58; overflow: hidden; border-radius: 14px; background: var(--t-case); box-shadow: 0 0 0 1px #0b1b2e1f, 0 16px 38px -8px #0b1b2e73; animation: tel-ouvre .16s var(--t-courbe); transform-origin: top; } .tel-deroule > div { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; } .tel-deroule > div::-webkit-scrollbar { display: none; }
+.tel-deroule::before, .tel-deroule::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 22px; pointer-events: none; opacity: 0; transition: opacity .15s; } .tel-deroule::before { top: 0; background: linear-gradient(var(--t-case), #0000); } .tel-deroule::after { bottom: 0; background: linear-gradient(#0000, var(--t-case)); } .tel-deroule.encore-haut::before, .tel-deroule.encore-bas::after { opacity: 1; } .tel-deroule.dessus { transform-origin: bottom; } @keyframes tel-ouvre { from { opacity: 0; transform: scaleY(.85); } }
+.tel-deroule button { display: flex; align-items: center; gap: 11px; width: 100%; height: 46px; padding: 0 14px; font-size: 15px; font-weight: 640; letter-spacing: -.012em; text-align: left; } .tel-deroule button + button { box-shadow: inset 0 1px var(--t-trait); } .tel-deroule span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Étiquette d'un client : fond blanc, un point de la couleur exacte de l'ordinateur et le nom dans la même teinte (Jonas, 28/12 : pas de bandeau plein). */
+:is(.tel-deroule button, .tel-l > .bande > .tel-et, .tel-qui > .tel-et) { background: none; color: var(--c); } html.crm-appli .tel-qui > .tel-et.tel-et { background: var(--t-case); } html.crm-sombre :is(.tel-deroule button, .tel-l > .bande > .tel-et, .tel-qui > .tel-et) { color: var(--cn); }
+:is(.tel-deroule button, .tel-l > .bande > .tel-et, .tel-qui > .tel-et)::before { content: ""; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--h); } html.crm-sombre :is(.tel-deroule button, .tel-l > .bande > .tel-et, .tel-qui > .tel-et)::before { filter: invert(1) hue-rotate(180deg); }
+.tel-deroule button[aria-pressed="true"], .tel-deroule button:active, .tel-l > .bande > button.tel-et:active { background: var(--t-bleu-fond); }
+/* Notifications : en grand ce qu'il reste à voir, sur une ligne ce qui est vu. */
+.tel-icone { display: grid; place-items: center; flex: none; align-self: flex-start; width: 46px; height: 46px; border-radius: 15px; background: color-mix(in srgb, var(--c) 14%, var(--t-case)); color: var(--c); } html.crm-sombre .tel-icone { background: color-mix(in srgb, var(--cn) 16%, var(--t-case)); color: var(--cn); } .tel-icone.petite { width: 40px; height: 40px; border-radius: 13px; align-self: center; }
+.tel-l .type { display: block; } .tel-l > .bande.egale > * { flex: 1 1 0; } .tel-l > .bande.egale > :first-child { border-left: 0; }
+.tel-petites { list-style: none; margin: 0 -8px; padding: 2px 14px; border-radius: 18px; background: var(--t-case); box-shadow: var(--t-relief); } .tel-petites button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 9px 0; text-align: left; } .tel-petites li + li { border-top: 1px solid var(--t-trait); } .tel-petites span { flex: 1; min-width: 0; } .tel-petites b { display: block; font-size: 15.5px; font-weight: 610; letter-spacing: -.018em; } .tel-petites small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 1px; font-size: 13px; line-height: 1.36; color: var(--t-gris); } .tel-petites time { align-self: flex-start; padding-top: 4px; font-size: 13px; color: var(--t-gris); font-variant-numeric: tabular-nums; }
+.tel-blocs { display: flex; flex-direction: column; gap: 10px; margin: 6px -8px 0; }
 .tel-rapide { display: flex; justify-content: space-between; max-width: 460px; margin: auto; } .tel-rapide button { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 78px; font-size: 13.5px; font-weight: 550; line-height: 1.3; color: var(--t-sous); } .tel-rapide .tel-rond { width: 58px; height: 58px; background: var(--t-voileclair); color: var(--t-blanc); } .tel-rapide [aria-pressed="true"] .tel-rond { background: var(--t-blanc); color: var(--t-nuit); }
 .tel-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 16px; } .tel-tuile { display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 56px; text-align: left; font-size: 16.5px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; transition: transform .16s; } .tel-tuile svg { flex: none; color: var(--t-bleu); } .tel-tuile.rouge, .tel-tuile.rouge svg { color: var(--t-rouge); }
 .tel-message { position: fixed; z-index: 70; left: 16px; right: 16px; bottom: calc(98px + env(safe-area-inset-bottom) * .55); max-width: 430px; margin: auto; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 20px; border-radius: 27px; background: var(--t-toast); color: var(--t-toast-texte); font-size: 15px; font-weight: 520; line-height: 1.3; box-shadow: 0 14px 34px -10px #0b1b2e99; animation: tel-monte .3s var(--t-courbe); } .tel-message > span { flex: 1; } .tel-message button { flex: none; height: 40px; margin-right: -12px; padding: 0 16px; border-radius: 20px; font-weight: 640; color: var(--t-toast-lien); } html.crm-clavier .tel-message { bottom: auto; top: calc(var(--ecran-y, 0px) + var(--ecran-h, 100dvh) - 130px); }
@@ -288,30 +315,30 @@ html.crm-appli main[data-crm-page] :is(.text-gray-900, .text-gray-800) { color: 
 html.crm-appli main[data-crm-page] :is(.text-gray-600, .text-gray-500, .text-gray-400) { color: var(--t-gris); }
 
 /* Onglets, recherche et dates de la page, dans le bleu nuit (BarrePage). */
-.tel-barre-page { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 0 20px 14px; color-scheme: dark; }
-.tel-barre-page:not(:has(select, input:not([type="date"]))) { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+.tel-barre-page { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 14px 12px; color-scheme: dark; }
+.tel-barre-page:not(:has(select, input:not([type="date"]))) { flex-wrap: nowrap; overflow-x: auto; }
 .tel-barre-page > :is(.uppercase, .w-px), .tel-barre-page > :is([data-texte-barre], :has(> [data-texte-barre])):not(:only-child) { display: none; }
 .tel-barre-page > :is([data-texte-barre], :has(> [data-texte-barre])):only-child { display: block; flex: 1; margin: 0; padding: 0 0 8px; } .tel-barre-page [data-texte-barre] { padding: 0; font-size: 14.5px; line-height: 1.38; }
 html.crm-appli .tel-barre-page :is(span, p, b, label, div):not([style]) { color: inherit; } .tel-barre-page :is(span, label):has(> input[type="date"]) { flex: none; width: auto; margin: 0; opacity: .85; }
 html.crm-appli .tel-barre-page button { flex: none; min-height: 44px; white-space: nowrap; letter-spacing: -.02em; } .tel-barre-page button:not([aria-label]) > svg, .tel-barre-page button > .rounded-full:empty { display: none; }
-html.crm-appli .tel-barre-page button:not([class*="bg-[#"]):not([class*="border"]) { padding: 0; border-radius: 0; background: none; box-shadow: none; font-size: 17px; font-weight: 620; color: var(--t-blanc); opacity: .6; } html.crm-appli .tel-barre-page button:is([class~="bg-gray-100"], [aria-label]):not([class*="bg-[#"]):not([class*="border"]) { opacity: 1; }
+html.crm-appli .tel-barre-page button:not([class*="bg-[#"]):not([class*="border"]) { padding: 0 14px; min-height: 42px; border-radius: 13px; background: var(--t-voileclair); box-shadow: none; font-size: 15px; font-weight: 630; color: var(--t-sous); } html.crm-appli .tel-barre-page button:is([class~="bg-gray-100"], [aria-label]):not([class*="bg-[#"]):not([class*="border"]) { background: var(--t-blanc); color: var(--t-nuit); }
 .tel-barre-page button > span { background: none !important; font-weight: 550; opacity: .75; }
-html.crm-appli .tel-barre-page :is(button, a):is([class*="bg-[#"], [class*="border"]) { padding: 0 18px; justify-content: center; border: 0; border-radius: 22px; background: var(--t-blanc); color: var(--t-nuit); font-size: 15px; font-weight: 620; }
+html.crm-appli .tel-barre-page :is(button, a):is([class*="bg-[#"], [class*="border"]) { padding: 0 15px; justify-content: center; border: 0; border-radius: 13px; background: var(--t-menthe); color: var(--t-menthe-texte); font-size: 15px; font-weight: 640; flex: none; width: auto; }
 html.crm-appli .tel-barre-page :is(input:not([type="checkbox"]), select) { flex: 1 1 40%; min-width: 0; height: 46px; padding-top: 0; padding-bottom: 0; border: 0; border-radius: 23px; background-color: var(--t-voileclair); color: var(--t-blanc); outline: 0; text-overflow: ellipsis; } html.crm-appli .tel-barre-page input[type="date"] { flex: none; width: 152px; }
 .tel-barre-page input::placeholder { color: var(--t-sous); opacity: 1; } .tel-barre-page select option { color: #0b1b2e; }
 .tel-barre-page > :is(div, label, span):has(input:not([type="date"]):not([type="checkbox"])) { flex: 1 1 100%; width: auto; max-width: none; margin: 0; border: 0; background: none; }
-html.crm-appli .tel-barre-page label:has(> svg + input) { flex: 1; width: auto; height: 46px; padding: 0 18px; border-radius: 23px; background: var(--t-voileclair); } html.crm-appli .tel-barre-page label > svg + input { height: 100%; padding: 0; background: none !important; } .tel-barre-page > div:has(> button):not(:has(input, select)) { flex: 1 1 100%; flex-wrap: nowrap; gap: 20px; margin: 0 -20px; padding: 0 20px; overflow-x: auto; } .tel-barre-page > [data-ajouter-clients] { order: 1; } .tel-barre-page > :is([data-ajouter-poseur], [data-voir-appli]) { order: 2; } .tel-barre-page :is(label, div) > svg { color: var(--t-sous); }
+html.crm-appli .tel-barre-page label:has(> svg + input) { flex: 1; width: auto; height: 46px; padding: 0 18px; border-radius: 23px; background: var(--t-voileclair); } html.crm-appli .tel-barre-page label > svg + input { height: 100%; padding: 0; background: none !important; } .tel-barre-page > div:has(> button):not(:has(input, select)) { flex: 1 1 100%; flex-wrap: nowrap; gap: 8px; margin: 0 -14px; padding: 0 14px; overflow-x: auto; } .tel-barre-page > [data-ajouter-clients] { order: 1; } .tel-barre-page > :is([data-ajouter-poseur], [data-voir-appli]) { order: 2; } .tel-barre-page :is(label, div) > svg { color: var(--t-sous); }
 .tel-barre-page > .bg-gray-100.rounded-full { flex: 1; width: auto; background: var(--t-voileclair); }
 
 /* Blocs, tableaux, cases, boutons */
 html.crm-appli :is(main[data-crm-page], [data-plein-ecran="fiche"]) :is(div, section, article, aside, ul, form, details)[class~="bg-white"][class*="border"]:is([class*="rounded-lg"], [class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-md"]) { border-color: #0000; border-radius: 24px; background: var(--t-case); box-shadow: none; }
 html.crm-appli main[data-crm-page] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border: 0; border-radius: 18px; background-color: var(--t-case); color: var(--t-encre); outline: 0; box-shadow: none; } html.crm-appli main[data-crm-page] :is(input, select, textarea):focus { box-shadow: 0 0 0 2px var(--t-bleu); }
-html.crm-appli :is(main[data-crm-page], [data-plein-ecran="fiche"]) [class~="bg-white"][class*="border"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background-color: var(--t-fond); }
+html.crm-appli :is(main[data-crm-page], [data-plein-ecran="fiche"]) [class~="bg-white"][class*="border"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background-color: var(--t-champ); }
 html.crm-appli main[data-crm-page] :is(button, a)[class*="px-"]:is([class~="rounded"], [class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"], [class~="rounded-2xl"]) { border-radius: 99px; }
 html.crm-appli main[data-crm-page] :is(div, p)[class*="bg-amber-50"], html.crm-appli main[data-crm-page] :is(div, p)[class*="bg-red-50"] { border-color: #0000; border-radius: 20px; }
 html.crm-appli main[data-crm-page] .uppercase:not([class*="text-[9"]):not([class*="text-[10"]) { text-transform: none; letter-spacing: -.01em; font-size: 14px; }
 html.crm-appli main[data-crm-page] th { text-transform: none !important; letter-spacing: 0 !important; } html.crm-appli main[data-crm-page] :is(button, label)[class*="indigo"] { border-color: #0000; background: var(--t-case); color: var(--t-bleu); } html.crm-appli main[data-crm-page] :is(thead, tr) th:not([style]) { font-size: 13px !important; font-weight: 550; color: var(--t-gris); background: none; }
-html.crm-appli main[data-crm-page] :is(label, div):has(> svg:first-child + input) { border-radius: 23px; background: var(--t-fond); } html.crm-appli main[data-crm-page] :is(label, div) > svg:first-child + input { background: none; box-shadow: none !important; } html.crm-appli main[data-crm-page] :is(thead, thead tr) { background: none; }
+html.crm-appli main[data-crm-page] :is(label, div):has(> svg:first-child + input) { border-radius: 23px; background: var(--t-champ); } html.crm-appli main[data-crm-page] :is(label, div) > svg:first-child + input { background: none; box-shadow: none !important; } html.crm-appli main[data-crm-page] :is(thead, thead tr) { background: none; }
 html.crm-appli main[data-crm-page] [data-parties][class] { display: grid; gap: 14px; border: 0; border-radius: 0; background: none; overflow: visible; } html.crm-appli [data-parties] > section { overflow: hidden; border-radius: 24px; background: var(--t-case); } html.crm-appli [data-parties] > section > div:first-child { border-left: 0; padding: 18px 18px 10px; }
 /* Barre « Envoyer » des formulaires : au-dessus de la barre du bas. */
 html.crm-appli main[data-crm-page] [data-envoi-terrain] { bottom: calc(98px + env(safe-area-inset-bottom) * .55); } html.crm-clavier main[data-crm-page] [data-envoi-terrain] { bottom: 8px; }
@@ -336,3 +363,14 @@ html.crm-appli [data-plein-ecran="fiche"] :is(button, a)[class*="rounded-xl"] { 
 /* Appeler est vert partout ; les boutons orange de l'ordinateur sont bleus dans l'appli (Jonas, 27/12). */
 html.crm-appli body a[href^="tel:"]:is([class~="bg-[#1f4b7f]"], [class~="bg-[#2b5a8f]"], [class~="bg-[#f97316]"]) { background: var(--t-vert) !important; }
 html.crm-appli body :is([class~="bg-[#f97316]"], [class~="bg-[#0f2b4a]"]) { background-color: var(--t-plein); } html.crm-appli body [class~="text-white"]:is([class~="bg-[#1f4b7f]"], [class~="bg-[#2b5a8f]"], [class~="bg-[#f97316]"], [class~="bg-[#0f2b4a]"]):not(:disabled):not([href^="tel:"]):not(.tel-barre-page *) { background-color: var(--t-plein); color: var(--t-blanc); } html.crm-appli body [class~="text-[#f97316]"] { color: var(--t-bleu); }
+
+/* Tableau d'ordinateur trop large : une carte par ligne (lib/tableauxTel.ts). La première case sert de titre. */
+html.crm-appli table[data-fiches], table[data-fiches] > tbody { display: block; width: 100%; min-width: 0 !important; } html.crm-appli table[data-fiches] > thead { display: none; }
+html.crm-appli table[data-fiches] > tbody > tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px 14px; padding: 13px 16px; border: 0; } html.crm-appli table[data-fiches] > tbody > tr + tr { border-top: 1px solid var(--t-ligne); }
+html.crm-appli table[data-fiches] > tbody > tr > :is(td, th) { display: block; min-width: 0; padding: 0 !important; border: 0; text-align: left !important; white-space: normal; font-size: 14.5px; overflow-wrap: anywhere; } html.crm-appli table[data-fiches] > tbody > tr > :is(td, th):is(:first-child, [colspan]:not([colspan="1"])) { grid-column: 1 / -1; font-size: 15.5px; }
+html.crm-appli table[data-fiches] > tbody > tr > td:not(:first-child):not([data-l=""])::before { content: attr(data-l); display: block; margin-bottom: 1px; font-size: 12px; font-weight: 500; line-height: 1.3; color: var(--t-gris); } html.crm-appli table[data-fiches] > tbody > tr > td:empty { display: none; }
+/* Filtres d'une page sur une seule ligne, qu'on fait glisser. */
+html.crm-appli .tel-barre-page > .tel-filtres { display: flex; flex: 1 1 100%; gap: 8px; min-width: 0; margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; } .tel-filtres::-webkit-scrollbar { display: none; }
+html.crm-appli .tel-barre-page > .tel-filtres > :is(button, select) { flex: none; width: auto; max-width: 210px; } html.crm-appli .tel-barre-page > .tel-filtres > select { height: 42px; padding: 0 12px; border-radius: 13px; font-size: 16px; font-weight: 600; field-sizing: content; }
+.tel-barre-page:not(:has(button, input, select, b)) { display: none; } .tel-barre-page > span:empty { display: none; }
+html.crm-appli .tel-barre-page button[class*="w-9"] { width: 46px; height: 46px; padding: 0; } html.crm-appli table[data-fiches] td[data-vide] { display: none; }

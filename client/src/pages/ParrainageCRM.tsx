@@ -189,9 +189,9 @@ export default function ParrainageCRM({ email }: { email: string }) {
       </div>
 
       {/* Parrains */}
-      <div className="rounded-xl border border-[#e6eaf2] bg-white p-4">
+      <div className={appli ? "" : "rounded-xl border border-[#e6eaf2] bg-white p-4"}>
         <h2 className="text-[15px] font-bold text-gray-900">Proposer le parrainage aux clients signés</h2>
-        <p className="text-sm text-gray-600">Le bon moment : juste après la pose, quand le client est content. Un clic : le SMS part tout seul, avec son lien personnel.</p>
+        <p className="text-sm text-gray-600">{appli ? `Un proche installe sa pompe à chaleur : le client touche ${PRIME_PARRAIN} €.` : "Le bon moment : juste après la pose, quand le client est content. Un clic : le SMS part tout seul, avec son lien personnel."}</p>
         {appli && (
           <ul className="tel-lignes mt-2">
             {!parrains.length && <li className="tel-rien">Aucun client signé pour l'instant.</li>}
@@ -213,7 +213,7 @@ export default function ParrainageCRM({ email }: { email: string }) {
                   ) : (
                     <button type="button" data-envoyer-sms="" disabled={!!envoi} onClick={() => (dejaEnvoye(l) ? setAConfirmer(l.id) : envoyerSms(l, false))} className="tel-quand info">
                       {envoi === l.id ? <Loader2 size={18} className="animate-spin" /> : null}
-                      {envoi === l.id ? "Envoi…" : dejaEnvoye(l) ? "Renvoyer" : "Envoyer"}
+                      {envoi === l.id ? "Envoi…" : dejaEnvoye(l) ? "Renvoyer" : "Envoyer le SMS"}
                     </button>
                   )
                 }

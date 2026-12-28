@@ -1,7 +1,7 @@
 import BrandLoader from "@/components/BrandLoader";
 import NomClient from "@/components/NomClient";
 import { useMemo, useState } from "react";
-import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
+import { BarrePage, RangeeBarre, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { ArrowDownRight, ArrowUpRight, BellRing, Minus } from "lucide-react";
 import { useArtisans, useLeads } from "@/lib/crmStore";
 import {
@@ -515,12 +515,15 @@ export default function StatsCRM({ email = "" }: { email?: string }) {
       {/* Filtres */}
       <BarrePage className="!mb-0">
         <LibelleBarre>Période</LibelleBarre>
+        <RangeeBarre>
           {PERIODS.map((p) => (
             <button key={p.key} onClick={() => setPeriod(p.key)} className={ongletClasse(period === p.key)}>
               {p.label}
             </button>
           ))}
+        </RangeeBarre>
         <span className="ml-auto" />
+        <RangeeBarre>
         <select value={type} onChange={(e) => setType(e.target.value)} className={selectCls}>
           <option value="">Tous types</option>
           {LEAD_TYPES.map((t) => (
@@ -546,6 +549,7 @@ export default function StatsCRM({ email = "" }: { email?: string }) {
             Tout afficher
           </button>
         )}
+        </RangeeBarre>
       </BarrePage>
 
       {/* Chiffres clés */}

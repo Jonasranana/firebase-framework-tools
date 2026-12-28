@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import BrandLoader from "@/components/BrandLoader";
 import FeuilleBas from "@/components/FeuilleBas";
-import { BoutonAppel, Combine, EtiquetteTel, HeureChantier, LigneTel, dansCombien, jourLong } from "@/components/appli/Morceaux";
-import { ChevronLeft, ChevronRight, ChevronDown, Check, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, MapPin, HardHat, Clock, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, Plus, PenLine, type LucideIcon } from "lucide-react";
+import { BoutonAppel, Combine, EtiquetteTel, LigneTel, jourLong } from "@/components/appli/Morceaux";
+import { ChevronLeft, ChevronRight, ChevronDown, Check, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, HardHat, Clock, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, Plus, PenLine, type LucideIcon } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { TOTALS_VIEWERS, type Lead } from "@/lib/crm";
@@ -12,7 +12,6 @@ import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 import { baremeOf, ceeSeule, mprRecue, isSigne, moisSigne, peutPoser } from "@/lib/chantiers";
 import { quandAppeler } from "@/lib/fileAppel";
 import { ouvrirClient } from "@/lib/ficheClient";
-import { lienAller } from "@/lib/liensMaps";
 import { LogoGoogle } from "@/components/AvisGoogle";
 import { noterMot } from "@/components/appli/actions";
 import { avisDemande, lienMot, motsPour, peutDonnerAvis } from "@/lib/motsWhatsApp";
@@ -92,7 +91,7 @@ const TYPES: Record<TypeEv, { label: string; icone: LucideIcon; couleur: string;
 };
 type Ev = { l: Lead; type: TypeEv; heure: string; alerte: boolean };
 
-export default function PlanningChantiers({ email, onOpenLead, prevusLoan, partie = "agenda" }: { email: string; onOpenLead: (id: string) => void; prevusLoan?: PrevuLoan[]; /** Appli : l'onglet du planning affiché. */ partie?: "agenda" | "organiser" }) {
+export default function PlanningChantiers({ email, onOpenLead, prevusLoan, depart, onFermer }: { email: string; onOpenLead: (id: string) => void; prevusLoan?: PrevuLoan[]; /** Appli : seulement la feuille de ce chantier (« Ma journée »). Sinon, ce qu'il reste à organiser. */ depart?: { id?: string; prevu?: PrevuLoan }; onFermer?: () => void }) {
   const { data: allLeads } = useLeads();
   const { version: colsVersion } = useColumnsConfig(email, "leads");
   const admin = TOTALS_VIEWERS.includes(email.toLowerCase());
@@ -101,18 +100,17 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
   const [ref, setRef] = useState(today); // jour de référence du mois / de la semaine affichés
   const [types, setTypes] = useState<Record<TypeEv, boolean>>({ vt: true, pose: true, depot: true, paiement: admin });
   const [poseur, setPoseur] = useState("tous");
-  const [ouvert, setOuvert] = useState<string | null>(null);
+  const [ouvert, setOuvert] = useState<string | null>(depart?.id ?? null);
   const [voirFaits, setVoirFaits] = useState(false);
   const [erreur, setErreur] = useState("");
   // Appli : une liste jour par jour, ou ce qu'il reste à organiser, au lieu du calendrier de 7 colonnes.
   const mobile = useIsMobile();
-  const [passes, setPasses] = useState(false);
   // Jour ouvert (clic sur une case du calendrier) : ses rendez-vous, modifiables, et l'ajout d'un rendez-vous.
   const [jourOuvert, setJourOuvert] = useState<string | null>(null);
   const [ajout, setAjout] = useState<{ type: "vt" | "pose"; id: string; heure: string }>({ type: "vt", id: "", heure: "" });
   const [enregistre, setEnregistre] = useState("");
   const [voirLoan, setVoirLoan] = useState(true);
-  const [prevu, setPrevu] = useState<PrevuLoan | null>(null);
+  const [prevu, setPrevu] = useState<PrevuLoan | null>(depart?.prevu ?? null);
 
   // Clients signés (étiquettes « Signé en … ») + ceux déjà passés en pose / installés.
   const tous = useMemo(
@@ -251,86 +249,14 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
   );
 
   if (mobile) {
-    const lieu = (l: Lead) => [l.postalCode, l.city].filter(Boolean).join(" ");
-    const yAller = (l: Lead) =>
-      lieu(l) ? (
-        <a href={lienAller(lieu(l))} target="_blank" rel="noreferrer" aria-label={`Y aller : ${l.city || l.postalCode}`} className="tel-quand info">
-          <MapPin size={18} strokeWidth={2.1} /> Y aller
-        </a>
-      ) : null;
-    const choixPoseur = poseurs.length > 1 && (
-      <label className="tel-choixqui">
-        {poseur === "tous" ? "Tous les poseurs" : poseur} <ChevronDown size={16} strokeWidth={2.4} />
-        <select value={poseur} onChange={(e) => setPoseur(e.target.value)} aria-label="Poseur">
-          <option value="tous">Tous les poseurs</option>
-          {poseurs.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-      </label>
-    );
-    const jour = (iso: string, i = 1) => (
-      <section key={iso}>
-        <h2 className="tel-section" data-jour={iso}>
-          <span>{jourLong(iso)}</span>
-          {!i && choixPoseur ? choixPoseur : <small>{dansCombien(iso)}</small>}
-        </h2>
-        <ul className="tel-lignes">
-          {(evenements.get(iso) ?? []).map((ev) => {
-            const fait = ev.type === "pose" && installe(ev.l);
-            return (
-              <LigneTel
-                key={`${ev.l.id}-${ev.type}`}
-                nom={ev.l.name || "Sans nom"}
-                etiquette={<EtiquetteTel texte={fait ? "Installé" : TYPES[ev.type].label} hex={fait ? "#0f8a5f" : TYPES[ev.type].hex} />}
-                infos={[ev.l.city, f(ev.l, "poseur")].filter(Boolean).join(", ")}
-                texte={ev.alerte ? "MaPrimeRénov' pas reçue" : undefined}
-                rouge
-                gauche={<HeureChantier heure={ev.heure} />}
-                droite={yAller(ev.l)}
-                aller="Voir"
-                onOuvrir={() => setOuvert(ev.l.id)}
-              />
-            );
-          })}
-          {(loanParJour.get(iso) ?? []).map((p) => (
-            <LigneTel key={`loan-${p.ref}`} gauche={<HeureChantier heure="" />} nom={p.client} etiquette={<EtiquetteTel texte="Prévu" />} infos={[p.ville, p.poseur].filter(Boolean).join(", ")} aller="Voir" onOuvrir={() => setPrevu(p)} />
-          ))}
-        </ul>
-      </section>
-    );
-    const dates = Array.from(new Set([...Array.from(evenements.keys()), ...Array.from(loanParJour.keys())])).sort();
-    const avant = dates.filter((d) => d < today).reverse();
-    const apres = dates.filter((d) => d >= today);
+    const fermer = () => (setOuvert(null), setPrevu(null), onFermer?.());
     const lPrevu = prevu ? leadDe(prevu) : undefined;
     return (
       <>
         {erreur && <p className="tel-alerte rouge">{erreur}</p>}
         {!allLeads ? (
           <BrandLoader />
-        ) : partie === "agenda" ? (
-          <>
-            {apres.length ? (
-              apres.map(jour)
-            ) : (
-              <>
-                <h2 className="tel-section">
-                  <span>Aujourd'hui</span>
-                  {choixPoseur}
-                </h2>
-                <p className="tel-rien">Aucun chantier prévu.</p>
-              </>
-            )}
-            {avant.length > 0 && (
-              <button type="button" onClick={() => setPasses(!passes)} className="tel-lien">
-                {passes ? "Cacher les dates passées" : "Voir les dates passées"}
-              </button>
-            )}
-            {passes && avant.map((iso) => jour(iso))}
-          </>
-        ) : (
+        ) : depart ? null : (
           <>
             {ETAPES.filter((e) => e.key !== "fait" || voirFaits).map((e) => {
               const ls = parEtape(e.key).sort((a, b) => (e.key === "pose" ? datePose(a).localeCompare(datePose(b)) : 0));
@@ -404,13 +330,13 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
 
         {/* Pose placée dans « Poseurs », pas encore écrite dans la fiche. */}
         {prevu && (
-          <FeuilleBas titre={prevu.client} sousTitre={[`Pose prévue ${jourLong(prevu.date).toLowerCase()}`, prevu.poseur && `avec ${prevu.poseur}`].filter(Boolean).join(" ")} onFermer={() => setPrevu(null)}>
+          <FeuilleBas titre={prevu.client} sousTitre={[`Pose prévue ${jourLong(prevu.date).toLowerCase()}`, prevu.poseur && `avec ${prevu.poseur}`].filter(Boolean).join(" ")} onFermer={fermer}>
             {lPrevu ? (
               <>
-                <button type="button" onClick={() => (void poserPose(lPrevu, prevu.date), setPrevu(null))} className="tel-gros">
+                <button type="button" onClick={() => (void poserPose(lPrevu, prevu.date), fermer())} className="tel-gros">
                   Fixer la pose ce jour
                 </button>
-                <button type="button" onClick={() => (setPrevu(null), ouvrirClient(lPrevu.id))} className="tel-lien">
+                <button type="button" onClick={() => (fermer(), ouvrirClient(lPrevu.id))} className="tel-lien">
                   Ouvrir la fiche
                 </button>
               </>
@@ -421,7 +347,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
         )}
 
         {sel && (
-          <FeuilleBas titre={sel.name || "Sans nom"} sousTitre={[sel.city, sel.fields.zoneProfil, sel.fields.pipeline].filter(Boolean).join(", ")} onFermer={() => setOuvert(null)}>
+          <FeuilleBas titre={sel.name || "Sans nom"} sousTitre={[sel.city, sel.fields.zoneProfil, sel.fields.pipeline].filter(Boolean).join(", ")} onFermer={fermer}>
             <p className={`tel-avis ${montantsInconnus(sel) ? "" : peutPoser(sel) ? "vert" : "orange"}`}>{avis(sel)}</p>
             <div className="tel-champs date">
               <ChampDate nom="Pré-visite" valeur={dateVt(sel)} onChoisir={(v) => void poserVt(sel, v)} />
@@ -464,7 +390,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
                   <Combine taille={19} /> Appeler
                 </a>
               )}
-              <button type="button" onClick={() => (setOuvert(null), onOpenLead(sel.id))} className="tel-gros doux">
+              <button type="button" onClick={() => (fermer(), onOpenLead(sel.id))} className="tel-gros doux">
                 Ouvrir la fiche
               </button>
             </div>

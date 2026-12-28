@@ -1,3 +1,4 @@
+import { tableauxEnFiches } from "@/lib/tableauxTel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlarmClock, ChevronLeft, ClipboardCheck, MessageSquarePlus, UserPlus } from "lucide-react";
 import "@/crm-telephone.css";
@@ -60,6 +61,9 @@ export default function AppliTelephone({
   accueil: ReactNode;
   children: ReactNode;
 }) {
+  // Les tableaux d'ordinateur trop larges deviennent des cartes, sur toutes les pages.
+  const [pageVue, pageOuverte] = useState<HTMLElement | null>(null);
+  useEffect(() => (pageVue ? tableauxEnFiches(pageVue) : undefined), [pageVue]);
   // Posé avant l'affichage : les écrans enfants en ont besoin dès leur ouverture.
   useState(() => {
     document.documentElement.classList.add("crm-appli");
@@ -96,7 +100,7 @@ export default function AppliTelephone({
   // Le planning est un écran de l'appli (rappels et chantiers ensemble) : la page de l'ordinateur y mène.
   useEffect(() => {
     if (page !== "planning") return;
-    majTel({ onglet: "agenda", planning: "chantiers" });
+    majTel({ onglet: "agenda", planning: "rappels" });
     onNavigate("leads");
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -154,10 +158,8 @@ export default function AppliTelephone({
       {sansHaut && (
         <header className="tel-haut tel-haut-page">
           <div className="tel-titre">
-            {surListe || surPlanning ? (
-              <span className="tel-rond" />
-            ) : (
-              <button type="button" onClick={retourMenu} aria-label="Retour" className="tel-rond">
+            {!surListe && !surPlanning && (
+              <button type="button" onClick={retourMenu} aria-label="Retour" className="tel-retour">
                 <ChevronLeft size={27} strokeWidth={2.2} />
               </button>
             )}
@@ -168,7 +170,7 @@ export default function AppliTelephone({
           <i aria-hidden className="tel-coins" />
         </header>
       )}
-      <main data-crm-page="" className="relative w-full min-w-0 flex-1">
+      <main ref={pageOuverte} data-crm-page="" className="relative w-full min-w-0 flex-1">
         {accueilPret && !autreTableau && <Ecran visible={surClients && !attente}>{accueil}</Ecran>}
         <PlaceBarre.Provider value={place}>{attente ? <Attente /> : children}</PlaceBarre.Provider>
       </main>
@@ -176,7 +178,7 @@ export default function AppliTelephone({
       {couche && (
         <div className="fixed inset-0 z-40">
           {couche === "notifs" ? (
-            <NotifsTel email={email} onOuvrir={(n) => openNotifTarget(n, () => (setCouche(""), majTel({ planning: "chantiers" }), clients("agenda")))} />
+            <NotifsTel email={email} onOuvrir={(n) => openNotifTarget(n, () => (setCouche(""), majTel({ planning: "rappels" }), clients("agenda")))} />
           ) : (
             <MenuTel email={email} userName={userName} config={config} theme={theme} basculerTheme={basculerTheme} aller={aller} onSignOut={onSignOut} actif={activeItem?.id ?? page} />
           )}

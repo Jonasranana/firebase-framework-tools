@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlarmClock, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronRight, FileCheck, FileText, Hand, MessagesSquare, PhoneMissed, Star, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
 import { LogoGoogle } from "@/components/AvisGoogle";
 import { WhatsAppPlein } from "@/components/appli/Morceaux";
@@ -18,7 +19,7 @@ import { chauffageDe } from "@/lib/essentielClient";
 import { reponsesFacebook } from "@/lib/noteLead";
 import { ymdOf } from "@/lib/rappel";
 import { trancheInfo } from "@/lib/tranche";
-import { dire, majTel, useTel } from "@/lib/telephone";
+import { dire, majTel, useRetour, useTel, type FeuilleTel } from "@/lib/telephone";
 import { etapeOptions, findEtapeColumn } from "@/pages/DossiersBoard";
 import DocumentsPanel from "@/pages/DocumentsPanel";
 import { changerEtape, changerGroupe, modifierClient, patchLead } from "@/pages/LeadsCRM";
@@ -38,17 +39,51 @@ export const prenomDe = (l: Lead) => {
   return p ? p[0].toUpperCase() + p.slice(1).toLowerCase() : nom;
 };
 
-function Etiquettes({ lead, email }: { lead: Lead; email: string }) {
-  const fermer = useFermerFeuille();
-  return (
-    <div className="tel-nuage">
-      {LEAD_STATUSES.filter((s) => s.label && (!(s as { off?: boolean }).off || s.key === lead.status)).map((s) => (
-        <button key={s.key} type="button" data-etiquette={s.key} aria-pressed={s.key === lead.status} onClick={() => (fermer(), void poserEtiquette(lead, s.key, email))} className="tel-et m" style={teinte(s.hex)}>
-          {s.key === lead.status && <Check size={17} strokeWidth={3} className="shrink-0" />}
-          <span>{nomCourt(s.label)}</span>
-        </button>
-      ))}
-    </div>
+// ── Étiquette : une petite liste juste sous le bouton touché, de la même largeur, qu'on fait défiler, avec les
+// couleurs de l'ordinateur (Jonas, 28/12). ──
+const RANG = 46;
+function MenuEtiquette({ lead, email, ancre, onFermer }: { lead: Lead; email: string; ancre: NonNullable<FeuilleTel["ancre"]>; onFermer: () => void }) {
+  useRetour(true, onFermer);
+  const liste = LEAD_STATUSES.filter((s) => s.label && (!(s as { off?: boolean }).off || s.key === lead.status));
+  const boite = useRef<HTMLDivElement>(null);
+  const H = window.innerHeight;
+  const dessous = H - ancre.bottom - 16;
+  const dessus = ancre.top - 16;
+  const enBas = dessous >= RANG * 5.5 || dessous >= dessus;
+  // Un nombre et demi d'étiquettes : la dernière est coupée, on voit qu'il y en a d'autres.
+  const place = enBas ? dessous : dessus;
+  const haut = Math.min(liste.length * RANG, (Math.max(2, Math.min(7, Math.floor(place / RANG - 0.5))) + 0.5) * RANG);
+  // Un voile en haut ou en bas tant qu'il reste des étiquettes de ce côté.
+  const [reste, setReste] = useState({ h: false, b: false });
+  const voir = useCallback(() => {
+    const e = boite.current;
+    if (!e) return;
+    const h = e.scrollTop > 4, b = e.scrollTop + e.clientHeight < e.scrollHeight - 4;
+    setReste((x) => (x.h === h && x.b === b ? x : { h, b }));
+  }, []);
+  const large = Math.min(Math.max(ancre.width, 208), 340, window.innerWidth - 24);
+  const gauche = Math.min(ancre.left, window.innerWidth - large - 12);
+  useLayoutEffect(() => {
+    const e = boite.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    // L'étiquette actuelle au milieu : on descend ou on remonte pour choisir.
+    if (boite.current && e) boite.current.scrollTop = e.offsetTop - (boite.current.clientHeight - RANG) / 2;
+    voir();
+  }, [voir]);
+  return createPortal(
+    <>
+      <button type="button" aria-label="Fermer" className="tel-dehors" onClick={onFermer} />
+      <div dir="ltr" className={`tel-deroule ${enBas ? "" : "dessus"} ${reste.h ? "encore-haut" : ""} ${reste.b ? "encore-bas" : ""}`} style={{ left: gauche, width: large, height: haut, ...(enBas ? { top: ancre.bottom + 4 } : { bottom: H - ancre.top + 4 }) }}>
+        <div ref={boite} onScroll={voir} data-menu-etiquette="" role="menu" aria-label={`Étiquette de ${prenomDe(lead)}`}>
+        {liste.map((s) => (
+          <button key={s.key} type="button" data-etiquette={s.key} aria-pressed={s.key === lead.status} onClick={() => (onFermer(), void poserEtiquette(lead, s.key, email))} style={teinte(s.hex)}>
+            <span>{nomCourt(s.label)}</span>
+            {s.key === lead.status && <Check size={17} strokeWidth={3} />}
+          </button>
+        ))}
+      </div>
+      </div>
+    </>,
+    document.body,
   );
 }
 
@@ -375,7 +410,7 @@ function Dossier({ lead, email }: { lead: Lead; email: string }) {
   );
 }
 
-const TITRES = { etiquette: "Étiquette de", rappel: "Quand rappeler", dossier: "Les infos de", documents: "Documents de", ecrire: "Écrire à", apres: "Alors, avec" };
+const TITRES = { etiquette: "", rappel: "Quand rappeler", dossier: "Les infos de", documents: "Documents de", ecrire: "Écrire à", apres: "Alors, avec" };
 
 /** Posé une fois dans l'appli (AppliTelephone). */
 export default function FeuillesTel({ email }: { email: string }) {
@@ -392,9 +427,9 @@ export default function FeuillesTel({ email }: { email: string }) {
   const k = feuille.k === "apres" && quand ? "rappel" : feuille.k;
   const titre = `${TITRES[k]} ${prenomDe(lead)}${k === "rappel" || k === "apres" ? " ?" : ""}`;
   const props = { lead, email };
+  if (feuille.k === "etiquette") return feuille.ancre ? <MenuEtiquette {...props} ancre={feuille.ancre} onFermer={() => majTel({ feuille: null })} /> : null;
   return (
     <FeuilleBas key={`${feuille.k}-${feuille.id}`} titre={titre} sousTitre={feuille.k === "ecrire" ? "WhatsApp s'ouvre, le mot est déjà écrit." : undefined} onFermer={() => majTel({ feuille: null })}>
-      {feuille.k === "etiquette" && <Etiquettes {...props} />}
       {feuille.k === "rappel" && <Rappel {...props} />}
       {feuille.k === "apres" && <ApresAppel {...props} onQuand={() => setQuand(true)} />}
       {feuille.k === "dossier" && <Dossier {...props} />}
