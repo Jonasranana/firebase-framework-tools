@@ -1,6 +1,7 @@
 // « Ajouter des clients » dans Nos poseurs (demandes de Jonas du 11/12 et du 23/12) : choisir des
 // clients de Pac Pac ou des Dossiers PRAIMY et les mettre dans le plan. Rien n'est modifié
 // dans Pac Pac ni chez PRAIMY : on copie seulement nom, ville, code postal, profil et surface.
+import { Charge } from "@/components/appli/Ecran";
 import { chargerFonctions } from "@/lib/demo";
 import { useEffect, useMemo, useState } from "react";
 import { FileUp, Search, X } from "lucide-react";
@@ -209,14 +210,14 @@ export default function AjoutClientsLoan({
             </div>
           ) : onglet === "pacpac" ? (
             leads === null ? (
-              <p className="text-center text-gray-500 py-10">Chargement de Pac Pac…</p>
+              <Charge lignes={4} className="text-center text-gray-500 py-10" />
             ) : listePP.length ? (
               listePP.map((l) => ligne(`pp:${l.id}`, dejaLead(l), l.name || "Sans nom", `${l.city || "ville ?"} ${l.postalCode ? `(${l.postalCode})` : ""} · ${statusInfo(l.status).label}`))
             ) : (
               <p className="text-center text-gray-500 py-10">Aucun client.</p>
             )
           ) : praimy === null ? (
-            <p className="text-center text-gray-500 py-10">Chargement des dossiers PRAIMY…</p>
+            <Charge lignes={4} className="text-center text-gray-500 py-10" />
           ) : errPraimy ? (
             <p className="text-center text-red-600 py-10">{errPraimy}</p>
           ) : listePR.length ? (

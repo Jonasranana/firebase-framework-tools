@@ -18,14 +18,19 @@ export function Ecran({ visible, children }: { visible: boolean; children: React
   );
 }
 
-/** En attendant une page jamais ouverte : ses lignes en gris clair, à leur place. Rien si elle arrive tout de suite. */
-export const Attente = ({ lignes = 7 }: { lignes?: number }) => (
+/** En attendant une page jamais ouverte : les cartes des clients, vides, traversées d'un reflet. Rien si elle arrive tout de suite. */
+export const Attente = ({ lignes = window.innerWidth > 700 ? 16 : 6 }: { lignes?: number }) => (
   <div role="status" aria-label="Chargement" className="tel-attente">
     {Array.from({ length: lignes }, (_, i) => (
-      <div key={i} style={{ opacity: 1 - i / (lignes + 1) }}>
-        <i style={{ width: `${[52, 38, 61, 44, 56, 35, 48][i % 7]}%` }} />
-        <i style={{ width: `${[30, 46, 34, 52, 28, 40, 36][i % 7]}%` }} />
+      <div key={i}>
+        <i style={{ width: `${[52, 44, 66, 40, 55, 48][i % 6]}%` }} />
+        <i style={{ width: `${[38, 50, 34, 46, 40, 30][i % 6]}%` }} />
+        <p><i /><i /><i /></p>
       </div>
     ))}
   </div>
 );
+
+/** « Chargement… » dans un coin de page : les mêmes cartes dans l'appli, le mot sur ordinateur. */
+export const Charge = ({ lignes = 3, className }: { lignes?: number; className?: string }) =>
+  document.documentElement.classList.contains("crm-appli") ? <Attente lignes={lignes} /> : <p className={className}>Chargement…</p>;

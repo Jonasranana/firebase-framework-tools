@@ -1,3 +1,4 @@
+import { Charge } from "@/components/appli/Ecran";
 import { chargerFichiers } from "@/lib/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -261,7 +262,7 @@ export default function DocumentsPanel({
         })}
       </div>
 
-      {docs === null && <p className="text-xs text-gray-400">Chargement…</p>}
+      {docs === null && <Charge lignes={2} className="text-xs text-gray-400" />}
       {docs && docs.length === 0 && uploads.length === 0 && (
         <p className="text-xs text-gray-400 mb-2">{appli ? "Aucun document pour l'instant." : "Aucun document. Glissez des fichiers ici."}</p>
       )}

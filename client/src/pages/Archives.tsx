@@ -1,3 +1,4 @@
+import { Charge } from "@/components/appli/Ecran";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TexteBarre } from "@/components/BarrePage";
@@ -203,7 +204,7 @@ function AnciensClients({ email }: { email: string }) {
         </p>
       )}
       {!leads || partiel ? (
-        <p className="px-4 py-8 text-center text-sm text-gray-500">Chargement…</p>
+        <Charge lignes={5} className="px-4 py-8 text-center text-sm text-gray-500" />
       ) : !vues.length ? (
         <p className="px-4 py-8 text-center text-sm text-gray-500">Aucune fiche ici.</p>
       ) : (

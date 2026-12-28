@@ -1,3 +1,4 @@
+import { Charge } from "@/components/appli/Ecran";
 import { useMemo, useState } from "react";
 import { BarrePage, TexteBarre } from "@/components/BarrePage";
 import { BellOff, Check, Loader2, Pencil, Phone, Trash2, UserPlus, X } from "lucide-react";
@@ -183,9 +184,7 @@ export default function TeamPage({ email, onOpenLead }: { email: string; onOpenL
       </BarrePage>
       {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
       {!members && (
-        <div className="py-8 text-center text-gray-400">
-          <Loader2 className="animate-spin mx-auto" size={22} />
-        </div>
+        <Charge lignes={5} className="py-8 text-center text-sm text-gray-400" />
       )}
       {members &&
         (admin ? (
@@ -343,7 +342,7 @@ function FichePersonne({ m, onOpenLead }: { m: TeamMember; onOpenLead?: (id: str
           </div>
         </div>
         {!stats ? (
-          <p className="text-sm text-gray-400">Chargement…</p>
+          <Charge lignes={2} className="text-sm text-gray-400" />
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -404,7 +403,7 @@ function FichePersonne({ m, onOpenLead }: { m: TeamMember; onOpenLead?: (id: str
           <h3 className="text-lg font-extrabold text-gray-900">Ses leads attribués</h3>
           <p className="text-xs text-gray-500 mb-3">Fiches de Pac Pac avec « {prenom} » dans la colonne « Attribué à ».</p>
           {!porte ? (
-            <p className="text-sm text-gray-400">Chargement…</p>
+            <Charge lignes={2} className="text-sm text-gray-400" />
           ) : porte.total === 0 ? (
             <p className="text-sm text-gray-400">Aucune fiche attribuée.</p>
           ) : (
@@ -460,7 +459,7 @@ function FichePersonne({ m, onOpenLead }: { m: TeamMember; onOpenLead?: (id: str
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
         <h3 className="text-lg font-extrabold text-gray-900 mb-3">Ses dernières actions</h3>
         {!d ? (
-          <p className="text-sm text-gray-400">Chargement…</p>
+          <Charge lignes={2} className="text-sm text-gray-400" />
         ) : !d.actions.length ? (
           <p className="text-sm text-gray-400">Aucune action trouvée dans l'historique des fiches.</p>
         ) : (
