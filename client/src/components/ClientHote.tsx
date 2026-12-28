@@ -171,6 +171,7 @@ function ClientOuvert({ simple, email, demande, setDemande, setMessage }: { simp
       <LeadChat
         lead={demande?.bulle ? lead : null}
         ecrireMail={!!demande?.mail}
+        preparer={!!demande}
         email={email}
         onClose={fermer}
         onSend={async (leadId, text) => {
