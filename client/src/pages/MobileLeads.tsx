@@ -23,6 +23,8 @@ import { majTel, retourMenu, useTel } from "@/lib/telephone";
 // dans components/appli/Feuilles.tsx.
 // ─────────────────────────────────────────────────────────────────────────
 type Groupe = { id: string; title: string; color: string };
+/** Clients de test de l'équipe : tout à la fin, après « À ranger » (demande de Jonas du 28/12). */
+const estTest = (g: Groupe) => g.id === "test";
 type Props = {
   email: string;
   /** Pac Pac entier (sinon : BETS ou un tableau ajouté, sans nouveaux leads ni planning). */
@@ -265,8 +267,9 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
           },
         ]
       : []),
-    ...[...visibles.filter((g) => g.id === accueil), ...visibles.filter((g) => g.id !== accueil)].map(pageGroupe),
+    ...[...visibles.filter((g) => g.id === accueil), ...visibles.filter((g) => g.id !== accueil && !estTest(g))].map(pageGroupe),
     ...(aRanger.length || page === "ranger" ? [{ k: "ranger", t: "À ranger", n: aRanger.length, contenu: () => (aRanger.length ? <ListeTel liste={aRanger} ligne={({ l, r }) => <LigneClient key={l.id} l={l} texte={r} />} /> : <Rien>Tout est rangé.</Rien>) }] : []),
+    ...visibles.filter(estTest).map(pageGroupe),
   ];
 
   return (

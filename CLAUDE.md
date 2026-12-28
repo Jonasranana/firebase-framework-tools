@@ -1584,7 +1584,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 76 tests ; gestes sur 360, 390 sombre, 412 px et iPad ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 11), aucune erreur ; accès démo. Non vérifié : un vrai téléphone.
 - Statut : « Go » de Jonas du 28/12, PR 594, version `96793e1`, déploiement n° 713 réussi, contrôlé sur le vrai site avec l'accès démo.
 
-### 2026-12-28 — Appli : commentaires comme WhatsApp ; message de bienvenue avec la brochure (préparé, pas en ligne)
+### 2026-12-28 — Appli : commentaires comme WhatsApp ; message de bienvenue avec la brochure
 
 - Demandes de Jonas. Téléphone et tablette seulement, sauf le mail et la page brochure.
 - **Liste** (`crm-telephone.css`, `Morceaux.tsx`) : étiquette et infos plus petites ; environ 90 % d'une ligne ouvre la fiche. Premier nouveau lead : Appeler, WhatsApp, Sa fiche.
@@ -1593,4 +1593,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Message de bienvenue WhatsApp** : bouton dans le mail « Nouveau lead » (`functions/messageLead.js`, `mailEquipe.js` ; pas pour un numéro fixe ni « Pas éligible ») et dans l'appli (`motsWhatsApp.ts`, noté dans l'historique). Même texte aux deux endroits : les changer ensemble. Depuis le mail, rien n'est noté dans la fiche.
 - **Brochure** : `client/public/brochure/` (page `ip5energie.fr/brochure`, PDF de Jonas), photo de partage `og/brochure.jpg`. WhatsApp ne permet pas de joindre un fichier depuis un lien ; « Envoyer la brochure en PDF » passe par le partage du téléphone.
 - Vérifié : tsc 0 erreur, build OK, 79 tests ; 360, 390 sombre, 412 px et iPad ; gestes, réponse, retours, accès démo ; mail à 320 et 390 px ; Pac Pac Tableau (vert 5) et Liste (vert 11) à 1440 et 1920 px, aucune erreur. Non vérifié : un vrai téléphone, l'aperçu dans WhatsApp, le partage du PDF.
-- Statut : en attente du go de Jonas.
+- Statut : « Mets tout en ligne » de Jonas du 28/12, PR 595, version `4b1c8c7`, déploiement n° 714 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Groupe « 🧪 Test » avec deux clients de test ; mail du lundi corrigé (préparé, pas en ligne)
+
+- Demande de Jonas : les numéros de ses parents en clients de test, dans un groupe à part, tout à la fin. Écrit dans la base par un script ponctuel, retiré, relu 2 sur 2 : groupe `test` en dernier dans `crm_boards/leads`, fiches `crm_leads/test_1` et `test_2` (sans étiquette, source `test`, `vientDeMeta: "non"`). Ni mail, ni notification, ni envoi à Meta. Sauvegarde des groupes : `crm_rangement/2026-12-28-test`.
+- `client/src/pages/MobileLeads.tsx` : dans l'appli, l'onglet « Test » vient après « À ranger ». Les clients de test ne comptent ni dans le mail du lundi ni dans celui de 10 h.
+- **Mail du lundi** (`functions/rapportLundi.js`) : il comptait comme leads reçus les 220 fiches ajoutées à la main le 22/12 (anciens clients LED, rendez-vous de Mebarek). Semaine du 21 au 27/12 : 234 avant, 14 après. `functions/prioritesJour.js` : ces deux listes ne sont plus prises pour des nouveaux leads dans le mail de 10 h (même règle que l'appli) ; les 5 clients affichés pour chacun ne changent pas.
+- **Tests avant mise en ligne** (`deploy-hosting.yml`) : il manquait une espace depuis la PR 593, donc `creneauAppel` et `metaLeads` (5 tests) n'étaient plus lancés, sans erreur. Corrigé, avec un nouveau test `rapportLundi`.
+- Vérifié : 81 tests (22 fichiers sur 22), tsc 0 erreur, build OK ; appli à 360, 390 sombre et 412 px (dernier onglet, fiche, message de bienvenue vers le bon numéro, absents des listes d'appels) ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; chiffres comparés avant / après sur les vraies fiches, en lecture seule.
+- Statut : fiches de test déjà dans la base ; le code attend le go de Jonas.
