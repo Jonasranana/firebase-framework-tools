@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Mail, Monitor, Moon, Palette, RefreshCw, ShieldCheck, Sun, Users, Zap } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
-import { ChoixAppel } from "@/components/AppelTel";
+import { ReglageAppel } from "@/components/AppelTel";
+import { BlocReglages, ChoixReglage, LigneReglage } from "@/components/appli/Reglages";
 import Avatar from "@/components/Avatar";
 import VerrouIphone from "@/components/VerrouIphone";
-import ReglagesNotifs from "@/components/ReglagesNotifs";
+import ReglagesNotifs, { AssistantIA } from "@/components/ReglagesNotifs";
 import { DEMO } from "@/lib/demo";
 import Automatismes from "@/pages/Automatismes";
 import ProfileDialog from "@/pages/ProfileDialog";
@@ -69,9 +70,9 @@ function Choix<T extends string>({ valeur, options, onChange, nom }: { valeur: T
 
 export default function Parametres({ email, tools, onNavigate }: { email: string; tools: PageTools; onNavigate: (it: SideItem) => void }) {
   const [onglet, setOnglet] = useState<Onglet>("moi");
-  // Téléphone : toutes les pages sont déjà dans « Menu ».
   const mobile = useIsMobile();
   const autres = mobile ? [] : tools.pagesHorsMenu;
+  if (mobile) return <ParametresTel email={email} tools={tools} onNavigate={onNavigate} />;
   return (
     <div data-parametres={onglet}>
       <BarrePage>
@@ -105,10 +106,87 @@ export default function Parametres({ email, tools, onNavigate }: { email: string
   );
 }
 
+// Appli : tous les réglages sur un seul écran, comme les réglages d'un téléphone. Équipe et Automatismes s'ouvrent dans leur page.
+function ParametresTel({ email, tools, onNavigate }: { email: string; tools: PageTools; onNavigate: (it: SideItem) => void }) {
+  const equipe = useTeam();
+  const moi = equipe?.find((m) => m.email === email.toLowerCase());
+  const [edite, setEdite] = useState(false);
+  const aller = (page: "equipe" | "automatismes", title: string) => onNavigate({ id: page, page, title } as SideItem);
+  return (
+    <div data-parametres="appli" className="rg-liste">
+      <div className="tel-bloc rg rg-profil">
+        <LigneReglage
+          repere="profil"
+          icone={undefined}
+          titre={
+            <span className="flex items-center gap-4">
+              <Avatar name={moi?.name || email} photoUrl={moi?.photoUrl} size={60} />
+              <span className="min-w-0">
+                {moi?.name || email}
+                <small>{[moi?.title, moi?.phone].filter(Boolean).join(" · ") || email}</small>
+                <small className="lien">Modifier mon profil</small>
+              </span>
+            </span>
+          }
+          onClick={moi ? () => setEdite(true) : undefined}
+        />
+      </div>
+      <BlocReglages titre="Ce téléphone">
+        <ReglageAppel />
+        <LigneReglage
+          icone={<Palette />}
+          titre="Couleurs"
+          droite={
+            <ChoixReglage
+              nom="Couleurs du CRM"
+              valeur={tools.theme}
+              onChange={() => tools.basculerTheme()}
+              options={[
+                { id: "clair", label: <><Sun size={15} /> Clair</> },
+                { id: "sombre", label: <><Moon size={15} /> Sombre</> },
+              ]}
+            />
+          }
+        />
+        <LigneReglage repere="ordinateur" icone={<Monitor />} titre="Version ordinateur" aide="La page complète, en plus petit" onClick={() => changerVersion(true)} />
+      </BlocReglages>
+      <VerrouIphone />
+      <ReglagesNotifs email={email} />
+      <BlocReglages titre="L'entreprise">
+        <LigneReglage repere="equipe" icone={<Users />} titre="Équipe et accès" aide={equipe ? `${equipe.length} personnes` : "Qui a accès au CRM"} onClick={() => aller("equipe", "Équipe")} />
+        {!DEMO && <LigneReglage repere="automatismes" icone={<Zap />} titre="Automatismes" aide="Ce que le CRM fait seul" onClick={() => aller("automatismes", "Automatismes")} />}
+        {!DEMO && <LigneMails email={email} />}
+      </BlocReglages>
+      <AssistantIA email={email} />
+      <BlocReglages titre="À propos">
+        <LigneReglage icone={<ShieldCheck />} titre="Politique de confidentialité" href="/confidentialite#appli" />
+      </BlocReglages>
+      {edite && moi && <ProfileDialog key={moi.email} member={moi} open onClose={() => setEdite(false)} />}
+    </div>
+  );
+}
+
+function LigneMails({ email }: { email: string }) {
+  const { label, message, bad, busy, refresh } = useMailbox(email);
+  return (
+    <LigneReglage
+      repere="mails"
+      icone={<Mail />}
+      titre="Mails de contact@"
+      aide={busy ? "Lecture en cours…" : bad ? `${label}${message ? ` : ${message}` : ""}` : label.replace("Mails : jamais lus", "Jamais lus").replace(/^Mails /, "Lus ")}
+      alerte={bad}
+      droite={
+        <button type="button" onClick={refresh} disabled={busy} aria-label="Lire les nouveaux mails maintenant" className="rg-bouton">
+          <RefreshCw size={19} strokeWidth={2.1} className={busy ? "animate-spin" : ""} />
+        </button>
+      }
+    />
+  );
+}
+
 function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
   const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
   const [edite, setEdite] = useState(false);
-  const mobile = useIsMobile();
   const [vue, setVue] = useState<"tableau" | "liste">(lire("crm-leads-view") === "liste" ? "liste" : "tableau");
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
@@ -129,11 +207,6 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
         {edite && moi && <ProfileDialog key={moi.email} member={moi} open onClose={() => setEdite(false)} />}
       </section>
 
-      {mobile && (
-        <section className={`${CARTE} px-4`}>
-          <ChoixAppel />
-        </section>
-      )}
       <section className={`${CARTE} px-4 pb-1 pt-4`}>
         <TitreSection>Affichage sur cet appareil</TitreSection>
         <div className="mt-1 divide-y divide-[#eef1f6]">
@@ -150,19 +223,17 @@ function MonCrm({ email, tools }: { email: string; tools: PageTools }) {
           </Reglage>
           {appareilTactile() && (
             <Reglage titre="Version du CRM" aide="Appli comme sur le téléphone, ou page complète">
-              <Choix nom="Version du CRM" valeur={mobile ? "appli" : "ordi"} onChange={(v) => (v === "ordi") === mobile && changerVersion(v === "ordi")} options={[{ id: "appli", label: "Appli" }, { id: "ordi", label: "Ordinateur" }]} />
+              <Choix nom="Version du CRM" valeur="ordi" onChange={(v) => v === "appli" && changerVersion(false)} options={[{ id: "appli", label: "Appli" }, { id: "ordi", label: "Ordinateur" }]} />
             </Reglage>
           )}
-          {!mobile && (
-            <>
+          <>
               <Reglage titre="Menu de gauche" aide="Sur ordinateur">
                 <Choix nom="Menu de gauche" valeur={tools.compact ? "reduit" : "ouvert"} onChange={(v) => tools.setCompact(v === "reduit")} options={[{ id: "ouvert", label: "Ouvert" }, { id: "reduit", label: "Réduit" }]} />
               </Reglage>
               <Reglage titre="Pac Pac sur ordinateur" aide="La vue affichée quand on l'ouvre">
                 <Choix nom="Pac Pac sur ordinateur" valeur={vue} onChange={(v) => (setVue(v), ecrire("crm-leads-view", v))} options={[{ id: "tableau", label: "Tableau" }, { id: "liste", label: "Liste" }]} />
               </Reglage>
-            </>
-          )}
+          </>
         </div>
       </section>
       </div>

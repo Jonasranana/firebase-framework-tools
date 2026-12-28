@@ -3,6 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import BrandLoader from "@/components/BrandLoader";
 import { aGarde, garder, useGarde } from "@/lib/garde";
 import { AlertTriangle, Check, Clock, Lightbulb, RefreshCw, Search } from "lucide-react";
+import FeuilleBas from "@/components/FeuilleBas";
+import { BlocReglages, Inter, LigneReglage } from "@/components/appli/Reglages";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { dire } from "@/lib/telephone";
 import { BarrePage, RangeeBarre, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { sansAccent } from "@/lib/chercherClients";
@@ -123,6 +127,124 @@ export default function Automatismes() {
   const reglesVues = regles.filter((r) => (filtre === "actifs" ? r.actif : filtre === "coupes" ? !r.actif : true) && (!q.trim() || sansAccent(r.nom).includes(sansAccent(q.trim()))));
 
   const n = (v: number) => <span className="font-medium text-gray-400">{v}</span>;
+
+  const appli = useIsMobile();
+  const [ouvert, setOuvert] = useState("");
+  // Appli : une ligne par automatisme, l'explication quand on la touche. « Annuler » rattrape un doigt qui glisse.
+  if (appli) {
+    const basculer = async (t: { id: string; titre: string }, actif: boolean, regle = false, retour = false) => {
+      const ok = await charger({ action: regle ? "basculerRegle" : "basculer", id: t.id, actif }, t.id);
+      if (ok) dire(`${t.titre} : ${actif ? "activé" : "coupé"}`, retour ? undefined : () => void basculer(t, !actif, regle, true));
+    };
+    const t = taches.find((x) => x.id === ouvert);
+    const onglet = filtre === "actifs" ? "tous" : filtre;
+    const chercher = onglet === "tous" || onglet === "coupes";
+    return (
+      <div data-automatismes="appli" className="rg-liste">
+        <BarrePage>
+          <RangeeBarre>
+            <Onglets<Filtre>
+              items={[
+                { id: "tous", label: "Tous" },
+                { id: "coupes", label: <>Coupés {d && taches.length > actifs && n(taches.length - actifs)}</> },
+                { id: "regles", label: "Étiquettes" },
+                { id: "idees", label: <>Idées {idees.length > 0 && n(idees.length)}</> },
+              ]}
+              actif={onglet}
+              onChange={setFiltre}
+            />
+          </RangeeBarre>
+        </BarrePage>
+        {erreur && <p className="rg-note">{erreur}</p>}
+        {!d && !erreur && <BrandLoader />}
+        {d && verrou && onglet !== "idees" && <p className="rg-note">Seul Jonas peut activer ou couper. Proposez votre idée dans « Idées ».</p>}
+        {d && chercher && (
+          <>
+            {onglet === "tous" && (
+              <label className="rg-chercher">
+                <Search size={19} strokeWidth={2.1} />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un automatisme" />
+              </label>
+            )}
+            {groupes(vues).map(([g, liste]) => (
+              <BlocReglages key={g} titre={g}>
+                {liste.map((x) => (
+                  <LigneReglage
+                    key={x.id}
+                    repere={x.id}
+                    titre={propre(x.titre)}
+                    aide={x.enRetard && x.dernier ? `En retard : dernier passage ${ilYa(x.dernier)}` : x.quand}
+                    alerte={x.enRetard}
+                    onClick={() => setOuvert(x.id)}
+                    droite={<Inter nom={propre(x.titre)} actif={x.actif} busy={!!busy} verrou={verrou} onChange={(v) => void basculer({ id: x.id, titre: propre(x.titre) }, v)} />}
+                  />
+                ))}
+              </BlocReglages>
+            ))}
+            {!vues.length && <p className="tel-rien">{q.trim() ? "Aucun automatisme trouvé." : "Rien n'est coupé."}</p>}
+          </>
+        )}
+        {d && onglet === "regles" && (
+          <BlocReglages aide="Quand quelqu'un met cette étiquette, le CRM range la fiche tout seul.">
+            {regles.map((r) => (
+              <LigneReglage key={r.id} repere={r.id} titre={r.nom} aide={`Faite ${r.fois} fois`} droite={<Inter nom={r.nom} actif={r.actif} busy={!!busy} verrou={verrou} onChange={(v) => void basculer({ id: r.id, titre: r.nom }, v, true)} />} />
+            ))}
+            {!regles.length && <LigneReglage titre="Aucune règle" />}
+          </BlocReglages>
+        )}
+        {d && onglet === "idees" && (
+          <>
+            <div className="tel-bloc rg-idee">
+              <textarea value={idee} onChange={(e) => setIdee(e.target.value)} maxLength={1000} rows={3} aria-label="Votre idée" placeholder="Que pourrait faire le CRM tout seul ? Ex. : un SMS au client la veille de la pose" />
+              <button type="button" onClick={envoyerIdee} disabled={!!busy || idee.trim().length < 3} className="tel-gros">
+                {busy === "idee" ? "Envoi…" : "Envoyer l'idée"}
+              </button>
+            </div>
+            <BlocReglages titre="Les idées de l'équipe">
+              {idees.map((i) => (
+                <div key={i.id} data-idee={i.id} className="rg-ligne">
+                  <div className="rg-zone">
+                    <span className="rg-texte">
+                      <b className="whitespace-pre-wrap">{i.texte}</b>
+                      <small>
+                        {[i.nom, date(i.le)].filter(Boolean).join(" · ")}
+                        {i.fait && " · Mis en place"}
+                      </small>
+                      {!verrou && (
+                        <span className="rg-liens">
+                          <button type="button" disabled={!!busy} onClick={() => charger({ action: "ideeFaite", id: i.id, actif: !i.fait }, i.id)}>
+                            {i.fait ? "Pas encore fait" : "C'est fait"}
+                          </button>
+                          <button type="button" disabled={!!busy} className="rouge" onClick={() => charger({ action: "ideeRetirer", id: i.id }, i.id)}>
+                            Retirer
+                          </button>
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              {!idees.length && <LigneReglage titre="Pas encore d'idée" aide="Écrivez la première." />}
+            </BlocReglages>
+          </>
+        )}
+        {t && (
+          <FeuilleBas titre={propre(t.titre)} sousTitre={t.quand} onFermer={() => setOuvert("")}>
+            <p className="rg-detail">{t.detail}</p>
+            {t.note && <p className="rg-note">{t.note}</p>}
+            <div className="tel-bloc rg">
+              <LigneReglage
+                titre={t.actif ? "Activé" : "Coupé"}
+                aide={t.dernier ? `Dernier passage ${ilYa(t.dernier)}` : undefined}
+                alerte={t.enRetard}
+                droite={!verrou && <Inter nom={propre(t.titre)} actif={t.actif} busy={!!busy} onChange={(v) => void basculer({ id: t.id, titre: propre(t.titre) }, v)} />}
+              />
+            </div>
+          </FeuilleBas>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div data-automatismes="">

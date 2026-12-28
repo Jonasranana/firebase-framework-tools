@@ -18,7 +18,7 @@ export const LogoGoogle = ({ taille = 22 }: { taille?: number }) => (
 const quand = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 
 export default function AvisGoogle({ lead, email, appli }: { lead: Lead; email: string; appli?: boolean }) {
-  const mot = peutDonnerAvis(lead) ? motsPour(lead, email).find((m) => m.k === "avis") : undefined;
+  const mot = peutDonnerAvis(lead) ? motsPour(lead).find((m) => m.k === "avis") : undefined;
   if (!mot) return null;
   const deja = avisDemande(lead);
   const lien = { href: lienMot(lead, mot), target: "_blank", rel: "noreferrer", "data-avis-google": "", onClick: () => void noterMot(lead, mot, email) };

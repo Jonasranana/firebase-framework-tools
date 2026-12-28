@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { CARTE, TitreSection } from "@/components/BarrePage";
+import { ScanFace } from "lucide-react";
+import { BlocReglages, Inter, LigneReglage } from "@/components/appli/Reglages";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
 
 // Appli Apple seulement : ouvrir le CRM avec Face ID, Touch ID ou le code de l'appareil (ios-crm/Sources/Verrou.swift).
 export default function VerrouIphone() {
   const [etat, setEtat] = useState<{ actif: boolean; moyen: string } | null>(null);
   const [erreur, setErreur] = useState("");
+  const appli = useIsMobile();
   const lire = (r: string) => setEtat({ actif: r.startsWith("oui"), moyen: r.split("|")[1] ?? "" });
   useEffect(() => {
     // Ancienne version de l'appli : elle ne connaît pas la demande, rien ne s'affiche.
@@ -21,6 +25,17 @@ export default function VerrouIphone() {
       if (!/annule/.test(m)) setErreur("Réglage non enregistré, réessayez.");
     }
   };
+  if (appli)
+    return (
+      <BlocReglages titre="Protection" aide={erreur || undefined}>
+        <LigneReglage
+          icone={<ScanFace />}
+          titre={`Ouvrir avec ${etat.moyen || "Face ID"}`}
+          aide={etat.moyen ? "À l'ouverture, et après 2 minutes sans utiliser l'appli" : "Mettez d'abord un code sur cet appareil, dans les Réglages"}
+          droite={<Inter nom="Protection de l'appli" actif={etat.actif} busy={!etat.moyen} onChange={() => void changer()} />}
+        />
+      </BlocReglages>
+    );
   return (
     <section className={`${CARTE} p-4`}>
       <TitreSection>Protection de l'appli</TitreSection>

@@ -2,6 +2,9 @@ import { chargerFichiers } from "@/lib/demo";
 import { useRef, useState } from "react";
 import { Camera, Loader2, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import FeuilleBas from "@/components/FeuilleBas";
+import { Inter, LigneReglage } from "@/components/appli/Reglages";
+import { useIsMobile } from "@/hooks/use-mobile";
 import Avatar from "@/components/Avatar";
 import PhotoCropper from "@/components/PhotoCropper";
 import { getEspaceProApp } from "@/lib/espacePro";
@@ -21,6 +24,7 @@ export default function ProfileDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const appli = useIsMobile();
   const [name, setName] = useState(member?.name ?? "");
   const [title, setTitle] = useState(member?.title ?? "");
   const [phone, setPhone] = useState(member?.phone ?? "");
@@ -68,6 +72,64 @@ export default function ProfileDialog({
   };
 
   if (!member) return null;
+  const choisirPhoto = (
+    <input
+      ref={fileRef}
+      type="file"
+      accept="image/*"
+      className="hidden"
+      onChange={(e) => {
+        const f = e.target.files?.[0];
+        if (f) setCropFile(f);
+        e.target.value = "";
+      }}
+    />
+  );
+  if (appli)
+    return open ? (
+      <FeuilleBas titre={cropFile ? "Recadrer la photo" : "Modifier le profil"} sousTitre={member.email} onFermer={onClose}>
+        {cropFile ? (
+          // Le doigt déplace la photo : il ne doit pas tirer la feuille.
+          <div style={{ marginTop: 16 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()}>
+            <PhotoCropper file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadPhoto} />
+          </div>
+        ) : (
+          <>
+            <div className="rg-photo">
+              <Avatar name={name || member.name} photoUrl={photoUrl} size={92} />
+              <button type="button" className="tel-lien" onClick={() => fileRef.current?.click()} disabled={busy}>
+                {busy ? "Un instant…" : photoUrl ? "Changer la photo" : "Ajouter une photo"}
+              </button>
+              {choisirPhoto}
+            </div>
+            <label className="tel-champ" style={{ marginTop: 0 }}>
+              <span>Nom affiché</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <label className="tel-champ">
+              <span>Poste</span>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Commercial, gérant…" />
+            </label>
+            <label className="tel-champ">
+              <span>Téléphone</span>
+              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </label>
+            <div className="tel-bloc rg">
+              <LigneReglage titre="Mails de mise à jour" aide="Un mail à chaque message sur une fiche" droite={<Inter nom="Mails de mise à jour" actif={notify} onChange={setNotify} />} />
+            </div>
+            {error && <p className="tel-aide rouge">{error}</p>}
+            <button type="button" className="tel-gros" disabled={busy} onClick={save}>
+              {busy ? "Un instant…" : "Enregistrer"}
+            </button>
+            {photoUrl && (
+              <button type="button" className="tel-lien rouge" onClick={() => setPhotoUrl("")}>
+                Retirer la photo
+              </button>
+            )}
+          </>
+        )}
+      </FeuilleBas>
+    ) : null;
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md bg-white text-gray-900" dir="ltr">
@@ -96,17 +158,7 @@ export default function ProfileDialog({
                     <Trash2 size={12} /> Retirer la photo
                   </button>
                 )}
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) setCropFile(f);
-                    e.target.value = "";
-                  }}
-                />
+                {choisirPhoto}
               </div>
             </div>
 

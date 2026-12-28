@@ -48,7 +48,7 @@ function texteBienvenue({ nom = "", creneau = null, souhait = "", now } = {}) {
     `D'après vos réponses, vous pourriez bénéficier de cette pompe à chaleur, financée *jusqu'à 100 %* grâce à la prime CEE, selon vos revenus 👇\n${BROCHURE}`,
     "L'étude, la pré-visite et le dossier : *tout est gratuit* ✅",
     `📞 Carole vous appelle ${quandCarole({ creneau, souhait, now })} pour confirmer tout ça et parler de la suite de votre projet.\nSon numéro : *06 95 92 04 09*`,
-    "À bientôt,\nIP5 Énergie",
+    "À bientôt,\nL'équipe IP5 Énergie",
   ].join("\n\n");
 }
 

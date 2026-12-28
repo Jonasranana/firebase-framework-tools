@@ -109,7 +109,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
   const tel = telHref(lead.phone);
   const profil = profilDe(lead);
   const messages = messagesDe(lead);
-  const accueil = aAccueillir(lead) ? motsPour(lead, email).find((m) => m.k === "bienvenue") : undefined;
+  const accueil = aAccueillir(lead) ? motsPour(lead).find((m) => m.k === "bienvenue") : undefined;
   const corriger = (ou?: string) => ouvrirFeuille("dossier", lead.id, undefined, ou);
   const contact: Info[] = [
     { t: lead.phone && formatPhone(lead.phone), manque: "Numéro à demander" },

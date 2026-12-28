@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, ChevronRight, CircleHelp, PhoneForwarded } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
 import { Combine, WhatsAppPlein } from "@/components/appli/Morceaux";
+import { LigneReglage } from "@/components/appli/Reglages";
 import { teinte } from "@/lib/etiquetteTel";
 import { APPELS, appelerAvec, choisirAppel, lireAppel, nomAppel, useAppel, type AppelAvec } from "@/lib/appel";
 import { formatPhone } from "@/lib/crm";
@@ -81,7 +82,19 @@ export function FeuilleAppel({ onFermer }: { onFermer: () => void }) {
   );
 }
 
-/** Ligne « Appeler avec … » : dans les Paramètres et dans le dossier du client. */
+/** La même, en ligne de réglage. */
+export function ReglageAppel() {
+  const v = useAppel();
+  const [ouvert, setOuvert] = useState(false);
+  return (
+    <>
+      <LigneReglage repere="appel" icone={<PhoneForwarded />} titre="Appeler avec" aide={nomAppel(v)} onClick={() => setOuvert(true)} />
+      {ouvert && <FeuilleAppel onFermer={() => setOuvert(false)} />}
+    </>
+  );
+}
+
+/** Ligne « Appeler avec … » : dans le dossier du client. */
 export function ChoixAppel() {
   const v = useAppel();
   const [ouvert, setOuvert] = useState(false);

@@ -1,7 +1,12 @@
 import { Charge } from "@/components/appli/Ecran";
 import { useMemo, useState } from "react";
 import { BarrePage, TexteBarre } from "@/components/BarrePage";
-import { BellOff, Check, Loader2, Pencil, Phone, Trash2, UserPlus, X } from "lucide-react";
+import { BellOff, Check, Loader2, Mail, Pencil, Phone, Trash2, UserMinus, UserPlus, X } from "lucide-react";
+import FeuilleBas from "@/components/FeuilleBas";
+import { BlocReglages, EcranReglage, LigneReglage } from "@/components/appli/Reglages";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { teinte } from "@/lib/etiquetteTel";
+import { dire } from "@/lib/telephone";
 import Avatar from "@/components/Avatar";
 import { callTeam, isRootAdmin, useTeam, type TeamMember } from "@/lib/crmTeam";
 import { useLeads } from "@/lib/crmStore";
@@ -24,12 +29,15 @@ export default function TeamPage({ email, onOpenLead }: { email: string; onOpenL
   const [editing, setEditing] = useState<TeamMember | null>(null);
   const [selected, setSelected] = useState<string>("");
   const admin = isRootAdmin(email);
+  const appli = useIsMobile();
+  const [feuille, setFeuille] = useState<"" | "ajouter" | "retirer">("");
 
   const run = async (data: Record<string, unknown>) => {
     setBusy(true);
     setError("");
     try {
       await callTeam(data);
+      return true;
     } catch (e: any) {
       console.error(e);
       setError(e?.message || "Action impossible.");
@@ -174,6 +182,116 @@ export default function TeamPage({ email, onOpenLead }: { email: string; onOpenL
     </div>
   );
 
+  // Appli : la liste, puis la fiche d'une personne par-dessus (« retour » y ramène).
+  if (appli) {
+    const ouverte = members?.find((m) => m.email === selected);
+    const moi = email.toLowerCase();
+    return (
+      <div className="rg-liste">
+        {error && !feuille && <p className="rg-note">{error}</p>}
+        {!members && <Charge lignes={5} className="" />}
+        {members && (
+          <BlocReglages aide={admin ? "Touchez une personne pour voir ses accès et son activité." : "Les administrateurs ajoutent et retirent les personnes."}>
+            {members.map((m) => {
+              const a = activite.get(m.email);
+              const role = m.title || (m.root ? "Administrateur" : "Membre");
+              return (
+                <LigneReglage
+                  key={m.email}
+                  repere={m.email}
+                  titre={
+                    <span className="flex items-center gap-3.5">
+                      <Avatar name={m.name} photoUrl={m.photoUrl} size={48} />
+                      <span className="min-w-0 flex-1">
+                        {m.name}
+                        {m.email === moi && <i className="rg-vous">vous</i>}
+                        <small>{role}</small>
+                        {admin && <small>{a?.last ? `Vu ${quand(new Date(a.last).toISOString())}` : leads ? "Pas encore d'activité" : ""}</small>}
+                      </span>
+                    </span>
+                  }
+                  onClick={admin ? () => setSelected(m.email) : m.email === moi ? () => setEditing(m) : undefined}
+                />
+              );
+            })}
+          </BlocReglages>
+        )}
+        {admin && members && (
+          <div className="tel-bloc rg">
+            <LigneReglage repere="ajouter" icone={<UserPlus />} titre="Ajouter une personne" aide="Avec son adresse Gmail" onClick={() => (setError(""), setFeuille("ajouter"))} />
+          </div>
+        )}
+        {ouverte && (
+          <EcranReglage titre={ouverte.name} sous={ouverte.title || (ouverte.root ? "Administrateur" : "Membre")} photo={<Avatar name={ouverte.name} photoUrl={ouverte.photoUrl} size={56} />} onFermer={() => setSelected("")}>
+            <div className="rg-liste">
+              <div className="tel-bloc rg">
+                {ouverte.phone && <LigneReglage icone={<Phone />} titre={ouverte.phone} aide="Appeler" href={`tel:${ouverte.phone.replace(/[^+\d]/g, "")}`} />}
+                <LigneReglage icone={<Mail />} titre={ouverte.email} aide={ouverte.notify === false ? "Ne reçoit pas les mails de mise à jour" : "Reçoit les mails de mise à jour"} />
+                <LigneReglage repere="modifier" icone={<Pencil />} titre="Modifier le profil" onClick={() => setEditing(ouverte)} />
+              </div>
+              <FichePersonne m={ouverte} onOpenLead={onOpenLead} />
+              {!ouverte.root && (
+                <div className="tel-bloc rg">
+                  <LigneReglage repere="retirer" rouge icone={<UserMinus />} titre="Retirer l'accès au CRM" onClick={() => (setError(""), setFeuille("retirer"))} />
+                </div>
+              )}
+            </div>
+          </EcranReglage>
+        )}
+        {feuille === "ajouter" && (
+          <FeuilleBas titre="Ajouter une personne" sousTitre="Elle se connectera avec son compte Google." onFermer={() => setFeuille("")}>
+            <label className="tel-champ">
+              <span>Prénom et nom</span>
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} autoComplete="off" />
+            </label>
+            <label className="tel-champ">
+              <span>Adresse Gmail</span>
+              <input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} autoComplete="off" />
+            </label>
+            {error && <p className="tel-aide rouge">{error}</p>}
+            <button
+              type="button"
+              className="tel-gros"
+              disabled={busy || !newEmail.includes("@")}
+              onClick={async () => {
+                if (!(await run({ action: "add", email: newEmail, name: newName }))) return;
+                dire(`${newName || newEmail} peut se connecter`);
+                setNewEmail("");
+                setNewName("");
+                setFeuille("");
+              }}
+            >
+              {busy ? "Un instant…" : "Ajouter à l'équipe"}
+            </button>
+            <p className="tel-aide">Elle recevra aussi les mails de mise à jour des fiches.</p>
+          </FeuilleBas>
+        )}
+        {feuille === "retirer" && ouverte && (
+          <FeuilleBas titre={`Retirer ${ouverte.name} ?`} sousTitre="Cette personne ne pourra plus ouvrir le CRM. Ses notes restent dans les fiches." onFermer={() => setFeuille("")}>
+            {error && <p className="tel-aide rouge">{error}</p>}
+            <button
+              type="button"
+              className="tel-gros rouge"
+              disabled={busy}
+              onClick={async () => {
+                if (!(await run({ action: "remove", email: ouverte.email }))) return;
+                setFeuille("");
+                setSelected("");
+                dire(`${ouverte.name} n'a plus accès au CRM`);
+              }}
+            >
+              {busy ? "Un instant…" : "Retirer l'accès"}
+            </button>
+            <button type="button" className="tel-lien" onClick={() => setFeuille("")}>
+              Annuler
+            </button>
+          </FeuilleBas>
+        )}
+        {editing && <ProfileDialog key={editing.email} member={editing} open onClose={() => setEditing(null)} />}
+      </div>
+    );
+  }
+
   return (
     <div className={`[color-scheme:light] w-full`}>
       <BarrePage>
@@ -227,6 +345,8 @@ function typeAction(kind: string | undefined, text: string): Action["type"] {
 function FichePersonne({ m, onOpenLead }: { m: TeamMember; onOpenLead?: (id: string) => void }) {
   const { data: leads } = useLeads();
   const [periode, setPeriode] = useState<1 | 7 | 30>(7);
+  const appli = useIsMobile();
+  const [tout, setTout] = useState(false);
   const acces = accesDe(m.email);
   const prenom = m.name.split(/\s+/)[0] ?? m.name;
 
@@ -303,6 +423,84 @@ function FichePersonne({ m, onOpenLead }: { m: TeamMember; onOpenLead?: (id: str
   }, [d]);
 
   const derniere = d?.actions[0];
+
+  if (appli) {
+    if (!d || !stats || !porte) return <Charge lignes={3} className="" />;
+    return (
+      <>
+        <BlocReglages titre="Son activité">
+          <div style={{ height: 14 }} />
+          <div className="rg-choix large" role="radiogroup" aria-label="Période">
+            {([1, 7, 30] as const).map((p) => (
+              <button key={p} type="button" role="radio" aria-checked={periode === p} onClick={() => setPeriode(p)}>
+                {p === 1 ? "Aujourd'hui" : `${p} jours`}
+              </button>
+            ))}
+          </div>
+          <div className="rg-chiffres">
+            {(
+              [
+                [stats.fiches, "fiches travaillées"],
+                [stats.statuts, "étiquettes changées"],
+                [stats.notes, "notes écrites"],
+                [stats.messages, "SMS et mails envoyés"],
+              ] as const
+            ).map(([v, t]) => (
+              <div key={t}>
+                <b>{v}</b>
+                <span>{t}</span>
+              </div>
+            ))}
+          </div>
+        </BlocReglages>
+        <BlocReglages titre="Jour par jour" aide={derniere ? `Dernière action ${quand(derniere.at)}` : "Aucune action trouvée"}>
+          <div className="rg-barres">
+            {stats.parJour.map((p) => (
+              <div key={p.k} className={p.we ? "we" : ""}>
+                {p.n || ""}
+                <i style={{ height: `${(p.n / stats.max) * 68}%`, minHeight: 3 }} />
+                {p.label.replace(/\D+/g, "")}
+              </div>
+            ))}
+          </div>
+        </BlocReglages>
+        <BlocReglages titre="Ses clients" aide={porte.jamaisTouchees > 0 ? `${porte.jamaisTouchees} pas encore traités par ${prenom}` : undefined}>
+          <LigneReglage titre={porte.total ? `${porte.total} client${porte.total > 1 ? "s" : ""} dans Pac Pac` : "Aucun client attribué"} />
+          {porte.parStatut.length > 0 && (
+            <div className="rg-puces">
+              {porte.parStatut.slice(0, 8).map(([k, n]) => {
+                const s = statusInfo(k);
+                return (
+                  <span key={k} style={teinte(s.hex || "#94a3b8")}>
+                    <i /> {s.label || "Sans étiquette"} {n}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </BlocReglages>
+        {d.actions.length > 0 && (
+          <BlocReglages titre="Ses dernières actions" aide="Un appel passé sans rien noter n'apparaît pas.">
+            {d.actions.slice(0, tout ? 25 : 5).map((a, i) => (
+              <LigneReglage key={i} titre={a.lead.name || "Fiche sans nom"} aide={`${a.text.length > 90 ? a.text.slice(0, 90) + "…" : a.text} · ${quand(a.at)}`} onClick={onOpenLead && (() => onOpenLead(a.lead.id))} />
+            ))}
+            {!tout && d.actions.length > 5 && (
+              <button type="button" className="tel-lien" style={{ marginTop: 0 }} onClick={() => setTout(true)}>
+                Voir plus
+              </button>
+            )}
+          </BlocReglages>
+        )}
+        {acces.map((g) => (
+          <BlocReglages key={g.titre} titre={g.titre}>
+            {g.items.map((it) => (
+              <LigneReglage key={it.label} titre={it.label} aide={it.detail} droite={it.ok ? <Check size={21} strokeWidth={2.6} className="rg-oui" aria-label="Oui" /> : <X size={20} strokeWidth={2.4} className="rg-non" aria-label="Non" />} />
+            ))}
+          </BlocReglages>
+        ))}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-5">

@@ -204,7 +204,7 @@ function ApresAppel({ lead, email, onQuand }: { lead: Lead; email: string; onQua
     onQuand();
   };
   if (retour) return <QuandRappeler lead={lead} onChoisir={(m) => (fermer(), void poserRappel(lead, m, email, retour))} onSans={() => fermer()} />;
-  const mot = aWhatsApp(lead.phone) ? motsPour(lead, email).find((m) => m.k === "injoignable") : undefined;
+  const mot = aWhatsApp(lead.phone) ? motsPour(lead).find((m) => m.k === "injoignable") : undefined;
   return (
     <>
     <div className="tel-choix">
@@ -309,7 +309,7 @@ function JoindrePdf() {
 
 function Ecrire({ lead, email }: { lead: Lead; email: string }) {
   const fermer = useFermerFeuille();
-  const mots = motsPour(lead, email);
+  const mots = motsPour(lead);
   return (
     <div style={{ marginTop: 10 }}>
       {mots.map((m) => (
