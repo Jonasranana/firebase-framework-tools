@@ -57,6 +57,9 @@ export async function markNotifRead(id: string) {
   await call({ action: "read", id }).catch(() => {});
 }
 
+/** Ce client a été rappelé : ses notifications de rappel sont vues. */
+export const markRappelsVus = (leadId: string) => state.items.filter((n) => !n.read && n.kind === "rappels" && n.leadId === leadId).forEach((n) => void markNotifRead(n.id));
+
 export async function markAllNotifsRead() {
   emit({ items: state.items.map((n) => ({ ...n, read: true })), unread: 0, loaded: true });
   await call({ action: "readAll" }).catch(() => {});

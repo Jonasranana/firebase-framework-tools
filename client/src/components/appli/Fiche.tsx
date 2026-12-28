@@ -7,6 +7,7 @@ import { LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } 
 import { Combine, EtiquetteTel, ilya, jourLong } from "@/components/appli/Morceaux";
 import { LEADS_BOARD_ID, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { chauffageDe, logementDe, surfaceDe } from "@/lib/essentielClient";
+import { pasAvant } from "@/lib/rappel";
 import { couleurTel, nomCourt } from "@/lib/etiquetteTel";
 import { groupesDe, ouvrirClient } from "@/lib/ficheClient";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
@@ -195,11 +196,11 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
               </div>
             </div>
             {lead.rappelLe && (
-              <button type="button" data-rappel="" onClick={() => ouvrirFeuille("rappel", lead.id)} className={`tel-carte ${a.quand === "retard" ? "retard" : ""}`}>
+              <button type="button" data-rappel="" onClick={() => ouvrirFeuille("rappel", lead.id)} className={`tel-carte ${a.quand === "retard" || pasAvant(lead) ? "retard" : ""}`}>
                 <LogoRappel taille={27} />
                 <span>
-                  {a.quand === "retard" ? "Rappel en retard" : "À rappeler"}
-                  <small>{`${jourLong(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}`}</small>
+                  {a.quand === "retard" ? "Rappel en retard" : pasAvant(lead) ? "Ne pas appeler avant" : "À rappeler"}
+                  <small>{`${jourLong(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}${pasAvant(lead) ? ", choisi par le client" : ""}`}</small>
                 </span>
                 <em>Changer</em>
               </button>

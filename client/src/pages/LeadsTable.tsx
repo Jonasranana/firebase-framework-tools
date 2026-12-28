@@ -37,6 +37,7 @@ import {
   Plus,
   Trash2,
   UserPlus,
+  CalendarClock,
 } from "lucide-react";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
 import { LEAD_STATUSES, couleurLigne, formatPhone } from "@/lib/crm";
@@ -47,7 +48,7 @@ import type { ColType } from "@/lib/crmColumns";
 import Avatar from "@/components/Avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RappelPicker } from "@/components/RappelCell";
-import { RAPPEL_HEURE_KEY, rappelEnRetard } from "@/lib/rappel";
+import { RAPPEL_HEURE_KEY, pasAvant, rappelEnRetard } from "@/lib/rappel";
 import { trancheInfo } from "@/lib/tranche";
 import {
   GROUP_COLORS,
@@ -1035,7 +1036,19 @@ const LeadRow = memo(function LeadRow({
               <GripVertical size={14} />
             </span>
             <div className="flex-1 min-w-0 h-full overflow-hidden">
-              <EditableCell value={l.name} placeholder="Sans nom" onSave={(v) => onPatch(l.id, { name: v })} />
+              {/* Le client a choisi son heure : on ne l'appelle pas avant (Jonas, 28/12). En petit sous le nom. */}
+              {pasAvant(l) ? (
+                <div className="h-full flex flex-col justify-center" title="Le client a choisi cette heure lui-même">
+                  <div className="h-[19px] overflow-hidden">
+                    <EditableCell value={l.name} placeholder="Sans nom" onSave={(v) => onPatch(l.id, { name: v })} />
+                  </div>
+                  <span data-pas-avant="" className="flex items-center gap-1 pl-2 text-[10.5px] leading-[13px] font-semibold whitespace-nowrap text-[#c0271e]">
+                    <CalendarClock size={11} strokeWidth={2.4} className="shrink-0" /> {pasAvant(l).replace(" à ", " ")}
+                  </span>
+                </div>
+              ) : (
+                <EditableCell value={l.name} placeholder="Sans nom" onSave={(v) => onPatch(l.id, { name: v })} />
+              )}
             </div>
             {revenuADemander(l) && (
               <span

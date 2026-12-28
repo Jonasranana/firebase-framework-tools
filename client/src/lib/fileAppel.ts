@@ -2,7 +2,7 @@ import { aParis, statusInfo, type Lead } from "@/lib/crm";
 import { ATTRIBUE, ATTRIBUE_KEY, LEAD_COLUMNS } from "@/lib/crmColumns";
 import { DEMO } from "@/lib/demo";
 import { noteLead } from "@/lib/noteLead";
-import { RAPPEL_HEURE_KEY, ymdOf } from "@/lib/rappel";
+import { RAPPEL_HEURE_KEY, pasAvant, ymdOf } from "@/lib/rappel";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Qui appeler, et quand : les nouveaux leads (premier écran de l'appli), et la liste « À appeler » du planning.
@@ -86,6 +86,15 @@ export function quandAppeler(l: Lead, now = Date.now()): Appel {
   const quand: Quand = ymd < auj || (ymd === auj && !!heure && heure <= heureDe(d)) ? "retard" : ymd === auj ? "auj" : "plus";
   return { l, quand, ymd, heure, neuf: false };
 }
+
+/** C'est le moment de le rappeler : aujourd'hui, à l'heure prévue (20 min avant, comme la notification ; jamais avant l'heure choisie par le client) ou sans heure. La carte s'allume. */
+export function aRappelerLa(l: Lead, now = Date.now()): boolean {
+  if (!l.rappelLe || l.deletedAt || estPerdu(l) || pasAvant(l, now)) return false;
+  const a = quandAppeler(l, now);
+  return a.ymd === ymdOf(aParis(now)) && (!a.heure || a.heure <= heureDe(aParis(now + 20 * 60000)) || a.quand === "retard");
+}
+/** Rappel promis arrivé à son jour, ou déjà passé : on peut dire que c'est fait. */
+export const rappelDu = (l: Lead, now = Date.now()) => /^(auj|retard)$/.test(quandAppeler(l, now).quand);
 
 // Depuis combien de temps l'étiquette est posée.
 const depuis = (l: Lead, now: number) => now - (ms(l.statusChangedAt) || ms(l.updatedAt) || ms(l.createdAt));

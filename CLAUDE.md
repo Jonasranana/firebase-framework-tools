@@ -1695,4 +1695,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; liste, menu et fiche à 390 px clair et sombre et 360 px, rien ne déborde ; Pac Pac Tableau et Liste sur ordinateur, couleurs présentes ; aucune erreur.
 - Statut : « oui mets les nouvelles couleurs en ligne » de Jonas du 28/12, PR 605, version `fe68213`, déploiement n° 724 réussi. Contrôlé sur le vrai site avec l'accès démo (téléphone, ordinateur), /pac et accueil : aucune erreur.
 - Branche seulement, à joindre à la prochaine mise en ligne : une étiquette appelée « Nouveau » tout court (celle de l'accès démo) sera aussi en orange plein.
-- Même jour, demande de Jonas (« plus bleu, rose, un peu choquante ») : « Nouveau lead » en dégradé bleu vers rose au lieu de l'orange (`crm-telephone.css`, `[data-neuve]`) ; « À relancer » prend l'orange. 3 versions montrées (dégradé, rose vif, bleu électrique), la 1 est dans le code. Vérifié : tsc 0 erreur, build OK, 82 tests, 390 px clair et sombre et 360 px, Pac Pac Tableau et Liste, aucune erreur. Statut : branche seulement, en attente du choix de Jonas.
+
+### 2026-12-28 — Appli : lumière sur les clients à rappeler, « Rappelé », « Pas avant » (préparé, pas en ligne)
+
+- Demandes de Jonas. **Nouveau lead en bleu électrique** (`#4a2bff`, son choix parmi 3) ; « À relancer » prend l'orange.
+- **Lumière** (`aRappelerLa` dans `lib/fileAppel.ts`, `[data-lumiere]` dans `crm-telephone.css`) : le jour du rappel, à partir de 20 min avant l'heure, la carte a un contour doré qui respire et un point qui scintille (Notifs, Clients, Planning). Pas sur les vieux rappels en retard, sinon tout brillerait. Coupée si le téléphone demande moins d'animations.
+- **« Rappelé »** (`BoutonRappele`, `rappelFait` dans `appli/actions.ts`) : un geste, le rappel est terminé, une ligne dans la discussion, notification vue, annulable ; un rappel reposé à plus tard entre-temps reste. L'étiquette se change sur place dans Notifs et Planning.
+- **« Pas avant demain à 10h »** (`pasAvant` dans `lib/rappel.ts`, seule règle) quand le client a choisi son heure lui-même (`fields.creneauAppel`) : appli (Clients, Planning, Notifs, fiche ; bouton « Appeler » gris jusque-là) et ordinateur (Tableau et Liste, en petit sous le nom).
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; étiquette changée et « Rappelé » dans Notifs et Planning à 390 px clair et sombre et 360 px, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, couleurs présentes, aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.

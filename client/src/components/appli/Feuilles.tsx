@@ -6,7 +6,7 @@ import { WhatsAppPlein } from "@/components/appli/Morceaux";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
 import { ChoixAppel } from "@/components/AppelTel";
 import LienSuivi from "@/components/LienSuivi";
-import { etiquetteApres, heureDuRappel, noterMot, noterResultat, phraseMoment, poserEtiquette, poserRappel, type Moment, type Resultat, type Retour } from "@/components/appli/actions";
+import { etiquetteApres, heureDuRappel, noterMot, noterResultat, phraseMoment, poserEtiquette, poserMoi, poserRappel, type Moment, type Resultat, type Retour } from "@/components/appli/actions";
 import { telValide } from "@/components/NouveauLeadDialog";
 import { aParis, LEADS_BOARD_ID, LEAD_STATUSES, formatPhone, statusInfo, type Lead } from "@/lib/crm";
 import { ATTRIBUE_KEY, LEAD_COLUMNS, prenomAuto } from "@/lib/crmColumns";
@@ -429,6 +429,7 @@ export default function FeuillesTel({ email }: { email: string }) {
   const feuille = useTel((e) => e.feuille);
   const { data } = useLeads();
   const [quand, setQuand] = useState(false);
+  useEffect(() => poserMoi(email), [email]);
   useEffect(() => setQuand(false), [feuille]);
   // La fiche peut quitter la liste pendant qu'on répond (corbeille, autre tableau) : on garde la dernière lue.
   const [garde, setGarde] = useState<Lead | null>(null);
