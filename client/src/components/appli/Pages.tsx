@@ -253,7 +253,6 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
           </div>
         )}
         {sous}
-        <i aria-hidden className="tel-coins" />
       </header>
       <div ref={cadre} className="tel-pages" onScroll={(e) => e.target === e.currentTarget && defile()} onTouchStart={() => (main.current = pose.current = true)} onTouchCancel={() => (pose.current = false)} onTouchEnd={() => {
           pose.current = false;

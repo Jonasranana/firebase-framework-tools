@@ -785,7 +785,6 @@ export default function LeadChat({
                 </button>
               </div>
             )}
-            <i aria-hidden className="tel-coins" />
           </header>
         ) : (
         <SheetHeader className="shrink-0 space-y-2.5 border-b border-[#eceef3] bg-white px-4 pb-2.5 pt-4 text-left sm:px-5">

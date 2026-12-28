@@ -701,7 +701,6 @@ export const LeadSheet = ({
               <div aria-hidden>{lead?.name || "Fiche"}</div>
               <span className="tel-rond" />
             </div>
-            <i aria-hidden className="tel-coins" />
           </header>
         )}
         <SheetHeader className={appli ? "sr-only" : "text-left"}>

@@ -1682,12 +1682,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, 82 tests, chaque moment d'appel contrôlé dans l'appli et dans le mail.
 - Statut : « Mets le message en ligne » de Jonas du 28/12, PR 603, version `7b7d3db`, déploiement n° 722 réussi, message relu sur le vrai site avec l'accès démo. À confirmer avec PRAIMY : « jusqu'à 100 % » avec la prime CEE seule.
 
-### 2026-12-28 — Appli : page du mail façon Gmail, écrans qui ne sautent plus (préparé, pas en ligne)
+### 2026-12-28 — Appli : page du mail façon Gmail, écrans qui ne sautent plus
 
 - Demande de Jonas (vidéo de son téléphone). **Mail** (`components/appli/MailTel.tsx`, nouveau ; `LeadChat.tsx`) : À, De, une ligne de modèles qu'on fait glisser sur le côté, Objet, puis le message sur le reste de l'écran ; trombone et « Envoyer » en haut ; client sans adresse : on la tape sur la ligne « À » ; aperçu d'un mail libre à la demande. Même envoi et mêmes modèles qu'avant. Ordinateur inchangé.
 - **Sauts corrigés** : dans WhatsApp, « Envoyer la brochure en PDF » arrivait une seconde après et poussait la feuille (la ligne est là tout de suite, `Feuilles.tsx`) ; le fond gris disparaissait d'un coup à la fermeture de toutes les feuilles (`tel-efface`, `crm-telephone.css`) ; les noms des modèles sont gardés sur l'appareil (`crm-modeles-mail`) et chargés dès l'ouverture d'une fiche.
 - Vérifié (fiches fictives, aucun vrai mail) : tsc 0 erreur, build OK, 82 tests ; 360 sombre, 412 px et iPad : positions mesurées avant et après chargement, envoi, fichier joint, adresse ajoutée ; gestes et écrans de l'appli ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; accès démo. Non vérifié : un vrai téléphone.
-- Statut : en attente du go de Jonas.
+- Statut : « Mets en ligne » de Jonas du 28/12, PR 604, version `9f26375`, déploiement n° 723 réussi, contrôlé sur le vrai site avec l'accès démo.
 
 ### 2026-12-28 — Appli : couleurs des étiquettes bien différentes
 
@@ -1713,4 +1713,19 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Boutons qui mènent au bon endroit** : fiche → Maison, Revenus ou Suivi ouvre la feuille sur cette partie ; Chantier ouvre les dates de pré-visite et de pose (avant : la fiche complète) ; « Répondre » et « + → Commentaire » ouvrent la case pour écrire ; la notification « Demain : 2 poses » ouvre le planning sur ce jour-là ; « nouveaux leads à appeler » ouvre toujours ce groupe.
 - **Planning** (`Planning.tsx`) : sous chaque jour, le nombre de choses à faire (au lieu des points) ; les retards à part, « À rattraper » ; icône par type ; « Maintenant » écrit sur le trait rouge ; bouton « Aujourd'hui » quand on regarde un autre jour.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; environ 50 trajets contrôlés sur 390 px clair et sombre et 360 px (bon écran, flèche présente, retour au bon endroit, avec la flèche et le retour du téléphone), 11 pages du menu, rien ne déborde ; Pac Pac Tableau et Liste sur ordinateur, couleurs présentes ; aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-28 — Dossier RGE : nouveau Kbis rangé, étape pas cochée
+
+- « Range le Kbis » de Jonas. Kbis à jour au 24/12/2026, avec les pompes à chaleur, déposé sur la ligne `kbis-nouveau`. Avis « à revoir » : le greffe attend encore la preuve de l'inscription comme artisan. L'étape sera cochée avec un Kbis sans cette condition. Copies et fichier chiffré retirés.
+
+### 2026-12-28 — Appli : les cinq pages refaites d'après les maquettes choisies, barre du bas bleu nuit (préparé, pas en ligne)
+
+- Maquettes choisies par Jonas : Clients C1-B, fiche F-A, Planning P-A, Notifs N-A, Menu M-A ; haut et bas : L1. Téléphone et tablette seulement. Design gelé pendant la vérification Apple : à mettre en ligne seulement avec son go.
+- **Une seule carte partout** (`LigneTel` dans `components/appli/Morceaux.tsx`) : Clients, Planning, Notifs, BETS, PRAIMY, Suivi des poses, chantiers. En haut le nom, et à droite quand l'appeler (et « Rappelé ») ; un trait ; trois cases : l'étiquette (un point et un mot de sa couleur, **jamais de fond de couleur**, nouveau lead compris), « Fiche », « Appeler ». Le nom du premier groupe n'est plus répété sous le grand titre ; les titres de groupe ne restent plus collés en haut.
+- **Fiche** (`Fiche.tsx`) : ses infos en quatre petites cases (Contact, Maison, Revenus, Chantier), on touche pour corriger ; « Suivi » sur une ligne : groupe, étape, date d'arrivée et fiche complète sont dans sa feuille.
+- **Planning** : « En retard » d'abord, trait rouge « Maintenant », puis la suite. Retirés : la ligne « N nouveaux leads à appeler » (ils sont dans Clients) et le titre du jour quand c'est aujourd'hui.
+- **Notifs** : « À voir », puis « Déjà vu » dans une seule liste ; loupe en haut. **Menu** : une explication sous chaque page (`sousNom`), réglages en bas.
+- **Haut et barre du bas** : bleu nuit, tout droits (**arrondis refusés par Jonas**, `.tel-coins` retiré), toujours collés aux bords. Le vrai logo d'IP5 en transparence (`assets/logo-symbole.svg`, tracé de `pages/ip5-logo.ts`, jamais redessiné de mémoire), en haut à droite et en bas à gauche ; force du logo : `opacity: .09` dans `crm-telephone.css` (0,17 trop visible pour Jonas).
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; 360, 390 et 412 px, clair et sombre, iPad ; gestes, retours, étiquette, rappel, « Rappelé », appel, commentaires, Gmail, avis Google, téléphone réglé sur un autre pays ; comptes de Carole et Mebarek ; 11 pages du menu, rien ne déborde ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : branche seulement, en attente du go de Jonas.

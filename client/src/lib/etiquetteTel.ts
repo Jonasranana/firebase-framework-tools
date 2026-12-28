@@ -95,5 +95,3 @@ export function couleurTel(s: { label: string; hex: string }): string {
   }
   return c;
 }
-/** Un nouveau lead se voit de loin : son étiquette est pleine. */
-export const estNeuve = (label: string) => /^nouveau/i.test(nomCourt(label));
