@@ -2,7 +2,7 @@ import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
 import BrandLoader from "@/components/BrandLoader";
 import { useGarde } from "@/lib/garde";
-import { BarrePage } from "@/components/BarrePage";
+import { BarrePage, RangeeBarre } from "@/components/BarrePage";
 import { FileText, HardDrive, Mail, Search, Trash2 } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import DataHealth from "./DataHealth";
@@ -124,6 +124,7 @@ export default function DocumentsPage() {
             className="w-full rounded-full border-2 border-[#e6eaf2] bg-white pl-10 pr-3 py-1.5 text-sm outline-none focus:border-[#1f4b7f]"
           />
         </div>
+        <RangeeBarre>
         <select value={cat} onChange={(e) => setCat(e.target.value)} className={sel}>
           <option value="">Toutes catégories</option>
           {DOC_CATEGORIES.map((c) => (
@@ -141,6 +142,7 @@ export default function DocumentsPage() {
           <option value="lead">Leads</option>
           <option value="artisan">Artisans</option>
         </select>
+        </RangeeBarre>
       </BarrePage>
       <DataHealth />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">

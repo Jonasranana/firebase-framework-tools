@@ -36,9 +36,14 @@ export const LibelleBarre = ({ children }: { children: ReactNode }) => (
 );
 
 // Phrase d'explication de la page : petite, grise, dans la barre (au lieu d'un paragraphe au-dessus).
-export const TexteBarre = ({ children }: { children: ReactNode }) => (
-  <span data-texte-barre="" className="min-w-0 px-1.5 text-[12.5px] text-gray-500">{children}</span>
-);
+// Dans l'appli du téléphone, pas de phrase dans le haut : seulement le titre et les onglets.
+export const TexteBarre = ({ children }: { children: ReactNode }) =>
+  useIsMobile() ? null : (
+    <span data-texte-barre="" className="min-w-0 px-1.5 text-[12.5px] text-gray-500">{children}</span>
+  );
+
+/** Des filtres qui restent sur une seule ligne dans l'appli (on les fait glisser). Sans effet sur ordinateur. */
+export const RangeeBarre = ({ children }: { children: ReactNode }) => <div className="tel-filtres contents">{children}</div>;
 
 export function Onglets<T extends string>({
   items,

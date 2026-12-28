@@ -1,3 +1,4 @@
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Calculator } from "lucide-react";
@@ -117,6 +118,7 @@ function Table({ region, n, hit }: { region: Region; n: number; hit: number }) {
 }
 
 export default function BaremeCRM() {
+  const appli = useIsMobile();
   const [region, setRegion] = useState<Region>("idf");
   const [n, setN] = useState(2);
   const [rfrText, setRfrText] = useState("");
@@ -175,9 +177,35 @@ export default function BaremeCRM() {
         </div>
       </section>
 
-      <Table region={region} n={n} hit={hit} />
+      {appli ? (
+        // Téléphone : les quatre profils pour le nombre de personnes choisi, sans tableau à faire glisser.
+        <section data-profils="" className="space-y-2">
+          <h2 className="px-1 text-[15px] font-bold text-gray-900">
+            {n} personne{n > 1 ? "s" : ""} dans le foyer
+          </h2>
+          {PROFILS.map((p, i) => {
+            const g = range(region, n, i);
+            return (
+              <div key={p.key} className="flex items-center gap-3 rounded-xl border border-[#e6eaf2] bg-white px-4 py-3" style={i === hit ? { boxShadow: `inset 0 0 0 2.5px ${p.main}` } : undefined}>
+                <span className="h-11 w-1.5 shrink-0 rounded-full" style={{ background: p.main }} />
+                <span className="min-w-0 flex-1">
+                  <b className="block text-[16px] text-gray-900">{p.label}</b>
+                  <span className="text-[13px] text-gray-500">{p.sub}</span>
+                </span>
+                <span className="text-right text-[14.5px] font-semibold leading-snug text-gray-900">
+                  {g.top}
+                  <br />
+                  {g.bottom}
+                </span>
+              </div>
+            );
+          })}
+        </section>
+      ) : (
+        <Table region={region} n={n} hit={hit} />
+      )}
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-gray-500 max-sm:hidden">
         Au-delà de 5 personnes : ajoutez la dernière ligne au plafond de 5 personnes pour chaque personne en plus (le calcul ci-dessus le fait pour vous, jusqu'à 8).
       </p>
     </div>

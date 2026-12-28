@@ -1604,21 +1604,33 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : 81 tests (22 fichiers sur 22), tsc 0 erreur, build OK ; appli à 360, 390 sombre et 412 px (dernier onglet, fiche, message de bienvenue vers le bon numéro, absents des listes d'appels) ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; chiffres comparés avant / après sur les vraies fiches, en lecture seule.
 - Statut : « Mets tout en ligne » de Jonas du 28/12, PR 596, version `c7951e3`, déploiement n° 715 réussi, contrôlé sur le vrai site avec l'accès démo.
 
-### 2026-12-28 — Appli : demande d'avis Google pour tous les clients (préparé, pas en ligne)
+### 2026-12-28 — Appli : demande d'avis Google pour tous les clients
 
 - Demande de Jonas : elle manquait dans le menu WhatsApp des nouveaux leads. `client/src/lib/motsWhatsApp.ts` : proposée à tous, texte adapté si le client n'a pas signé ; grand bouton de la fiche aussi sur les clients de test. Une demande faite avant la pose empêche toujours le mail automatique d'après la pose.
 - Vérifié : tsc 0 erreur, build OK, 81 tests ; 360, 390 sombre et 412 px ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur.
 - Maquettes A, B, C de la page d'accueil de l'appli envoyées à Jonas (boutons mieux séparés) : rien de codé, son choix d'abord.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : en ligne avec la PR 597 (voir plus bas).
 
-### 2026-12-28 — Appli : carte client et fiche refaites d'après les maquettes de Jonas (préparé, pas en ligne)
+### 2026-12-28 — Appli : carte client et fiche refaites d'après les maquettes de Jonas
 
-- Maquettes proposées, choix de Jonas : **A1** pour la liste, **F1** pour la fiche. Téléphone et tablette seulement. **Règle : pour un écran de l'appli, lui montrer des maquettes avant de coder.**
+- Maquettes proposées, choix de Jonas : **A1** pour la liste, **F1** pour la fiche. Téléphone et tablette seulement. (Maquettes d'abord ; depuis le 28/12, le modèle P1 est validé pour toutes les pages, voir plus bas.)
 - **Liste** (`components/appli/Morceaux.tsx`, `LigneTel`, donc tous les tableaux) : une carte blanche par client sur fond gris clair, son nom et le bouton « Fiche », puis un trait et deux cases séparées, l'étiquette et « Appeler ». WhatsApp n'est plus dans la liste. Premier client en grand : « Appeler » et « Voir la fiche ».
 - **Fiche** (`Fiche.tsx`) : une seule page, sans onglets. « Appeler » en grand, puis WhatsApp, Gmail, Rappel et Documents avec leurs logos en couleur (`Logos.tsx`, nouveau) ; ses infos ; les 2 derniers commentaires « entre nous », la conversation entière s'ouvre par-dessus ; le suivi.
 - `crm-telephone.css` : page gris clair (`--t-fond`), blocs blancs (`--t-case`), l'inverse dans les feuilles du bas. `teinte` (`lib/etiquetteTel.ts`) donne aussi la couleur en texte, toujours lisible.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; 360, 390 sombre, 412 px et iPad, 18 pages ; gestes, retours, étiquette, appel, commentaire, Gmail, avis Google ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : branche seulement, en attente du go de Jonas (avec la demande d'avis Google pour tous).
+- Statut : « Mets tout en ligne » de Jonas du 28/12, PR 597, version `f4abc37`, déploiement n° 716 réussi (avec la demande d'avis Google pour tous), contrôlé sur le vrai site avec l'accès démo.
+- Suite demandée par Jonas : toutes les pages de l'appli, une par une ; à chaque fois une seule image, l'actuelle à gauche et 3 propositions. Planning envoyé (P1, P2, P3), en attente de son choix.
+
+### 2026-12-28 — Appli : modèle « P1 » sur toutes les pages
+
+- Choix de Jonas après les maquettes : Planning P1, puis « pour toutes les pages, c'est P1 ». Téléphone et tablette seulement. **Modèle à suivre pour tout nouvel écran** : nom de la page en haut à gauche, onglets en boutons dessous (`components/appli/Pages.tsx`, `BarrePage`), cartes blanches sur fond gris-bleu (`--t-fond`), pas de phrase d'explication dans le haut.
+- **Clients** (`MobileLeads.tsx`) : les groupes tout en haut, sur deux rangées ; le gros bloc bleu du premier client est retiré.
+- **Étiquette** (`MenuEtiquette` dans `Feuilles.tsx`) : une petite liste s'ouvre juste sous le bouton, de la même largeur, qu'on fait défiler. Style épuré voulu par Jonas : fond blanc, un point de la couleur exacte de l'ordinateur (`--h`), le nom dans la même teinte. **Pas de bandeau de couleur plein** (essayé, refusé).
+- **Planning** (`Planning.tsx`, `lib/agendaChantiers.ts`) : « Ma journée » heure par heure, appels, pré-visites et poses ensemble, trait rouge à l'heure qu'il est ; jours en haut ; « À relancer », « À organiser ».
+- **Notifs** : ce qui reste à voir en grand avec le bouton utile, puis ce qui est vu. **Menu** : une carte par rubrique.
+- **Autres pages** : un tableau d'ordinateur trop large devient tout seul une carte par ligne (`lib/tableauxTel.ts` ; `data-tableau-libre` pour l'éviter). Marges : une carte par zone, réglages repliés. Barème : les quatre profils du foyer choisi. Filtres sur une seule ligne (`RangeeBarre`).
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; 360 sombre, 390 et 412 px, 18 pages sans débordement, iPad debout et couché ; gestes, retours, étiquette, rappel, appel, avis Google ; comptes de Jonas, Carole et Mebarek ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « Mets l'appli en ligne » de Jonas du 28/12, PR 600, version `9c914c4`, déploiement n° 719 réussi, contrôlé sur le vrai site avec l'accès démo.
 
 ### 2026-12-28 — Apple : renseignements demandés (règle 2.1), page Confidentialité corrigée
 
@@ -1633,3 +1645,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, page de l'article à 390 et 1440 px, aucune erreur, rien ne déborde.
 - Statut : « go mets en ligne l'article et la correction » de Jonas du 28/12, PR 598, version `ac5d8cd`, déploiement n° 717 réussi, contrôlé sur le vrai site (téléphone et ordinateur).
 - Même jour, demande de Jonas : photo de couverture remplacée par la photo Pexels « pompe à chaleur au jardin » déjà utilisée sur /pac (libre de droits, « Photo d'illustration »). **Pour les prochains articles : pas de photo de chantier envoyée par l'équipe, prendre une belle photo libre de droits.** En ligne : PR 599, version `2e79c80`, déploiement n° 718 réussi, contrôlé sur le vrai site.
+
+### 2026-12-28 — Appli : noms des groupes comme avant, groupes à la suite, barre collée en bas (préparé, pas en ligne)
+
+- Retours de Jonas après la mise en ligne du modèle P1. **Clients** (`MobileLeads.tsx`, `Pages.tsx`) : les noms des groupes de nouveau en grand sur une seule ligne, tout en haut (les deux rangées de boutons sont retirées, refusées). Dessous, les groupes l'un sous l'autre dans le même ordre : Nouveaux leads, Anciens clients LED… (le nom du groupe reste en haut pendant qu'on le lit). Plus de « Pas encore appelés / Déjà appelés » : **l'ordre des appels est dans Planning, pas dans Clients**.
+- **Barre du bas** (`Barre.tsx`, `crm-telephone.css`) : collée en bas, sur toute la largeur, pleine, **plus flottante**.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; ordre des 14 groupes identique en haut et dans la liste (360, 390 sombre, 412 px, iPad) ; gestes, 18 pages, accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.

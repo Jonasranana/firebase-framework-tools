@@ -1,3 +1,4 @@
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useMemo, useState } from "react";
 import BrandLoader from "@/components/BrandLoader";
 import { BarrePage, LibelleBarre, TexteBarre, ongletClasse } from "@/components/BarrePage";
@@ -45,6 +46,7 @@ const BLOCS: { titre: string; champs: Champ[] }[] = [
 ];
 
 export default function SimulateurMarge({ email }: { email: string }) {
+  const appli = useIsMobile();
   const { params, save, loaded, error } = useSimuParams(email);
   const [avant, setAvant] = useState(false);
   // La page s'ouvre toujours sur le barème en vigueur (2027) ; l'ancien reste à un clic, pour les devis signés avant le 11/12/2026.
@@ -79,32 +81,9 @@ export default function SimulateurMarge({ email }: { email: string }) {
     </label>
   );
 
-  return (
-    <div className="w-full space-y-3 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900">
-      {/* Choix du barème : barre commune à tout le CRM (16/12) */}
-      <BarrePage className="!mb-0">
-        <LibelleBarre>Barème</LibelleBarre>
-        {(
-          [
-            ["2027", "Barème 2027", "Devis signés depuis le 11/12/2026 · CEE seules · arrêté du 8/12/2026"],
-            ["2026", "Ancien barème (avant le 11/12)", "Devis signés avant le 11/12/2026 · MaPrimeRénov' + CEE"],
-          ] as [Bareme, string, string][]
-        ).map(([b, l, d]) => (
-          <button key={b} onClick={() => setBareme(b)} aria-pressed={bareme === b} title={d} className={ongletClasse(bareme === b)}>
-            {l}
-          </button>
-        ))}
-        <TexteBarre>
-          PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce
-          {b27 ? " + forfaits de l'arrêté du 8/12/2026, sans MaPrimeRénov'." : " + MaPrimeRénov'."}
-        </TexteBarre>
-      </BarrePage>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-
-      <div className="grid lg:grid-cols-[320px_minmax(0,1fr)] gap-3 items-start">
-        {/* Gauche : tous les réglages, compacts */}
-        <aside className="bg-white border border-[#e6eaf2] rounded-xl p-3.5 space-y-3">
-          {BLOCS.map((b) => (
+  const reglages = (
+    <aside className="bg-white border border-[#e6eaf2] rounded-xl p-3.5 space-y-3">
+          {(appli ? BLOCS.slice(1) : BLOCS).map((b) => (
             <div key={b.titre}>
               <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-[#1f4b7f] mb-1.5">{b.titre}</h3>
               <div className="space-y-1">{b.champs.map(champ)}</div>
@@ -151,6 +130,39 @@ export default function SimulateurMarge({ email }: { email: string }) {
             <RotateCcw size={12} /> Valeurs par défaut
           </button>
         </aside>
+  );
+
+  return (
+    <div className="w-full space-y-3 [color-scheme:light] [&_input]:bg-white [&_select]:bg-white [&_input]:text-gray-900 [&_select]:text-gray-900">
+      {/* Choix du barème : barre commune à tout le CRM (16/12) */}
+      <BarrePage className="!mb-0">
+        <LibelleBarre>Barème</LibelleBarre>
+        {(
+          [
+            ["2027", "Barème 2027", "Devis signés depuis le 11/12/2026 · CEE seules · arrêté du 8/12/2026"],
+            ["2026", "Ancien barème (avant le 11/12)", "Devis signés avant le 11/12/2026 · MaPrimeRénov' + CEE"],
+          ] as [Bareme, string, string][]
+        ).map(([b, l, d]) => (
+          <button key={b} onClick={() => setBareme(b)} aria-pressed={bareme === b} title={d} className={ongletClasse(bareme === b)}>
+            {l}
+          </button>
+        ))}
+        <TexteBarre>
+          PAC air/eau vendue et posée par nous · CEE BAR-TH-171 + Coup de pouce
+          {b27 ? " + forfaits de l'arrêté du 8/12/2026, sans MaPrimeRénov'." : " + MaPrimeRénov'."}
+        </TexteBarre>
+      </BarrePage>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
+      <div className="grid lg:grid-cols-[320px_minmax(0,1fr)] gap-3 items-start">
+        {/* Gauche : tous les réglages, compacts */}
+        {appli && (
+          <aside className="bg-white border border-[#e6eaf2] rounded-xl p-3.5">
+            <h3 className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-[#1f4b7f]">{BLOCS[0].titre}</h3>
+            <div className="space-y-1">{BLOCS[0].champs.map(champ)}</div>
+          </aside>
+        )}
+        {!appli && reglages}
 
         {/* Droite : chiffres clés + tableau, sans descendre */}
         <section className="space-y-3 min-w-0">
@@ -186,6 +198,41 @@ export default function SimulateurMarge({ email }: { email: string }) {
             </div>
           )}
 
+          {appli &&
+            ZONES.map(({ z }) => (
+              // Téléphone : une carte par zone, la marge en grand ; on touche un profil pour voir le détail.
+              <div key={z} data-zone={z} className="rounded-xl border border-[#e6eaf2] bg-white px-4 py-3">
+                <h3 className="text-[15px] font-bold text-gray-900">Zone {z}</h3>
+                {lignes
+                  .filter((l) => l.z === z)
+                  .map((l) => (
+                    <details key={l.pr.p} className="border-t border-gray-100 first-of-type:border-t-0">
+                      <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                        <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: l.pr.hex === "#ffffff" ? "#9ca3af" : l.pr.hex }} />
+                        <span className="flex-1 text-[15px] font-semibold text-gray-900">{l.pr.p}</span>
+                        <span className="text-[13px] text-gray-500">{pct(l.r.margePct)}</span>
+                        <b className={`min-w-[78px] text-right text-[17px] ${l.r.marge < 0 ? "text-red-600" : "text-emerald-700"}`}>{eur(l.r.marge)}</b>
+                      </summary>
+                      <dl className="grid grid-cols-3 gap-x-3 gap-y-2 pb-3 text-[14px] font-semibold text-gray-900 [&_dt]:text-[12px] [&_dt]:font-normal [&_dt]:text-gray-500">
+                        {([["CEE total", eur(l.r.ceeTotal)], ["CEE affiché", eur(l.r.ceeAffiche)], ["Surplus", eur(l.r.surplus)], ["MPR", eur(l.r.mpr)], ["Reste à charge", `${eur(l.r.rac)}`], ["Encaissé HT", eur(l.r.encaisseHT)]] as [string, string][]).map(([t, v]) => (
+                          <div key={t}>
+                            <dt>{t}</dt>
+                            <dd className={t === "Reste à charge" && l.r.depassePlafond ? "text-red-600" : ""}>{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
+                  ))}
+              </div>
+            ))}
+          {appli && (
+            <details className="[&>aside]:mt-2">
+              <summary className="cursor-pointer select-none px-1 text-[15px] font-semibold text-[#1f4b7f]">Régler le calcul</summary>
+              {reglages}
+            </details>
+          )}
+
+          {!appli && (
           <div className="bg-white border border-[#e6eaf2] rounded-2xl overflow-x-auto shadow-sm">
             <table className="w-full text-[13px]">
               <thead>
@@ -232,6 +279,7 @@ export default function SimulateurMarge({ email }: { email: string }) {
               </tbody>
             </table>
           </div>
+          )}
 
           <details className="text-xs text-gray-500">
             <summary className="cursor-pointer select-none font-semibold text-[#1f4b7f]">ⓘ Comment c'est calculé</summary>

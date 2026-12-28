@@ -39,7 +39,7 @@ export const poserEcran = (largeur: "ordi" | "appli") => {
 // ── Petit magasin commun à tous les écrans de l'appli ──
 export type OngletTel = "liste" | "agenda";
 /** Feuille du bas ouverte pour un client : son étiquette, son rappel, son dossier, un mot WhatsApp, ou le résultat d'un appel. */
-export type FeuilleTel = { k: "etiquette" | "rappel" | "dossier" | "ecrire" | "apres" | "documents"; id: string };
+export type FeuilleTel = { k: "etiquette" | "rappel" | "dossier" | "ecrire" | "apres" | "documents"; id: string; /** Étiquette : le bouton touché, pour ouvrir la petite liste juste dessous. */ ancre?: { left: number; top: number; bottom: number; width: number } };
 type Etat = {
   onglet: OngletTel;
   /** « + » → « Un client ». */
@@ -52,7 +52,7 @@ type Etat = {
   groupe: string;
   /** Groupes limités aux clients d'une personne (recherche → « Clients de »). */
   clientsDe: string;
-  /** Onglet du planning : « À appeler » (rappels), chantiers, à organiser. */
+  /** Onglet du planning : « Ma journée » (rappels), à relancer, à organiser. */
   planning: string;
   feuille: FeuilleTel | null;
   /** Petit message en bas de l'écran, avec « Annuler » si on peut revenir en arrière. */
@@ -73,7 +73,10 @@ const abonner = (f: () => void) => {
 /** Une seule valeur de l'appli : l'écran ne se redessine que si elle change (ouvrir une feuille ne redessine plus les listes). */
 export const useTel = <T,>(lire: (e: Etat) => T): T => useSyncExternalStore(abonner, () => lire(etat));
 
-export const ouvrirFeuille = (k: FeuilleTel["k"], id: string) => majTel({ feuille: { k, id }, message: null });
+export const ouvrirFeuille = (k: FeuilleTel["k"], id: string, bouton?: Element) => {
+  const r = bouton?.getBoundingClientRect();
+  majTel({ feuille: { k, id, ancre: r && { left: r.left, top: r.top, bottom: r.bottom, width: r.width } }, message: null });
+};
 export const dire = (t: string, annuler?: () => void) => majTel({ message: { t, annuler } });
 /** Page ouverte depuis le menu : sa flèche « retour » y revient (écouté par AppliTelephone). */
 export const retourMenu = () => window.dispatchEvent(new Event("tel-menu"));

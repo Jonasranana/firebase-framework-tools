@@ -140,7 +140,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
               <h1>{lead.name || "Sans nom"}</h1>
               <small>{[lead.city, lead.createdAt && `reçu ${ilya(lead.createdAt, Date.now())}`].filter(Boolean).join(" · ")}</small>
             </div>
-            <EtiquetteTel texte={s.label} hex={s.hex} de={lead.name} fleche onClick={() => ouvrirFeuille("etiquette", lead.id)} />
+            <EtiquetteTel texte={s.label} hex={s.hex} de={lead.name} fleche onClick={(b) => ouvrirFeuille("etiquette", lead.id, b)} />
           </div>
         </header>
         <div className="tel-corps">

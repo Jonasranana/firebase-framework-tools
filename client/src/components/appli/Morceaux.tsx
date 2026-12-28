@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, Clock, UserRound } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock } from "lucide-react";
 import { ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { nomCourt, teinte } from "@/lib/etiquetteTel";
 import { estPerdu, quandAppeler, type Appel } from "@/lib/fileAppel";
@@ -28,10 +28,10 @@ export const WhatsAppPlein = ({ taille = 27 }: { taille?: number }) => (
   </svg>
 );
 
-export const EtiquetteTel = ({ texte, hex, onClick, fleche, de }: { texte: string; hex?: string; onClick?: () => void; /** Montre qu'on peut la changer (fiche). */ fleche?: boolean; de?: string }) => {
+export const EtiquetteTel = ({ texte, hex, onClick, fleche, de }: { texte: string; hex?: string; onClick?: (bouton: Element) => void; /** Montre qu'on peut la changer (fiche). */ fleche?: boolean; de?: string }) => {
   const t = nomCourt(texte) || "Étiquette";
   return onClick ? (
-    <button type="button" data-etiquette-client="" onClick={onClick} aria-label={`Étiquette${de ? ` de ${de}` : ""} : ${texte || "aucune"}`} className="tel-et" style={teinte(texte ? hex : undefined)}>
+    <button type="button" data-etiquette-client="" onClick={(e) => onClick(e.currentTarget)} aria-label={`Étiquette${de ? ` de ${de}` : ""} : ${texte || "aucune"}`} className="tel-et" style={teinte(texte ? hex : undefined)}>
       <span>{t}</span>
       {fleche && <ChevronDown size={13} strokeWidth={2.6} className="shrink-0" />}
     </button>
@@ -107,14 +107,11 @@ export const HeureAppel = ({ a }: { a: Appel }) => {
     </span>
   );
 };
-/** La même colonne pour un chantier : l'heure se change dans sa fiche. */
-export const HeureChantier = ({ heure }: { heure: string }) => <span className={`tel-heure ${heure ? "" : "sans"}`}>{heure || "Sans heure"}</span>;
-
 /** « Klein ? » reste sur la même ligne (espace insécable du français). */
 const insecable = (t: ReactNode) => (typeof t === "string" ? t.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : t);
 
 /** La carte d'un client, la même dans tous les tableaux. `aller` : ce que fait le bouton à droite du nom ; `coin` le remplace. */
-export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, coin, aller = "Fiche", nonLu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactElement<{ onClick?: () => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; coin?: ReactNode; aller?: string; nonLu?: boolean; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
+export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, coin, aller = "Fiche", nonLu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactElement<{ onClick?: (b: Element) => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; coin?: ReactNode; aller?: string; nonLu?: boolean; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
   // Une bande de boutons seulement s'il y a quelque chose à y toucher ; sinon l'étiquette reste sous le nom.
   const bande = !!droite || !!etiquette?.props.onClick;
   return (
@@ -167,7 +164,7 @@ export const LigneClient = memo(function LigneClient({ l, neuf = false, agenda, 
     <LigneTel
       data-client-ligne={l.id}
       nom={l.name || "Sans nom"}
-      etiquette={<EtiquetteTel texte={s.label} hex={s.hex} de={l.name} fleche onClick={() => ouvrirFeuille("etiquette", l.id)} />}
+      etiquette={<EtiquetteTel texte={s.label} hex={s.hex} de={l.name} fleche onClick={(b) => ouvrirFeuille("etiquette", l.id, b)} />}
       infos={
         <>
           {bref && <span>{bref}</span>}
@@ -181,46 +178,6 @@ export const LigneClient = memo(function LigneClient({ l, neuf = false, agenda, 
     />
   );
 });
-
-/** Le premier client à appeler, en grand : « Appeler », ou n'importe où ailleurs pour ouvrir sa fiche. */
-export const TeteClient = ({ a, note }: { a: Appel; note?: string }) => {
-  const { l } = a;
-  const nom = l.name || "Sans nom";
-  const tel = telHref(l.phone);
-  return (
-    <>
-      <button type="button" className="tel-partout" onClick={() => ouvrirClient(l.id)} aria-label={`Ouvrir ${nom}`} />
-      <p className="tel-premier">À appeler en premier</p>
-      <h2 className={`tel-nom ${nom.length > 19 ? "long" : ""}`}>{nom}</h2>
-      <p className="tel-sous">{[enBref(l), note ?? phraseAppel(a)].filter(Boolean).join(" · ")}</p>
-      <div className="tel-actions">
-        {tel ? (
-          <a href={tel} data-client={l.id} className="tel-go appel">
-            <Combine taille={19} /> Appeler
-          </a>
-        ) : (
-          <button type="button" className="tel-go sans" onClick={() => ouvrirFeuille("dossier", l.id)}>
-            Ajouter son numéro
-          </button>
-        )}
-        <button type="button" className="tel-go blanc" onClick={() => ouvrirClient(l.id)}>
-          <UserRound size={19} strokeWidth={2.1} /> Voir la fiche
-        </button>
-      </div>
-    </>
-  );
-};
-
-/** Écran vide, quand tout est fait. */
-export const Fini = ({ children }: { children: ReactNode }) => (
-  <div className="tel-fini">
-    <i>
-      <Check size={34} strokeWidth={2.6} />
-    </i>
-    <span className="tel-nom">C'est fait !</span>
-    <div className="tel-sous">{children}</div>
-  </div>
-);
 
 export const Rien = ({ children, court }: { children: ReactNode; court?: boolean }) => <p className={`tel-rien ${court ? "court" : ""}`}>{children}</p>;
 

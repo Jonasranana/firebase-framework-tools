@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import BrandLoader from "@/components/BrandLoader";
 import { aGarde, garder, useGarde } from "@/lib/garde";
 import { AlertTriangle, Check, Clock, Lightbulb, RefreshCw, Search } from "lucide-react";
-import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
+import { BarrePage, RangeeBarre, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { sansAccent } from "@/lib/chercherClients";
 
@@ -127,6 +127,7 @@ export default function Automatismes() {
   return (
     <div data-automatismes="">
       <BarrePage>
+        <RangeeBarre>
         <Onglets<Filtre>
           items={[
             { id: "tous", label: <>Tous {d && n(taches.length)}</> },
@@ -138,6 +139,7 @@ export default function Automatismes() {
           actif={filtre}
           onChange={setFiltre}
         />
+        </RangeeBarre>
         <div className="ml-auto flex w-full items-center gap-1.5 sm:w-auto">
           {filtre !== "idees" && (
             <label className="flex h-9 flex-1 items-center gap-2 rounded-lg bg-[#f4f6fa] px-3 sm:w-64">

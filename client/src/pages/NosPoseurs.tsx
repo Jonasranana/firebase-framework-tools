@@ -268,7 +268,7 @@ export default function NosPoseurs({
         ))}
         <button onClick={() => setEdite("nouveau")} data-ajouter-poseur="" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-[#1f4b7f] hover:bg-[#edf2f8]"><Plus size={14} /> Ajouter un poseur</button>
         <button onClick={() => setAppli(true)} data-voir-appli="" className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#c5d4e6] px-3 py-1.5 text-[13px] font-bold text-[#1f4b7f] hover:bg-[#edf2f8] max-sm:ml-0 max-sm:w-full max-sm:justify-center"><Smartphone size={15} /> Application du poseur</button>
-        <button onClick={() => setAjout(true)} data-ajouter-clients="" className="inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] px-3 py-1.5 text-[13px] font-bold text-white hover:bg-[#ea580c] max-sm:w-full max-sm:justify-center"><UserPlus size={15} /> Ajouter des clients</button>
+        <button onClick={() => setAjout(true)} data-ajouter-clients="" className="inline-flex items-center gap-1.5 rounded-lg bg-[#f97316] px-3 py-1.5 text-[13px] font-bold text-white hover:bg-[#ea580c] max-sm:w-full max-sm:justify-center"><UserPlus size={15} /> <span className="max-sm:hidden">Ajouter des clients</span><span className="sm:hidden">Clients</span></button>
       </BarrePage>
 
       {edite && (
