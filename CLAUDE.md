@@ -1719,13 +1719,19 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - « Range le Kbis » de Jonas. Kbis à jour au 24/12/2026, avec les pompes à chaleur, déposé sur la ligne `kbis-nouveau`. Avis « à revoir » : le greffe attend encore la preuve de l'inscription comme artisan. L'étape sera cochée avec un Kbis sans cette condition. Copies et fichier chiffré retirés.
 
-### 2026-12-28 — Appli : les cinq pages refaites d'après les maquettes choisies, barre du bas bleu nuit (préparé, pas en ligne)
+### 2026-12-28 — Appli : les cinq pages refaites d'après les maquettes choisies, barre du bas bleu nuit (en ligne)
 
-- Maquettes choisies par Jonas : Clients C1-B, fiche F-A, Planning P-A, Notifs N-A, Menu M-A ; haut et bas : L1. Téléphone et tablette seulement. Design gelé pendant la vérification Apple : à mettre en ligne seulement avec son go.
+- Maquettes choisies par Jonas : Clients C1-B, fiche F-A, Planning P-A, Notifs N-A, Menu M-A ; haut et bas : L1. Téléphone et tablette seulement. Mis en ligne avant la réponse d'Apple, avec son accord.
 - **Une seule carte partout** (`LigneTel` dans `components/appli/Morceaux.tsx`) : Clients, Planning, Notifs, BETS, PRAIMY, Suivi des poses, chantiers. En haut le nom, et à droite quand l'appeler (et « Rappelé ») ; un trait ; trois cases : l'étiquette (un point et un mot de sa couleur, **jamais de fond de couleur**, nouveau lead compris), « Fiche », « Appeler ». Le nom du premier groupe n'est plus répété sous le grand titre ; les titres de groupe ne restent plus collés en haut.
 - **Fiche** (`Fiche.tsx`) : ses infos en quatre petites cases (Contact, Maison, Revenus, Chantier), on touche pour corriger ; « Suivi » sur une ligne : groupe, étape, date d'arrivée et fiche complète sont dans sa feuille.
 - **Planning** : « En retard » d'abord, trait rouge « Maintenant », puis la suite. Retirés : la ligne « N nouveaux leads à appeler » (ils sont dans Clients) et le titre du jour quand c'est aujourd'hui.
 - **Notifs** : « À voir », puis « Déjà vu » dans une seule liste ; loupe en haut. **Menu** : une explication sous chaque page (`sousNom`), réglages en bas.
 - **Haut et barre du bas** : bleu nuit, tout droits (**arrondis refusés par Jonas**, `.tel-coins` retiré), toujours collés aux bords. Le vrai logo d'IP5 en transparence (`assets/logo-symbole.svg`, tracé de `pages/ip5-logo.ts`, jamais redessiné de mémoire), en haut à droite et en bas à gauche ; force du logo : `opacity: .09` dans `crm-telephone.css` (0,17 trop visible pour Jonas).
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; 360, 390 et 412 px, clair et sombre, iPad ; gestes, retours, étiquette, rappel, « Rappelé », appel, commentaires, Gmail, avis Google, téléphone réglé sur un autre pays ; comptes de Carole et Mebarek ; 11 pages du menu, rien ne déborde ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « Mets la nouvelle appli en ligne » de Jonas du 28/12, PR 608, version `dfd86f6`, déploiement n° 727 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Appli : logo en grand dans Clients, dégradé lumineux sur les autres pages (préparé, pas en ligne)
+
+- Choix de Jonas sur maquettes : « T1 » pour Clients seulement (le vrai logo en grand, son sommet en haut, sa base dans la barre du bas), « F1 » partout ailleurs (dégradé qui s'éclaire vers la droite en haut, vers la gauche en bas). La barre du bas suit la page ouverte. Taille des bandeaux inchangée. `client/src/crm-telephone.css` seulement ; téléphone et tablette.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK ; 360, 390 et 412 px, clair et sombre, iPad ; gestes, 18 pages, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : branche seulement, en attente du go de Jonas.
