@@ -1668,9 +1668,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, 82 tests, chaque moment d'appel contrôlé dans l'appli et dans le mail.
 - Statut : « Mets le message en ligne » de Jonas du 28/12, PR 603, version `7b7d3db`, déploiement n° 722 réussi, message relu sur le vrai site avec l'accès démo. À confirmer avec PRAIMY : « jusqu'à 100 % » avec la prime CEE seule.
 
-### 2026-12-28 — Appli : page du mail façon Gmail, écrans qui ne sautent plus (préparé, pas en ligne)
+### 2026-12-28 — Appli : page du mail façon Gmail, écrans qui ne sautent plus
 
 - Demande de Jonas (vidéo de son téléphone). **Mail** (`components/appli/MailTel.tsx`, nouveau ; `LeadChat.tsx`) : À, De, une ligne de modèles qu'on fait glisser sur le côté, Objet, puis le message sur le reste de l'écran ; trombone et « Envoyer » en haut ; client sans adresse : on la tape sur la ligne « À » ; aperçu d'un mail libre à la demande. Même envoi et mêmes modèles qu'avant. Ordinateur inchangé.
 - **Sauts corrigés** : dans WhatsApp, « Envoyer la brochure en PDF » arrivait une seconde après et poussait la feuille (la ligne est là tout de suite, `Feuilles.tsx`) ; le fond gris disparaissait d'un coup à la fermeture de toutes les feuilles (`tel-efface`, `crm-telephone.css`) ; les noms des modèles sont gardés sur l'appareil (`crm-modeles-mail`) et chargés dès l'ouverture d'une fiche.
 - Vérifié (fiches fictives, aucun vrai mail) : tsc 0 erreur, build OK, 82 tests ; 360 sombre, 412 px et iPad : positions mesurées avant et après chargement, envoi, fichier joint, adresse ajoutée ; gestes et écrans de l'appli ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; accès démo. Non vérifié : un vrai téléphone.
-- Statut : en attente du go de Jonas.
+- Statut : « Mets en ligne » de Jonas du 28/12, PR 604, version `9f26375`, déploiement n° 723 réussi, contrôlé sur le vrai site avec l'accès démo.
