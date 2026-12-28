@@ -42,22 +42,19 @@ const NOMS: [EcranTel, string][] = [
 
 export default function BarreTel({ actif, nonLues, onChoisir, onAjouter }: { actif: EcranTel; nonLues: number; onChoisir: (e: EcranTel) => void; onAjouter: () => void }) {
   return (
-    <>
-      <div aria-hidden className="tel-fondu-bas" />
-      <nav className="tel-barre" aria-label="Écrans">
-        {NOMS.map(([k, t], i) => [
-          i === 2 && (
-            <button key="plus" type="button" onClick={onAjouter} aria-label="Ajouter" className="plus">
-              <Plus size={26} strokeWidth={2.3} />
-            </button>
-          ),
-          <button key={k} type="button" data-onglet={k} onClick={() => onChoisir(k)} aria-current={actif === k ? "page" : undefined} aria-label={k === "notifs" && nonLues ? `${t}, ${nonLues} non lue${nonLues > 1 ? "s" : ""}` : t}>
-            {ICONES[k][actif === k ? 1 : 0]}
-            {t}
-            {k === "notifs" && nonLues > 0 && <em>{nonLues > 99 ? "99+" : nonLues}</em>}
-          </button>,
-        ])}
-      </nav>
-    </>
+    <nav className="tel-barre" aria-label="Écrans">
+      {NOMS.map(([k, t], i) => [
+        i === 2 && (
+          <button key="plus" type="button" onClick={onAjouter} aria-label="Ajouter" className="plus">
+            <Plus size={26} strokeWidth={2.3} />
+          </button>
+        ),
+        <button key={k} type="button" data-onglet={k} onClick={() => onChoisir(k)} aria-current={actif === k ? "page" : undefined} aria-label={k === "notifs" && nonLues ? `${t}, ${nonLues} non lue${nonLues > 1 ? "s" : ""}` : t}>
+          {ICONES[k][actif === k ? 1 : 0]}
+          {t}
+          {k === "notifs" && nonLues > 0 && <em>{nonLues > 99 ? "99+" : nonLues}</em>}
+        </button>,
+      ])}
+    </nav>
   );
 }

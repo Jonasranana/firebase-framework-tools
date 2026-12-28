@@ -1,12 +1,13 @@
 import { startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { EcranVisible } from "@/components/appli/Ecran";
 import MontreGlisser, { aGlisse } from "@/components/appli/Glisser";
 import { lireTel, majTel, useTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Écran à onglets de l'appli (modèle « P1 », Jonas, 28/12) : le nom de l'écran, puis ses onglets en boutons ; on glisse
-// aussi le doigt de l'un à l'autre (défilement du téléphone, donc fluide). Chaque onglet garde sa hauteur de lecture. Utilisé par Clients, Planning, Notifs, Menu,
+// aussi le doigt de l'un à l'autre (défilement du téléphone, donc fluide). Sans titre (Clients), les onglets sont eux-mêmes
+// le titre, en grand sur une ligne. Chaque onglet garde sa hauteur de lecture. Utilisé par Clients, Planning, Notifs, Menu,
 // PRAIMY, BETS et les tableaux ajoutés : à réutiliser pour tout nouvel écran à onglets.
 // ─────────────────────────────────────────────────────────────────────────
 export type PageTel = {
@@ -50,6 +51,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
   const i = Math.max(0, pages.findIndex((p) => p.k === page));
   const actuel = useRef(i);
   actuel.current = i;
+  const grand = titre === undefined; // Clients : les noms des groupes en grand, à la place du titre
   const cles = pages.map((p) => p.k).join("|");
   const dessinees = useRef(new Set<string>());
   for (const n of [i - 1, i, i + 1]) if (pages[n]) dessinees.current.add(pages[n].k);
@@ -72,18 +74,19 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
     const p = places.current;
     const x = Math.min(l.length - 1, Math.max(0, c.scrollLeft / (c.clientWidth || 1)));
     const n = Math.floor(x);
+    if (grand) for (let k = 0; k < l.length; k++) l[k].style.setProperty("--o", String(1 - Math.min(1, Math.abs(x - k)) * 0.45));
     b.scrollLeft = (p[n] ?? 0) + ((p[n + 1] ?? p[n] ?? 0) - (p[n] ?? 0)) * (x - n);
-  }, []);
+  }, [grand]);
 
   const doigt = useRef(0);
   const placer = useCallback(() => {
     const c = cadre.current;
     const b = bande.current;
     if (!c || !b) return;
-    places.current = Array.from(b.children as unknown as HTMLElement[], (e) => Math.max(0, e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2));
+    places.current = Array.from(b.children as unknown as HTMLElement[], (e) => (grand ? e.offsetLeft - 20 : Math.max(0, e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2)));
     c.scrollLeft = actuel.current * c.clientWidth;
     suivre();
-  }, [suivre]);
+  }, [suivre, grand]);
   // Au départ, quand la liste des onglets change ou quand le téléphone tourne : on reste sur le même onglet.
   useLayoutEffect(placer, [placer, cles]);
   useEffect(() => {
@@ -159,7 +162,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
         )}
         {(titre === undefined || pages.length > 1) && (
           <div className="tel-rangee">
-            <div ref={bande} role="tablist" aria-label={nom} className={`tel-onglets ${titre !== undefined && pages.length < 4 ? "egal" : titre === undefined && pages.length > 4 ? "deux" : ""}`}>
+            <div ref={bande} role="tablist" aria-label={nom} className={`tel-onglets ${grand ? "grand" : pages.length < 4 ? "egal" : ""}`}>
               {pages.map((p, n) => (
                 <button key={p.k} role="tab" data-onglet-page={p.k} aria-selected={n === i} onClick={() => choisir(p.k, n)}>
                   {p.t}
@@ -167,7 +170,12 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
                 </button>
               ))}
             </div>
-            {titre === undefined && droite}
+            {grand && i < pages.length - 1 && (
+              <button type="button" tabIndex={-1} aria-label="Page suivante" onClick={() => choisir(pages[i + 1].k, i + 1)} className="tel-suivante">
+                <ChevronRight size={19} strokeWidth={2.4} />
+              </button>
+            )}
+            {grand && droite}
           </div>
         )}
         {sous}

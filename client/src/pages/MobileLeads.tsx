@@ -3,19 +3,19 @@ import { ChevronDown, X } from "lucide-react";
 import { Ecran } from "@/components/appli/Ecran";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import Planning from "@/components/appli/Planning";
-import { LigneClient, ListeTel, Rien, Section, phraseAppel } from "@/components/appli/Morceaux";
+import { LigneClient, ListeTel, Rien, phraseAppel } from "@/components/appli/Morceaux";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import { raisonARanger } from "@/lib/aRanger";
 import { ATTRIBUE_KEY } from "@/lib/crmColumns";
 import type { Lead } from "@/lib/crm";
-import { nomCourt } from "@/lib/etiquetteTel";
-import { equipe, fileAppel, moiDans, nouveauxLeads, type Appel, type FileAppel } from "@/lib/fileAppel";
+import { nomCourt, teinte } from "@/lib/etiquetteTel";
+import { equipe, fileAppel, moiDans, nouveauxLeads } from "@/lib/fileAppel";
 import { repos } from "@/lib/pageAPart";
 import { majTel, retourMenu, useTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Pac Pac dans l'appli (téléphone et tablette). Deux écrans, choisis dans la barre du bas :
-//  - Clients : les nouveaux leads d'abord, en grand (demande de Jonas du 27/12), puis un onglet par groupe ;
+//  - Clients : les noms des groupes en haut, et les groupes l'un sous l'autre dans le même ordre (Jonas, 28/12) ;
 //  - Planning : qui appeler, heure par heure, puis les chantiers (components/appli/Planning.tsx).
 // Les deux restent prêts : passer de l'un à l'autre ne recharge rien. Les mêmes écrans servent à BETS et aux tableaux
 // ajoutés (un onglet par groupe). La fiche s'ouvre par-dessus (components/ClientHote.tsx), les feuilles du bas sont
@@ -131,8 +131,6 @@ export default function MobileLeads(props: Props) {
   );
 }
 
-// ── Clients ─────────────────────────────────────────────────────────────────────────────────
-const VIDE: FileAppel = { maintenant: [], ensuite: [], plusTard: [] };
 
 const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf, all, query, trouves, onQuery, alerte, moi, now, aRanger }: Props & { moi: string; now: number; aRanger: { l: Lead; r: string }[] }) {
   const groupe = useTel((e) => e.groupe);
@@ -154,8 +152,7 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
   const pourMebarek = /^meba/i.test(moi) && groups.some((g) => g.id === "mebarek");
   const accueil = !pacpac ? "" : pourMebarek ? "mebarek" : "nouveaux";
   const neufs = useMemo(() => (pacpac ? nouveauxLeads(all, now) : []), [pacpac, all, now]);
-  const siens = useMemo(() => (pourMebarek ? fileAppel(all, now, moi) : VIDE), [pourMebarek, all, now, moi]);
-  const aAppeler = useMemo(() => (pourMebarek ? [...siens.maintenant, ...siens.ensuite] : neufs), [pourMebarek, siens, neufs]);
+  const neufDe = useMemo(() => new Map(neufs.map((a) => [a.l.id, a])), [neufs]);
 
   const premier = groups.find((g) => parGroupe.get(g.id)?.length)?.id ?? groups[0]?.id ?? "";
   const [page, setPage] = useState(accueil);
@@ -176,64 +173,41 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
       Clients de {equipe().find((p) => p.key === clientsDe)?.label ?? clientsDe} <X size={16} strokeWidth={2.4} />
     </button>
   );
-  const ligneNeuf = (a: Appel) => <LigneClient key={a.l.id} l={a.l} neuf minute={now} texte={a.quand === "libre" ? undefined : maj(phraseAppel(a, now))} />;
-  const ligneClient = (x: Lead) => <LigneClient key={x.id} l={x} minute={x.rappelLe ? now : 0} />;
-
-  const pageGroupe = (g: Groupe): PageTel => {
-    const l = parGroupe.get(g.id) ?? [];
-    if (pacpac && g.id === "nouveaux") {
-      const aVoir = new Set(neufs.map((a) => a.l.id));
-      const vus = l.filter((x) => !aVoir.has(x.id));
-      return {
-        k: g.id,
-        t: nomCourt(g.title),
-        n: neufs.length,
-        contenu: () => (
-          <>
-            {!pourMebarek && alerte}
-            {filtre}
-            {neufs.length > 0 && (
-              <>
-                <Section>Pas encore appelés</Section>
-                <ListeTel liste={neufs} ligne={ligneNeuf} />
-              </>
-            )}
-            {!neufs.length && vus.length > 0 && <Rien court>Tous les nouveaux leads sont appelés.</Rien>}
-            {vus.length > 0 && (
-              <>
-                <Section nombre={vus.length}>Déjà appelés</Section>
-                <ListeTel liste={vus} ligne={ligneClient} />
-              </>
-            )}
-            {!neufs.length && !vus.length && <Rien>Aucun nouveau lead.</Rien>}
-          </>
-        ),
-      };
-    }
-    const lesSiens = pourMebarek && g.id === "mebarek";
-    // Ses trois prochains appels d'abord, puis tout son groupe.
-    const aFaire = lesSiens ? aAppeler.slice(0, 3) : [];
-    return {
-      k: g.id,
-      t: nomCourt(g.title),
-      n: l.length,
-      contenu: () => (
-        <>
-          {lesSiens && alerte}
-          {filtre}
-          {aFaire.length > 0 && (
-            <>
-              <Section>À appeler en premier</Section>
-              <ListeTel liste={aFaire} ligne={(a) => ligneClient(a.l)} />
-              <Section nombre={l.length}>Tous vos clients</Section>
-            </>
-          )}
-          {l.length ? <ListeTel liste={l} ligne={ligneClient} /> : <Rien>Aucun client ici.</Rien>}
-        </>
-      ),
-    };
-  };
   const visibles = groups.filter((g) => (parGroupe.get(g.id)?.length ?? 0) > 0 || g.id === pageVue || g.id === accueil);
+  const suite = [...visibles.filter((g) => g.id === accueil), ...visibles.filter((g) => g.id !== accueil && !estTest(g)), ...visibles.filter(estTest)];
+  const ligneClient = (x: Lead) => {
+    const a = neufDe.get(x.id);
+    if (a) return <LigneClient key={x.id} l={x} neuf minute={now} texte={a.quand === "libre" ? undefined : maj(phraseAppel(a, now))} />;
+    return <LigneClient key={x.id} l={x} minute={x.rappelLe ? now : 0} />;
+  };
+  const ligne = (x: Lead | Groupe) =>
+    "title" in x ? (
+      <li key={`groupe-${x.id}`} className="tel-groupe" data-groupe={x.id} style={teinte(x.color)}>
+        <i />
+        {nomCourt(x.title)} <small>{parGroupe.get(x.id)?.length ?? 0}</small>
+      </li>
+    ) : (
+      ligneClient(x)
+    );
+
+  // Les groupes l'un sous l'autre, dans l'ordre des noms du haut (Jonas, 28/12) : l'onglet choisi, puis les suivants en
+  // descendant. L'ordre des appels, lui, est dans Planning.
+  const pageGroupe = (g: Groupe): PageTel => ({
+    k: g.id,
+    t: nomCourt(g.title),
+    n: parGroupe.get(g.id)?.length ?? 0,
+    contenu: () => {
+      const l = suite.slice(suite.indexOf(g)).flatMap((x): (Lead | Groupe)[] => [x, ...(parGroupe.get(x.id) ?? [])]);
+      return (
+        <>
+          {g.id === accueil && alerte}
+          {filtre}
+          {!parGroupe.get(g.id)?.length && <Rien court>{g.id === "nouveaux" ? "Aucun nouveau lead." : "Aucun client dans ce groupe."}</Rien>}
+          <ListeTel liste={l} ligne={ligne} />
+        </>
+      );
+    },
+  });
   const pages: PageTel[] = [
     ...(recherche
       ? [
@@ -251,9 +225,9 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
           },
         ]
       : []),
-    ...[...visibles.filter((g) => g.id === accueil), ...visibles.filter((g) => g.id !== accueil && !estTest(g))].map(pageGroupe),
+    ...suite.filter((g) => !estTest(g)).map(pageGroupe),
     ...(aRanger.length || page === "ranger" ? [{ k: "ranger", t: "À ranger", n: aRanger.length, contenu: () => (aRanger.length ? <ListeTel liste={aRanger} ligne={({ l, r }) => <LigneClient key={l.id} l={l} texte={r} />} /> : <Rien>Tout est rangé.</Rien>) }] : []),
-    ...visibles.filter(estTest).map(pageGroupe),
+    ...suite.filter(estTest).map(pageGroupe),
   ];
 
   return (

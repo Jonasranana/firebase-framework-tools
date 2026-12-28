@@ -1645,3 +1645,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, page de l'article à 390 et 1440 px, aucune erreur, rien ne déborde.
 - Statut : « go mets en ligne l'article et la correction » de Jonas du 28/12, PR 598, version `ac5d8cd`, déploiement n° 717 réussi, contrôlé sur le vrai site (téléphone et ordinateur).
 - Même jour, demande de Jonas : photo de couverture remplacée par la photo Pexels « pompe à chaleur au jardin » déjà utilisée sur /pac (libre de droits, « Photo d'illustration »). **Pour les prochains articles : pas de photo de chantier envoyée par l'équipe, prendre une belle photo libre de droits.**
+
+### 2026-12-28 — Appli : noms des groupes comme avant, groupes à la suite, barre collée en bas (préparé, pas en ligne)
+
+- Retours de Jonas après la mise en ligne du modèle P1. **Clients** (`MobileLeads.tsx`, `Pages.tsx`) : les noms des groupes de nouveau en grand sur une seule ligne, tout en haut (les deux rangées de boutons sont retirées, refusées). Dessous, les groupes l'un sous l'autre dans le même ordre : Nouveaux leads, Anciens clients LED… (le nom du groupe reste en haut pendant qu'on le lit). Plus de « Pas encore appelés / Déjà appelés » : **l'ordre des appels est dans Planning, pas dans Clients**.
+- **Barre du bas** (`Barre.tsx`, `crm-telephone.css`) : collée en bas, sur toute la largeur, pleine, **plus flottante**.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; ordre des 14 groupes identique en haut et dans la liste (360, 390 sombre, 412 px, iPad) ; gestes, 18 pages, accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.
