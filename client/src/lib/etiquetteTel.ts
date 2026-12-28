@@ -57,12 +57,12 @@ export const nomCourt = (t: string) => {
 
 // ─────────────────────────────────────────────────────────────────────────
 // Étiquettes des clients dans l'appli : des couleurs bien différentes les unes des autres (Jonas, 28/12). Une famille
-// = une teinte : bleu électrique = nouveau lead, bleu = à appeler, violet = à rappeler, orange = à relancer, jaune et brun = pas répondu,
+// = une teinte : bleu indigo doux = nouveau lead, bleu = à appeler, violet = à rappeler, orange = à relancer, jaune et brun = pas répondu,
 // vert = ça avance, turquoise = documents et proposition, rouge et gris = perdu. Reconnues par leur nom : une étiquette
 // ajoutée par l'équipe et pas citée ici garde sa couleur de l'ordinateur. L'ordinateur ne change pas.
 // ─────────────────────────────────────────────────────────────────────────
 const FAMILLES: [RegExp, string][] = [
-  [/^nouveau/, "#4a2bff"],
+  [/^nouveau/, "#4a63d3"],
   [/rappeler \(nrp\)/, "#6b7a00"],
   [/^nrp ?2/, "#8a4b14"],
   [/nrp/, "#c47f00"],

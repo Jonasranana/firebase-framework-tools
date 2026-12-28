@@ -1696,11 +1696,21 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Statut : « oui mets les nouvelles couleurs en ligne » de Jonas du 28/12, PR 605, version `fe68213`, déploiement n° 724 réussi. Contrôlé sur le vrai site avec l'accès démo (téléphone, ordinateur), /pac et accueil : aucune erreur.
 - Branche seulement, à joindre à la prochaine mise en ligne : une étiquette appelée « Nouveau » tout court (celle de l'accès démo) sera aussi en orange plein.
 
-### 2026-12-28 — Appli : lumière sur les clients à rappeler, « Rappelé », « Pas avant » (préparé, pas en ligne)
+### 2026-12-28 — Appli : lumière sur les clients à rappeler, « Rappelé », « Pas avant »
 
 - Demandes de Jonas. **Nouveau lead en bleu électrique** (`#4a2bff`, son choix parmi 3) ; « À relancer » prend l'orange.
 - **Lumière** (`aRappelerLa` dans `lib/fileAppel.ts`, `[data-lumiere]` dans `crm-telephone.css`) : le jour du rappel, à partir de 20 min avant l'heure, la carte a un contour doré qui respire et un point qui scintille (Notifs, Clients, Planning). Pas sur les vieux rappels en retard, sinon tout brillerait. Coupée si le téléphone demande moins d'animations.
 - **« Rappelé »** (`BoutonRappele`, `rappelFait` dans `appli/actions.ts`) : un geste, le rappel est terminé, une ligne dans la discussion, notification vue, annulable ; un rappel reposé à plus tard entre-temps reste. L'étiquette se change sur place dans Notifs et Planning.
 - **« Pas avant demain à 10h »** (`pasAvant` dans `lib/rappel.ts`, seule règle) quand le client a choisi son heure lui-même (`fields.creneauAppel`) : appli (Clients, Planning, Notifs, fiche ; bouton « Appeler » gris jusque-là) et ordinateur (Tableau et Liste, en petit sous le nom).
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; étiquette changée et « Rappelé » dans Notifs et Planning à 390 px clair et sombre et 360 px, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, couleurs présentes, aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « oui mets tout ça en ligne » de Jonas du 28/12, PR 606, version `51c0929`, déploiement n° 725 réussi. Contrôlé sur le vrai site avec l'accès démo : bleu électrique, « Rappelé », Planning, ordinateur, /pac et accueil, aucune erreur ; la lumière et « Pas avant » n'y ont pas de client pour s'afficher (vus seulement avec les fiches fictives).
+
+### 2026-12-28 — Appli : retour partout, planning plus clair, bleu adouci (préparé, pas en ligne)
+
+- Demandes de Jonas. **Arrondi de Clients** : le nom de groupe collé en haut passait par-dessus l'arrondi du bandeau et le coupait net (`.tel-haut` dans `crm-telephone.css`, `z-index`).
+- **Nouveau lead** : bleu indigo doux `#4a63d3` (le bleu électrique faisait mal aux yeux).
+- **Retour** (`AppliTelephone.tsx`, `pile`) : flèche en haut à gauche sur tous les écrans sauf l'accueil Clients ; elle ramène à l'écran d'où l'on vient, comme le bouton retour du téléphone. La barre du bas revient à un écran déjà ouvert, « Clients » remet à zéro. `PagesTel` et le haut des pages simples l'affichent seuls (`recul`) : rien à faire pour un nouvel écran, appeler `reculer()` au besoin.
+- **Boutons qui mènent au bon endroit** : fiche → Maison, Revenus ou Suivi ouvre la feuille sur cette partie ; Chantier ouvre les dates de pré-visite et de pose (avant : la fiche complète) ; « Répondre » et « + → Commentaire » ouvrent la case pour écrire ; la notification « Demain : 2 poses » ouvre le planning sur ce jour-là ; « nouveaux leads à appeler » ouvre toujours ce groupe.
+- **Planning** (`Planning.tsx`) : sous chaque jour, le nombre de choses à faire (au lieu des points) ; les retards à part, « À rattraper » ; icône par type ; « Maintenant » écrit sur le trait rouge ; bouton « Aujourd'hui » quand on regarde un autre jour.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; environ 50 trajets contrôlés sur 390 px clair et sombre et 360 px (bon écran, flèche présente, retour au bon endroit, avec la flèche et le retour du téléphone), 11 pages du menu, rien ne déborde ; Pac Pac Tableau et Liste sur ordinateur, couleurs présentes ; aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : branche seulement, en attente du go de Jonas.

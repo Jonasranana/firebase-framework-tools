@@ -100,7 +100,7 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
             </button>
           )}
           {ecrit && n.leadId ? (
-            <button type="button" className="tel-quand info" onClick={ouvrir}>
+            <button type="button" className="tel-quand info" onClick={() => (vu(n), ouvrirClient(n.leadId, { bulle: true, ecrire: true }))}>
               Répondre
             </button>
           ) : (

@@ -8,7 +8,6 @@ import { BoutonAppel, EtiquetteTel, LigneTel, ListeTel } from "@/components/appl
 import { BoutonChercher } from "@/components/appli/Chercher";
 import { teinte } from "@/lib/etiquetteTel";
 import { quandAppeler } from "@/lib/fileAppel";
-import { retourMenu } from "@/lib/telephone";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
@@ -284,7 +283,6 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
         <PagesTel
           nom="Suivi des poses"
           titre={entete}
-          onRetour={retourMenu}
           droite={<BoutonChercher email={email} ici={{ titre: "Suivi des poses", trouver: (t) => dossiers.filter((d) => `${d.nom} ${d.ville} ${d.cp} ${d.ref}`.toLowerCase().includes(t.toLowerCase())).slice(0, 12).map(ligne) }} />}
           pages={pages}
           page={pages.some((p) => p.k === page) ? page : pages[0].k}
