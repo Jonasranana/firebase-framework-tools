@@ -13,13 +13,13 @@ test("message : prénom, brochure, question ou heure choisie", () => {
   const matin = new Date("2026-12-28T09:00:00Z");
   const t = texteBienvenue({ nom: "Marie Test", now: matin });
   assert.match(t, /^Bonjour Marie 👋/);
-  assert.ok(t.includes(BROCHURE) && t.includes("prime CEE") && !/MaPrime|20\d\d/.test(t) && t.includes("jusqu'à 100 %*, selon vos revenus") && t.includes("dans la journée") && t.includes("06 95 92 04 09"));
+  assert.ok(t.includes(BROCHURE) && t.includes("prime CEE") && !/MaPrime|20\d\d/.test(t) && t.includes("jusqu'à 100 %* grâce à la prime CEE, selon vos revenus") && t.includes("dans la journée") && t.includes("06 95 92 04 09"));
   // Le soir et le dimanche, on ne promet pas un appel dans la journée.
   for (const d of ["2026-12-28T17:30:00Z", "2026-12-27T09:00:00Z"]) assert.ok(texteBienvenue({ now: new Date(d) }).includes("très vite"));
   assert.match(texteBienvenue({ nom: "" }), /^Bonjour 👋/);
   const r = texteBienvenue({ nom: "Marie", creneau: { ymd: "2026-12-29", heure: "14:30", texte: "demain à 14 h 30" } });
-  assert.ok(r.includes("mardi 29 décembre à 14 h 30") && !r.includes("arrange mieux"));
-  assert.ok(texteBienvenue({ creneau: { texte: "dès que possible" } }).includes("arrange mieux"));
+  assert.ok(r.includes("mardi 29 décembre à 14 h 30"));
+  assert.match(texteBienvenue({ creneau: { texte: "dès que possible" } }), /dans la journée|très vite/);
 });
 
 test("message : le moment demandé par le client", () => {

@@ -43,16 +43,12 @@ const quandCarole = ({ creneau, souhait, now }) => {
 
 function texteBienvenue({ nom = "", creneau = null, souhait = "", now } = {}) {
   const prenom = prenomDe(nom);
-  const rdv = creneau?.ymd && creneau?.heure;
   return [
     `Bonjour${prenom ? ` ${prenom}` : ""} 👋`,
-    "C'est *IP5 Énergie*. Merci pour votre demande !",
-    "Bonne nouvelle : grâce à la *prime CEE*, votre pompe à chaleur peut être financée *jusqu'à 100 %*, selon vos revenus et votre maison ✅",
-    "On s'occupe de tout, et *toute la démarche est gratuite*.",
-    `Voici un exemple de pompe à chaleur qu'on installe 👇\n${BROCHURE}`,
-    `📞 Carole, votre conseillère, vous appelle ${quandCarole({ creneau, souhait, now })} pour vérifier vos aides avec vous. 5 minutes suffisent.`,
-    `Voici son numéro, pour la reconnaître :\n*06 95 92 04 09*`,
-    rdv ? "À bientôt 😊" : "Un moment vous arrange mieux ? Répondez simplement à ce message 😊",
+    `D'après vos réponses, vous pourriez bénéficier de cette pompe à chaleur, financée *jusqu'à 100 %* grâce à la prime CEE, selon vos revenus 👇\n${BROCHURE}`,
+    "L'étude, la pré-visite et le dossier : *tout est gratuit* ✅",
+    `📞 Carole vous appelle ${quandCarole({ creneau, souhait, now })} pour confirmer tout ça et parler de la suite de votre projet.\nSon numéro : *06 95 92 04 09*`,
+    "À bientôt,\nIP5 Énergie",
   ].join("\n\n");
 }
 

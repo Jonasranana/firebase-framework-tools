@@ -127,13 +127,10 @@ export function motsPour(l: Lead, email: string): Mot[] {
     aide: bienvenueEnvoyee(l) ? "Déjà envoyé" : "Déjà écrit, avec la brochure",
     texte: [
       `${b} 👋`,
-      `${moi ? `C'est ${moi}, d'*IP5 Énergie*` : "C'est *IP5 Énergie*"}. Merci pour votre demande !`,
-      "Bonne nouvelle : grâce à la *prime CEE*, votre pompe à chaleur peut être financée *jusqu'à 100 %*, selon vos revenus et votre maison ✅",
-      "On s'occupe de tout, et *toute la démarche est gratuite*.",
-      `Voici un exemple de pompe à chaleur qu'on installe 👇\n${BROCHURE}`,
-      `📞 ${carole ? "Je vous appelle" : "Carole, votre conseillère, vous appelle"} ${convenu || `*${paris.getDay() && paris.getHours() < 17 ? "dans la journée" : "très vite"}*`} pour vérifier vos aides avec vous. 5 minutes suffisent.`,
-      `Voici ${carole ? "mon" : "son"} numéro, pour ${carole ? "me" : "la"} reconnaître :\n*06 95 92 04 09*`,
-      convenu ? "À bientôt 😊" : "Un moment vous arrange mieux ? Répondez simplement à ce message 😊",
+      `D'après vos réponses, vous pourriez bénéficier de cette pompe à chaleur, financée *jusqu'à 100 %* grâce à la prime CEE, selon vos revenus 👇\n${BROCHURE}`,
+      "L'étude, la pré-visite et le dossier : *tout est gratuit* ✅",
+      `📞 ${carole ? "Je vous appelle" : "Carole vous appelle"} ${convenu || `*${paris.getDay() && paris.getHours() < 17 ? "dans la journée" : "très vite"}*`} pour confirmer tout ça et parler de la suite de votre projet.\n${carole ? "Mon" : "Son"} numéro : *06 95 92 04 09*`,
+      `À bientôt,\n${moi ? `${moi}, ` : ""}IP5 Énergie`,
     ].join("\n\n"),
     trace: "💬 WhatsApp : « Message de bienvenue »",
   };
