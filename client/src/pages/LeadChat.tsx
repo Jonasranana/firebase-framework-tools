@@ -6,6 +6,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { nomCourt } from "@/lib/etiquetteTel";
 import { memberName } from "@/lib/crmTeam";
 import Fil from "@/components/appli/Fil";
+import { LogoGmail } from "@/components/appli/Logos";
+import MailTel from "@/components/appli/MailTel";
 import { useRetour } from "@/lib/telephone";
 import { LieuxClient } from "@/components/NomClient";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -13,7 +15,7 @@ import { APPEL_SLOTS, LEAD_COLUMNS } from "@/lib/crmColumns";
 import { IaAnalyseButton, IaBubble, isIaNote, useIaFiches } from "@/components/RelanceIA";
 import { findEtapeColumn } from "./DossiersBoard";
 import { RAPPEL_HEURE_KEY, rappelShort } from "@/lib/rappel";
-import { NEWS_VIEWERS, formatDateTime, formatPhone, statusInfo, telHref, whatsappHref, type Lead, type LeadNote } from "@/lib/crm";
+import { aParis, NEWS_VIEWERS, formatDateTime, formatPhone, statusInfo, telHref, whatsappHref, type Lead, type LeadNote } from "@/lib/crm";
 
 // Prénom lisible à partir d'une adresse e-mail (« jonas.sitbon@… » → « Jonas »).
 export const authorName = (by: string) => {
@@ -138,14 +140,14 @@ export const mouvement = (n: LeadNote) => {
 
 export const hhmm = (iso: string) => {
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 };
 
 export const dayLabel = (iso: string) => {
-  const d = new Date(iso);
+  const d = aParis(iso);
   if (isNaN(d.getTime())) return "";
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-  const now = new Date();
+  const now = aParis();
   const yest = new Date(now.getTime() - 86400000);
   if (same(d, now)) return "Aujourd'hui";
   if (same(d, yest)) return "Hier";
@@ -160,7 +162,17 @@ export const isMailReceived = (n: LeadNote) => n.kind === "mail" && n.text.start
 
 type Modele = { key: string; subject: string; sms?: string; name?: string; perso?: boolean };
 // Modèles et crédit SMS gardés d'une bulle à l'autre : le serveur n'est plus interrogé à chaque ouverture.
-let modelesGardes: Modele[] = [];
+// Les noms des modèles sont gardés sur l'appareil : la liste est là dès l'ouverture, puis se met à jour une fois.
+const CLE_MODELES = "crm-modeles-mail";
+let modelesGardes: Modele[] = (() => {
+  try {
+    const t = JSON.parse(localStorage.getItem(CLE_MODELES) ?? "[]");
+    return Array.isArray(t) ? t : [];
+  } catch {
+    return [];
+  }
+})();
+let modelesAJour = false;
 let creditGarde: { balance: number; currency: string } | null = null;
 
 export const estMessage = (n: LeadNote) => isChat(n) || isMailReceived(n) || isIaNote(n);
@@ -376,6 +388,7 @@ function Composeur({ onEnvoyer, canIa, zoneRef }: { onEnvoyer: (t: string) => Pr
 export default function LeadChat({
   lead: leadOuvert,
   ecrireMail,
+  preparer,
   email,
   onClose,
   onSend,
@@ -391,6 +404,8 @@ export default function LeadChat({
   lead: Lead | null;
   /** Ouverte par le bouton « Mail » de la fiche : le mail à écrire est déjà là. */
   ecrireMail?: boolean;
+  /** Une fiche est ouverte : les modèles se chargent d'avance. */
+  preparer?: boolean;
   email: string;
   onClose: () => void;
   onSend: (leadId: string, text: string) => Promise<void>;
@@ -409,6 +424,7 @@ export default function LeadChat({
   const dernier = useRef<Lead | null>(null);
   if (leadOuvert) dernier.current = leadOuvert;
   const lead = leadOuvert ?? dernier.current;
+  const appli = useIsMobile();
   const zoneRef = useRef<HTMLTextAreaElement>(null);
   const [tab, setTab] = useState<"tout" | "messages" | "mouvements">("tout");
   const [mailOpen, setMailOpen] = useState(false);
@@ -461,13 +477,22 @@ export default function LeadChat({
   }, [smsOpen]);
 
   // Modèles : une seule fois, juste après la première ouverture (ils sont prêts quand on clique sur Gmail / SMS / WhatsApp).
-  const poserModeles = (t: Modele[]) => setTemplates((modelesGardes = Array.isArray(t) ? t : []));
+  const poserModeles = (t: Modele[]) => {
+    setTemplates((modelesGardes = Array.isArray(t) ? t : []));
+    modelesAJour = true;
+    try {
+      localStorage.setItem(CLE_MODELES, JSON.stringify(modelesGardes));
+    } catch {
+      /* non essentiel */
+    }
+  };
+  const prets = !!lead?.id || !!preparer;
   useEffect(() => {
-    if (!lead?.id || modelesGardes.length) return;
+    if (!prets || modelesAJour) return;
     const t = setTimeout(() => onLoadTemplates().then(poserModeles).catch(() => {}), 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lead?.id]);
+  }, [prets, lead?.id]);
 
   // ── Modèles : ajout (depuis un mail libre), modification, suppression — réservé à la direction ──
   // Stockés dans Firestore crm_boards/modeles_mail ; le serveur les lit pour l'aperçu et l'envoi.
@@ -543,8 +568,10 @@ export default function LeadChat({
 
   // Aperçu exact du mail : demandé au serveur (même fabrication que l'envoi), un peu après la dernière frappe.
   const [preview, setPreview] = useState<{ loading: boolean; data: MailPreview | null; error: string }>({ loading: false, data: null, error: "" });
+  const [voirApercu, setVoirApercu] = useState(false); // appli : l'aperçu d'un mail libre, à la demande
+  useEffect(() => setVoirApercu(false), [mailOpen, lead?.id]);
   useEffect(() => {
-    if (!mailOpen || !lead || !onPreviewMail) return;
+    if (!mailOpen || !lead || !onPreviewMail || (appli && !tpl && !voirApercu)) return;
     if (!tpl && !subject.trim() && !body.trim()) return setPreview({ loading: false, data: null, error: "" });
     let stale = false;
     setPreview((p) => ({ ...p, loading: true, error: "" }));
@@ -560,7 +587,7 @@ export default function LeadChat({
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mailOpen, tpl, subject, body, lead?.id]);
+  }, [mailOpen, tpl, subject, body, lead?.id, voirApercu]);
 
   const addFiles = async (list: FileList | null) => {
     if (!list) return;
@@ -651,7 +678,6 @@ export default function LeadChat({
     setSmsOpen(false);
     setWaOpen(false);
   };
-  const appli = useIsMobile();
   // Venu du bouton « Mail » de la fiche : « retour » (et la fin de l'envoi) ramène à la fiche, pas à la bulle.
   const depuisFiche = appli && !!ecrireMail && mailOpen;
   // Appli : « retour » referme d'abord le message en cours d'écriture.
@@ -717,9 +743,19 @@ export default function LeadChat({
                 <ChevronLeft size={27} strokeWidth={2.2} />
               </button>
               <SheetTitle asChild>
-                <h2>{composing ? (mailOpen ? "Mail au client" : smsOpen ? "SMS au client" : "WhatsApp au client") : lead?.name || "Sans nom"}</h2>
+                <h2 className={mailOpen ? "tel-gmail" : undefined}>{mailOpen && <LogoGmail taille={26} />}{composing ? (mailOpen ? "Gmail" : smsOpen ? "SMS au client" : "WhatsApp au client") : lead?.name || "Sans nom"}</h2>
               </SheetTitle>
-              {tel ? (
+              {mailOpen ? (
+                <>
+                  <label className="tel-rond" aria-label="Joindre une photo ou un fichier">
+                    <Paperclip size={22} strokeWidth={2.1} />
+                    <input type="file" multiple className="sr-only" onChange={(e) => { if (tpl) setTpl(""); void addFiles(e.target.files); e.target.value = ""; }} />
+                  </label>
+                  <button type="button" onClick={sendMail} disabled={mailBusy} className="tel-envoi">
+                    <Send size={17} strokeWidth={2.2} /> {mailBusy ? "Envoi…" : "Envoyer"}
+                  </button>
+                </>
+              ) : tel ? (
                 <a href={tel} data-client={lead?.id} aria-label="Appeler" className="tel-rond">
                   <Combine taille={21} />
                 </a>
@@ -728,9 +764,9 @@ export default function LeadChat({
               )}
             </div>
             <SheetDescription className="sr-only">Discussion, mails et SMS</SheetDescription>
-            {composing ? (
+            {mailOpen ? null : composing ? (
               <p className="tel-sous-titre">
-                {mailOpen ? lead?.email || "Pas d'adresse mail" : formatPhone(lead?.phone ?? "")}
+                {formatPhone(lead?.phone ?? "")}
                 {smsOpen && balance && balance !== "err" && `, crédit ${balance.balance.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${balance.currency === "USD" ? "$" : "€"}`}
               </p>
             ) : (
@@ -814,7 +850,27 @@ export default function LeadChat({
         )}
 
         {/* ── Grande fenêtre d'envoi (Gmail / SMS / WhatsApp) ─────────────────── */}
-        {composing && lead && (
+        {appli && mailOpen && lead && (
+          <MailTel
+            adresse={lead.email}
+            onAdresse={(a) => onMail(lead.id, a)}
+            modeles={templates}
+            tpl={tpl}
+            onTpl={(k) => { setTpl(k); setEditId(null); setVoirApercu(false); setPreview({ loading: !!k, data: null, error: "" }); }}
+            objet={subject}
+            onObjet={setSubject}
+            texte={body}
+            onTexte={setBody}
+            fichiers={files}
+            onRetirer={(i) => setFiles(files.filter((_, j) => j !== i))}
+            apercu={preview}
+            voir={voirApercu}
+            onVoir={setVoirApercu}
+            message={mailMsg}
+            onGarder={canManage ? enregistrerModele : undefined}
+          />
+        )}
+        {composing && lead && !(appli && mailOpen) && (
           <div data-ecrire-client="" className="flex-1 min-h-0 flex flex-col bg-white">
             {!appli && <div className="flex items-center gap-2 px-5 py-2.5 border-b border-[#eceef3]">
               <span className="text-[13px] font-extrabold text-gray-900">

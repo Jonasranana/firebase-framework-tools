@@ -5,7 +5,7 @@ import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { Attente } from "@/components/appli/Ecran";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import { Combine, ListeTel, Section, jourLong } from "@/components/appli/Morceaux";
-import { telHref, type Lead } from "@/lib/crm";
+import { aParis, telHref, type Lead } from "@/lib/crm";
 import { markAllNotifsRead, markNotifRead, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 import { pushStatus, pushSupport } from "@/lib/crmPush";
 import { useLeads } from "@/lib/crmStore";
@@ -25,7 +25,7 @@ const TYPES: Record<string, { nom: string; onglet: string; hex: string; I: Lucid
 const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", I: Bell };
 const EMOJI = new RegExp("^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D]*)+\\s*", "u");
 const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
-const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 /** Le client d'abord, puis ce qui s'est passé : « Carole : Martine Leroy » → Martine Leroy, « Carole : … ». */
 const lire = (n: CrmNotif, l?: Lead) => {
@@ -125,7 +125,7 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
     const aVoir = tous.filter((n) => !n.read);
     const jours: [string, CrmNotif[]][] = [];
     for (const n of tous.filter((x) => x.read)) {
-      const j = ymdOf(new Date(n.at));
+      const j = ymdOf(aParis(n.at));
       if (jours[jours.length - 1]?.[0] !== j) jours.push([j, []]);
       jours[jours.length - 1][1].push(n);
     }

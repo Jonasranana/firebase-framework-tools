@@ -1089,7 +1089,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Tâche du lundi. `client/src/pages/articles-data.ts` (article du 14/12, rubrique Aides & subventions, slug `pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026`) et `client/public/images/articles/pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026.jpg` (photo IP5 recadrée en 16:9, en attendant une photo choisie par Jonas). Arrêté du 8/12/2026 (JO du 10/12), conditions (engagement à partir du 11/12, pas de dossier MaPrimeRénov' pour la même PAC avant le 1/1/2027 sauf refus), budget Anah du 9/12. Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67.
 - Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Mets le message en ligne » de Jonas du 28/12, PR 603, version `7b7d3db`, déploiement n° 722 réussi, message relu sur le vrai site avec l'accès démo. À confirmer avec PRAIMY : « jusqu'à 100 % » avec la prime CEE seule.
 
 ### 2026-12-21 — Article « DPE : l'électricité mieux notée au 1er janvier 2027 »
 
@@ -1647,7 +1647,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Statut : « go mets en ligne l'article et la correction » de Jonas du 28/12, PR 598, version `ac5d8cd`, déploiement n° 717 réussi, contrôlé sur le vrai site (téléphone et ordinateur).
 - Même jour, demande de Jonas : photo de couverture remplacée par la photo Pexels « pompe à chaleur au jardin » déjà utilisée sur /pac (libre de droits, « Photo d'illustration »). **Pour les prochains articles : pas de photo de chantier envoyée par l'équipe, prendre une belle photo libre de droits.** En ligne : PR 599, version `2e79c80`, déploiement n° 718 réussi, contrôlé sur le vrai site.
 
-### 2026-12-28 — Appli : noms des groupes comme avant, groupes à la suite, barre collée en bas (préparé, pas en ligne)
+### 2026-12-28 — Appli : noms des groupes comme avant, groupes à la suite, barre collée en bas
 
 - Retours de Jonas après la mise en ligne du modèle P1. **Clients** (`MobileLeads.tsx`, `Pages.tsx`) : les noms des groupes de nouveau en grand sur une seule ligne, tout en haut (les deux rangées de boutons sont retirées, refusées). Dessous, les groupes l'un sous l'autre dans le même ordre : Nouveaux leads, Anciens clients LED… (le nom du groupe reste en haut pendant qu'on le lit). Plus de « Pas encore appelés / Déjà appelés » : **l'ordre des appels est dans Planning, pas dans Clients**.
 - **Barre du bas** (`Barre.tsx`, `crm-telephone.css`) : collée en bas, sur toute la largeur, pleine, **plus flottante**.
@@ -1664,3 +1664,27 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Pour le dossier RGE « vente et pose en sous-traitance » (CERQUAL). Script et workflow ponctuels, résultat chiffré, retirés ; aucun nom sur GitHub ni dans les journaux. Praimy : 7 poses terminées (novembre et décembre 2026), 27 dossiers signés pas encore posés. Rien modifié.
 - Constat : ces 7 poses ne sont pas marquées « Installé » dans Pac Pac (elles le sont dans Praimy et dans le Suivi des poses). À corriger seulement avec le go de Jonas.
+
+- Statut : « Mets en ligne » de Jonas du 28/12, PR 601, version `0e5fd23`, déploiement n° 720 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Appli : heure de Paris, onglet qui suit la lecture, fiche avec des titres
+
+- Demandes de Jonas. **« + » → Commentaire ou Rappel** (`Chercher.tsx`, `question`) : « Écrire à propos de qui ? » et « Rappeler quel client ? » étaient cachés par la case de recherche ; la question est maintenant posée au-dessus et reste visible en défilant.
+- **Fiche** (`Fiche.tsx`, `Theme`) : « Ses infos » rangées sous quatre titres, Contact, Maison (avec le logement), Revenus (personnes, profil d'aides, revenu fiscal) et Chantier (pré-visite, pose). Mêmes titres dans « Modifier » (`Feuilles.tsx`).
+- **Clients** (`Pages.tsx`, `onLire` ; `MobileLeads.tsx`) : en descendant, le grand nom du haut suit le groupe qu'on lit ; glisser ou toucher la flèche part de ce groupe ; toucher le nom ramène à son début.
+- **Heure de Paris** (`aParis` dans `lib/crm.ts`, seule règle, à utiliser au lieu de `new Date()` pour lire l'heure ou le jour) : rappels, retards, trait rouge, commentaires, notifications, calendrier, choix d'un rappel, aussi sur ordinateur. Fichier d'agenda (`lib/ics.ts`) écrit en temps universel : l'alarme sonne à la bonne heure à l'étranger.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; téléphones réglés sur Jérusalem, Paris et New York (même heure affichée) ; 360 sombre, 390, 412 px, iPad, gestes, 18 pages ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « tu peux mettre les améliorations de l'appli à jour » de Jonas du 28/12, PR 602, version `6fe9132`, déploiement n° 721 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Message de bienvenue WhatsApp refait
+
+- **Message de bienvenue WhatsApp** (texte demandé par Alexis et Jonas ; `functions/messageLead.js` et `motsWhatsApp.ts`, même texte) : mêmes mots que la vidéo de la pub (demande de Jonas) : grâce à la prime CEE, jusqu'à 100 % selon les revenus et la maison, étude, pré-visite et dossier gratuits, court comme le modèle d'Alexis (ni MaPrimeRénov' ni année : le message reste bon après 2027) ; puis le lien de la brochure (image et page gardées, choix de Jonas), puis Carole appelle « dans la journée » (« très vite » après 17 h et le dimanche) ou au moment demandé par le client : jour et heure choisis, plage, « le matin », « mardi » (réponse du formulaire Facebook ; `momentSouhaite`), avec son numéro.
+- Vérifié : tsc 0 erreur, 82 tests, chaque moment d'appel contrôlé dans l'appli et dans le mail.
+- Statut : « Mets le message en ligne » de Jonas du 28/12, PR 603, version `7b7d3db`, déploiement n° 722 réussi, message relu sur le vrai site avec l'accès démo. À confirmer avec PRAIMY : « jusqu'à 100 % » avec la prime CEE seule.
+
+### 2026-12-28 — Appli : page du mail façon Gmail, écrans qui ne sautent plus (préparé, pas en ligne)
+
+- Demande de Jonas (vidéo de son téléphone). **Mail** (`components/appli/MailTel.tsx`, nouveau ; `LeadChat.tsx`) : À, De, une ligne de modèles qu'on fait glisser sur le côté, Objet, puis le message sur le reste de l'écran ; trombone et « Envoyer » en haut ; client sans adresse : on la tape sur la ligne « À » ; aperçu d'un mail libre à la demande. Même envoi et mêmes modèles qu'avant. Ordinateur inchangé.
+- **Sauts corrigés** : dans WhatsApp, « Envoyer la brochure en PDF » arrivait une seconde après et poussait la feuille (la ligne est là tout de suite, `Feuilles.tsx`) ; le fond gris disparaissait d'un coup à la fermeture de toutes les feuilles (`tel-efface`, `crm-telephone.css`) ; les noms des modèles sont gardés sur l'appareil (`crm-modeles-mail`) et chargés dès l'ouverture d'une fiche.
+- Vérifié (fiches fictives, aucun vrai mail) : tsc 0 erreur, build OK, 82 tests ; 360 sombre, 412 px et iPad : positions mesurées avant et après chargement, envoi, fichier joint, adresse ajoutée ; gestes et écrans de l'appli ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; accès démo. Non vérifié : un vrai téléphone.
+- Statut : en attente du go de Jonas.

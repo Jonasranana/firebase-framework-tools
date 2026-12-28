@@ -8,7 +8,7 @@ import { ChoixAppel } from "@/components/AppelTel";
 import LienSuivi from "@/components/LienSuivi";
 import { etiquetteApres, heureDuRappel, noterMot, noterResultat, phraseMoment, poserEtiquette, poserRappel, type Moment, type Resultat, type Retour } from "@/components/appli/actions";
 import { telValide } from "@/components/NouveauLeadDialog";
-import { LEADS_BOARD_ID, LEAD_STATUSES, formatPhone, statusInfo, type Lead } from "@/lib/crm";
+import { aParis, LEADS_BOARD_ID, LEAD_STATUSES, formatPhone, statusInfo, type Lead } from "@/lib/crm";
 import { ATTRIBUE_KEY, LEAD_COLUMNS, prenomAuto } from "@/lib/crmColumns";
 import { useLeads } from "@/lib/crmStore";
 import { nomCourt, teinte } from "@/lib/etiquetteTel";
@@ -89,18 +89,18 @@ function MenuEtiquette({ lead, email, ancre, onFermer }: { lead: Lead; email: st
 
 // ── Quand rappeler ? Un seul geste dans la plupart des cas. ──
 const dansJours = (n: number) => {
-  const d = new Date();
+  const d = aParis();
   d.setDate(d.getDate() + n);
   return d;
 };
 const heureCourte = (h: string) => h.replace(/^0/, "").replace(":00", " h").replace(":", " h ");
 const HEURES = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00", "18:30", "19:00"];
 const proposes = (): { t: string; m: Moment }[] => {
-  const h = new Date().getHours() + new Date().getMinutes() / 60;
-  const auj = ymdOf(new Date());
-  const versLundi = (8 - new Date().getDay()) % 7 || 7;
+  const h = aParis().getHours() + aParis().getMinutes() / 60;
+  const auj = ymdOf(aParis());
+  const versLundi = (8 - aParis().getDay()) % 7 || 7;
   // Samedi : on n'appelle pas le dimanche, le jour suivant est lundi.
-  const samedi = new Date().getDay() === 6;
+  const samedi = aParis().getDay() === 6;
   const suivant = { t: samedi ? "Lundi" : "Demain", d: ymdOf(dansJours(samedi ? 2 : 1)) };
   const l = [
     h < 12 && { t: "Cet après-midi", m: { d: auj, h: "14:00" } },
@@ -112,10 +112,10 @@ const proposes = (): { t: string; m: Moment }[] => {
 
 function QuandRappeler({ lead, onChoisir, onSans }: { lead: Lead; onChoisir: (m: Moment) => void; /** Lien du bas : pas de rappel, ou enlever celui qui existe. */ onSans?: () => void }) {
   const [precis, setPrecis] = useState(false);
-  const [m, setM] = useState<Moment>(() => (lead.rappelLe >= ymdOf(new Date()) && lead.rappelLe ? { d: lead.rappelLe, h: heureDuRappel(lead) || "10:00" } : { d: ymdOf(dansJours(1)), h: "10:00" }));
+  const [m, setM] = useState<Moment>(() => (lead.rappelLe >= ymdOf(aParis()) && lead.rappelLe ? { d: lead.rappelLe, h: heureDuRappel(lead) || "10:00" } : { d: ymdOf(dansJours(1)), h: "10:00" }));
   const jours = useMemo(() => Array.from({ length: 21 }, (_, i) => dansJours(i)), []);
   // Aujourd'hui, les heures déjà passées ne se choisissent plus.
-  const passee = (d: string, h: string) => d === ymdOf(new Date()) && h <= `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
+  const passee = (d: string, h: string) => d === ymdOf(aParis()) && h <= `${String(aParis().getHours()).padStart(2, "0")}:${String(aParis().getMinutes()).padStart(2, "0")}`;
   const poserJour = (d: string) => setM({ d, h: passee(d, m.h) ? HEURES.find((h) => !passee(d, h)) ?? "20:00" : m.h });
   if (!precis)
     return (
@@ -155,7 +155,7 @@ function QuandRappeler({ lead, onChoisir, onSans }: { lead: Lead; onChoisir: (m:
         <label aria-pressed={!listeJours} style={{ padding: "0 14px" }}>
           {listeJours ? "Autre" : new Date(`${m.d}T12:00:00`).toLocaleDateString("fr-FR", { month: "short" })}
           <b>{listeJours ? "…" : Number(m.d.slice(8))}</b>
-          <input type="date" aria-label="Autre jour" min={ymdOf(new Date())} value={m.d} onChange={(e) => e.target.value && poserJour(e.target.value)} />
+          <input type="date" aria-label="Autre jour" min={ymdOf(aParis())} value={m.d} onChange={(e) => e.target.value && poserJour(e.target.value)} />
         </label>
       </div>
       <div className="tel-heures">
@@ -264,26 +264,34 @@ const LigneMot = ({ lead, email, mot, onClick }: { lead: Lead; email: string; mo
 };
 // Le vrai fichier PDF, par le partage du téléphone (un lien WhatsApp ne peut pas joindre de fichier) : on choisit
 // WhatsApp, puis le client. Chargé d'avance : le téléphone refuse le partage s'il faut attendre après le toucher.
+// La ligne est là dès l'ouverture (elle arrivait une seconde après et poussait tout, Jonas, 28/12).
+const NOM_PDF = "Pompe-a-chaleur-IP5-Energie.pdf";
+let pdfGarde: File | null = null;
+let partageable: boolean | undefined;
+const peutPartager = () => (partageable ??= !!navigator.canShare?.({ files: [new File(["%PDF"], NOM_PDF, { type: "application/pdf" })] }));
 function JoindrePdf() {
   const fermer = useFermerFeuille();
-  const [pdf, setPdf] = useState<File | null>(null);
+  const [pdf, setPdf] = useState<File | null>(pdfGarde);
   useEffect(() => {
+    if (pdfGarde || !peutPartager()) return;
     let la = true;
     fetch("/brochure/pompe-a-chaleur-ip5-energie.pdf")
       .then((r) => (r.ok && /pdf/.test(r.headers.get("content-type") ?? "") ? r.blob() : Promise.reject(new Error(String(r.status)))))
       .then((b) => {
-        const f = new File([b], "Pompe-a-chaleur-IP5-Energie.pdf", { type: "application/pdf" });
-        if (la && navigator.canShare?.({ files: [f] })) setPdf(f);
+        pdfGarde = new File([b], NOM_PDF, { type: "application/pdf" });
+        if (la) setPdf(pdfGarde);
       })
       .catch(() => {});
     return () => void (la = false);
   }, []);
-  if (!pdf) return null;
-  const partager = () =>
-    navigator.share({ files: [pdf] }).then(
+  if (!peutPartager()) return null;
+  const partager = async () => {
+    if (!pdf) return dire("Le PDF se prépare, réessayez dans un instant.");
+    await navigator.share({ files: [pdf] }).then(
       () => fermer(),
       (e) => e?.name !== "AbortError" && dire("Le PDF n'a pas pu être partagé."),
     );
+  };
   return (
     <button type="button" data-mot="pdf" onClick={() => void partager()} className="tel-rang option">
       <i className="tel-pastille" style={teinte("#c0452b")}>
@@ -377,20 +385,24 @@ function Dossier({ lead, email }: { lead: Lead; email: string }) {
   return (
     <>
       <div className="tel-champs" style={{ marginTop: 6 }}>
+        <h3 className="tel-section large">Contact</h3>
         <Champ nom="Nom" valeur={lead.name} onSave={(name) => poser({ name })} />
         <Champ nom="Téléphone" clavier="tel" valeur={lead.phone ? formatPhone(lead.phone) : ""} onSave={(v) => poser({ phone: telValide(v) ?? v })} />
         <div className="large">
           <Champ nom="Mail" clavier="email" valeur={lead.email} onSave={(email) => poser({ email })} />
         </div>
+        <Champ nom="Code postal" clavier="numeric" valeur={lead.postalCode} onSave={(postalCode) => poser({ postalCode })} />
+        <Champ nom="Ville" valeur={lead.city} onSave={(city) => poser({ city })} />
+        <h3 className="tel-section large">Maison</h3>
+        <Champ nom="Chauffage" valeur={f.chauffageSite || chauffageDe(lead)} onSave={(v) => poser({ "fields.chauffageSite": v })} />
+        <Champ nom="Surface (m²)" clavier="numeric" valeur={f.surface ?? ""} onSave={(v) => poser({ "fields.surface": v })} />
+        <h3 className="tel-section large">Revenus</h3>
+        <Champ nom="Personnes au foyer" clavier="numeric" valeur={f.foyerSite ?? ""} onSave={(v) => poser({ "fields.foyerSite": v })} />
+        <Choix nom="Revenus" valeur={revenus} options={[{ k: "", t: "À demander" }, ...REVENUS]} onSave={(v) => poser({ "fields.tranche": v })} />
+        <h3 className="tel-section large">Suivi</h3>
         <Choix nom="Suivi par" valeur={f[ATTRIBUE_KEY] ?? ""} options={[{ k: "", t: "Personne" }, ...equipe().map((o) => ({ k: o.key, t: o.label }))]} onSave={(v) => poser({ [`fields.${ATTRIBUE_KEY}`]: v })} />
         {groupes.length > 1 && <Choix nom="Groupe" valeur={(groupes.find((g) => g.id === lead.group) ?? groupes[0]).id} options={groupes.map((g) => ({ k: g.id, t: nomCourt(g.title) }))} onSave={(v) => void faire(changerGroupe(lead, groupes, v, email))} />}
         {col && <Choix nom="Étape" valeur={f[col.key] ?? ""} options={[{ k: "", t: "Pas d'étape" }, ...etapeOptions(col).map((o) => ({ k: o.key, t: nomCourt(o.label) }))]} onSave={(v) => void faire(changerEtape(lead, col, v, email))} />}
-        <Champ nom="Code postal" clavier="numeric" valeur={lead.postalCode} onSave={(postalCode) => poser({ postalCode })} />
-        <Champ nom="Ville" valeur={lead.city} onSave={(city) => poser({ city })} />
-        <Champ nom="Chauffage" valeur={f.chauffageSite || chauffageDe(lead)} onSave={(v) => poser({ "fields.chauffageSite": v })} />
-        <Champ nom="Surface (m²)" clavier="numeric" valeur={f.surface ?? ""} onSave={(v) => poser({ "fields.surface": v })} />
-        <Champ nom="Personnes au foyer" clavier="numeric" valeur={f.foyerSite ?? ""} onSave={(v) => poser({ "fields.foyerSite": v })} />
-        <Choix nom="Revenus" valeur={revenus} options={[{ k: "", t: "À demander" }, ...REVENUS]} onSave={(v) => poser({ "fields.tranche": v })} />
       </div>
       <div style={{ marginTop: 14 }}>
         <button type="button" onClick={() => aller(() => ouvrirClient(lead.id, { complete: true }))} className="tel-rang">

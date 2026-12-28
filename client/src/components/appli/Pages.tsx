@@ -1,4 +1,5 @@
 import { startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { EcranVisible } from "@/components/appli/Ecran";
 import MontreGlisser, { aGlisse } from "@/components/appli/Glisser";
@@ -39,13 +40,16 @@ type Props = {
   couche?: boolean;
   /** Phrase montrée aux premières ouvertures, avec la page qui glisse toute seule : « Glissez pour voir… ». */
   montrer?: string;
-  /** Une page a défilé de haut en bas. */
-  onDefile?: (page: HTMLElement) => void;
+  /**
+   * Les pages montrent plusieurs groupes l'un sous l'autre (`data-groupe`) : l'onglet suit celui qu'on lit. `rang` : la
+   * ligne lue dans ce groupe. `null` : retour au début d'un onglet.
+   */
+  onLire?: (k: string, rang: number | null) => void;
 };
 
 const doux = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") as ScrollBehavior;
 
-export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, droite, sous, aCote, couche, montrer, onDefile }: Props) {
+export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, droite, sous, aCote, couche, montrer, onLire }: Props) {
   const cadre = useRef<HTMLDivElement>(null);
   const bande = useRef<HTMLDivElement>(null);
   const i = Math.max(0, pages.findIndex((p) => p.k === page));
@@ -77,6 +81,70 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
     if (grand) for (let k = 0; k < l.length; k++) l[k].style.setProperty("--o", String(1 - Math.min(1, Math.abs(x - k)) * 0.45));
     b.scrollLeft = (p[n] ?? 0) + ((p[n + 1] ?? p[n] ?? 0) - (p[n] ?? 0)) * (x - n);
   }, [grand]);
+
+  // ── L'onglet suit la lecture. En descendant, le nom du groupe lu s'éclaire tout de suite ; dès que la page s'arrête, elle
+  // devient celle de ce groupe, exactement au même endroit : glisser à gauche ou à droite part alors du groupe qu'on lit. ──
+  const pose = useRef(false); // un doigt touche la page
+  const attend = useRef(0);
+  const lire = (p: HTMLElement, n: number) => {
+    if (n !== actuel.current) return;
+    const c = cadre.current;
+    const b = bande.current;
+    if (!c || !b || Math.abs(c.scrollLeft - n * c.clientWidth) > 1) return;
+    const haut = p.getBoundingClientRect().top + 2;
+    let lu = "";
+    for (const g of Array.from(p.querySelectorAll<HTMLElement>("[data-groupe]"))) {
+      if (g.getBoundingClientRect().top > haut) break;
+      lu = g.dataset.groupe ?? "";
+    }
+    const m = pages.findIndex((x) => x.k === lu);
+    const vise = m < 0 ? n : m;
+    if (eclaire.current !== vise) {
+      eclaire.current = vise;
+      Array.from(b.children as unknown as HTMLElement[]).forEach((e, k) => e.style.setProperty("--o", k === vise ? "1" : ".55"));
+      b.scrollTo({ left: places.current[vise] ?? 0, behavior: doux() });
+    }
+    window.clearTimeout(attend.current);
+    if (vise !== n) attend.current = window.setTimeout(() => (pose.current ? undefined : changer(p, lu)), 200);
+  };
+  const eclaire = useRef(i);
+  useEffect(() => {
+    eclaire.current = i;
+  }, [i]);
+  const onLireRef = useRef(onLire);
+  onLireRef.current = onLire;
+  const clesRef = useRef<string[]>([]);
+  clesRef.current = pages.map((p) => p.k);
+  const changer = (p: HTMLElement, k: string) => {
+    const c = cadre.current;
+    if (!c || !p.isConnected || Math.abs(c.scrollLeft - actuel.current * c.clientWidth) > 1) return;
+    const lignes = Array.from(p.querySelectorAll<HTMLElement>(".tel-lignes > li"));
+    const debut = lignes.findIndex((e) => e.dataset.groupe === k);
+    const haut = p.getBoundingClientRect().top;
+    // Repère : la première ligne visible du groupe. Elle doit rester au pixel près au même endroit.
+    const vue = lignes.findIndex((e, x) => x > debut && e.getBoundingClientRect().bottom > haut + 50);
+    if (debut < 0 || vue < 0) return;
+    const place = lignes[vue].getBoundingClientRect().top;
+    const rang = vue - debut;
+    flushSync(() => onLireRef.current?.(k, rang));
+    const n = clesRef.current.indexOf(k);
+    const s = c.children[n] as HTMLElement | undefined;
+    const l = s ? Array.from(s.querySelectorAll<HTMLElement>(".tel-lignes > li")) : [];
+    const r = l[l.findIndex((e) => e.dataset.groupe === k) + rang];
+    if (!s || !r) return;
+    const caler = () => {
+      const d = r.getBoundingClientRect().top - place;
+      if (Math.abs(d) >= 0.5) s.scrollTop += d;
+    };
+    caler();
+    caler();
+    c.scrollLeft = n * c.clientWidth;
+    // Les cartes autour viennent d'être dessinées pour de vrai : on rattrape les quelques points d'écart avant l'affichage.
+    const y = () => Math.abs(c.scrollLeft - n * c.clientWidth) < 1 && !pose.current;
+    requestAnimationFrame(() => y() && (caler(), requestAnimationFrame(() => y() && caler())));
+    for (const e of Array.from(c.children)) if (e !== s) e.scrollTop = 0;
+  };
+  useEffect(() => () => window.clearTimeout(attend.current), []);
 
   const doigt = useRef(0);
   const placer = useCallback(() => {
@@ -134,7 +202,11 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
   };
 
   // Toucher l'onglet déjà ouvert : retour en haut de la liste. Dans la barre du bas, une 2e fois : retour au premier onglet.
-  const remonter = () => cadre.current?.children[actuel.current]?.scrollTo({ top: 0, behavior: doux() });
+  const remonter = () => {
+    window.clearTimeout(attend.current);
+    if (onLire) flushSync(() => onLire(pages[actuel.current].k, null));
+    cadre.current?.children[actuel.current]?.scrollTo({ top: 0, behavior: doux() });
+  };
   const haut = useTel((e) => e.haut);
   const vuHaut = useRef(haut);
   useEffect(() => {
@@ -181,9 +253,15 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
         {sous}
         <i aria-hidden className="tel-coins" />
       </header>
-      <div ref={cadre} className="tel-pages" onScroll={(e) => e.target === e.currentTarget && defile()} onTouchStart={() => (main.current = true)} onTouchEnd={() => window.setTimeout(() => (main.current = false), 700)}>
+      <div ref={cadre} className="tel-pages" onScroll={(e) => e.target === e.currentTarget && defile()} onTouchStart={() => (main.current = pose.current = true)} onTouchCancel={() => (pose.current = false)} onTouchEnd={() => {
+          pose.current = false;
+          window.setTimeout(() => (main.current = false), 700);
+          // Le doigt s'est levé sans élan : la page est déjà arrêtée.
+          const p = cadre.current?.children[actuel.current] as HTMLElement | undefined;
+          if (onLire && p) lire(p, actuel.current);
+        }}>
         {pages.map((p, n) => (
-          <section key={p.k} role="tabpanel" aria-label={p.t} aria-hidden={n !== i} data-page={p.k} className="tel-page" onScroll={onDefile && ((e) => e.target === e.currentTarget && n === i && onDefile(e.currentTarget))}>
+          <section key={p.k} role="tabpanel" aria-label={p.t} aria-hidden={n !== i} data-page={p.k} className="tel-page" onScroll={onLire && ((e) => e.target === e.currentTarget && lire(e.currentTarget, n))}>
             {p.tete}
             <div className="tel-blanc">{dessinees.current.has(p.k) && p.contenu()}</div>
           </section>
