@@ -5,7 +5,7 @@ import { reponsesFacebook } from "@/lib/noteLead";
 const maj = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : "");
 const court = (t: string) => (/fioul/i.test(t) ? "Fioul" : /gaz/i.test(t) ? "Gaz" : /[ée]lectri/i.test(t) ? "Électrique" : /pompe|\bpac\b/i.test(t) ? "PAC" : /bois|granul|pellet/i.test(t) ? "Bois" : maj(t.replace(/_/g, " ").split(/[,(]/)[0].trim()));
 
-export const chauffageDe = (l: Lead) => court(String(reponsesFacebook(l)["Chauffage"] ?? "") || l.fields.chauffageSite || l.fields.r_chauffage || "");
+export const chauffageDe = (l: Lead) => court(l.fields.chauffageSite || String(reponsesFacebook(l)["Chauffage"] ?? "") || l.fields.r_chauffage || "");
 export const surfaceDe = (l: Lead) => {
   const s = (l.fields.surface || l.details["Surface"] || "").replace(/\s*m[²2]?$/i, "");
   return s && `${s} m²`;

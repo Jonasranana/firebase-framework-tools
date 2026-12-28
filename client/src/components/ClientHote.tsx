@@ -169,6 +169,7 @@ function ClientOuvert({ simple, email, demande, setDemande, setMessage }: { simp
       {charger && <ReglagesPacPac email={email} onPretes={setPretes} />}
       <LeadChat
         lead={demande?.bulle ? lead : null}
+        ecrireMail={!!demande?.mail}
         email={email}
         onClose={fermer}
         onSend={async (leadId, text) => {

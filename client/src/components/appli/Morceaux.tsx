@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
-import { AlarmClock, Check, ChevronDown, Clock } from "lucide-react";
+import { Check, ChevronDown, Clock } from "lucide-react";
 import { ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { nomCourt, teinte } from "@/lib/etiquetteTel";
 import { estPerdu, quandAppeler, type Appel } from "@/lib/fileAppel";
@@ -10,7 +10,7 @@ import { ouvrirFeuille } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Les morceaux communs à tous les écrans de l'appli : une ligne par client, son étiquette (on la touche pour la
-// changer) et UN bouton qui dit quand l'appeler et l'appelle. Rouge : en retard. Vert : aujourd'hui. Gris : plus tard.
+// changer) et un rond vert pour l'appeler. Tout le reste de la ligne ouvre sa fiche (demande de Jonas du 27/12).
 // ─────────────────────────────────────────────────────────────────────────
 
 /** Combiné plein (Appeler). */
@@ -81,32 +81,29 @@ export const phraseAppel = (a: Appel, now = Date.now()) => {
   if (a.neuf && a.quand !== "retard") return `rendez-vous ${j}${h}`;
   return a.quand === "retard" ? `en retard, ${ecart(a.ymd, now) === 0 ? `prévu${h}` : j + h}` : j + h;
 };
-/** Texte du bouton d'une ligne : « Appeler » pour un nouveau lead, sinon le moment du rappel. */
-const texteBouton = (a: Appel) => (a.quand === "libre" ? (a.neuf ? "Appeler" : "") : a.quand === "auj" ? a.heure || "Auj." : a.quand === "retard" && ecart(a.ymd) === 0 ? a.heure : jourCourt(a.ymd));
+/** Le moment du rappel en deux mots, à côté de l'étiquette : « Demain à 10:00 », « En retard ». */
+const Moment = ({ a }: { a: Appel }) => (
+  <span className={a.quand === "retard" ? "rouge" : a.quand === "auj" ? "vert" : ""}>{a.quand === "retard" ? "En retard" : `${a.quand === "auj" ? "Aujourd'hui" : jourCourt(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}`}</span>
+);
 
-/** Le bouton d'une ligne : quand appeler, et l'appel. Sans numéro, il ne reste que le moment. `rond` : l'heure est déjà écrite à gauche. */
-export const BoutonAppel = ({ a, rond = false, nom }: { a: Appel; rond?: boolean; nom?: string }) => {
+/** Le rond vert d'une ligne : il appelle, et ne fait que ça. */
+export const BoutonAppel = ({ a, nom }: { a: Appel; nom?: string }) => {
   const tel = telHref(a.l.phone);
-  const t = rond ? "" : texteBouton(a);
-  const classe = `tel-quand ${a.neuf && a.quand === "libre" ? "auj" : rond ? "" : a.quand} ${t ? "" : "vide"}`;
-  const dit = a.quand === "libre" && !a.neuf ? "" : `, ${phraseAppel(a)}`;
-  if (tel)
-    return (
-      <a href={tel} data-client={a.l.id} className={classe} aria-label={`Appeler ${nom || a.l.name || "ce client"}${dit}`}>
-        <Combine /> {t}
-      </a>
-    );
-  return t ? <span className={`${classe} info`}>{t}</span> : null;
+  return tel ? (
+    <a href={tel} data-client={a.l.id} className="tel-quand auj vide" aria-label={`Appeler ${nom || a.l.name || "ce client"}`}>
+      <Combine taille={19} />
+    </a>
+  ) : null;
 };
 
-/** L'heure exacte, à gauche de la ligne (planning). Un rappel en retard d'un autre jour dit lequel. On la touche pour la changer. */
+/** L'heure exacte, à gauche de la ligne (planning). Un rappel en retard d'un autre jour dit lequel. */
 export const HeureAppel = ({ a }: { a: Appel }) => {
   const autreJour = a.quand === "retard" && ecart(a.ymd) !== 0;
   return (
-    <button type="button" data-heure="" onClick={() => ouvrirFeuille("rappel", a.l.id)} aria-label={`${phraseAppel(a) || "Sans heure"} : changer`} className={`tel-heure ${a.quand}`}>
+    <span className={`tel-heure ${a.quand}`}>
       {autreJour && <small>{jourCourt(a.ymd)}</small>}
       {a.heure || (autreJour ? "" : <Clock size={20} strokeWidth={2} />)}
-    </button>
+    </span>
   );
 };
 /** La même colonne pour un chantier : l'heure se change dans sa fiche. */
@@ -153,30 +150,29 @@ export const LigneClient = memo(function LigneClient({ l, neuf = false, agenda, 
       data-client-ligne={l.id}
       nom={l.name || "Sans nom"}
       etiquette={<EtiquetteTel texte={s.label} hex={s.hex} de={l.name} onClick={() => ouvrirFeuille("etiquette", l.id)} />}
-      infos={infos ?? <Depuis l={l} />}
+      infos={infos ?? (a.quand === "libre" || agenda || texte ? <Depuis l={l} /> : <Moment a={a} />)}
       texte={texte}
       gauche={agenda && a.quand !== "libre" ? <HeureAppel a={a} /> : undefined}
-      droite={estPerdu(l) && a.quand === "libre" ? null : <BoutonAppel a={a} rond={agenda} />}
+      droite={estPerdu(l) && a.quand === "libre" ? null : <BoutonAppel a={a} />}
       onOuvrir={() => ouvrirClient(l.id)}
     />
   );
 });
 
-/** Le client en grand : le premier à appeler, et en haut de sa fiche. */
+/** Le client en grand : le premier à appeler (toucher n'importe où ouvre sa fiche), et en haut de sa fiche. */
 export const TeteClient = ({ a, fiche, note, infos }: { a: Appel; fiche?: boolean; note?: string; /** Une ligne de plus : son chauffage, sa ville. */ infos?: string }) => {
   const { l } = a;
   const nom = l.name || "Sans nom";
   const s = statusInfo(l.status);
   const tel = telHref(l.phone);
-  const Nom = fiche ? "h1" : "button";
+  const Nom = fiche ? "h1" : "h2";
   return (
     <>
-      <Nom className={`tel-nom ${nom.length > 19 ? "long" : ""}`} {...(fiche ? {} : { type: "button" as const, onClick: () => ouvrirClient(l.id) })}>
-        {nom}
-      </Nom>
+      {!fiche && <button type="button" className="tel-partout" onClick={() => ouvrirClient(l.id)} aria-label={`Ouvrir ${nom}`} />}
+      <Nom className={`tel-nom ${nom.length > 19 ? "long" : ""}`}>{nom}</Nom>
       <div className="tel-sous">
         <EtiquetteTel texte={s.label} hex={s.hex} de={l.name} grande={fiche} onClick={() => ouvrirFeuille("etiquette", l.id)} />
-        <span>{note ?? phraseAppel(a)}</span>
+        {(note ?? !fiche) && <span>{note ?? phraseAppel(a)}</span>}
       </div>
       {infos && <p className="tel-sous infos">{infos}</p>}
       <div className="tel-actions">
@@ -189,14 +185,11 @@ export const TeteClient = ({ a, fiche, note, infos }: { a: Appel; fiche?: boolea
             Ajouter son numéro
           </button>
         )}
-        {fiche && aWhatsApp(l.phone) && (
-          <button type="button" onClick={() => ouvrirFeuille("ecrire", l.id)} className="tel-rond" aria-label="Écrire sur WhatsApp">
-            <WhatsAppPlein />
+        {!fiche && (
+          <button type="button" className="tel-go sans" onClick={() => ouvrirClient(l.id)}>
+            Voir sa fiche
           </button>
         )}
-        <button type="button" className="tel-rond" onClick={() => ouvrirFeuille("rappel", l.id)} aria-label={l.rappelLe ? "Changer le rappel" : "Rappeler plus tard"}>
-          <AlarmClock size={24} strokeWidth={1.9} />
-        </button>
       </div>
     </>
   );
