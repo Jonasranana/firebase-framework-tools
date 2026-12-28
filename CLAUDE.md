@@ -1688,3 +1688,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Sauts corrigés** : dans WhatsApp, « Envoyer la brochure en PDF » arrivait une seconde après et poussait la feuille (la ligne est là tout de suite, `Feuilles.tsx`) ; le fond gris disparaissait d'un coup à la fermeture de toutes les feuilles (`tel-efface`, `crm-telephone.css`) ; les noms des modèles sont gardés sur l'appareil (`crm-modeles-mail`) et chargés dès l'ouverture d'une fiche.
 - Vérifié (fiches fictives, aucun vrai mail) : tsc 0 erreur, build OK, 82 tests ; 360 sombre, 412 px et iPad : positions mesurées avant et après chargement, envoi, fichier joint, adresse ajoutée ; gestes et écrans de l'appli ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; accès démo. Non vérifié : un vrai téléphone.
 - Statut : en attente du go de Jonas.
+
+### 2026-12-28 — Appli : couleurs des étiquettes bien différentes (préparé, pas en ligne)
+
+- Demande de Jonas (exception au gel du design). `client/src/lib/etiquetteTel.ts` (`couleurTel`, `FAMILLES`) : une famille = une teinte (orange = nouveau lead, bleu = à appeler, violet et rose = à rappeler, jaune et brun = NRP, vert = ça avance, turquoise = documents et propositions, rouge et gris = perdu), reconnue par le nom de l'étiquette ; une étiquette inconnue garde sa couleur. `crm-telephone.css` : fond très clair de la même couleur, **plein pour « Nouveau lead »** seulement. Téléphone et tablette ; l'ordinateur et les données ne changent pas.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; liste, menu et fiche à 390 px clair et sombre et 360 px, rien ne déborde ; Pac Pac Tableau et Liste sur ordinateur, couleurs présentes ; aucune erreur.
+- Statut : branche seulement, en attente du go de Jonas.

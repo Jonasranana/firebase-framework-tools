@@ -54,3 +54,46 @@ export const nomCourt = (t: string) => {
   const n = t.replace(DEVANT, "").trim();
   return n ? n[0].toUpperCase() + n.slice(1) : t.trim();
 };
+
+// ─────────────────────────────────────────────────────────────────────────
+// Étiquettes des clients dans l'appli : des couleurs bien différentes les unes des autres (Jonas, 28/12). Une famille
+// = une teinte : orange vif = nouveau lead, bleu = à appeler, violet et rose = à rappeler, jaune et brun = pas répondu,
+// vert = ça avance, turquoise = documents et proposition, rouge et gris = perdu. Reconnues par leur nom : une étiquette
+// ajoutée par l'équipe et pas citée ici garde sa couleur de l'ordinateur. L'ordinateur ne change pas.
+// ─────────────────────────────────────────────────────────────────────────
+const FAMILLES: [RegExp, string][] = [
+  [/nouveau lead/, "#f4511e"],
+  [/rappeler \(nrp\)/, "#6b7a00"],
+  [/^nrp ?2/, "#8a4b14"],
+  [/nrp/, "#c47f00"],
+  [/mauvais numero|deja appele/, "#5b6472"],
+  [/pas eligible|pas adapte/, "#7a1f3d"],
+  [/pas bon|perdu|pas interesse/, "#c81e3a"],
+  [/rappeler|a rap /, "#6d3fe0"],
+  [/rappel demande/, "#9333d6"],
+  [/me rappelle/, "#c026b8"],
+  [/relancer/, "#e0218a"],
+  [/a appeler/, "#1d63d8"],
+  [/signe/, "#05703a"],
+  [/interesse/, "#0e9f4f"],
+  [/install/, "#4d8a00"],
+  [/doc.*re[cç]/, "#00695c"],
+  [/doc/, "#0a938d"],
+  [/propal|proposition/, "#0b7a99"],
+  [/rdv|^vt/, "#0284c7"],
+  [/en cours/, "#4650c8"],
+  [/manque|attente/, "#7c5e4a"],
+];
+const couleurs = new Map<string, string>();
+/** La couleur d'une étiquette de client dans l'appli. */
+export function couleurTel(s: { label: string; hex: string }): string {
+  const cle = s.label + s.hex;
+  let c = couleurs.get(cle);
+  if (!c) {
+    const n = nomCourt(s.label).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    couleurs.set(cle, (c = FAMILLES.find(([r]) => r.test(n))?.[1] ?? s.hex));
+  }
+  return c;
+}
+/** Un nouveau lead se voit de loin : son étiquette est pleine. */
+export const estNeuve = (label: string) => /nouveau lead/i.test(label);

@@ -8,7 +8,7 @@ import { chercherClients } from "@/lib/chercherClients";
 import { ATTRIBUE_KEY } from "@/lib/crmColumns";
 import { LEADS_BOARD_ID, formatPhone, statusInfo, type Lead } from "@/lib/crm";
 import { useLeads } from "@/lib/crmStore";
-import { nomCourt } from "@/lib/etiquetteTel";
+import { couleurTel, nomCourt } from "@/lib/etiquetteTel";
 import { equipe, quandAppeler } from "@/lib/fileAppel";
 import { allerPage, clientsRecents, groupesPacPac, ouvrirClient, tableauAffiche } from "@/lib/ficheClient";
 import { majTel, ouvrirFeuille, useTel } from "@/lib/telephone";
@@ -86,7 +86,7 @@ export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écr
         key={l.id}
         data-resultat={l.id}
         nom={l.name || "Sans nom"}
-        etiquette={pac && s.label ? <EtiquetteTel texte={s.label} hex={s.hex} de={l.name} fleche={!onChoisir} onClick={onChoisir ? undefined : (b) => ouvrirFeuille("etiquette", l.id, b)} /> : undefined}
+        etiquette={pac && s.label ? <EtiquetteTel texte={s.label} hex={couleurTel(s)} de={l.name} fleche={!onChoisir} onClick={onChoisir ? undefined : (b) => ouvrirFeuille("etiquette", l.id, b)} /> : undefined}
         infos={l.city || (l.phone ? formatPhone(l.phone) : "Pas de numéro")}
         droite={onChoisir ? undefined : <BoutonAppel a={quandAppeler(l)} />}
         aller={onChoisir ? "Choisir" : undefined}

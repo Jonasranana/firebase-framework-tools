@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Clock } from "lucide-react";
 import { aParis, ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
-import { nomCourt, teinte } from "@/lib/etiquetteTel";
+import { couleurTel, estNeuve, nomCourt, teinte } from "@/lib/etiquetteTel";
 import { estPerdu, quandAppeler, type Appel } from "@/lib/fileAppel";
 import { enBref } from "@/lib/essentielClient";
 import { dateOfYmd, ymdOf } from "@/lib/rappel";
@@ -31,12 +31,12 @@ export const WhatsAppPlein = ({ taille = 27 }: { taille?: number }) => (
 export const EtiquetteTel = ({ texte, hex, onClick, fleche, de }: { texte: string; hex?: string; onClick?: (bouton: Element) => void; /** Montre qu'on peut la changer (fiche). */ fleche?: boolean; de?: string }) => {
   const t = nomCourt(texte) || "Étiquette";
   return onClick ? (
-    <button type="button" data-etiquette-client="" onClick={(e) => onClick(e.currentTarget)} aria-label={`Étiquette${de ? ` de ${de}` : ""} : ${texte || "aucune"}`} className="tel-et" style={teinte(texte ? hex : undefined)}>
+    <button type="button" data-etiquette-client="" onClick={(e) => onClick(e.currentTarget)} aria-label={`Étiquette${de ? ` de ${de}` : ""} : ${texte || "aucune"}`} className="tel-et" data-neuve={estNeuve(texte) || undefined} style={teinte(texte ? hex : undefined)}>
       <span>{t}</span>
       {fleche && <ChevronDown size={13} strokeWidth={2.6} className="shrink-0" />}
     </button>
   ) : (
-    <span className="tel-et" style={teinte(texte ? hex : undefined)}>
+    <span className="tel-et" data-neuve={estNeuve(texte) || undefined} style={teinte(texte ? hex : undefined)}>
       <span>{t}</span>
     </span>
   );
@@ -164,7 +164,7 @@ export const LigneClient = memo(function LigneClient({ l, neuf = false, agenda, 
     <LigneTel
       data-client-ligne={l.id}
       nom={l.name || "Sans nom"}
-      etiquette={<EtiquetteTel texte={s.label} hex={s.hex} de={l.name} fleche onClick={(b) => ouvrirFeuille("etiquette", l.id, b)} />}
+      etiquette={<EtiquetteTel texte={s.label} hex={couleurTel(s)} de={l.name} fleche onClick={(b) => ouvrirFeuille("etiquette", l.id, b)} />}
       infos={
         <>
           {bref && <span>{bref}</span>}
