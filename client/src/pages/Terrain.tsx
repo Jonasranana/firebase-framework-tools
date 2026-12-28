@@ -6,6 +6,7 @@
 // derniers formulaires envoyés (PDF rangés dans les Documents). Autour : le mode
 // d'emploi du CRM et les 8 étapes du chantier (components/GuideTerrain.tsx).
 // ─────────────────────────────────────────────────────────────────────────
+import { Charge } from "@/components/appli/Ecran";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { aGarde, garder, useGarde } from "@/lib/garde";
@@ -244,7 +245,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
       <section className="rounded-xl border border-[#e6eaf2] bg-white p-4 lg:max-h-[420px] lg:overflow-y-auto">
         <h2 className="text-[15px] font-bold text-gray-900 mb-2">Derniers formulaires envoyés</h2>
         {envois === null ? (
-          <p className="text-sm text-gray-400">Chargement…</p>
+          <Charge lignes={2} className="text-sm text-gray-400" />
         ) : envois.length === 0 ? (
           <p className="text-sm text-gray-400">Aucun formulaire envoyé pour l'instant.</p>
         ) : (

@@ -81,7 +81,12 @@ html.crm-appli .tel-titre > :is(h1, h2, div) { color: inherit; } .tel-titre > .t
 /* Écran gardé prêt derrière un autre (components/appli/Ecran.tsx) : il garde sa place et sa hauteur, sans rien montrer. */
 .tel-ecran[data-derriere] { position: absolute; inset: 0 0 auto; height: 0; overflow: hidden; visibility: hidden; }
 /* En attendant une page jamais ouverte : ses lignes en gris clair (rien du tout si elle arrive tout de suite). */
-.tel-attente { opacity: 0; animation: tel-fondu-in .3s .18s ease forwards; } .tel-attente > div { display: flex; flex-direction: column; justify-content: center; gap: 10px; height: 72px; } .tel-attente i { display: block; height: 14px; border-radius: 9px; background: var(--t-case2); } .tel-attente i + i { height: 11px; background: var(--t-case); }
+.tel-attente { display: grid; margin-inline: -8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; opacity: 0; animation: tel-fondu-in .3s .18s ease forwards; }
+.tel-attente > div { position: relative; overflow: hidden; border-radius: 18px; background: var(--t-case); box-shadow: var(--t-relief); } .tel-attente i { display: block; height: 14px; margin: 15px 15px 0; border-radius: 9px; background: var(--t-case2); } .tel-attente i + i { height: 11px; margin-top: 10px; opacity: .75; }
+.tel-attente p { display: grid; grid-template-columns: 1.7fr 1fr 1.2fr; margin-top: 13px; border-top: 1px solid var(--t-trait); } .tel-attente p > i { height: 11px !important; margin: 17px 15px !important; opacity: 1 !important; }
+.tel-attente > div::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--t-case) 50%, transparent 70%); opacity: .85; animation: tel-reflet 1.6s linear infinite; } @keyframes tel-reflet { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+html.crm-sombre .tel-attente i { background: #adc4e2; }
+@media (prefers-reduced-motion: reduce) { .tel-attente > div::after { display: none; } }
 
 /* Le client à appeler maintenant (et le haut de sa fiche) */
 .tel-tete { flex: none; color: var(--t-blanc); padding: 12px 20px 28px; background: radial-gradient(95% 105% at 104% 88%, var(--t-halo) 0, var(--t-halo0) 72%); }
