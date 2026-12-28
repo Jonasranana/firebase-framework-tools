@@ -743,7 +743,7 @@ export default function LeadChat({
                 <ChevronLeft size={27} strokeWidth={2.2} />
               </button>
               <SheetTitle asChild>
-                <h2 className={mailOpen ? "tel-gmail" : undefined}>{mailOpen && <LogoGmail taille={26} />}{composing ? (mailOpen ? "Mail" : smsOpen ? "SMS au client" : "WhatsApp au client") : lead?.name || "Sans nom"}</h2>
+                <h2 className={mailOpen ? "tel-gmail" : undefined}>{mailOpen && <LogoGmail taille={26} />}{composing ? (mailOpen ? "Gmail" : smsOpen ? "SMS au client" : "WhatsApp au client") : lead?.name || "Sans nom"}</h2>
               </SheetTitle>
               {mailOpen ? (
                 <>
