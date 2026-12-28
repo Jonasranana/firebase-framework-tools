@@ -195,7 +195,7 @@ module.exports = function buildMetaLeads({
     const name = f.name;
     // Réponses du formulaire en clair + avis rapide (demande de Jonas du 10/12).
     const R = require("./metaLeadResume");
-    const { rows, avis } = R.resumeFacebook(f.details, f.postalCode);
+    const { rows, avis, rappel } = R.resumeFacebook(f.details, f.postalCode);
     const gmail = gmailClient();
     const to = GMAIL_SENDER_EMAIL.value();
     await gmail.users.messages.send({
@@ -211,6 +211,7 @@ module.exports = function buildMetaLeads({
             email: f.email,
             postalCode: f.postalCode,
             extraRows: rows,
+            souhait: rappel, // moment d'appel demandé : repris dans le message WhatsApp
             avis,
             note: require("./prioritesJour").noteLead(f), // même note que Pac Pac
             ficheUrl: `https://ip5energie.fr/admin?lead=${encodeURIComponent(id)}`,
