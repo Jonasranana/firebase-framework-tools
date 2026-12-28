@@ -1689,8 +1689,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives, aucun vrai mail) : tsc 0 erreur, build OK, 82 tests ; 360 sombre, 412 px et iPad : positions mesurées avant et après chargement, envoi, fichier joint, adresse ajoutée ; gestes et écrans de l'appli ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; accès démo. Non vérifié : un vrai téléphone.
 - Statut : en attente du go de Jonas.
 
-### 2026-12-28 — Appli : couleurs des étiquettes bien différentes (préparé, pas en ligne)
+### 2026-12-28 — Appli : couleurs des étiquettes bien différentes
 
 - Demande de Jonas (exception au gel du design). `client/src/lib/etiquetteTel.ts` (`couleurTel`, `FAMILLES`) : une famille = une teinte (orange = nouveau lead, bleu = à appeler, violet et rose = à rappeler, jaune et brun = NRP, vert = ça avance, turquoise = documents et propositions, rouge et gris = perdu), reconnue par le nom de l'étiquette ; une étiquette inconnue garde sa couleur. `crm-telephone.css` : fond très clair de la même couleur, **plein pour « Nouveau lead »** seulement. Téléphone et tablette ; l'ordinateur et les données ne changent pas.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; liste, menu et fiche à 390 px clair et sombre et 360 px, rien ne déborde ; Pac Pac Tableau et Liste sur ordinateur, couleurs présentes ; aucune erreur.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « oui mets les nouvelles couleurs en ligne » de Jonas du 28/12, PR 605, version `fe68213`, déploiement n° 724 réussi. Contrôlé sur le vrai site avec l'accès démo (téléphone, ordinateur), /pac et accueil : aucune erreur.
+- Branche seulement, à joindre à la prochaine mise en ligne : une étiquette appelée « Nouveau » tout court (celle de l'accès démo) sera aussi en orange plein.

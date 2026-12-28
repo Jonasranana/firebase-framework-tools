@@ -62,7 +62,7 @@ export const nomCourt = (t: string) => {
 // ajoutée par l'équipe et pas citée ici garde sa couleur de l'ordinateur. L'ordinateur ne change pas.
 // ─────────────────────────────────────────────────────────────────────────
 const FAMILLES: [RegExp, string][] = [
-  [/nouveau lead/, "#f4511e"],
+  [/^nouveau/, "#f4511e"],
   [/rappeler \(nrp\)/, "#6b7a00"],
   [/^nrp ?2/, "#8a4b14"],
   [/nrp/, "#c47f00"],
@@ -96,4 +96,4 @@ export function couleurTel(s: { label: string; hex: string }): string {
   return c;
 }
 /** Un nouveau lead se voit de loin : son étiquette est pleine. */
-export const estNeuve = (label: string) => /nouveau lead/i.test(label);
+export const estNeuve = (label: string) => /^nouveau/i.test(nomCourt(label));
