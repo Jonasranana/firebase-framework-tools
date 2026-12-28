@@ -1,7 +1,9 @@
 import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
+import BrandLoader from "@/components/BrandLoader";
+import { useGarde } from "@/lib/garde";
 import { BarrePage } from "@/components/BarrePage";
-import { FileText, HardDrive, Loader2, Mail, Search, Trash2 } from "lucide-react";
+import { FileText, HardDrive, Mail, Search, Trash2 } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import DataHealth from "./DataHealth";
 import { getEspaceProApp } from "@/lib/espacePro";
@@ -26,10 +28,10 @@ const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 export default function DocumentsPage() {
-  const [docs, setDocs] = useState<CrmDocument[] | null>(null);
+  const [docs, setDocs] = useGarde<CrmDocument[] | null>("documents", null);
   const [limit, setLimit] = useState(STEP);
   const [error, setError] = useState("");
-  const [total, setTotal] = useState<{ count: number; bytes: number } | null>(null);
+  const [total, setTotal] = useGarde<{ count: number; bytes: number } | null>("documents-total", null);
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("");
   const [source, setSource] = useState("");
@@ -47,12 +49,12 @@ export default function DocumentsPage() {
           (e) => {
             console.error(e);
             setError("Impossible de charger les documents (règle Firestore crm_documents à publier ?).");
-            setDocs([]);
+            setDocs((x) => x ?? []);
           },
         );
       } catch (e) {
         console.error(e);
-        setDocs([]);
+        setDocs((x) => x ?? []);
       }
     })();
     return () => {
@@ -156,12 +158,7 @@ export default function DocumentsPage() {
 
 
       {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
-      {!docs && (
-        <div className="py-10 text-center text-gray-400">
-          <Loader2 className="animate-spin mx-auto mb-2" size={24} />
-          Chargement…
-        </div>
-      )}
+      {!docs && <BrandLoader />}
       {docs && docs.length === 0 && !error && (
         <p className="text-center text-gray-400 text-sm py-10">
           Aucun document. Ajoutez-en depuis une fiche lead ou artisan, ou laissez la boîte mail et l'import Monday les ranger ici.

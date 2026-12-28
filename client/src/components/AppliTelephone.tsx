@@ -1,67 +1,34 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
-import {
-  AlarmClock,
-  Archive,
-  Bell,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardCheck,
-  LayoutGrid,
-  LogOut,
-  MessageSquarePlus,
-  Monitor,
-  Moon,
-  Phone,
-  Plus,
-  Search,
-  Settings,
-  Sun,
-  UserPlus,
-  Users,
-  X,
-  Zap,
-} from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AlarmClock, ChevronLeft, ClipboardCheck, MessageSquarePlus, UserPlus } from "lucide-react";
 import "@/crm-telephone.css";
-import AppelTel, { FeuilleAppel } from "@/components/AppelTel";
-import Avatar from "@/components/Avatar";
-import { TitreBandeau, rondTel } from "@/components/Bandeau";
-import BrandLoader from "@/components/BrandLoader";
+import AppelTel from "@/components/AppelTel";
+import BarreTel, { type EcranTel } from "@/components/appli/Barre";
+import { PlaceBarre } from "@/components/BarrePage";
 import FeuilleBas from "@/components/FeuilleBas";
-import { Initiales, puceTel } from "@/components/ListeTel";
-import NotifsFeed from "@/components/NotifsFeed";
-import RappelRapide from "@/components/RappelRapide";
-import RechercheClient from "@/components/RechercheClient";
-import ReglagesNotifs from "@/components/ReglagesNotifs";
-import { patchLead } from "@/pages/LeadsCRM";
-import { iconeDe } from "@/pages/AdminSidebar";
-import { useGlisser } from "@/lib/glisser";
-import { nom, rangementMenu, sousNom } from "@/lib/menuCrm";
+import FeuillesTel from "@/components/appli/Feuilles";
+import { Attente, Ecran } from "@/components/appli/Ecran";
+import MenuTel from "@/components/appli/Menu";
+import NotifsTel from "@/components/appli/Notifs";
+import { BoutonChercher, Recherche } from "@/components/appli/Chercher";
 import type { AdminPage } from "@/pages/AdminShell";
-import { chercherClients } from "@/lib/chercherClients";
-import { LEADS_BOARD_ID, LEAD_STATUSES, NEWS_VIEWERS, formatPhone, type Lead } from "@/lib/crm";
+import type { Lead } from "@/lib/crm";
 import { openNotifTarget, useNotifs } from "@/lib/crmNotifs";
-import { pushStatus, pushSupport } from "@/lib/crmPush";
-import { type SideConfig, type SideItem } from "@/lib/crmSidebar";
-import { useLeads } from "@/lib/crmStore";
-import { useTeam } from "@/lib/crmTeam";
+import { estPacPac, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 import type { Theme } from "@/lib/crmTheme";
-import { clientsRecents, ouvrirClient } from "@/lib/ficheClient";
-import { DEMO } from "@/lib/demo";
-import { dansAppliIos } from "@/lib/appliIos";
-import { PAGES_ARCHIVES, pagesCachees } from "@/lib/pagesCrm";
-import { RAPPEL_HEURE_KEY } from "@/lib/rappel";
-import { changerVersion, lireTel, majTel, poserEcran, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
+import { useApresAppel } from "@/lib/apresAppel";
+import { teinte } from "@/lib/etiquetteTel";
+import { ouvrirClient } from "@/lib/ficheClient";
+import { repos } from "@/lib/pageAPart";
+import { changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, retourMenu, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Le CRM sur téléphone, comme une vraie appli (demande de Jonas du 26/12) : une barre en bas,
-// Clients · Planning · + · Notifs · Plus, la même sur tous les écrans. Le « + » sert à ajouter un
-// client, un commentaire, un rappel ou un formulaire. Tout le reste, dont la version ordinateur,
-// est rangé dans « Plus ».
+// Le CRM sur téléphone et tablette, comme une vraie appli. Une barre en bas, la même partout : Clients, Planning,
+// « + », Notifs, Menu. Le haut est bleu nuit, le reste une feuille blanche (crm-telephone.css).
+//  - Clients et Planning restent prêts derrière les autres pages : on y revient d'un coup, à la même hauteur ;
+//  - écrans à onglets (Clients, Planning, PRAIMY…) : ils dessinent leur propre haut (components/appli/Pages.tsx) ;
+//  - autres pages : le haut simple d'ici, avec le nom de la page et le retour au menu ;
+//  - Notifs et Menu : par-dessus la page, qui reste à sa place derrière.
 // ─────────────────────────────────────────────────────────────────────────
-
-type Couche = "" | "notifs" | "plus";
-type Action = "" | "ajouter" | "commentaire" | "rappel";
 
 export default function AppliTelephone({
   email,
@@ -69,13 +36,13 @@ export default function AppliTelephone({
   page,
   activeItem,
   title,
-  kind,
   config,
   theme,
   basculerTheme,
   onNavigate,
   onSignOut,
   attente,
+  accueil,
   children,
 }: {
   email: string;
@@ -83,13 +50,14 @@ export default function AppliTelephone({
   page: AdminPage;
   activeItem: SideItem | null;
   title: string;
-  kind: string;
   config: SideConfig;
   theme: Theme;
   basculerTheme: () => void;
   onNavigate: (p: AdminPage, item?: SideItem) => void;
   onSignOut: () => void;
   attente: boolean;
+  /** Clients et Planning (Pac Pac), gardés ouverts derrière les autres pages. */
+  accueil: ReactNode;
   children: ReactNode;
 }) {
   // Posé avant l'affichage : les écrans enfants en ont besoin dès leur ouverture.
@@ -99,44 +67,54 @@ export default function AppliTelephone({
   });
   useEffect(() => {
     document.documentElement.classList.add("crm-appli");
-    return () => document.documentElement.classList.remove("crm-appli");
-  }, []);
-  // Barre d'état du téléphone de la couleur du haut de l'appli.
-  useEffect(() => {
+    // Barre d'état du téléphone : le même bleu nuit que le haut de l'appli, en clair comme en sombre.
     const meta = document.querySelector('meta[name="theme-color"]');
     const avant = meta?.getAttribute("content") ?? "";
-    meta?.setAttribute("content", theme === "sombre" ? "#162335" : "#dce9fa");
-    return () => meta?.setAttribute("content", avant);
-  }, [theme]);
+    meta?.setAttribute("content", "#173a5e");
+    return () => {
+      document.documentElement.classList.remove("crm-appli");
+      meta?.setAttribute("content", avant);
+    };
+  }, []);
   useClavier();
-  useGlisser();
   useSansZoom();
+  useApresAppel();
 
-  const { onglet, retard } = useTel();
+  const onglet = useTel((e) => e.onglet);
+  const sansHaut = useTel((e) => e.pages === 0);
   const { unread } = useNotifs();
-  const [couche, setCouche] = useState<Couche>("");
-  const [action, setAction] = useState<Action>("");
-  const [rappelDe, setRappelDe] = useState<Lead | null>(null);
-  const [message, setMessage] = useState("");
-  useEffect(() => {
-    if (!message) return;
-    const t = setTimeout(() => setMessage(""), 5000);
-    return () => clearTimeout(t);
-  }, [message]);
+  const [couche, setCouche] = useState<"" | "notifs" | "menu">("");
+  const [place, setPlace] = useState<HTMLElement | null>(null);
+  const [action, setAction] = useState<"" | "ajouter" | "commentaire" | "rappel">("");
 
   useEffect(() => setCouche(""), [page, activeItem?.id]);
-  const surClients = page === "leads" && !activeItem?.board;
+  useEffect(() => {
+    const f = () => setCouche("menu");
+    window.addEventListener("tel-menu", f);
+    return () => window.removeEventListener("tel-menu", f);
+  }, []);
+  // Le planning est un écran de l'appli (rappels et chantiers ensemble) : la page de l'ordinateur y mène.
+  useEffect(() => {
+    if (page !== "planning") return;
+    majTel({ onglet: "agenda", planning: "chantiers" });
+    onNavigate("leads");
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const surClients = estPacPac(page, activeItem);
+  // Un tableau ajouté a ses propres étiquettes : Pac Pac lui laisse la place (une seule liste d'étiquettes à la fois).
+  const autreTableau = !!activeItem?.board && activeItem.board !== "leads";
+  const [accueilPret, setAccueilPret] = useState(surClients);
+  useEffect(() => {
+    if (accueilPret) return;
+    if (surClients) return setAccueilPret(true);
+    let fini = false;
+    void repos().then(() => !fini && setAccueilPret(true));
+    return () => {
+      fini = true;
+    };
+  }, [surClients, accueilPret]);
   const surListe = surClients && onglet === "liste";
   const surPlanning = (surClients && onglet === "agenda") || page === "planning";
-  // Tous les tableaux s'annoncent pareil : « Tableau » en petit, et son nom en grand.
-  const surTableau = surListe || activeItem?.kind === "view" || page === "praimy" || page === "bets";
-  const [titre, sous] = surTableau
-    ? [surListe ? "Pac Pac" : title, "Tableau"]
-    : surPlanning
-      ? ["Planning", page === "planning" ? "Chantiers" : "Rappels des clients"]
-      : [title, kind];
-  const chantiers = NEWS_VIEWERS.includes(email.toLowerCase());
-
   const aller = (p: AdminPage, item?: SideItem) => {
     setCouche("");
     if (p !== page || (item?.id ?? "") !== (activeItem?.id ?? "")) onNavigate(p, item);
@@ -146,322 +124,127 @@ export default function AppliTelephone({
     majTel({ onglet: o });
     aller("leads");
   };
+  // Revenu après plus de deux heures : l'appli se rouvre sur les nouveaux leads, sauf si on était en train de faire quelque chose.
+  const libre = useRef(false);
+  libre.current = surClients && !couche && !action;
+  useEffect(() => {
+    let parti = 0;
+    const f = () => {
+      if (document.visibilityState === "hidden") return void (parti = Date.now());
+      if (parti && Date.now() - parti > 7200000 && libre.current && !document.querySelector(".tel-couche, .tel-feuille, [role=dialog]")) majTel({ onglet: "liste", groupe: "*" });
+      parti = 0;
+    };
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, []);
   // « Retour » du téléphone : l'écran du dessus se ferme, puis on revient aux clients.
   useRetour(!surListe, () => clients("liste"));
   useRetour(!!couche, () => setCouche(""));
 
-  const actif = couche || (surPlanning ? "planning" : surListe ? "clients" : "plus");
-  const BARRE: { k: string; t: string; I: typeof Users; n?: number; f: () => void }[] = [
-    // Déjà dessus : on remonte en haut de la liste.
-    { k: "clients", t: "Clients", I: Users, f: () => clients("liste") },
-    { k: "planning", t: "Planning", I: CalendarDays, n: retard, f: () => (surPlanning ? aller(page, activeItem ?? undefined) : clients("agenda")) },
-    { k: "notifs", t: "Notifs", I: Bell, n: unread, f: () => setCouche(couche === "notifs" ? "" : "notifs") },
-    { k: "plus", t: "Plus", I: LayoutGrid, f: () => setCouche(couche === "plus" ? "" : "plus") },
-  ];
+  const actif: EcranTel = couche || (surPlanning ? "planning" : surListe ? "clients" : "menu");
+  const choisir = (e: EcranTel) => {
+    if (e === actif && (e === "clients" || e === "planning")) return majTel({ haut: lireTel().haut + 1 });
+    if (e === "clients") return clients("liste");
+    if (e === "planning") return clients("agenda");
+    setCouche(couche === e ? "" : e);
+  };
 
   return (
     <div data-appli="" className="relative flex min-h-[100dvh] flex-col" dir="ltr">
-      <div aria-hidden className="tel-fond fixed inset-0" />
-      {/* Appli iPhone actuelle : la barre de l'heure y est bleu nuit, la page en sort comme une feuille arrondie. */}
-      {dansAppliIos() && <div aria-hidden data-garder-couleurs="" className="tel-coins pointer-events-none fixed inset-x-0 top-0 z-[80] h-[22px]" />}
-      <header className="tel-fond-haut sticky top-0 z-20" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-        <div className="flex h-[76px] items-center gap-2.5 px-5">
-          {!surListe && !surPlanning && (
-            <button onClick={() => setCouche("plus")} aria-label="Retour" className={`${rondTel} -ml-1`}>
-              <ChevronLeft size={23} />
-            </button>
-          )}
-          <TitreBandeau titre={titre} sous={sous} />
-          {surTableau ? <div id="tel-actions" className="flex shrink-0 items-center gap-2" /> : <RechercheClient email={email} />}
-        </div>
-        {surPlanning && chantiers && (
-          <div data-glisse="" className="flex gap-[22px] px-5 pb-1.5">
-            <button onClick={() => clients("agenda")} className={puceTel(page === "leads")}>Rappels</button>
-            <button onClick={() => aller("planning")} className={puceTel(page === "planning")}>Chantiers</button>
+      {sansHaut && (
+        <header className="tel-haut tel-haut-page">
+          <div className="tel-titre">
+            {surListe || surPlanning ? (
+              <span className="tel-rond" />
+            ) : (
+              <button type="button" onClick={retourMenu} aria-label="Retour" className="tel-rond">
+                <ChevronLeft size={27} strokeWidth={2.2} />
+              </button>
+            )}
+            <h1>{surListe ? "Clients" : surPlanning ? "Planning" : title}</h1>
+            <BoutonChercher email={email} />
           </div>
-        )}
-      </header>
-
-      <main data-crm-page="" data-zone-glisse="" className="relative w-full min-w-0 flex-1 px-4 pt-2">
-        {attente ? <BrandLoader /> : children}
+          <div ref={setPlace} />
+          <i aria-hidden className="tel-coins" />
+        </header>
+      )}
+      <main data-crm-page="" className="relative w-full min-w-0 flex-1">
+        {accueilPret && !autreTableau && <Ecran visible={surClients && !attente}>{accueil}</Ecran>}
+        <PlaceBarre.Provider value={place}>{attente ? <Attente /> : children}</PlaceBarre.Provider>
       </main>
 
-      {/* Notifs et Plus : par-dessus la page, qui reste à sa place derrière. */}
       {couche && (
-        <div className="tel-couche tel-fondu fixed inset-0 z-40 overflow-y-auto overscroll-contain" style={{ paddingBottom: "calc(7rem + env(safe-area-inset-bottom))" }}>
-          <div className="tel-fond-haut sticky top-0 z-10" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-            <div className="flex h-[76px] items-center px-5">
-              <TitreBandeau titre={couche === "notifs" ? "Notifications" : "Plus"} sous={couche === "notifs" ? (unread ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est lu") : "Toutes les pages"} />
-            </div>
-          </div>
-          {couche === "notifs" && <div data-zone-glisse="" className="min-h-[70dvh]"><EcranNotifs email={email} onOuvrir={(n) => (setCouche(""), openNotifTarget(n, (p) => aller(p as AdminPage)))} /></div>}
-          {couche === "plus" && (
-            <EcranPlus email={email} userName={userName} config={config} theme={theme} basculerTheme={basculerTheme} aller={aller} onSignOut={onSignOut} actif={activeItem?.id ?? page} />
+        <div className="fixed inset-0 z-40">
+          {couche === "notifs" ? (
+            <NotifsTel email={email} onOuvrir={(n) => openNotifTarget(n, () => (setCouche(""), majTel({ planning: "chantiers" }), clients("agenda")))} />
+          ) : (
+            <MenuTel email={email} userName={userName} config={config} theme={theme} basculerTheme={basculerTheme} aller={aller} onSignOut={onSignOut} actif={activeItem?.id ?? page} />
           )}
         </div>
       )}
 
-      {/* Barre du bas choisie par Jonas le 27/12 (« 2 ») : blanche, qui flotte, chaque nom écrit, le « + » au milieu. */}
-      <nav className="tel-barre pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-3.5 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom) * .6)" }}>
-        <div className="tel-menu pointer-events-auto flex h-[68px] w-full max-w-[460px] items-center rounded-[26px] px-1.5">
-          {BARRE.map(({ k, t, I, n, f }, i) => {
-            const on = actif === k;
-            return (
-              <Fragment key={k}>
-                {i === 2 && (
-                  <button onClick={() => setAction("ajouter")} aria-label="Ajouter" className="flex h-full flex-1 items-center justify-center">
-                    <span data-garder-couleurs="" className="tel-plus inline-flex h-[50px] w-[50px] items-center justify-center rounded-[19px] bg-[#1f4b7f] text-white transition-transform active:scale-95">
-                      <Plus size={26} strokeWidth={2.4} />
-                    </span>
-                  </button>
-                )}
-                <button
-                  onClick={() => (majTel({ fermer: lireTel().fermer + 1 }), f())}
-                  data-onglet={k}
-                  aria-label={n ? `${t}, ${n}` : t}
-                  aria-current={on ? "page" : undefined}
-                  className={`flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-[3px] ${on ? "text-[#1f4b7f]" : "text-[#66758a]"}`}
-                >
-                  <span className={`relative inline-flex h-[30px] w-[46px] items-center justify-center rounded-full transition-colors ${on ? "bg-[#e3edf9]" : ""}`}>
-                    <I size={23} strokeWidth={on ? 2.2 : 1.9} />
-                    {!!n && <span className="absolute -top-1 left-[26px] min-w-[18px] rounded-full bg-[#d93a40] px-1 text-center text-[10.5px] font-bold leading-[18px] text-white">{n > 99 ? "99+" : n}</span>}
-                  </span>
-                  <span className="text-[11.5px] font-semibold leading-none">{t}</span>
-                </button>
-              </Fragment>
-            );
-          })}
-        </div>
-      </nav>
+      <BarreTel actif={actif} nonLues={unread} onChoisir={choisir} onAjouter={() => setAction("ajouter")} />
 
       {action === "ajouter" && (
-        <FeuilleBas titre="Ajouter" onFermer={() => setAction("")}>
-          <div className="space-y-2">
-            {(
-              [
-                [UserPlus, "Un client", "Son numéro suffit", () => (setAction(""), setCouche(""), clients("liste"), majTel({ nouveau: 1 }))],
-                [MessageSquarePlus, "Un commentaire", "L'équipe est prévenue", () => setAction("commentaire")],
-                [AlarmClock, "Un rappel", "Choisir le jour et l'heure", () => setAction("rappel")],
-                [ClipboardCheck, "Un formulaire de chantier", "Pré-visite, PV de pose, photos", () => (setAction(""), aller("terrain"))],
-              ] as const
-            ).map(([I, t, aide, f]) => (
-              <button key={t} onClick={f} className="flex w-full items-center gap-3.5 rounded-2xl bg-[#f4f6fa] px-3.5 py-3 text-left active:bg-[#e6ecf4]">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1f4b7f] text-white">
-                  <I size={21} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-extrabold">{t}</span>
-                  <span className="block text-[13.5px] text-gray-500">{aide}</span>
-                </span>
-                <ChevronRight size={18} className="text-gray-400" />
-              </button>
-            ))}
-          </div>
+        <FeuilleBas titre="Ajouter" onFermer={() => setAction((a) => (a === "ajouter" ? "" : a))}>
+          <Ajouts
+            onClient={() => (setAction(""), setCouche(""), clients("liste"), majTel({ nouveau: 1 }))}
+            onCommentaire={() => setAction("commentaire")}
+            onRappel={() => setAction("rappel")}
+            onFormulaire={() => (setAction(""), aller("terrain"))}
+          />
         </FeuilleBas>
       )}
       {(action === "commentaire" || action === "rappel") && (
-        <ChoixClient
-          action={action === "rappel" ? "Nouveau rappel" : "Nouveau commentaire"}
-          titre="Quel client ?"
-          onFermer={() => setAction("")}
-          onChoisir={(l) => {
-            setAction("");
-            if (action === "rappel") setRappelDe(l);
-            else ouvrirClient(l.id, { bulle: true });
-          }}
-        />
-      )}
-      {rappelDe && (
-        <RappelRapide
-          lead={rappelDe}
-          onFermer={() => setRappelDe(null)}
-          onSave={async (d, h) => {
-            await patchLead(rappelDe.id, email, { rappelLe: d, [`fields.${RAPPEL_HEURE_KEY}`]: d ? h : "" });
-            setMessage(d ? "Rappel enregistré" : "Rappel enlevé");
-          }}
-        />
-      )}
-      <AppelTel onMessage={setMessage} />
-      {message && (
-        <div role="status" className="tel-bas fixed inset-x-3 z-[60] rounded-2xl bg-[#0b1b2e] px-4 py-3 text-center text-[15px] font-semibold text-white shadow-xl" style={{ bottom: "calc(96px + env(safe-area-inset-bottom))" }}>
-          {message}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Choisir un client : les derniers ouverts, puis la recherche dès la première lettre ──
-function ChoixClient({ titre, action, onChoisir, onFermer }: { titre: string; action: string; onChoisir: (l: Lead) => void; onFermer: () => void }) {
-  useRetour(true, onFermer);
-  const { data } = useLeads();
-  const [q, setQ] = useState("");
-  const liste = useMemo(() => {
-    const pacpac = (data ?? []).filter((l) => (l.board || LEADS_BOARD_ID) === LEADS_BOARD_ID);
-    if (q.trim()) return chercherClients(q, pacpac, 1, 30);
-    const parId = new Map(pacpac.map((l) => [l.id, l]));
-    return clientsRecents().map((id) => parId.get(id)).filter((l): l is Lead => !!l);
-  }, [data, q]);
-  return (
-    <div data-plein-ecran="" className="tel-couche tel-bas fixed inset-x-0 z-[52] flex flex-col text-gray-900" role="dialog" aria-label={titre}>
-      <div className="flex h-[calc(76px+env(safe-area-inset-top))] shrink-0 items-center gap-2 pl-5 pr-4" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-        <TitreBandeau titre={titre} sous={action} />
-        <button onClick={onFermer} aria-label="Fermer" className={rondTel}>
-          <X size={21} />
-        </button>
-      </div>
-      <div className="relative mx-4 mb-3 mt-1">
-        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#64768c]" />
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, téléphone ou ville" aria-label="Chercher un client" className="h-12 w-full rounded-full bg-white pl-11 pr-4 shadow-[0_8px_22px_-18px_rgba(31,75,127,.6)] outline-none" />
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6">
-        {!q.trim() && liste.length > 0 && <p className="px-2 pb-1 pt-1 text-[13px] font-semibold text-gray-500">Derniers clients ouverts</p>}
-        {!liste.length && <p className="px-4 py-10 text-center text-[15px] text-gray-500">{!data ? "Chargement des clients…" : q.trim() ? "Aucun client trouvé." : "Tapez les premières lettres du nom."}</p>}
-        {liste.map((l) => (
-          <button key={l.id} onClick={() => onChoisir(l)} className="tel-carte mb-2 flex min-h-[66px] w-full items-center gap-3 px-3.5 text-left active:opacity-70">
-            <Initiales nom={l.name || ""} hex={LEAD_STATUSES.find((x) => x.key === l.status)?.hex} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[16px] font-bold">{l.name || "Sans nom"}</span>
-              <span className="block truncate text-[13.5px] text-gray-500">{[l.phone && formatPhone(l.phone), l.city].filter(Boolean).join(" · ") || "Pas de coordonnées"}</span>
-            </span>
-            <ChevronRight size={18} className="shrink-0 text-gray-300" />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function EcranNotifs({ email, onOuvrir }: { email: string; onOuvrir: Parameters<typeof NotifsFeed>[0]["onOpen"] }) {
-  const support = pushSupport();
-  const [actives, setActives] = useState(true);
-  const [reglages, setReglages] = useState(false);
-  useEffect(() => {
-    if (support === "ok") pushStatus().then((s) => setActives(s.enabled)).catch(() => {});
-  }, [support]);
-  return (
-    <div className="px-4 pt-1">
-      {support !== "unsupported" && !actives && !reglages && (
-        <button onClick={() => setReglages(true)} className="mb-2 flex w-full items-center gap-3 rounded-2xl bg-[#1f4b7f] px-4 py-3.5 text-left text-white active:bg-[#173a5e]">
-          <Bell size={22} className="shrink-0" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-extrabold">Recevoir les notifications</span>
-            <span className="block text-[13.5px] text-white/80">Nouveau lead, rappel, commentaire</span>
-          </span>
-          <ChevronRight size={18} />
-        </button>
-      )}
-      <div className={reglages ? "tel-carte p-3" : ""}>
-        {reglages ? <ReglagesNotifs email={email} onChange={setActives} /> : <NotifsFeed onOpen={onOuvrir} cartes />}
-      </div>
-      <button onClick={() => setReglages((v) => !v)} className="mt-1 h-12 w-full text-[15px] font-bold text-[#1f4b7f]">
-        {reglages ? "Voir les notifications" : "Réglages des notifications"}
-      </button>
-    </div>
-  );
-}
-
-// Écran « Plus » : les mêmes rubriques et les mêmes noms que le menu de l'ordinateur (lib/menuCrm.ts).
-function EcranPlus({
-  email,
-  userName,
-  config,
-  theme,
-  basculerTheme,
-  aller,
-  onSignOut,
-  actif,
-}: {
-  email: string;
-  userName: string;
-  config: SideConfig;
-  theme: Theme;
-  basculerTheme: () => void;
-  aller: (p: AdminPage, item?: SideItem) => void;
-  onSignOut: () => void;
-  actif: string;
-}) {
-  const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
-  const [feuille, setFeuille] = useState<"" | "appel" | "sortir">("");
-  // Pac Pac et Planning sont déjà dans la barre du bas.
-  const rubriques = rangementMenu(config, pagesCachees(email))
-    .map((g) => ({ ...g, liste: g.liste.filter((i) => !PAGES_ARCHIVES.includes(i.page) && !(i.core && (i.page === "leads" || i.page === "planning"))) }))
-    .filter((g) => g.liste.length);
-  const sombre = theme === "sombre";
-  const rapides: { k: string; t: string; icone: ReactNode; f: () => void }[] = [
-    { k: "appel", t: "Appels", icone: <Phone size={21} />, f: () => setFeuille("appel") },
-    { k: "theme", t: sombre ? "Clair" : "Sombre", icone: sombre ? <Sun size={21} /> : <Moon size={21} />, f: basculerTheme },
-    { k: "ordi", t: "Ordinateur", icone: <Monitor size={21} />, f: () => changerVersion(true) },
-    { k: "parametres", t: "Paramètres", icone: <Settings size={21} />, f: () => aller("parametres") },
-  ];
-  const ligne = "flex min-h-[54px] w-full items-center gap-3.5 px-4 text-left text-[16px] font-semibold text-gray-800 active:bg-gray-50";
-  return (
-    <div className="space-y-3 px-4 pt-1" data-ecran-plus="">
-      <section className="tel-carte">
-        <button onClick={() => aller("parametres")} className="flex w-full items-center gap-3 rounded-t-2xl px-3.5 pb-2.5 pt-3.5 text-left active:bg-gray-50">
-          <Avatar name={moi?.name || userName} photoUrl={moi?.photoUrl} size={44} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[17px] font-extrabold text-gray-900">{moi?.name || userName}</span>
-            <span className="block truncate text-[13.5px] text-gray-500">{moi?.title || "Équipe IP5"}</span>
-          </span>
-          <ChevronRight size={18} className="text-gray-300" />
-        </button>
-        <div className="grid grid-cols-4 px-1 pb-2.5">
-          {rapides.map(({ k, t, icone, f }) => (
-            <button key={k} onClick={f} data-rapide={k} className="flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1.5 active:bg-gray-50">
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#eaf1fa] text-[#1f4b7f]">
-                {icone}
-              </span>
-              <span className="text-center text-[12.5px] font-semibold leading-tight text-gray-700">{t}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {rubriques.map((r) => (
-        <section key={r.id} data-rubrique={r.titre}>
-          <h2 className="px-1.5 pb-2 pt-3 text-[17px] font-semibold tracking-[-.02em] text-[#0b1b2e]">{r.titre}</h2>
-          <div className="tel-carte grid grid-cols-2 p-1.5 md:grid-cols-4">
-            {r.liste.map((it) => {
-              const I = iconeDe(it);
-              return (
-                <button key={it.id} onClick={() => aller(it.page, it)} data-tuile={it.id} aria-current={actif === it.id ? "page" : undefined} className={`flex min-h-[64px] min-w-0 items-center gap-2.5 rounded-[18px] px-2 text-left active:bg-[#eef3f9] ${actif === it.id ? "bg-[#eef3f9]" : ""}`}>
-                  <span className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[14px] bg-[#eaf1fa] text-[#1f4b7f]">
-                    <I size={21} strokeWidth={1.9} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-[15px] font-semibold leading-tight tracking-[-.01em] text-[#0b1b2e]">{nom(it)}</span>
-                    <span className="mt-0.5 block truncate text-[12px] leading-tight text-gray-500">{sousNom(it)}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-
-      <div className="!mt-5 divide-y divide-gray-100 overflow-hidden tel-carte">
-        {!DEMO && <>
-        <button onClick={() => aller("automatismes")} className={ligne}>
-          <Zap size={20} className="text-gray-500" /> <span className="flex-1">Automatismes</span> <ChevronRight size={18} className="text-gray-300" />
-        </button>
-        <button onClick={() => aller("archivage")} className={ligne}>
-          <Archive size={20} className="text-gray-500" /> <span className="flex-1">Archives</span> <ChevronRight size={18} className="text-gray-300" />
-        </button>
-        </>}
-        <button onClick={() => setFeuille("sortir")} className={`${ligne} !text-red-600`}>
-          <LogOut size={20} /> Se déconnecter
-        </button>
-      </div>
-
-      {feuille === "appel" && <FeuilleAppel onFermer={() => setFeuille("")} />}
-      {feuille === "sortir" && (
-        <FeuilleBas titre="Se déconnecter ?" sousTitre={`Compte ${email}. ${DEMO ? "La démonstration sera fermée." : "Il faudra se reconnecter avec Google."}`} onFermer={() => setFeuille("")}>
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => setFeuille("")} className="h-12 rounded-2xl bg-[#f1f4f8] text-[16px] font-bold text-gray-800 active:bg-[#e6ecf4]">Rester</button>
-            <button onClick={onSignOut} className="h-12 rounded-2xl bg-[#dc2626] text-[16px] font-bold text-white active:bg-[#b91c1c]">Se déconnecter</button>
-          </div>
+        <FeuilleBas haute titre={action === "rappel" ? "Rappeler quel client ?" : "Écrire à propos de qui ?"} onFermer={() => setAction("")}>
+          <Recherche email={email} onChoisir={(l: Lead) => (action === "rappel" ? ouvrirFeuille("rappel", l.id) : ouvrirClient(l.id))} />
         </FeuilleBas>
+      )}
+      <FeuillesTel email={email} />
+      <AppelTel onMessage={dire} />
+      <MessageTel />
+    </div>
+  );
+}
+
+function Ajouts({ onClient, onCommentaire, onRappel, onFormulaire }: { onClient: () => void; onCommentaire: () => void; onRappel: () => void; onFormulaire: () => void }) {
+  return (
+    <div className="tel-choix">
+      {(
+        [
+          [UserPlus, "Un client", onClient],
+          [MessageSquarePlus, "Un commentaire", onCommentaire],
+          [AlarmClock, "Un rappel", onRappel],
+          [ClipboardCheck, "Un formulaire", onFormulaire],
+        ] as const
+      ).map(([I, t, f]) => (
+        <button key={t} type="button" onClick={f} className="tel-case res">
+          <i className="tel-pastille" style={teinte("#1f4b7f")}>
+            <I size={22} strokeWidth={2.1} />
+          </i>
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Petit message en bas de l'écran ; « Annuler » revient en arrière.
+function MessageTel() {
+  const message = useTel((e) => e.message);
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => majTel({ message: null }), message.annuler ? 6000 : 4200);
+    return () => clearTimeout(t);
+  }, [message]);
+  if (!message) return null;
+  return (
+    <div role="status" className="tel-message">
+      <span>{message.t}</span>
+      {message.annuler && (
+        <button type="button" onClick={() => (majTel({ message: null }), message.annuler?.())}>
+          Annuler
+        </button>
       )}
     </div>
   );

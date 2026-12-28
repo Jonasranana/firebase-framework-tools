@@ -1456,12 +1456,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (iPhone simulé, fiches fictives) : tsc 0 erreur, build OK, 71 tests ; parcours complet avec retour, les 4 choix d'appel, étiquette enregistrée, 18 pages sans débordement, 360 × 640 en sombre ; ordinateur 1440 et 1920 px ; Pac Pac Tableau (vert 1) et Liste (vert 14, orange 21), aucune erreur. Non vérifié : un vrai téléphone, l'ouverture d'OnOff.
 - Statut : « Mets l'appli en ligne » de Jonas du 26/12, PR 578, version `9f4e818`, déploiement n° 697 réussi. Contrôlé sur le vrai site : connexion du CRM, /pac et accueil sans erreur ; l'intérieur du CRM n'a pas été ouvert avec un vrai compte.
 
-### 2026-12-26 — Appli téléphone : écran « Plus » rangé (préparé, pas en ligne)
+### 2026-12-26 — Appli téléphone : écran « Plus » rangé
 
 - Demande de Jonas. `client/src/components/AppliTelephone.tsx` (`EcranPlus`, `RUBRIQUES`) : en haut le profil et 4 boutons ronds (Appeler avec, Mode sombre, Version ordinateur, Paramètres) ; puis les pages en icônes de couleur, comme sur un téléphone, rangées par usage : « Chantiers et dossiers », « Pub et calculs », « Entreprise », « Autres tableaux » (tableaux ajoutés par l'équipe). Une nouvelle page va seule dans « Entreprise ». En bas : Automatismes, Archives, Se déconnecter (avec confirmation). Mêmes pages et mêmes droits qu'avant.
 - `AppelTel.tsx` : `FeuilleAppel`, `iconeAppel` ; le bouton « Appeler avec » prend l'icône du choix. `Parametres.tsx` : sur téléphone, plus de réglages d'ordinateur ni d'onglet « Autres pages ». Ordinateur inchangé. Lien avec l'appli iPhone non touché.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 71 tests ; 390 et 360 px, clair et sombre, rien de coupé ; comptes de Jonas et de Carole ; choix d'appel, retours, déconnexion ; parcours complet de l'appli ; Paramètres à 1440 et 1920 px ; Pac Pac Tableau (vert 1) et Liste (vert 14, orange 21), aucune erreur. Non vérifié : un vrai téléphone, un compte hors direction.
-- Statut : en attente du go de Jonas.
+- Statut : « Mets Plus en ligne » de Jonas du 26/12, PR 579, version `2b462ce`, déploiement n° 698 réussi. Contrôlé sur le vrai site : connexion du CRM, /pac et accueil sans erreur ; l'intérieur du CRM n'a pas été ouvert avec un vrai compte.
 
 ### 2026-12-26 — Appli Apple : accès de démo et dossier pour l'App Store « non répertorié » (préparé, pas en ligne)
 
@@ -1545,7 +1545,80 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/lib/glisser.ts` (nouveau) : le glissement marche sur toute rangée d'onglets marquée `data-glisse` avec des boutons `puceTel` (groupes de Pac Pac, BETS et tableaux ajoutés, PRAIMY, types de notifications, Rappels / Chantiers). La liste suit le doigt, l'onglet choisi se place au milieu. Le bord de l'écran reste au geste « retour » du téléphone. Un bouton d'action rangé avec les onglets ne doit pas garder la classe `tel-puce`.
 - `MobileLeads.tsx` : un seul onglet choisi à la fois ; les groupes restent affichés quand « À appeler » ou « À ranger » est choisi.
 - Vérifié (vrais gestes tactiles simulés) : tous les groupes dans les deux sens sur 390 px clair et sombre et 360 px, petit geste, bord de l'écran et défilement vertical sans effet, notifications, Rappels / Chantiers, PRAIMY ; 21 pages en 360 px et en sombre, iPad ; tsc 0 erreur, build OK, 73 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : « Oui » de Jonas du 27/12, PR 590, version `5b047d9`, déploiement n° 709 réussi, contrôlé sur le vrai site (gestes compris).
+- Statut : go de Jonas du 27/12, PR 590, version `5b047d9`, déploiement n° 709 réussi.
+
+### 2026-12-27 — Appli du CRM : nouveau style partout, liste « À appeler », avis Google par WhatsApp
+
+- Demandes de Jonas : une appli « très très simple, très belle, très épurée », où l'on voit l'étiquette du client, comment et quand l'appeler ; « + » au milieu de la barre ; puis un bouton d'avis Google qui ouvre WhatsApp avec un petit mot. Maquette essayée sur téléphone et approuvée. Téléphone et tablette seulement, sauf le bouton d'avis, aussi sur la fiche de l'ordinateur.
+- **À réutiliser pour tout nouvel écran de l'appli** (`client/src/components/appli/`) : `Pages.tsx` (onglets en titre, on glisse d'une page à l'autre), `Morceaux.tsx` (`LigneTel`, `LigneClient`, `BoutonAppel`, `EtiquetteTel`), `FeuilleBas.tsx` (feuille du bas), `actions.ts` (étiquette, rappel, résultat d'appel, toujours annulables). Haut bleu nuit `#173a5e` (la même couleur que la barre d'état de l'appli iPhone), feuille blanche arrondie. Une page de l'ordinateur prend ce style toute seule : ses `BarrePage` se rangent dans le haut bleu, ses cartes deviennent des blocs gris clair (`crm-telephone.css`).
+- **« À appeler »** (`client/src/lib/fileAppel.ts`) : le client à appeler en grand, puis la file. Mêmes règles que le brief de 10 h : jamais de lead frais pour Mebarek, dossiers avancés à Carole ou Alexis, jamais de client perdu. Au retour d'un appel, l'appli demande « Alors ? » (`apresAppel.ts`) : intéressé, pas répondu, à rappeler, pas intéressé.
+- **Petits mots WhatsApp** (`client/src/lib/motsWhatsApp.ts`) : le bouton WhatsApp propose des messages déjà écrits, le plus utile en premier (avis Google, pas réussi à vous joindre, documents qui manquent, proposition, confirmer un rendez-vous). Rien ne part sans que la personne l'envoie dans WhatsApp. « Demander un avis Google » (`AvisGoogle.tsx`) sur la fiche des clients signés, posés, et des anciens clients LED ; Planning → À organiser liste les posés sans demande. La trace dans la fiche évite le mail automatique d'après la pose.
+- **Corrigé** : `functions/avisApresPose.js` prenait « Installation prévue » et « installer bets » pour des poses faites : la demande d'avis pouvait partir avant la pose (test ajouté). Même erreur dans Parrainage. Fiche des leads du robot : « Écouter l'appel du robot ».
+- Retirés, remplacés par les morceaux ci-dessus : `ListeTel.tsx`, `Bandeau.tsx`, `RappelRapide.tsx`, `lib/glisser.ts`. « Plus » s'appelle « Menu ».
+- Vérifié (2 500 fiches fictives, vraies écritures dans une fausse base) : tsc 0 erreur, build OK, 74 tests ; 320, 360, 390 et 412 px, clair et sombre, téléphone couché, iPad debout et couché ; glisser, geste retour, annuler, nouveau client, commentaire, notifications, raccourcis de l'iPhone, version ordinateur ; comptes de Jonas, Carole et Mebarek ; accès démo ; processeur ÷4 : 17 ms par image. Ordinateur 1440 et 1920 px inchangé, Pac Pac Tableau (vert 5) et Liste (vert 11), BETS (orange 12), aucune erreur. Non vérifié : un vrai téléphone, le vrai clavier, l'envoi réel dans WhatsApp.
+- Statut : « tu peux envoyer ça, tu peux travailler sur la version publique du site » de Jonas du 27/12, PR 591, version `aa9ea2e`, déploiement n° 710 réussi. Contrôlé sur le vrai site avec l'accès démo : appli, messages WhatsApp, ordinateur, connexion, /pac et accueil sans erreur. Les photos de la fiche App Store montrent encore l'ancien style.
+
+### 2026-12-27 — Appli sans chargement, nouveaux leads en premier, adresses mail visibles partout
+
+- Demandes de Jonas : plus de chargement entre les pages, les nouveaux leads en gros en premier, « À appeler » dans Planning avec les heures exactes, faire comprendre qu'on peut glisser ; puis la colonne mail dans tous les tableaux et l'adresse dans la bulle.
+- **Pages sans chargement** : `pages/pagesAPart.ts` (seule liste des pages chargées à part, préparées quand l'appareil se repose), `lib/pageAPart.ts`, `lib/garde.ts` (`useGarde` : une page s'ouvre avec ce qu'elle a lu la dernière fois, puis se met à jour ; une page qui réécrit toute sa liste attend d'avoir lu la version à jour), `components/appli/Ecran.tsx` (Clients et Planning restent prêts derrière). Nouvelle page : une ligne dans `pagesAPart.ts`, et `useGarde` si elle attend le serveur. `main.tsx` : une page préparée en arrière-plan ou un réseau coupé ne recharge plus l'écran.
+- **Clients** (`MobileLeads.tsx`, `lib/fileAppel.ts` `nouveauxLeads`) : le nouveau lead à appeler en grand, puis « Pas encore appelés » et « Déjà appelés ». Mebarek s'ouvre sur ses clients (règle des leads frais). **Planning** (`components/appli/Planning.tsx`) : À appeler (heure à gauche, un titre par jour), À relancer, Chantiers, À organiser. **Glisser** (`components/appli/Glisser.tsx`) : démonstration à l'ouverture, trois fois au plus, et une flèche au bout des onglets.
+- **Mails** : colonne « Email » dans tous les tableaux, à côté du téléphone (`placerMail` dans `lib/crmColumns.ts`), réaffichée une fois sur chaque appareil ; adresse dans la Liste, PRAIMY et la fiche du téléphone ; client sans adresse : on la tape dans la bulle, elle va dans sa fiche. Comptage en lecture seule : aucune adresse effacée, mais 1 883 fiches de Pac Pac sur 2 420 n'en ont pas (import Monday surtout ; le simulateur ne la demande plus depuis le 16/12).
+- **1 495 adresses remises** (tous tableaux) dans des cases vides, retrouvées par le même numéro de téléphone (archive Monday, demandes du site, autres fiches) : script ponctuel autorisé par Jonas, retiré, relu 1 495 / 1 495, nombres seulement. Sauvegarde `crm_rangement/2026-12-27-mails/fiches/*`. Laissées de côté : 34 douteuses, 126 adresses partagées par plusieurs numéros, 395 introuvables.
+- Vérifié (fiches fictives, processeur ÷4) : chargement visible 7,1 s sur 48 changements de page → 0,2 s ; tsc 0 erreur, build OK, 74 tests ; gestes, comptes de Jonas, Carole et Mebarek, 320 à 430 px, téléphone couché, iPad, sombre ; Pac Pac Tableau (vert 5) et Liste (vert 11), aucune erreur ; accès démo parcouru. Non vérifié : un vrai téléphone.
+- Statut : « Mets tout en ligne » de Jonas du 27/12, PR 592, version `d5695bd`, déploiement n° 711 réussi, contrôlé sur le vrai site (appli et ordinateur avec l'accès démo, /pac, accueil).
+
+### 2026-12-27 — Simulateur : case « Votre mail (facultatif) » après l'envoi
+
+- « Ajoute la case mail » de Jonas. `client/src/pages/ip5-sections.tsx` (`MailFacultatif`) : sur l'écran « Demande envoyée », sous le choix de l'heure, donc quand la demande est déjà partie. Toutes les pages du simulateur ; pas en zone H3, comme le choix de l'heure. `pac-moderne.css` : bord de la case.
+- `functions/creneauAppel.js` (action `mail`, + `creneauAppel.test.js`, lancé avant chaque déploiement) : une seule fois, dans les 2 h. L'adresse va dans la demande et dans la fiche (une adresse déjà notée n'est pas remplacée), avec une note. Le mail de bienvenue part ensuite (`functions/index.js`), une seule fois et avec le même interrupteur ⚡ qu'avant ; pas pour un client qui a refait la simulation.
+- Vérifié : tsc 0 erreur, build OK, 76 tests ; parcours complets avec une fausse base (412 clair, 390 sombre, 360 depuis l'accueil, ordinateur 1440 px) : une seule demande, adresse fausse signalée, rien ne déborde, aucune erreur. Pac Pac non touché. Non vérifié : le vrai serveur et l'envoi réel du mail.
+- Statut : « Mets la case en ligne » de Jonas du 27/12, PR 593, version `a379853`, déploiement n° 712 réussi. Parcours refaits sur le vrai site sans envoyer de demande.
+
+### 2026-12-28 — Appli du CRM : fiche client plus simple
+
+- Demande de Jonas : c'était « galère » d'entrer dans une fiche, les infos doivent être dedans, simple pour ses parents. Téléphone et tablette seulement.
+- **Entrer dans la fiche** (`client/src/components/appli/Morceaux.tsx`, `crm-telephone.css`) : toucher n'importe où sur un client ouvre sa fiche, sauf l'étiquette et le rond vert d'appel (plus petit, il ne dit plus l'heure : elle est écrite à côté de l'étiquette). Le premier client en grand s'ouvre pareil, avec un bouton « Voir sa fiche ». La zone de l'étiquette débordait sur la ligne et s'ouvrait à la place de la fiche : réduite. Planning : toucher l'heure ouvre la fiche.
+- **La fiche** (`Fiche.tsx`) : « Retour » écrit, Appeler en grand, quatre gestes avec leur nom (WhatsApp, Mail, Rappel, Documents), puis « Ses infos » l'une sous l'autre (« À demander » quand il manque quelque chose, on touche pour corriger), puis les commentaires. Plus de « … ».
+- `Feuilles.tsx` : mail et revenus modifiables, documents dans une feuille. `LeadChat.tsx` (`ecrireMail`) : « Mail » ouvre tout de suite le mail à écrire, « retour » ramène à la fiche.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 76 tests ; gestes sur 360, 390 sombre, 412 px et iPad ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 11), aucune erreur ; accès démo. Non vérifié : un vrai téléphone.
+- Statut : « Go » de Jonas du 28/12, PR 594, version `96793e1`, déploiement n° 713 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Appli : commentaires comme WhatsApp ; message de bienvenue avec la brochure
+
+- Demandes de Jonas. Téléphone et tablette seulement, sauf le mail et la page brochure.
+- **Liste** (`crm-telephone.css`, `Morceaux.tsx`) : étiquette et infos plus petites ; environ 90 % d'une ligne ouvre la fiche. Premier nouveau lead : Appeler, WhatsApp, Sa fiche.
+- **Fiche** (`Fiche.tsx`) : nom et étiquette toujours en haut, deux onglets, « Ses infos » (Contact, Sa maison, Suivi) et « Commentaires » (on touche ou on glisse). La bulle et les notifications ouvrent les commentaires de la même fiche.
+- **Commentaires** (`components/appli/Fil.tsx`, nouveau, aussi dans `LeadChat.tsx` sur téléphone) : date qui reste en haut, nom en couleur, heure dans chaque bulle, changements au milieu. Toucher un message : qui, quand, qui a été prévenu, répondre, copier. Une réponse garde le message d'origine sur sa première ligne (`↩ Nom : « … »`).
+- **Message de bienvenue WhatsApp** : bouton dans le mail « Nouveau lead » (`functions/messageLead.js`, `mailEquipe.js` ; pas pour un numéro fixe ni « Pas éligible ») et dans l'appli (`motsWhatsApp.ts`, noté dans l'historique). Même texte aux deux endroits : les changer ensemble. Depuis le mail, rien n'est noté dans la fiche.
+- **Brochure** : `client/public/brochure/` (page `ip5energie.fr/brochure`, PDF de Jonas), photo de partage `og/brochure.jpg`. WhatsApp ne permet pas de joindre un fichier depuis un lien ; « Envoyer la brochure en PDF » passe par le partage du téléphone.
+- Vérifié : tsc 0 erreur, build OK, 79 tests ; 360, 390 sombre, 412 px et iPad ; gestes, réponse, retours, accès démo ; mail à 320 et 390 px ; Pac Pac Tableau (vert 5) et Liste (vert 11) à 1440 et 1920 px, aucune erreur. Non vérifié : un vrai téléphone, l'aperçu dans WhatsApp, le partage du PDF.
+- Statut : « Mets tout en ligne » de Jonas du 28/12, PR 595, version `4b1c8c7`, déploiement n° 714 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Groupe « 🧪 Test » avec deux clients de test ; mail du lundi corrigé
+
+- Demande de Jonas : les numéros de ses parents en clients de test, dans un groupe à part, tout à la fin. Écrit dans la base par un script ponctuel, retiré, relu 2 sur 2 : groupe `test` en dernier dans `crm_boards/leads`, fiches `crm_leads/test_1` et `test_2` (sans étiquette, source `test`, `vientDeMeta: "non"`). Ni mail, ni notification, ni envoi à Meta. Sauvegarde des groupes : `crm_rangement/2026-12-28-test`.
+- `client/src/pages/MobileLeads.tsx` : dans l'appli, l'onglet « Test » vient après « À ranger ». Les clients de test ne comptent ni dans le mail du lundi ni dans celui de 10 h.
+- **Mail du lundi** (`functions/rapportLundi.js`) : il comptait comme leads reçus les 220 fiches ajoutées à la main le 22/12 (anciens clients LED, rendez-vous de Mebarek). Semaine du 21 au 27/12 : 234 avant, 14 après. `functions/prioritesJour.js` : ces deux listes ne sont plus prises pour des nouveaux leads dans le mail de 10 h (même règle que l'appli) ; les 5 clients affichés pour chacun ne changent pas.
+- **Tests avant mise en ligne** (`deploy-hosting.yml`) : il manquait une espace depuis la PR 593, donc `creneauAppel` et `metaLeads` (5 tests) n'étaient plus lancés, sans erreur. Corrigé, avec un nouveau test `rapportLundi`.
+- Vérifié : 81 tests (22 fichiers sur 22), tsc 0 erreur, build OK ; appli à 360, 390 sombre et 412 px (dernier onglet, fiche, message de bienvenue vers le bon numéro, absents des listes d'appels) ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; chiffres comparés avant / après sur les vraies fiches, en lecture seule.
+- Statut : « Mets tout en ligne » de Jonas du 28/12, PR 596, version `c7951e3`, déploiement n° 715 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Appli : demande d'avis Google pour tous les clients (préparé, pas en ligne)
+
+- Demande de Jonas : elle manquait dans le menu WhatsApp des nouveaux leads. `client/src/lib/motsWhatsApp.ts` : proposée à tous, texte adapté si le client n'a pas signé ; grand bouton de la fiche aussi sur les clients de test. Une demande faite avant la pose empêche toujours le mail automatique d'après la pose.
+- Vérifié : tsc 0 erreur, build OK, 81 tests ; 360, 390 sombre et 412 px ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur.
+- Maquettes A, B, C de la page d'accueil de l'appli envoyées à Jonas (boutons mieux séparés) : rien de codé, son choix d'abord.
+- Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-28 — Appli : carte client et fiche refaites d'après les maquettes de Jonas (préparé, pas en ligne)
+
+- Maquettes proposées, choix de Jonas : **A1** pour la liste, **F1** pour la fiche. Téléphone et tablette seulement. **Règle : pour un écran de l'appli, lui montrer des maquettes avant de coder.**
+- **Liste** (`components/appli/Morceaux.tsx`, `LigneTel`, donc tous les tableaux) : une carte blanche par client sur fond gris clair, son nom et le bouton « Fiche », puis un trait et deux cases séparées, l'étiquette et « Appeler ». WhatsApp n'est plus dans la liste. Premier client en grand : « Appeler » et « Voir la fiche ».
+- **Fiche** (`Fiche.tsx`) : une seule page, sans onglets. « Appeler » en grand, puis WhatsApp, Gmail, Rappel et Documents avec leurs logos en couleur (`Logos.tsx`, nouveau) ; ses infos ; les 2 derniers commentaires « entre nous », la conversation entière s'ouvre par-dessus ; le suivi.
+- `crm-telephone.css` : page gris clair (`--t-fond`), blocs blancs (`--t-case`), l'inverse dans les feuilles du bas. `teinte` (`lib/etiquetteTel.ts`) donne aussi la couleur en texte, toujours lisible.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; 360, 390 sombre, 412 px et iPad, 18 pages ; gestes, retours, étiquette, appel, commentaire, Gmail, avis Google ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas (avec la demande d'avis Google pour tous).
 
 ### 2026-12-28 — Apple : renseignements demandés (règle 2.1), page Confidentialité corrigée
 

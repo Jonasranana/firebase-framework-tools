@@ -1,12 +1,19 @@
 import { ouvrirClient } from "@/lib/ficheClient";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ExternalLink, FileUp, MessageSquare, Search } from "lucide-react";
+import { Check, ExternalLink, FileUp, MessageSquare, Search } from "lucide-react";
 import { BarrePage, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import FeuilleBas from "@/components/FeuilleBas";
-import { CarteClient, GroupeTel, TeteListe, puceTel } from "@/components/ListeTel";
+import PagesTel, { type PageTel } from "@/components/appli/Pages";
+import { BoutonAppel, EtiquetteTel, LigneTel, ListeTel } from "@/components/appli/Morceaux";
+import { BoutonChercher } from "@/components/appli/Chercher";
+import { teinte } from "@/lib/etiquetteTel";
+import { quandAppeler } from "@/lib/fileAppel";
+import { retourMenu } from "@/lib/telephone";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
+import BrandLoader from "@/components/BrandLoader";
+import { aGarde, useGarde } from "@/lib/garde";
 import { makeMatcher } from "@/lib/suiviPraimy";
 import { lireClasseur } from "@/lib/tourneesLoan";
 import { ETAPES_SUIVI, depuisClasseur, etapeInfo, euros, fusionner, joursDepuis, type DossierSuivi, type EtapeSuivi } from "@/lib/suiviPac";
@@ -23,8 +30,8 @@ const DOC = ["crm_boards", "suivi_pac"] as const;
 export default function SuiviPac({ email, entete, voirMarges }: { email: string; entete?: ReactNode; voirMarges: boolean }) {
   const { data: leads } = useLeads();
   const trouver = useMemo(() => makeMatcher(leads ?? []), [leads]);
-  const [dossiers, setDossiers] = useState<DossierSuivi[]>([]);
-  const [charge, setCharge] = useState(false);
+  const [dossiers, setDossiers] = useGarde<DossierSuivi[]>("suivi-poses", []);
+  const [charge, setCharge] = useState(aGarde("suivi-poses"));
   const [info, setInfo] = useState("");
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
@@ -32,6 +39,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
   const [noteOuverte, setNoteOuverte] = useState("");
   // Les installés sont repliés par défaut : les 6 étapes en cours tiennent sur l'écran, menu ouvert.
   const [voirInstalles, setVoirInstalles] = useState(false);
+  const lu = useRef(false); // liste à jour reçue : avant, on montre celle de la dernière fois sans rien enregistrer
   const fichier = useRef<HTMLInputElement>(null);
   const glisse = useRef("");
 
@@ -45,6 +53,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
           m.doc(db, ...DOC),
           (s) => {
             if (fini) return;
+            lu.current = true;
             setDossiers((s.data()?.dossiers as DossierSuivi[]) ?? []);
             setCharge(true);
           },
@@ -61,6 +70,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
   }, []);
 
   const enregistrer = async (liste: DossierSuivi[], extra: Record<string, unknown> = {}) => {
+    if (!lu.current) return setErr("La liste n'est pas encore à jour. Réessayez dans un instant.");
     setDossiers(liste);
     try {
       const { m, db } = await crmFirestore();
@@ -212,64 +222,110 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
     );
   };
 
-  // Téléphone et tablette : même présentation que Pac Pac ; un client touché ouvre sa carte en bas de l'écran.
+  // Appli : un onglet par étape ; un client touché ouvre sa carte en bas de l'écran.
   const tel = useIsMobile();
   const [ouvert, setOuvert] = useState("");
+  const [page, setPage] = useState("");
   if (tel) {
     const choisi = dossiers.find((d) => d.ref === ouvert);
+    const fiche = choisi && trouver(choisi.ref, choisi.nom);
+    const ligne = (d: DossierSuivi) => {
+      const e = etapeInfo(d.etape);
+      const j = d.etape === "installe" ? null : joursDepuis(d.derniereAction ?? "");
+      const lead = trouver(d.ref, d.nom);
+      return (
+        <LigneTel
+          key={d.ref}
+          nom={d.nom || d.ref}
+          etiquette={<EtiquetteTel texte={e.court} hex={e.couleur} />}
+          infos={[d.ville, j && j > 0 ? `${j} j` : ""].filter(Boolean).join(", ")}
+          texte={d.note || undefined}
+          droite={lead ? <BoutonAppel a={quandAppeler(lead)} /> : undefined}
+          aller="Dossier"
+          onOuvrir={() => setOuvert(d.ref)}
+        />
+      );
+    };
+    const pied = (
+      <>
+        {(info || err) && <p className={`tel-aide ${err ? "rouge" : ""}`}>{err || info}</p>}
+        <button type="button" onClick={() => fichier.current?.click()} className="tel-rang" style={{ marginTop: 14 }}>
+          <FileUp size={22} strokeWidth={1.9} />
+          <span>{dossiers.length ? "Mettre à jour avec le fichier Excel" : "Importer le fichier Kanban"}</span>
+        </button>
+      </>
+    );
+    const etapes: PageTel[] = ETAPES_SUIVI.map((e) => ({ e, l: dossiers.filter((d) => d.etape === e.cle).sort((a, b) => a.nom.localeCompare(b.nom)) }))
+      .filter((x) => x.l.length)
+      .map(({ e, l }) => ({
+        k: e.cle,
+        t: e.court,
+        n: l.length,
+        contenu: () => (
+          <>
+            <ListeTel liste={l} ligne={ligne} />
+            {pied}
+          </>
+        ),
+      }));
+    const pages: PageTel[] = etapes.length ? etapes : [{ k: "vide", t: "Poses", contenu: () => (charge ? <><p className="tel-rien">Aucun dossier.</p>{pied}</> : <BrandLoader />) }];
+    const details: [string, string][] = choisi
+      ? ([
+          ["Prime CEE", euros(choisi.cee)],
+          voirMarges && (choisi.paye ? ["Marge", "Payé"] : ["Marge", euros(choisi.marge)]),
+          ["Matériel", choisi.materiel],
+          ["Surface", choisi.surface ? `${choisi.surface.toLocaleString("fr-FR")} m²` : ""],
+          ["Puissance", choisi.puissance ? `${choisi.puissance.toLocaleString("fr-FR")} kW` : ""],
+          ["Zone et profil", [choisi.zone, choisi.profil].filter(Boolean).join(", ")],
+        ].filter((x) => x && x[1]) as [string, string][])
+      : [];
     return (
-      <div>
-        <TeteListe vues={entete} aide="Nom, ville, référence" recherche={q} onRecherche={setQ}>
-          {dossiers.length > 0 && (
-            <button onClick={() => setVoirInstalles((v) => !v)} aria-pressed={voirInstalles} className={puceTel(voirInstalles).replace(/tel-puce\S*\s/g, "")}>
-              Installés <span className="opacity-60">{dossiers.length - enCours}</span>
-            </button>
-          )}
-          <input ref={fichier} type="file" accept=".xlsx" className="hidden" onChange={(e) => e.target.files?.[0] && importer(e.target.files[0])} />
-          <button onClick={() => fichier.current?.click()} className={puceTel(false).replace("tel-puce ", "")}>
-            <FileUp size={15} /> {dossiers.length ? "Mettre à jour avec le fichier" : "Importer le fichier Kanban"}
-          </button>
-        </TeteListe>
-        {(info || err) && <p className={`mb-3 rounded-xl px-3 py-2 text-[14px] ${err ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}`}>{err || info}</p>}
-        {!colonnes.length && <p className="py-10 text-center text-[15px] text-gray-500">{charge ? "Aucun dossier." : "Chargement…"}</p>}
-        {colonnes.map((c) => (
-          <GroupeTel key={c.cle} titre={c.titre} couleur={c.couleur} nombre={c.cartes.length}>
-            {c.cartes.map((d) => {
-              const j = d.etape === "installe" ? null : joursDepuis(d.derniereAction ?? "");
-              return (
-                <CarteClient
-                  key={d.ref}
-                  nom={d.nom || d.ref}
-                  infos={[d.ville, j === null ? "" : j <= 0 ? "auj." : `${j} j`].filter(Boolean).join(" · ")}
-                  texte={c.court}
-                  hex={c.couleur}
-                  phone={trouver(d.ref, d.nom)?.phone}
-                  onOuvrir={() => setOuvert(d.ref)}
-                  onEtiquette={() => setOuvert(d.ref)}
-                />
-              );
-            })}
-          </GroupeTel>
-        ))}
+      <>
+        <PagesTel
+          nom="Suivi des poses"
+          titre={entete}
+          onRetour={retourMenu}
+          droite={<BoutonChercher email={email} ici={{ titre: "Suivi des poses", trouver: (t) => dossiers.filter((d) => `${d.nom} ${d.ville} ${d.cp} ${d.ref}`.toLowerCase().includes(t.toLowerCase())).slice(0, 12).map(ligne) }} />}
+          pages={pages}
+          page={pages.some((p) => p.k === page) ? page : pages[0].k}
+          onPage={setPage}
+        />
+        <input ref={fichier} type="file" accept=".xlsx" className="hidden" onChange={(e) => e.target.files?.[0] && importer(e.target.files[0])} />
         {choisi && (
-          <FeuilleBas titre={choisi.nom || choisi.ref} sousTitre="Suivi des poses" onFermer={() => setOuvert("")}>
-            <p className="mb-2 text-[14px] font-bold text-gray-500">Étape</p>
-            <div className="mb-4 grid grid-cols-2 gap-2">
+          <FeuilleBas titre={choisi.nom || choisi.ref} sousTitre={[choisi.ville, choisi.ref].filter(Boolean).join(", ")} onFermer={() => setOuvert("")}>
+            <div className="tel-nuage">
               {ETAPES_SUIVI.map((x) => (
-                <button
-                  key={x.cle}
-                  onClick={() => x.cle !== choisi.etape && changer(choisi.ref, { etape: x.cle, derniereAction: aujourdhui() })}
-                  aria-pressed={x.cle === choisi.etape}
-                  className={`min-h-[46px] rounded-xl px-2 text-[14px] font-bold ${x.cle === choisi.etape ? "bg-[#1f4b7f] text-white" : "bg-[#f1f4f8] text-gray-800"}`}
-                >
-                  {x.court}
+                <button key={x.cle} type="button" aria-pressed={x.cle === choisi.etape} onClick={() => x.cle !== choisi.etape && void changer(choisi.ref, { etape: x.cle, derniereAction: aujourdhui() })} className="tel-et m" style={teinte(x.couleur)}>
+                  {x.cle === choisi.etape && <Check size={17} strokeWidth={3} className="shrink-0" />}
+                  <span>{x.court}</span>
                 </button>
               ))}
             </div>
-            {carte(choisi)}
+            <dl className="tel-infos">
+              {details.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <label className="tel-champ date">
+              <span>Dernière action</span>
+              <b className={choisi.derniereAction ? "" : "vide"}>{choisi.derniereAction ? new Date(`${choisi.derniereAction}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long" }) : "Choisir"}</b>
+              <input type="date" value={choisi.derniereAction ?? ""} onChange={(ev) => void changer(choisi.ref, { derniereAction: ev.target.value })} />
+            </label>
+            <label className="tel-champ">
+              <span>Note pour l'équipe</span>
+              <textarea key={choisi.ref} rows={2} defaultValue={choisi.note ?? ""} placeholder={choisi.commentaire} onBlur={(ev) => ev.target.value.trim() !== (choisi.note ?? "") && void changer(choisi.ref, { note: ev.target.value.trim() })} />
+            </label>
+            {fiche && (
+              <button type="button" onClick={() => (setOuvert(""), ouvrirClient(fiche.id))} className="tel-gros">
+                Ouvrir la fiche
+              </button>
+            )}
           </FeuilleBas>
         )}
-      </div>
+      </>
     );
   }
 

@@ -1,0 +1,63 @@
+import type { ReactNode } from "react";
+import { Plus } from "lucide-react";
+
+// Barre du bas de l'appli : Clients, Planning, le « + » au milieu (choix de Jonas), Notifs et Menu.
+// Icônes dessinées pour elle : un contour, qui se remplit quand l'écran est ouvert.
+const Trait = ({ children }: { children: ReactNode }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {children}
+  </svg>
+);
+const Plein = ({ children }: { children: ReactNode }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    {children}
+  </svg>
+);
+const ICONES = {
+  clients: [
+    <Trait><circle cx="8.700" cy="8.100" r="3.500"/><path d="M2.400 19.600c.3-3.500 2.900-5.600 6.300-5.600s6 2.100 6.300 5.600"/><circle cx="17.300" cy="9" r="2.550"/><path d="M18 14.200c2.100.4 3.500 2 3.600 4.600"/></Trait>,
+    <Plein><circle cx="8.700" cy="7.900" r="4.150"/><path d="M1.500 19.200c.3-3.700 3.200-5.900 7.200-5.900s6.900 2.200 7.200 5.900c.1.8-.5 1.400-1.300 1.400H2.800c-.8 0-1.400-.6-1.300-1.400Z"/><circle cx="17.500" cy="9.100" r="3.050"/><path d="M17.600 20.600h3.500c.8 0 1.400-.6 1.300-1.400-.3-3.200-2.300-5.200-5.100-5.200-.7 0-1.300.1-1.900.3 1.400 1.300 2.200 3 2.400 4.900.1.500 0 1-.2 1.400Z"/></Plein>,
+  ],
+  planning: [
+    <Trait><rect x="3.600" y="5" width="16.800" height="15.600" rx="4"/><path d="M8 3v3.600M16 3v3.600M3.900 10.200h16.200"/></Trait>,
+    <Plein><path d="M8 2.100c.5 0 .9.400.9.900v1.100h6.200V3a.9.900 0 0 1 1.800 0v1.200c2.500.3 4.400 2.300 4.400 4.800H2.700c0-2.500 1.900-4.500 4.400-4.800V3c0-.5.4-.9.9-.9Z"/><path d="M2.700 10.800h18.600v5.800a4.900 4.900 0 0 1-4.900 4.900H7.600a4.900 4.900 0 0 1-4.900-4.900v-5.800Z"/></Plein>,
+  ],
+  notifs: [
+    <Trait><path d="M12 3a6 6 0 0 0-6 6c0 5-2.200 6.300-2.200 7.400 0 .5.4.9.9.9h14.600c.5 0 .9-.4.9-.9C20.200 15.300 18 14 18 9a6 6 0 0 0-6-6Z"/><path d="M9.800 20.400c.6.500 1.400.8 2.200.8s1.600-.3 2.200-.8"/></Trait>,
+    <Plein><path d="M12 2.100A6.900 6.900 0 0 0 5.100 9c0 4.700-2.200 5.900-2.200 7.400 0 1 .8 1.800 1.800 1.800h14.600c1 0 1.800-.8 1.800-1.800 0-1.500-2.200-2.700-2.200-7.400A6.900 6.900 0 0 0 12 2.100Z"/><path d="M9.200 19.600h5.600c-.4 1.400-1.500 2.300-2.800 2.300s-2.400-.9-2.800-2.300Z"/></Plein>,
+  ],
+  menu: [
+    <Trait><rect x="3.800" y="3.800" width="6.700" height="6.700" rx="2"/><rect x="13.500" y="3.800" width="6.700" height="6.700" rx="2"/><rect x="3.800" y="13.500" width="6.700" height="6.700" rx="2"/><rect x="13.500" y="13.500" width="6.700" height="6.700" rx="2"/></Trait>,
+    <Plein><rect x="3" y="3" width="8.200" height="8.200" rx="2.600"/><rect x="12.800" y="3" width="8.200" height="8.200" rx="2.600"/><rect x="3" y="12.800" width="8.200" height="8.200" rx="2.600"/><rect x="12.800" y="12.800" width="8.200" height="8.200" rx="2.600"/></Plein>,
+  ],
+} as const;
+
+export type EcranTel = "clients" | "planning" | "notifs" | "menu";
+const NOMS: [EcranTel, string][] = [
+  ["clients", "Clients"],
+  ["planning", "Planning"],
+  ["notifs", "Notifs"],
+  ["menu", "Menu"],
+];
+
+export default function BarreTel({ actif, nonLues, onChoisir, onAjouter }: { actif: EcranTel; nonLues: number; onChoisir: (e: EcranTel) => void; onAjouter: () => void }) {
+  return (
+    <>
+      <div aria-hidden className="tel-fondu-bas" />
+      <nav className="tel-barre" aria-label="Écrans">
+        {NOMS.map(([k, t], i) => [
+          i === 2 && (
+            <button key="plus" type="button" onClick={onAjouter} aria-label="Ajouter" className="plus">
+              <Plus size={26} strokeWidth={2.3} />
+            </button>
+          ),
+          <button key={k} type="button" data-onglet={k} onClick={() => onChoisir(k)} aria-current={actif === k ? "page" : undefined} aria-label={k === "notifs" && nonLues ? `${t}, ${nonLues} non lue${nonLues > 1 ? "s" : ""}` : t}>
+            {ICONES[k][actif === k ? 1 : 0]}
+            {t}
+            {k === "notifs" && nonLues > 0 && <em>{nonLues > 99 ? "99+" : nonLues}</em>}
+          </button>,
+        ])}
+      </nav>
+    </>
+  );
+}

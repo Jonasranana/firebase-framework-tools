@@ -7,8 +7,11 @@
 // d'emploi du CRM et les 8 étapes du chantier (components/GuideTerrain.tsx).
 // ─────────────────────────────────────────────────────────────────────────
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { aGarde, garder, useGarde } from "@/lib/garde";
+import { FormulaireTerrain } from "./pagesAPart";
 import { ClipboardCheck, ExternalLink, FileText, Link2, Loader2, Search, UserPlus, UserRound, X } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useLeads } from "@/lib/crmStore";
 import { chercherClients, sansAccent } from "@/lib/chercherClients";
 import { crmFirestore } from "@/lib/crmDb";
@@ -19,7 +22,6 @@ import { dateFr } from "@/lib/formTerrain";
 import { memberName } from "@/lib/crmTeam";
 import { EtapesChantier, GestesCRM } from "@/components/GuideTerrain";
 
-const FormulaireTerrain = lazy(() => import("@/components/FormulaireTerrain"));
 
 const AIDE: Record<string, string> = {
   previsite: "Avant le devis : logement, chauffage, emplacement, électricité, photos.",
@@ -46,6 +48,37 @@ function clientLibre(nom: string): Lead {
 
 type Envoi = { id: string; formulaire: string; client: string; date: string; par: string; url: string; ownerId: string; libre: boolean; at: string };
 
+// Derniers formulaires envoyés (index des Documents).
+type Base = Awaited<ReturnType<typeof crmFirestore>>;
+const requeteEnvois = (m: Base["m"], db: Base["db"]) => m.query(m.collection(db, CRM_DOCUMENTS_COLLECTION), m.where("formulaire", "in", FORMULAIRES.map((f) => f.id)));
+const envoisDe = (docs: { id: string; data: () => unknown }[]): Envoi[] =>
+  docs
+    .map((d) => {
+      const x = d.data() as Record<string, any>;
+      const at = typeof x.createdAt?.toDate === "function" ? x.createdAt.toDate().toISOString() : String(x.createdAt ?? "");
+      return {
+        id: d.id,
+        formulaire: String(x.formulaire),
+        client: String(x.ownerName ?? ""),
+        date: String(x.formulaireDate ?? ""),
+        par: String(x.formulairePar || memberName(String(x.uploadedBy ?? ""), "")),
+        url: String(x.url ?? ""),
+        ownerId: String(x.ownerId ?? ""),
+        libre: !!x.formulaireLibre,
+        at,
+        supprime: !!x.deletedAt,
+      };
+    })
+    .filter((x) => !x.supprime)
+    .sort((a, b) => (a.at < b.at ? 1 : -1))
+    .slice(0, 40);
+/** Lus d'avance la première fois. */
+export const avance = async () => {
+  if (aGarde("formulaires")) return;
+  const { m, db } = await crmFirestore();
+  garder("formulaires", envoisDe((await m.getDocs(requeteEnvois(m, db))).docs));
+};
+
 export default function Terrain({ email, onOpenLead }: { email: string; onOpenLead: (id: string) => void }) {
   const { data: leads } = useLeads();
   const [formId, setFormId] = useState<string>(FORMULAIRES[0].id);
@@ -53,10 +86,9 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   const [ouvert, setOuvert] = useState<{ lead: Lead; libre: boolean; formId: string } | null>(null);
   const zoneForm = useRef<HTMLDivElement>(null);
   const champClient = useRef<HTMLInputElement>(null);
-  const [envois, setEnvois] = useState<Envoi[] | null>(null);
+  const [envois, setEnvois] = useGarde<Envoi[] | null>("formulaires", null);
   const [aRattacher, setARattacher] = useState<string | null>(null);
 
-  // Derniers formulaires envoyés (index des Documents).
   useEffect(() => {
     let unsub: (() => void) | undefined;
     let fini = false;
@@ -64,35 +96,15 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
       try {
         const { m, db } = await crmFirestore();
         unsub = m.onSnapshot(
-          m.query(m.collection(db, CRM_DOCUMENTS_COLLECTION), m.where("formulaire", "in", FORMULAIRES.map((f) => f.id))),
+          requeteEnvois(m, db),
           (snap) => {
             if (fini) return;
-            const liste = snap.docs
-              .map((d) => {
-                const x = d.data() as Record<string, any>;
-                const at = typeof x.createdAt?.toDate === "function" ? x.createdAt.toDate().toISOString() : String(x.createdAt ?? "");
-                return {
-                  id: d.id,
-                  formulaire: String(x.formulaire),
-                  client: String(x.ownerName ?? ""),
-                  date: String(x.formulaireDate ?? ""),
-                  par: String(x.formulairePar || memberName(String(x.uploadedBy ?? ""), "")),
-                  url: String(x.url ?? ""),
-                  ownerId: String(x.ownerId ?? ""),
-                  libre: !!x.formulaireLibre,
-                  at,
-                  supprime: !!x.deletedAt,
-                };
-              })
-              .filter((x) => !x.supprime)
-              .sort((a, b) => (a.at < b.at ? 1 : -1))
-              .slice(0, 40);
-            setEnvois(liste);
+            setEnvois(envoisDe(snap.docs));
           },
-          () => setEnvois([]),
+          () => setEnvois((x) => x ?? []),
         );
       } catch {
-        setEnvois([]);
+        setEnvois((x) => x ?? []);
       }
     })();
     return () => {
@@ -104,13 +116,15 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   const clients = useMemo(() => (leads ?? []).filter((l) => !l.board || l.board === "leads"), [leads]);
   const suggestions = useMemo(() => chercherClients(q, clients, 1), [q, clients]);
 
+  const appli = useIsMobile();
   const def = formulaireDe(formId)!;
   const defOuvert = ouvert ? formulaireDe(ouvert.formId)! : def;
   // Le formulaire s'affiche dans la page, juste sous la recherche.
   const ouvrir = (lead: Lead, libre: boolean) => {
     setOuvert({ lead, libre, formId });
     setQ("");
-    setTimeout(() => zoneForm.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    // Appli : le formulaire prend toute la page, on repart du haut.
+    setTimeout(() => (appli ? zoneForm.current?.closest("main")?.scrollTo(0, 0) : zoneForm.current?.scrollIntoView({ behavior: "smooth", block: "start" })), 60);
   };
   // Depuis une étape du guide : le formulaire est choisi, il reste à taper le client.
   const demarrer = (id: string) => {
@@ -167,15 +181,15 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
   };
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <BarrePage className="!mb-0">
+    <div data-terrain={ouvert ? "ouvert" : ""} className="flex w-full flex-col gap-4">
+      {!(appli && ouvert) && <BarrePage className="!mb-0">
         <LibelleBarre>Formulaire</LibelleBarre>
         {FORMULAIRES.map((f) => (
           <button key={f.id} onClick={() => setFormId(f.id)} title={AIDE[f.id]} className={ongletClasse(formId === f.id)}>
             <ClipboardCheck size={14} /> {f.nom}
           </button>
         ))}
-      </BarrePage>
+      </BarrePage>}
 
       {!ouvert && <div className="max-sm:order-1"><GestesCRM /></div>}
 
@@ -194,7 +208,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
                 valider();
               }
             }}
-            placeholder="Nom, ville ou téléphone (ou un nouveau nom)"
+            placeholder="Nom, ville ou téléphone"
             className="w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 py-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-[#1f4b7f]/30"
             data-recherche-client
           />

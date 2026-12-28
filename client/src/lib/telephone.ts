@@ -7,7 +7,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 // L'écran lui-même est dans components/AppliTelephone.tsx.
 // ─────────────────────────────────────────────────────────────────────────
 
-// ── Version ordinateur (dans « Plus ») : la page s'affiche comme sur un grand écran, on zoome au doigt. ──
+// ── Version ordinateur (dans « Menu ») : la page s'affiche comme sur un grand écran, on zoome au doigt. ──
 const CLE_ORDI = "crm-version-ordi";
 export const versionOrdi = () => {
   try {
@@ -36,11 +36,29 @@ export const poserEcran = (largeur: "ordi" | "appli") => {
     );
 };
 
-// ── Petit magasin commun à la barre du bas et à la page des clients ──
+// ── Petit magasin commun à tous les écrans de l'appli ──
 export type OngletTel = "liste" | "agenda";
-// `fermer` : on touche la barre du bas, la fiche ouverte par-dessus la liste se ferme.
-type Etat = { onglet: OngletTel; retard: number; nouveau: number; fermer: number };
-let etat: Etat = { onglet: "liste", retard: 0, nouveau: 0, fermer: 0 };
+/** Feuille du bas ouverte pour un client : son étiquette, son rappel, son dossier, un mot WhatsApp, ou le résultat d'un appel. */
+export type FeuilleTel = { k: "etiquette" | "rappel" | "dossier" | "ecrire" | "apres" | "documents"; id: string };
+type Etat = {
+  onglet: OngletTel;
+  /** « + » → « Un client ». */
+  nouveau: number;
+  /** Écran à onglets affiché : il a son propre haut (components/appli/Pages.tsx). */
+  pages: number;
+  /** On touche l'onglet déjà ouvert dans la barre du bas : l'écran remonte en haut. */
+  haut: number;
+  /** Groupe demandé depuis la recherche : l'écran des clients s'y place. */
+  groupe: string;
+  /** Groupes limités aux clients d'une personne (recherche → « Clients de »). */
+  clientsDe: string;
+  /** Onglet du planning : « À appeler » (rappels), chantiers, à organiser. */
+  planning: string;
+  feuille: FeuilleTel | null;
+  /** Petit message en bas de l'écran, avec « Annuler » si on peut revenir en arrière. */
+  message: { t: string; annuler?: () => void } | null;
+};
+let etat: Etat = { onglet: "liste", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", feuille: null, message: null };
 const abonnes = new Set<() => void>();
 export const majTel = (p: Partial<Etat>) => {
   if ((Object.keys(p) as (keyof Etat)[]).every((k) => etat[k] === p[k])) return;
@@ -48,21 +66,25 @@ export const majTel = (p: Partial<Etat>) => {
   abonnes.forEach((f) => f());
 };
 export const lireTel = () => etat;
-export const useTel = () =>
-  useSyncExternalStore(
-    (f) => {
-      abonnes.add(f);
-      return () => abonnes.delete(f);
-    },
-    lireTel,
-  );
-
-// Fiche simple du téléphone : quand la page des clients est ouverte, c'est elle qui affiche le client.
-let ficheSimple: ((id: string) => boolean) | null = null;
-export const enregistrerFicheSimple = (f: ((id: string) => boolean) | null) => {
-  ficheSimple = f;
+const abonner = (f: () => void) => {
+  abonnes.add(f);
+  return () => void abonnes.delete(f);
 };
-export const ouvrirFicheSimple = (id: string) => ficheSimple?.(id) ?? false;
+/** Une seule valeur de l'appli : l'écran ne se redessine que si elle change (ouvrir une feuille ne redessine plus les listes). */
+export const useTel = <T,>(lire: (e: Etat) => T): T => useSyncExternalStore(abonner, () => lire(etat));
+
+export const ouvrirFeuille = (k: FeuilleTel["k"], id: string) => majTel({ feuille: { k, id }, message: null });
+export const dire = (t: string, annuler?: () => void) => majTel({ message: { t, annuler } });
+/** Page ouverte depuis le menu : sa flèche « retour » y revient (écouté par AppliTelephone). */
+export const retourMenu = () => window.dispatchEvent(new Event("tel-menu"));
+/** Petite vibration au toucher (Android ; sans effet sur iPhone). */
+export const vibrer = (n = 8) => {
+  try {
+    navigator.vibrate?.(n);
+  } catch {
+    /* non essentiel */
+  }
+};
 
 // ── Bouton (ou geste) retour du téléphone ──
 // Chaque écran ouvert (fiche, bulle, menu…) ajoute un niveau : « retour » ferme le dernier ouvert au lieu

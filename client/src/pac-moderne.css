@@ -157,6 +157,7 @@
   html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"] [class*="text-emerald-"] { color:#0b6b45!important }
   html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"] button { background-color:#eef4fa!important; border-color:#c9d6e4!important; color:#0f2a47!important; box-shadow:none }
   html.ip5-mod #simulateur .ip5-etape div:is([class~="bg-white"],[class*="bg-green-50"],[class*="bg-blue-50"],[class*="bg-emerald-50"],[class*="bg-slate-50"])[class*="border"] button[class*="text-white"] { background-color:#17406f!important; border-color:#17406f!important; color:#fff!important }
+  html.ip5-mod #simulateur .ip5-etape [data-mail-facultatif] input { border-color:#c9d6e4!important; box-shadow:none }
   /* Contour des boutons secondaires, bien visible sur le bleu */
   html.ip5-mod #simulateur .ip5-etape > :not(.ip5-scene) button[class*="border"]:not(.ip5-flotte,.bg-white,div[class*="border"] *) { border-color:#ffffff73!important }
   /* En-tête blanc du simulateur */

@@ -1,7 +1,9 @@
 import { chargerFonctions } from "@/lib/demo";
 import NomClient from "@/components/NomClient";
 import { ouvrirClient, useRechercheDemandee } from "@/lib/ficheClient";
-import React, { lazy, Suspense, useEffect, useState, useMemo, type ReactNode } from "react";
+import React, { Suspense, useEffect, useState, useMemo, type ReactNode } from "react";
+import { aGarde, dateGarde, garder, useGarde } from "@/lib/garde";
+import { SuiviPac } from "./pagesAPart";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import {
   ExternalLink,
@@ -20,17 +22,22 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  X,
 } from "lucide-react";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Link2 } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
-import { CarteClient, GroupeTel, TeteListe, VuesTel, puceTel } from "@/components/ListeTel";
+import PagesTel, { type PageTel } from "@/components/appli/Pages";
+import { BoutonAppel, EtiquetteTel, LigneTel, ListeTel } from "@/components/appli/Morceaux";
+import { BoutonChercher } from "@/components/appli/Chercher";
+import { quandAppeler } from "@/lib/fileAppel";
+import { retourMenu } from "@/lib/telephone";
 import { useIsMobile } from "@/hooks/use-mobile";
 import BrandLoader from "@/components/BrandLoader";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
-import { TOTALS_VIEWERS, type Lead } from "@/lib/crm";
+import { TOTALS_VIEWERS, formatPhone, type Lead } from "@/lib/crm";
 import { SUIVI, SUIVI_KEY, datePoseOf, dateVtOf, makeMatcher, prochainesEtapes, suiviLabel, suiviOf } from "@/lib/suiviPraimy";
 
 interface PraimyDossier {
@@ -140,7 +147,7 @@ function Relier({ d, leads, email, ouvert }: { d: PraimyDossier; leads: Lead[]; 
         <p className="px-1 pb-1.5 text-xs text-gray-600">
           Quel client de Pac Pac correspond à <b>{d.client_nom || "ce dossier"}</b> ?
         </p>
-        <input autoFocus={!ouvert} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou téléphone…" className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#1f4b7f]" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou téléphone…" className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#1f4b7f]" />
         <div className="mt-1 max-h-60 overflow-auto">
           {choix.map((l) => (
             <button key={l.id} disabled={busy} onClick={() => relier(l)} className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-[#edf2f8] disabled:opacity-50">
@@ -152,7 +159,21 @@ function Relier({ d, leads, email, ouvert }: { d: PraimyDossier; leads: Lead[]; 
         </div>
     </>
   );
-  if (ouvert) return corps;
+  if (ouvert)
+    return (
+      <>
+        <label className="tel-champ">
+          <span>Quel client de Pac Pac est-ce ?</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou téléphone" autoComplete="off" />
+        </label>
+        <ul className="tel-lignes">
+          {choix.map((l) => (
+            <LigneTel key={l.id} nom={l.name || "Sans nom"} infos={[l.city, l.phone && formatPhone(l.phone)].filter(Boolean).join(", ")} aller="Choisir" onOuvrir={busy ? undefined : () => void relier(l)} />
+          ))}
+        </ul>
+        {q.trim().length >= 2 && !choix.length && <p className="tel-rien">Aucun client à ce nom.</p>}
+      </>
+    );
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -219,7 +240,18 @@ function Avancement({ lead, email, dossier, leads, ouvert }: { lead: Lead | null
         ))}
     </>
   );
-  if (ouvert) return corps;
+  if (ouvert)
+    return (
+      <div>
+        <h3 className="tel-section">Ce qui est fait</h3>
+        {SUIVI.map((o, i) => (
+          <button key={o.key} type="button" aria-pressed={fait[i]} disabled={!!busy} onClick={() => void toggle(o.key)} className="tel-rang coche">
+            <i>{fait[i] && <Check size={17} strokeWidth={3} />}</i>
+            <span>{o.label.replace(/^\d+\.\s*/, "")}</span>
+          </button>
+        ))}
+      </div>
+    );
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -244,16 +276,16 @@ function Avancement({ lead, email, dossier, leads, ouvert }: { lead: Lead | null
 
 // Groupes du tableau : ce qu'il faut faire pour le client (le plus urgent en haut).
 // Couleurs : rouge = urgent, bleu = à nous d'agir, ambre = on attend, vert = ok, gris = à ranger.
-const A_FAIRE: { k: string; titre: string; couleur: string }[] = [
-  { k: "attente", titre: "PRAIMY attend quelque chose de nous", couleur: "#dc2626" },
-  { k: "propal", titre: "Proposition à envoyer ou à faire signer", couleur: "#579bfc" },
-  { k: "mpr", titre: "Demande MaPrimeRénov' à faire", couleur: "#a25ddc" },
-  { k: "vt", titre: "Pré-visite à programmer", couleur: "#ff642e" },
-  { k: "pose", titre: "Installation à programmer", couleur: "#fdab3d" },
-  { k: "attendre", titre: "On attend l'accord MaPrimeRénov'", couleur: "#d97706" },
-  { k: "suivre", titre: "Installation calée : suivre la pose", couleur: "#00c875" },
-  { k: "fini", titre: "Installés", couleur: "#037f4c" },
-  { k: "relier", titre: "Client à choisir dans Pac Pac", couleur: "#7f8794" },
+const A_FAIRE: { k: string; /** Onglet de l'appli. */ court: string; titre: string; couleur: string }[] = [
+  { k: "attente", court: "PRAIMY attend", titre: "PRAIMY attend quelque chose de nous", couleur: "#dc2626" },
+  { k: "propal", court: "À signer", titre: "Proposition à envoyer ou à faire signer", couleur: "#579bfc" },
+  { k: "mpr", court: "MPR à faire", titre: "Demande MaPrimeRénov' à faire", couleur: "#a25ddc" },
+  { k: "vt", court: "Pré-visite", titre: "Pré-visite à programmer", couleur: "#ff642e" },
+  { k: "pose", court: "Pose à fixer", titre: "Installation à programmer", couleur: "#fdab3d" },
+  { k: "attendre", court: "On attend", titre: "On attend l'accord MaPrimeRénov'", couleur: "#d97706" },
+  { k: "suivre", court: "Pose calée", titre: "Installation calée : suivre la pose", couleur: "#00c875" },
+  { k: "fini", court: "Installés", titre: "Installés", couleur: "#037f4c" },
+  { k: "relier", court: "À relier", titre: "Client à choisir dans Pac Pac", couleur: "#7f8794" },
 ];
 function aFaire(d: PraimyDossier, lead: Lead | null): number {
   const k = (() => {
@@ -271,7 +303,10 @@ function aFaire(d: PraimyDossier, lead: Lead | null): number {
   return A_FAIRE.findIndex((g) => g.k === k);
 }
 
-const SuiviPac = lazy(() => import("@/components/SuiviPac"));
+const contient = (d: PraimyDossier, texte: string) => {
+  const q = texte.trim().toLowerCase();
+  return !q || [d.reference, d.client_nom, d.client_ville, d.ville].some((x) => x?.toLowerCase().includes(q));
+};
 
 // Deux vues dans la page (21/12) : les dossiers lus chez PRAIMY, et le suivi des poses
 // (fichier Kanban PAC d'Alexis, rangé dans le CRM). Choix gardé sur l'appareil.
@@ -293,12 +328,14 @@ export default function PraimyCRM({ email }: { email: string }) {
   };
   const tel = useIsMobile();
   const entete = tel ? (
-    <VuesTel
-      vues={[
-        { t: "Dossiers", on: vue === "praimy", f: () => choisir("praimy") },
-        { t: "Suivi des poses", on: vue === "suivi", f: () => choisir("suivi") },
-      ]}
-    />
+    <span className="tel-vues">
+      <button type="button" aria-pressed={vue === "praimy"} onClick={() => choisir("praimy")}>
+        PRAIMY
+      </button>
+      <button type="button" aria-pressed={vue === "suivi"} onClick={() => choisir("suivi")}>
+        Poses
+      </button>
+    </span>
   ) : (
     <>
       <LibelleBarre>Vue</LibelleBarre>
@@ -312,7 +349,7 @@ export default function PraimyCRM({ email }: { email: string }) {
     </>
   );
   return vue === "suivi" ? (
-    <Suspense fallback={<p className="py-16 text-center text-sm text-gray-500">Chargement…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <SuiviPac email={email} entete={entete} voirMarges={TOTALS_VIEWERS.includes(email.toLowerCase())} />
     </Suspense>
   ) : (
@@ -325,6 +362,7 @@ function DossierTel({ d, lead, leads, email, onFermer }: { d: PraimyDossier; lea
   const vt = dateVtOf(lead);
   const pose = datePoseOf(lead);
   const lignes = [
+    ["Mail", lead?.email],
     ["Chez PRAIMY", formatStatus(d.statut, d.global_status).label],
     [d.awaiting_me ? "PRAIMY attend" : "Prochaine étape PRAIMY", d.next_action_label],
     ["À faire chez nous", prochainesEtapes(lead).filter((e) => !e.startsWith("✅")).join(", ")],
@@ -332,37 +370,46 @@ function DossierTel({ d, lead, leads, email, onFermer }: { d: PraimyDossier; lea
     ["Pose", pose && [frCourt(pose), lead?.fields.heurePose].filter(Boolean).join(" à ")],
     ["Reste à charge", typeof d.reste_a_charge_ttc === "number" ? `${d.reste_a_charge_ttc.toLocaleString("fr-FR")} €` : ""],
   ].filter((x): x is [string, string] => !!x[1]);
-  const bouton = "flex h-12 items-center justify-center gap-2 rounded-2xl text-[15px] font-bold";
   return (
-    <FeuilleBas titre={d.client_nom || lead?.name || "Client sans nom"} sousTitre={[d.client_ville || d.ville, d.reference].filter(Boolean).join(" · ")} onFermer={onFermer}>
-      <dl className="mb-4 divide-y divide-gray-100 rounded-2xl bg-[#f4f6fa] px-3.5 text-[14.5px]">
+    <FeuilleBas titre={d.client_nom || lead?.name || "Client sans nom"} sousTitre={[d.client_ville || d.ville, d.reference].filter(Boolean).join(", ")} onFermer={onFermer}>
+      <dl className="tel-infos">
         {lignes.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 py-2.5">
-            <dt className="shrink-0 text-gray-500">{k}</dt>
-            <dd className="text-right font-bold text-gray-900">{v}</dd>
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
           </div>
         ))}
       </dl>
       <Avancement lead={lead} email={email} dossier={d} leads={leads} ouvert />
-      <div className={`mt-4 grid gap-2 ${lead ? "grid-cols-2" : ""}`}>
-        {lead && (
-          <button onClick={() => (onFermer(), ouvrirClient(lead.id))} className={`${bouton} bg-[#1f4b7f] text-white`}>
-            Ouvrir la fiche
-          </button>
-        )}
-        <a href={`https://portail.praimy.fr/dossiers/${d.id}`} target="_blank" rel="noopener noreferrer" className={`${bouton} bg-[#f1f4f8] text-[#1f4b7f]`}>
-          Voir chez PRAIMY <ExternalLink size={16} />
-        </a>
-      </div>
+      {lead && (
+        <button type="button" onClick={() => (onFermer(), ouvrirClient(lead.id))} className="tel-gros">
+          Ouvrir la fiche
+        </button>
+      )}
+      <a href={`https://portail.praimy.fr/dossiers/${d.id}`} target="_blank" rel="noopener noreferrer" className="tel-lien">
+        Voir chez PRAIMY
+      </a>
     </FeuilleBas>
   );
 }
 
+const lireDossiers = async () => {
+  const app = await getEspaceProApp();
+  const { getFunctions, httpsCallable } = await chargerFonctions();
+  const r = await httpsCallable<void, { items: PraimyDossier[] }>(getFunctions(app, "europe-west9"), "listPraimyDossiers")();
+  return r.data?.items ?? [];
+};
+/** Lus d'avance la première fois : PRAIMY met plusieurs secondes à répondre. */
+export const avance = async () => {
+  if (!aGarde("praimy")) garder("praimy", await lireDossiers());
+};
+
 function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode }) {
   const { data: allLeads } = useLeads();
   const matchLead = useMemo(() => makeMatcher(allLeads ?? []), [allLeads]);
-  const [dossiers, setDossiers] = useState<PraimyDossier[]>([]);
-  const [loading, setLoading] = useState(true);
+  // PRAIMY met quelques secondes à répondre : on affiche d'abord les dossiers de la dernière fois.
+  const [dossiers, setDossiers] = useGarde<PraimyDossier[]>("praimy", []);
+  const [loading, setLoading] = useState(!aGarde("praimy"));
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -397,17 +444,13 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
   };
 
   const loadDossiers = async (isManual = false) => {
+    if (!isManual && Date.now() - dateGarde("praimy") < 60_000) return;
     if (isManual) setRefreshing(true);
-    else setLoading(true);
+    else if (!aGarde("praimy")) setLoading(true);
     setError(null);
 
     try {
-      const app = await getEspaceProApp();
-      const { getFunctions, httpsCallable } = await chargerFonctions();
-      const functions = getFunctions(app, "europe-west9");
-      const listFn = httpsCallable<void, { items: PraimyDossier[] }>(functions, "listPraimyDossiers");
-      const res = await listFn();
-      setDossiers(res.data?.items ?? []);
+      setDossiers(await lireDossiers());
     } catch (err: any) {
       setError(err?.message || "Impossible de récupérer les dossiers Praimy.");
     } finally {
@@ -422,13 +465,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
 
   const filtered = useMemo(() => {
     return dossiers.filter((d) => {
-      const q = query.trim().toLowerCase();
-      const matchQuery =
-        !q ||
-        d.reference?.toLowerCase().includes(q) ||
-        d.client_nom?.toLowerCase().includes(q) ||
-        d.client_ville?.toLowerCase().includes(q) ||
-        d.ville?.toLowerCase().includes(q);
+      const matchQuery = contient(d, query);
 
       const matchStatut =
         filterStatut === "all" ||
@@ -458,73 +495,99 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
   const aRelier = dossiers.filter((d) => !matchLead(d.reference, d.client_nom)).length;
   const liste = filterStatut === "__attente" ? filtered.filter((d) => d.awaiting_me) : filterStatut === "__relier" ? filtered.filter((d) => !matchLead(d.reference, d.client_nom)) : filtered;
 
-  // Téléphone et tablette : même présentation que Pac Pac (demande de Jonas du 27/12).
+  const vieux = error && dossiers.length ? `PRAIMY ne répond pas. Voici les dossiers du ${new Date(dateGarde("praimy")).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.` : "";
+
+  // Appli : un onglet par chose à faire, une ligne par dossier.
   const tel = useIsMobile();
   const [ouvertId, setOuvertId] = useState("");
+  const [page, setPage] = useState("");
   if (tel) {
     const choisi = dossiers.find((d) => d.id === ouvertId);
-    return (
-      <div>
-        <TeteListe vues={entete} aide="Nom, ville, référence" recherche={query} onRecherche={setQuery}>
-          {(
-            [
-              ["all", "Tous", 0],
-              ["__attente", "PRAIMY attend de nous", attente],
-              ["__relier", "Client à choisir", aRelier],
-            ] as const
-          )
-            .filter(([k, , n]) => k === "all" || n > 0)
-            .map(([k, t, n]) => (
-              <button key={k} onClick={() => setFilterStatut(k)} className={puceTel(filterStatut === k)}>
-                {t} {n > 0 && <span className="opacity-60">{n}</span>}
-              </button>
-            ))}
-          <button onClick={mettreAJour} disabled={loading || refreshing} className={puceTel(false).replace("tel-puce ", "")}>
-            <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} /> Mettre à jour
-          </button>
-        </TeteListe>
-        {loading ? (
-          <BrandLoader />
-        ) : error ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-[15px] text-red-700">
-            <p className="font-bold">PRAIMY ne répond pas</p>
-            <p className="mt-1 text-[14px]">{error}</p>
-            <button onClick={() => loadDossiers()} className="mt-2 h-11 font-bold underline">
-              Réessayer
-            </button>
-          </div>
-        ) : (
+    const ligne = (d: PraimyDossier) => {
+      const lead = matchLead(d.reference, d.client_nom);
+      const j = relance(derniereAction(d.updated_at, lead)).jours;
+      return (
+        <LigneTel
+          key={d.id}
+          nom={d.client_nom || lead?.name || "Client sans nom"}
+          etiquette={<EtiquetteTel texte={formatStatus(d.statut, d.global_status).label} hex={STEPS[stepIndex(d.statut)]?.color} />}
+          infos={[d.client_ville || d.ville, j ? `${j} j` : ""].filter(Boolean).join(", ")}
+          texte={d.awaiting_me ? d.next_action_label : undefined}
+          rouge
+          droite={lead ? <BoutonAppel a={quandAppeler(lead)} /> : undefined}
+          aller="Dossier"
+          onOuvrir={() => setOuvertId(d.id)}
+        />
+      );
+    };
+    const pied = (
+      <button type="button" onClick={mettreAJour} disabled={loading || refreshing} className="tel-rang" style={{ marginTop: 14 }}>
+        <RefreshCw size={22} strokeWidth={1.9} className={refreshing ? "animate-spin" : ""} />
+        <span>{refreshing ? "Mise à jour…" : "Mettre à jour avec PRAIMY"}</span>
+      </button>
+    );
+    const cherche = query.trim();
+    const groupes: PageTel[] = A_FAIRE.map((g, gi) => ({ g, rows: filtered.filter((d) => aFaire(d, matchLead(d.reference, d.client_nom)) === gi) }))
+      .filter((x) => x.rows.length)
+      .map(({ g, rows }) => ({
+        k: g.k,
+        t: g.court,
+        n: rows.length,
+        contenu: () => (
           <>
-            {!liste.length && <p className="py-10 text-center text-[15px] text-gray-500">Aucun dossier.</p>}
-            {A_FAIRE.map((g, gi) => {
-              const rows = liste.filter((d) => aFaire(d, matchLead(d.reference, d.client_nom)) === gi);
-              return rows.length ? (
-                <GroupeTel key={g.k} titre={g.titre} couleur={g.couleur} nombre={rows.length}>
-                  {rows.map((d) => {
-                    const lead = matchLead(d.reference, d.client_nom);
-                    const j = relance(derniereAction(d.updated_at, lead)).jours;
-                    const nom = d.client_nom || lead?.name || "Client sans nom";
-                    return (
-                      <CarteClient
-                        key={d.id}
-                        nom={nom}
-                        infos={[d.client_ville || d.ville, j === null ? "" : j === 0 ? "auj." : `${j} j`].filter(Boolean).join(" · ")}
-                        alerte={d.awaiting_me ? d.next_action_label : undefined}
-                        texte={formatStatus(d.statut, d.global_status).label}
-                        hex={STEPS[stepIndex(d.statut)]?.color ?? "#9ca3af"}
-                        phone={lead?.phone}
-                        onOuvrir={() => setOuvertId(d.id)}
-                        onEtiquette={() => setOuvertId(d.id)}
-                      />
-                    );
-                  })}
-                </GroupeTel>
-              ) : null;
-            })}
+            {vieux && <p className="tel-aide rouge">{vieux}</p>}
+            {cherche && (
+              <button type="button" onClick={() => setQuery("")} className="tel-filtre">
+                {cherche} <X size={16} strokeWidth={2.4} />
+              </button>
+            )}
+            <ListeTel liste={rows} ligne={ligne} />
+            {pied}
           </>
-        )}
+        ),
+      }));
+    const pages: PageTel[] =
+      groupes.length
+        ? groupes
+        : [
+            {
+              k: "vide",
+              t: "Dossiers",
+              contenu: () =>
+                loading ? (
+                  <BrandLoader />
+                ) : error ? (
+                  <div role="alert" className="tel-alerte" style={{ marginTop: 16 }}>
+                    <b>PRAIMY ne répond pas</b>
+                    <p>{error}</p>
+                    <div>
+                      <button type="button" onClick={() => loadDossiers()}>
+                        Réessayer
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="tel-rien">Aucun dossier.</p>
+                    {pied}
+                  </>
+                ),
+            },
+          ];
+    const vue = pages.some((p) => p.k === page) ? page : pages[0].k;
+    return (
+      <>
+        <PagesTel
+          nom="PRAIMY"
+          titre={entete}
+          onRetour={retourMenu}
+          droite={<BoutonChercher email={email} ici={{ titre: "Dossiers PRAIMY", trouver: (t) => dossiers.filter((d) => contient(d, t)).slice(0, 12).map(ligne) }} />}
+          pages={pages}
+          page={vue}
+          onPage={setPage}
+        />
         {choisi && <DossierTel d={choisi} lead={matchLead(choisi.reference, choisi.client_nom)} leads={allLeads ?? []} email={email} onFermer={() => setOuvertId("")} />}
-      </div>
+      </>
     );
   }
 
@@ -586,12 +649,13 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
         </a>
       </BarrePage>
 
+      {vieux && <p className="px-1 text-[13px] font-semibold text-red-700">{vieux}</p>}
       {loading ? (
         <div className="py-20 flex flex-col items-center justify-center">
           <BrandLoader />
           <p className="text-sm text-gray-500 mt-4">Connexion à PRAIMY…</p>
         </div>
-      ) : error ? (
+      ) : error && !dossiers.length ? (
         <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 flex items-start gap-3">
           <AlertCircle size={18} className="mt-0.5 flex-shrink-0" />
           <div>
@@ -678,6 +742,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
                                   <div className="text-[11px] text-gray-500 flex items-center gap-1 truncate">
                                     <MapPin size={11} className="shrink-0" /> {d.client_ville || d.ville || "—"}
                                   </div>
+                                  {lead?.email && <div className="truncate text-[11px] text-gray-500" title={lead.email}>{lead.email}</div>}
                                 </div>
                               </td>
                               <td>

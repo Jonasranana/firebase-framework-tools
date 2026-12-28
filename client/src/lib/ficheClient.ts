@@ -7,7 +7,7 @@ import { DEFAULT_LEAD_GROUPS, NEWS_VIEWERS, STATS_VIEWERS, type Lead, type LeadG
 // ouvrirClient(id) ; la fiche et la bulle sont affichées par components/ClientHote.tsx.
 // ─────────────────────────────────────────────────────────────────────────
 // « complete » : téléphone, la fiche détaillée (sinon la fiche simple de l'appli).
-export type DemandeClient = { id: string; bulle?: boolean; updates?: boolean; complete?: boolean };
+export type DemandeClient = { id: string; bulle?: boolean; updates?: boolean; complete?: boolean; /** Avec la bulle : le mail à écrire, tout de suite. */ mail?: boolean; /** Appli : la page des mails et des SMS (sinon « bulle » ouvre les commentaires de la fiche). */ echanges?: boolean };
 
 export const ouvrirClient = (id: string, o: Omit<DemandeClient, "id"> = {}) =>
   window.dispatchEvent(new CustomEvent<DemandeClient>("crm-client", { detail: { id, ...o } }));
@@ -78,15 +78,16 @@ export const noterRecent = (id: string) => {
 };
 
 // Groupes de Pac Pac, tels que déjà gardés sur l'appareil par le tableau.
-export const groupesPacPac = (): LeadGroup[] => {
+export const groupesDe = (board: string): LeadGroup[] => {
   try {
-    const c = JSON.parse(localStorage.getItem("crm-groupes-leads") ?? "null");
+    const c = JSON.parse(localStorage.getItem(`crm-groupes-${board}`) ?? "null");
     if (Array.isArray(c) && c.length) return c as LeadGroup[];
   } catch {
     /* pas de copie */
   }
-  return DEFAULT_LEAD_GROUPS;
+  return board === "leads" ? DEFAULT_LEAD_GROUPS : [];
 };
+export const groupesPacPac = () => groupesDe("leads");
 
 export const STATUTS_BETS = ["en_cours_bets", "vt_faite_bets", "installer_bets"];
 export const estBets = (l: Lead) =>

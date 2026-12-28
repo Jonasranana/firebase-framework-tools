@@ -22,8 +22,11 @@ const joursCal = (t, now) => Math.max(0, Math.round((Date.parse(dateParis(now)) 
 // rangé dans « Nouveaux leads », ou arrivé depuis moins de 21 jours (hors « 0/ Contacts », la file des vieux contacts).
 // Un lead frais n'est jamais donné à Mebarek, ni par le brief ni par le matin de 9 h.
 const FRAIS_JOURS = 21;
+// Listes d'appels ajoutées à la main le 22/12 (anciens clients LED, rendez-vous de Mebarek) : la fiche est récente, pas la demande.
+// Même règle que l'appli (PAS_FRAIS dans client/src/lib/fileAppel.ts).
+const LISTES = /^(led_anciens|rdv_mebarek)$/;
 function estFrais(l, now) {
-  if (l.group === "contacts") return false;
+  if (l.group === "contacts" || LISTES.test(l.group ?? "")) return false;
   if (l.group === "nouveaux") return true;
   const c = ms(l.createdAt);
   return !!c && now - c < FRAIS_JOURS * J;
@@ -124,7 +127,8 @@ function priorites(leads, labels, now, optouts = new Set()) {
   const sections = { creneaux: [], retard: [], dossiers: [], propals: [], nouveaux: [], nrp: [] };
   const ecartes = { recents: 0, consigne: 0, rappelFutur: 0, vieuxRappels: 0 };
   for (const l of leads) {
-    if (l.deletedAt || (l.board || "leads") !== "leads") continue;
+    // « 🧪 Test » : nos propres numéros, pour essayer l'appli.
+    if (l.deletedAt || (l.board || "leads") !== "leads" || l.group === "test") continue;
     const a = analyser(l, labels, now);
     if (PERDU.test(a.tag)) continue;
     if (a.consigneStop || (l.email && optouts.has(String(l.email).trim().toLowerCase()) && /nrp|a appeler/.test(a.tag))) { ecartes.consigne++; continue; }
@@ -188,7 +192,8 @@ function priorites(leads, labels, now, optouts = new Set()) {
       if (depuis < 24 * H) { ecartes.recents++; continue; }
       const age = now - ms(l.createdAt);
       // Vieux contacts « À appeler » / nouveaux sans suite : file « 0/ Contacts », pas le brief du jour.
-      if (age > 21 * J && /nouveau lead|a appeler/.test(a.tag)) continue;
+      // Listes ajoutées à la main : elles ont leur groupe, ce ne sont pas des nouveaux leads.
+      if ((age > 21 * J || LISTES.test(l.group ?? "")) && /nouveau lead|a appeler/.test(a.tag)) continue;
       section = "nouveaux";
       pourquoi = /rappel demande|me rappel|a rap/.test(a.tag) ? "Le client a demandé qu'on le rappelle." : interesse ? "Client intéressé : à faire avancer vers la proposition." : /a relancer/.test(a.tag) ? "Client à relancer." : `Nouveau lead${age < 2 * J ? " du jour" : ` arrivé il y a ${Math.floor(age / J)} j`}, pas encore traité.`;
       quoi = interesse ? "Rappeler pour compléter les infos (revenus, chauffage, surface) et préparer la proposition." : "Appeler, vérifier l'éligibilité (propriétaire, maison, chauffage, revenus) et mettre l'étiquette.";

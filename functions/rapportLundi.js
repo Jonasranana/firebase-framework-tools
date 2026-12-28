@@ -37,13 +37,17 @@ module.exports = ({ db, logger, onSchedule, google, buildRawMessage, secrets }) 
     return { de: lundiCourant - 7 * J, a: lundiCourant };
   }
 
+  // Fiches créées à la main par lots (anciens clients LED, rendez-vous de Mebarek) : pas des leads reçus.
+  const PAS_RECU = /^(ancien-client-led|rdv-mebarek)$/;
+
   // Calcule les chiffres (fonction pure, testable sans base).
   function calculer({ leads, jours, depenses, noms, de, a }) {
     const lab = (k) => String(noms[k] ?? k ?? "");
     const dans = (t) => t >= de && t < a;
     const metaSrc = (l) => /^(landing-pac-meta|simulateur-landing|formulaire-facebook)/.test(String(l.source ?? "")) && String(l.fields?.pubSource ?? "").toLowerCase() !== "parrainage";
-    const actifs = leads.filter((l) => !l.deletedAt && (l.board ?? "leads") === "leads");
-    const recus = actifs.filter((l) => dans(ms(l.createdAt)));
+    // « 🧪 Test » : nos propres numéros, jamais comptés.
+    const actifs = leads.filter((l) => !l.deletedAt && (l.board ?? "leads") === "leads" && l.group !== "test");
+    const recus = actifs.filter((l) => dans(ms(l.createdAt)) && !PAS_RECU.test(String(l.source ?? "")));
     const notesSemaine = actifs.flatMap((l) => (l.notes ?? []).filter((n) => /@/.test(n?.by ?? "") && dans(Date.parse(n.at))).map((n) => ({ l, n })));
     const versStatut = (re) => new Set(notesSemaine.filter(({ n }) => n.kind === "statut" && re.test(String(n.text ?? "").split("→").pop() ?? "")).map(({ l }) => l.id)).size;
     const pub = jours.filter((j) => j.canal !== "autre" && dans(Date.parse(`${j.jour}T12:00:00Z`))).reduce((x, j) => x + (j.depense || 0), 0) +

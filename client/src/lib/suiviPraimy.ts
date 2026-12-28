@@ -73,7 +73,10 @@ export function makeMatcher(leads: Lead[]) {
     const k = normName(l.name);
     if (k) byName.set(k, [...(byName.get(k) ?? []), l]);
   }
-  return (reference?: string, clientNom?: string): Lead | null => {
+  // Mots des noms, préparés au premier besoin ; et chaque réponse est gardée : la page redemande souvent la même.
+  let parMot: Map<string, Lead[]> | null = null;
+  const deja = new Map<string, Lead | null>();
+  const chercher = (reference?: string, clientNom?: string): Lead | null => {
     const r = reference ? byRef.get(normRef(reference)) : undefined;
     if (r) return r;
     const c = byName.get(normName(clientNom)) ?? [];
@@ -81,7 +84,18 @@ export function makeMatcher(leads: Lead[]) {
     // Sinon : au moins 2 mots du nom en commun (prénom + nom), s'il n'y a qu'une seule fiche possible.
     const m = new Set(mots(clientNom));
     if (m.size < 2) return null;
-    const deux = actifs.filter((l) => mots(l.name).filter((w) => m.has(w)).length >= 2);
-    return deux.length === 1 ? deux[0] : null;
+    if (!parMot) {
+      parMot = new Map();
+      for (const l of actifs) for (const w of mots(l.name)) parMot.set(w, [...(parMot.get(w) ?? []), l]);
+    }
+    const communs = new Map<Lead, number>();
+    for (const w of Array.from(m)) for (const l of parMot.get(w) ?? []) communs.set(l, (communs.get(l) ?? 0) + 1);
+    const deux = Array.from(communs).filter(([, n]) => n >= 2);
+    return deux.length === 1 ? deux[0][0] : null;
+  };
+  return (reference?: string, clientNom?: string): Lead | null => {
+    const k = `${reference ?? ""}|${clientNom ?? ""}`;
+    if (!deja.has(k)) deja.set(k, chercher(reference, clientNom));
+    return deja.get(k)!;
   };
 }

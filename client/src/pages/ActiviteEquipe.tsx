@@ -1,5 +1,6 @@
 import { PAGE_TITLES } from "@/lib/menuCrm";
 import { useEffect, useMemo, useState } from "react";
+import { useGarde } from "@/lib/garde";
 import { BarrePage, LibelleBarre, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import { Monitor, Smartphone } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
@@ -11,7 +12,7 @@ import { memberName, useTeam } from "@/lib/crmTeam";
 // de temps, sur quel appareil, sur quelles pages, et combien d'actions sur les
 // fiches. Données : crm_activite (voir lib/activite.ts) + notes des fiches.
 // ─────────────────────────────────────────────────────────────────────────
-type Jour = { id: string; email: string; jour: string; connexions?: number; ordi?: number; tel?: number; minutes?: number; pages?: Record<string, number>; derniere?: { toDate?: () => Date } };
+type Jour = { id: string; email: string; jour: string; connexions?: number; ordi?: number; tel?: number; minutes?: number; pages?: Record<string, number>; derniere?: string };
 
 const NOMS_PAGES: Record<string, string> = PAGE_TITLES;
 const PERIODES: [string, number][] = [
@@ -31,7 +32,7 @@ const ilYa = (d?: Date) => {
 };
 
 export default function ActiviteEquipe() {
-  const [jours, setJours] = useState<Jour[]>([]);
+  const [jours, setJours] = useGarde<Jour[]>("activite", []);
   const [nbJours, setNbJours] = useState(7);
   const [erreur, setErreur] = useState("");
   const { data: leads } = useLeads();
@@ -44,7 +45,7 @@ export default function ActiviteEquipe() {
         const { m, db } = await crmFirestore();
         unsub = m.onSnapshot(
           m.collection(db, "crm_activite"),
-          (snap: any) => setJours(snap.docs.map((d: any) => ({ id: d.id, ...d.data() }))),
+          (snap: any) => setJours(snap.docs.map((d: any) => ({ id: d.id, ...d.data(), derniere: d.data().derniere?.toDate?.().toISOString() }))),
           () => setErreur("Lecture refusée."),
         );
       } catch {
@@ -75,7 +76,7 @@ export default function ActiviteEquipe() {
       if ((j.connexions ?? 0) > 0 || (j.minutes ?? 0) > 0) p.jours.add(j.jour);
       p.parJour[j.jour] = (p.parJour[j.jour] ?? 0) + (j.minutes ?? 0);
       for (const [pg, n] of Object.entries(j.pages ?? {})) p.pages[pg] = (p.pages[pg] ?? 0) + n;
-      const d = j.derniere?.toDate?.();
+      const d = j.derniere ? new Date(j.derniere) : undefined;
       if (d && (!p.derniere || d > p.derniere)) p.derniere = d;
     }
     // Actions sur les fiches (notes, changements de statut, messages) pendant la période.

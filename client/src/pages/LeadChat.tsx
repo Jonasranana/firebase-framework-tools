@@ -1,6 +1,12 @@
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, IdCard, Paperclip, Phone, Send, MessageSquareText, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronUp, IdCard, Mail, Paperclip, Phone, Send, MessageSquareText, X } from "lucide-react";
+import { Combine, WhatsAppPlein } from "@/components/appli/Morceaux";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { nomCourt } from "@/lib/etiquetteTel";
+import { memberName } from "@/lib/crmTeam";
+import Fil from "@/components/appli/Fil";
+import { useRetour } from "@/lib/telephone";
 import { LieuxClient } from "@/components/NomClient";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { APPEL_SLOTS, LEAD_COLUMNS } from "@/lib/crmColumns";
@@ -16,6 +22,9 @@ export const authorName = (by: string) => {
   const local = by.split("@")[0].split(/[._-]/)[0];
   return local ? local[0].toUpperCase() + local.slice(1) : by;
 };
+
+/** Prénom de la personne de l'équipe qui a écrit. */
+export const quiEcrit = (by: string) => memberName(by, authorName(by)).split(/\s+/)[0];
 
 const GmailLogo = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -33,6 +42,29 @@ export const WhatsAppLogo = ({ size = 16, white = false }: { size?: number; whit
     <path fill={white ? "#16a34a" : "#fff"} d="M8.6 7.3c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4.9 2.9.7 3.4.7.5 0 1.6-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3l-1.9-.9c-.3-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.8-.8-1.400-1.7-1.500-2-.2-.3 0-.4.100-.6l.4-.5c.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-2Z" />
   </svg>
 );
+
+// Client sans adresse : on la tape ici, elle va dans sa fiche et le mail peut partir tout de suite.
+const AjouterMail = ({ onEnregistrer }: { onEnregistrer: (a: string) => Promise<void> }) => {
+  const [a, setA] = useState("");
+  const [etat, setEtat] = useState("");
+  const envoyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const m = a.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m)) return setEtat("Cette adresse n'est pas complète.");
+    setEtat("…");
+    await onEnregistrer(m).catch(() => setEtat("L'adresse n'a pas pu être enregistrée. Réessayez."));
+  };
+  return (
+    <form data-ajouter-mail="" onSubmit={envoyer} className="rounded-xl bg-[#edf2f8] p-3">
+      <p className="text-[13.5px] font-semibold text-gray-900">Ce client n'a pas d'adresse mail. Ajoutez-la :</p>
+      <div className="mt-2 flex gap-2">
+        <input type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" value={a} onChange={(e) => setA(e.target.value)} placeholder="nom@exemple.fr" aria-label="Adresse mail du client" className="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 text-[14px] text-gray-900" />
+        <button type="submit" className="shrink-0 rounded-xl bg-[#1f4b7f] px-4 text-sm font-bold text-white">Enregistrer</button>
+      </div>
+      {etat && <p className="mt-1.5 text-[12.5px] text-red-600">{etat}</p>}
+    </form>
+  );
+};
 
 export type MailFile = { name: string; type: string; data: string; size: number };
 export type MailPreview = { to: string; subject: string; html: string; attachmentNames: string[] };
@@ -90,6 +122,20 @@ export const movementText = (n: LeadNote) => {
   return `${who} : ${t}`;
 };
 
+// Une ligne courte par changement : « Carole : Rappel demandé ».
+export const mouvement = (n: LeadNote) => {
+  const qui = quiEcrit(n.by);
+  const t = n.text.replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "");
+  const champ = t.match(/^(.+?) : (.*) → (.*)$/);
+  if (champ) return `${qui} : ${champ[1] === "Groupe" ? "rangé dans" : champ[1]} ${nomCourt(champ[3]) || "vide"}`;
+  const etiquette = t.match(/^(.*) → (.+)$/);
+  if (n.kind === "statut" && etiquette) return `${qui} : ${nomCourt(etiquette[2])}`;
+  if (n.kind === "statut") return `${qui} : ${t.replace(/^Demande à être rappelé/, "à rappeler").replace(/^Appel : /, "appel, ").replace(/^./, (c) => c.toLowerCase())}`;
+  if (/^(WhatsApp :|Demande d'avis Google)/.test(t) && n.by !== "automation") return `${qui} : ${t.replace(/^WhatsApp\s*:\s*/, "WhatsApp ").replace(/^Demande/, "demande")}`;
+  const m = movementText(n).replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "");
+  return m.length > 150 ? `${m.slice(0, 150)}…` : m;
+};
+
 export const hhmm = (iso: string) => {
   const d = new Date(iso);
   return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -117,14 +163,14 @@ type Modele = { key: string; subject: string; sms?: string; name?: string; perso
 let modelesGardes: Modele[] = [];
 let creditGarde: { balance: number; currency: string } | null = null;
 
-const estMessage = (n: LeadNote) => isChat(n) || isMailReceived(n) || isIaNote(n);
+export const estMessage = (n: LeadNote) => isChat(n) || isMailReceived(n) || isIaNote(n);
 const PAR_PAGE = 40;
 
-type Bloc = { type: "jour"; id: string; label: string } | { type: "note"; id: string; note: LeadNote; suite: boolean } | { type: "plis"; id: string; notes: LeadNote[] };
+export type Bloc = { type: "jour"; id: string; label: string } | { type: "note"; id: string; note: LeadNote; suite: boolean } | { type: "plis"; id: string; notes: LeadNote[] };
 
 // Range les notes affichées : un séparateur par jour, et les mouvements qui se suivent
 // (changements d'étiquette, de colonne…) repliés sur une ligne pour laisser la place aux messages.
-function enBlocs(notes: LeadNote[], replier: boolean): Bloc[] {
+export function enBlocs(notes: LeadNote[], replier: boolean): Bloc[] {
   const out: Bloc[] = [];
   let jour = "";
   let avant: LeadNote | null = null;
@@ -329,10 +375,12 @@ function Composeur({ onEnvoyer, canIa, zoneRef }: { onEnvoyer: (t: string) => Pr
 
 export default function LeadChat({
   lead: leadOuvert,
+  ecrireMail,
   email,
   onClose,
   onSend,
   onSendMail,
+  onMail,
   onLogWhatsApp,
   onSendSms,
   onLoadBalance,
@@ -341,9 +389,13 @@ export default function LeadChat({
   onPreviewMail,
 }: {
   lead: Lead | null;
+  /** Ouverte par le bouton « Mail » de la fiche : le mail à écrire est déjà là. */
+  ecrireMail?: boolean;
   email: string;
   onClose: () => void;
   onSend: (leadId: string, text: string) => Promise<void>;
+  /** Adresse tapée dans la bulle : enregistrée dans la fiche. */
+  onMail: (leadId: string, adresse: string) => Promise<void>;
   onSendMail: (leadId: string, mail: { subject?: string; body?: string; template?: string; files?: MailFile[] }) => Promise<void>;
   onLogWhatsApp: (leadId: string, text: string) => Promise<void>;
   onSendSms: (leadId: string, text: string) => Promise<void>;
@@ -394,6 +446,9 @@ export default function LeadChat({
     setTab("tout");
     setEditId(null);
   }, [lead?.id]);
+  useEffect(() => {
+    if (leadOuvert) setMailOpen(!!ecrireMail);
+  }, [leadOuvert?.id, ecrireMail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Crédit SMS : demandé seulement quand on ouvre les SMS.
   const loadBalance = () =>
@@ -569,7 +624,7 @@ export default function LeadChat({
       setBody("");
       setTpl("");
       setFiles([]);
-      setTimeout(() => setMailOpen(false), 900);
+      setTimeout(() => (ecrireMail ? onClose() : setMailOpen(false)), 900);
     } catch (e: any) {
       setMailMsg({ ok: false, text: e?.message || "Échec de l'envoi." });
     } finally {
@@ -596,6 +651,11 @@ export default function LeadChat({
     setSmsOpen(false);
     setWaOpen(false);
   };
+  const appli = useIsMobile();
+  // Venu du bouton « Mail » de la fiche : « retour » (et la fin de l'envoi) ramène à la fiche, pas à la bulle.
+  const depuisFiche = appli && !!ecrireMail && mailOpen;
+  // Appli : « retour » referme d'abord le message en cours d'écriture.
+  useRetour(appli && !!leadOuvert && composing && !depuisFiche, closeAll);
   const smsTemplates = templates.filter((t) => t.sms);
   const initiales = (lead?.name || "?")
     .split(/\s+/)
@@ -610,7 +670,7 @@ export default function LeadChat({
         onClick={onClick}
         className={`w-full h-full text-left rounded-xl border px-3 py-2 pr-14 transition ${on ? "border-[#1f4b7f] bg-[#edf2f8] ring-1 ring-[#1f4b7f]" : "border-gray-200 bg-white hover:border-[#c5d4e6] hover:bg-[#f6f8fe]"}`}
       >
-        <span className="block text-[13px] font-bold text-gray-900 leading-tight">{title}</span>
+        <span className="block text-[13px] font-bold text-gray-900 leading-tight">{appli ? title.replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "") : title}</span>
         {sub && <span className="block text-[11.5px] text-gray-500 mt-0.5 line-clamp-2">{sub}</span>}
       </button>
       {(onEdit || onDelete) && (
@@ -650,8 +710,50 @@ export default function LeadChat({
         className="flex w-full flex-col gap-0 bg-[#f4f6fa] p-0 data-[state=open]:duration-200 data-[state=closed]:duration-150 sm:max-w-xl xl:max-w-2xl"
       >
         {/* ── En-tête : client, coordonnées, statut ─────────────────────────── */}
+        {appli ? (
+          <header className="tel-haut">
+            <div className="tel-titre">
+              <button type="button" onClick={composing && !depuisFiche ? closeAll : onClose} aria-label="Retour" className="tel-rond">
+                <ChevronLeft size={27} strokeWidth={2.2} />
+              </button>
+              <SheetTitle asChild>
+                <h2>{composing ? (mailOpen ? "Mail au client" : smsOpen ? "SMS au client" : "WhatsApp au client") : lead?.name || "Sans nom"}</h2>
+              </SheetTitle>
+              {tel ? (
+                <a href={tel} data-client={lead?.id} aria-label="Appeler" className="tel-rond">
+                  <Combine taille={21} />
+                </a>
+              ) : (
+                <span className="tel-rond" />
+              )}
+            </div>
+            <SheetDescription className="sr-only">Discussion, mails et SMS</SheetDescription>
+            {composing ? (
+              <p className="tel-sous-titre">
+                {mailOpen ? lead?.email || "Pas d'adresse mail" : formatPhone(lead?.phone ?? "")}
+                {smsOpen && balance && balance !== "err" && `, crédit ${balance.balance.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${balance.currency === "USD" ? "$" : "€"}`}
+              </p>
+            ) : (
+              <div className="tel-rapide canaux">
+                <button type="button" onClick={() => setMailOpen(true)}>
+                  <span className="tel-rond"><Mail size={23} strokeWidth={1.9} /></span>
+                  Mail
+                </button>
+                <button type="button" disabled={!lead?.phone} onClick={() => setSmsOpen(true)}>
+                  <span className="tel-rond"><MessageSquareText size={23} strokeWidth={1.9} /></span>
+                  SMS
+                </button>
+                <button type="button" disabled={!lead || !whatsappHref(lead.phone)} onClick={() => setWaOpen(true)}>
+                  <span className="tel-rond"><WhatsAppPlein taille={25} /></span>
+                  WhatsApp
+                </button>
+              </div>
+            )}
+            <i aria-hidden className="tel-coins" />
+          </header>
+        ) : (
         <SheetHeader className="shrink-0 space-y-2.5 border-b border-[#eceef3] bg-white px-4 pb-2.5 pt-4 text-left sm:px-5">
-          <div data-tete-tel="bulle" className="flex items-center gap-3 pr-7">
+          <div className="flex items-center gap-3 pr-7">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#1f4b7f] font-bold text-white">{initiales}</span>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
@@ -709,11 +811,12 @@ export default function LeadChat({
             </>
           )}
         </SheetHeader>
+        )}
 
         {/* ── Grande fenêtre d'envoi (Gmail / SMS / WhatsApp) ─────────────────── */}
         {composing && lead && (
-          <div className="flex-1 min-h-0 flex flex-col bg-white">
-            <div className="flex items-center gap-2 px-5 py-2.5 border-b border-[#eceef3]">
+          <div data-ecrire-client="" className="flex-1 min-h-0 flex flex-col bg-white">
+            {!appli && <div className="flex items-center gap-2 px-5 py-2.5 border-b border-[#eceef3]">
               <span className="text-[13px] font-extrabold text-gray-900">
                 {mailOpen ? `Mail à ${lead.email || "— (pas d'adresse)"}` : smsOpen ? `SMS au ${formatPhone(lead.phone)}` : `WhatsApp à ${formatPhone(lead.phone)}`}
               </span>
@@ -724,9 +827,10 @@ export default function LeadChat({
               <button onClick={closeAll} className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-gray-900">
                 <X size={14} /> Fermer
               </button>
-            </div>
+            </div>}
 
             <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+              {mailOpen && !lead.email && <AjouterMail onEnregistrer={(a) => onMail(lead.id, a)} />}
               {/* Modèles, visibles tout de suite */}
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wide text-gray-400 mb-2">Choisir un modèle</p>
@@ -759,7 +863,7 @@ export default function LeadChat({
                     smsTemplates.map((t) => <TplCard key={t.key} on={waText === t.sms} title={t.key} sub={t.sms} onClick={() => setWaText(t.sms ?? "")} />)}
                 </div>
                 {templates.length === 0 && <p className="text-xs text-gray-400 mt-1">Chargement des modèles…</p>}
-                {mailOpen && canManage && (
+                {mailOpen && canManage && !appli && (
                   <p className="text-[11.5px] text-gray-500 mt-2">
                     Pour ajouter un modèle : écrivez un mail libre puis « 💾 Enregistrer comme modèle ». Survolez un modèle pour le modifier ✏️ ou le supprimer 🗑.
                     {masques > 0 && (
@@ -795,7 +899,7 @@ export default function LeadChat({
                   <div className="flex flex-wrap items-center gap-1.5">
                     {canManage && (
                       <button onClick={enregistrerModele} className="inline-flex items-center gap-1 text-xs font-bold text-[#1f4b7f] border border-[#c5d4e6] bg-[#edf2f8] rounded-lg px-2.5 py-1.5 hover:bg-[#dde6f1]">
-                        💾 {editId ? "Mettre à jour le modèle" : "Enregistrer comme modèle"}
+                        {!appli && "💾 "}{editId ? "Mettre à jour le modèle" : "Enregistrer comme modèle"}
                       </button>
                     )}
                     {editId && (
@@ -918,8 +1022,15 @@ export default function LeadChat({
         {/* ── Discussion ──────────────────────────────────────────────────── */}
         {!composing && lead && (
           <>
-            <Discussion key={lead.id} lead={lead} email={email} tab={tab} canIa={canIa} />
-            <Composeur key={`c-${lead.id}`} onEnvoyer={envoyer} canIa={canIa} zoneRef={zoneRef} />
+            {/* Appli du téléphone : la même conversation que sur la fiche du client. */}
+            {appli ? (
+              <Fil key={lead.id} lead={lead} email={email} />
+            ) : (
+              <>
+                <Discussion key={lead.id} lead={lead} email={email} tab={tab} canIa={canIa} />
+                <Composeur key={`c-${lead.id}`} onEnvoyer={envoyer} canIa={canIa} zoneRef={zoneRef} />
+              </>
+            )}
           </>
         )}
       </SheetContent>

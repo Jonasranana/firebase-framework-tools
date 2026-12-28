@@ -1,7 +1,7 @@
 import { DEMO, chargerFonctions } from "@/lib/demo";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import BrandLoader from "@/components/BrandLoader";
-import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   Phone,
   MessageCircle,
@@ -23,6 +23,7 @@ import {
   Filter,
   HardDrive,
   ChevronDown,
+  ChevronLeft,
   Table2,
   List,
   FolderKanban,
@@ -70,10 +71,11 @@ import { AddSplit, GroupByMenu, GroupesMenu, MoreMenu, QuickFilter, SearchToggle
 import { applyFilters, groupByColumn, leadMatchesPerson, leadsToCsv, downloadCsvFile, sortLeads, type LeadFilter, type LeadSort, type Person } from "@/lib/crmFilters";
 import { ROOT_ADMINS, memberName } from "@/lib/crmTeam";
 import LeadsTable, { ColumnsMenu, StatusEditContext, useVisibleColumns } from "./LeadsTable";
+import AvisGoogle from "@/components/AvisGoogle";
 import { useIsMobile } from "@/hooks/use-mobile";
 import DocumentsPanel from "./DocumentsPanel";
 import { FORMULAIRES, formulaireDe } from "@/lib/formulaires";
-const FormulaireTerrain = lazy(() => import("@/components/FormulaireTerrain"));
+import { FormulaireTerrain } from "./pagesAPart";
 import {
   CRM_BOARDS_COLLECTION,
   CRM_LEADS_COLLECTION,
@@ -105,6 +107,8 @@ import {
 import { raisonARanger } from "@/lib/aRanger";
 import { LISTES_CAROLE, dansListe, type ListeCarole } from "@/lib/listesCarole";
 import AlarmePub from "@/components/AlarmePub";
+import FeuilleBas from "@/components/FeuilleBas";
+import { PAGE_TITLES } from "@/lib/menuCrm";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Onglet Leads — CRM maison (étape 1 du remplacement de Monday).
@@ -201,13 +205,74 @@ const TypeBadge = ({ type }: { type: LeadType }) => (
   </span>
 );
 
-const rappelNote = (d: string, t: string, by: string): LeadNote => ({
+export const rappelNote = (d: string, t: string, by: string): LeadNote => ({
   id: newId(),
   text: d ? `🔔 Demande à être rappelé ${rappelPhraseNote(d, t)}` : "🔔 Rappel supprimé",
   by,
   at: new Date().toISOString(),
   kind: "statut",
 });
+
+// ── Modifier un client, avec sa trace dans la discussion : mêmes enregistrements pour le tableau et pour l'appli du téléphone. ──
+const trace = (text: string, by: string): LeadNote => ({ id: newId(), text, by, at: new Date().toISOString(), kind: "statut" });
+
+export async function changerEtiquette(lead: Lead, status: LeadStatus, email: string) {
+  if (lead.status === status) return;
+  const { m } = await fs();
+  await patchLead(lead.id, email, { status, notes: m.arrayUnion(trace(`${statusInfo(lead.status).label} → ${statusInfo(status).label}`, email)) });
+}
+
+// Étape d'un dossier (colonne « 🧭 Étape »).
+export async function changerEtape(lead: Lead, col: LeadColumn, etape: string, email: string) {
+  const avant = lead.fields[col.key] ?? "";
+  if (avant === etape) return;
+  const label = (k: string) => etapeOptions(col).find((o) => o.key === k)?.label ?? (k || "vide");
+  const { m } = await fs();
+  await patchLead(lead.id, email, { [`fields.${col.key}`]: etape, notes: m.arrayUnion(trace(`Étape : ${label(avant)} → ${label(etape)}`, email)) });
+}
+
+export async function changerGroupe(lead: Lead, groups: LeadGroup[], groupId: string, email: string) {
+  const from = groups.find((g) => g.id === lead.group) ?? groups[0];
+  const to = groups.find((g) => g.id === groupId);
+  if (!to || from.id === to.id) return;
+  const { m } = await fs();
+  await patchLead(lead.id, email, { group: groupId, notes: m.arrayUnion(trace(`Groupe : ${from.title} → ${to.title}`, email)) });
+}
+
+// Une ou plusieurs cases. `__rappelFait` : le rappel est fait, il disparaît avec une trace.
+export async function modifierClient(lead: Lead | undefined, id: string, patch: Record<string, unknown>, email: string) {
+  let full = patch;
+  if (lead && patch.__rappelFait) {
+    const { m } = await fs();
+    const prevu = lead.rappelLe ? ` (prévu ${rappelPhraseNote(lead.rappelLe, lead.fields[RAPPEL_HEURE_KEY] ?? "")})` : "";
+    return patchLead(id, email, { rappelLe: "", [`fields.${RAPPEL_HEURE_KEY}`]: "", notes: m.arrayUnion(trace(`✅ Rappel fait${prevu}`, email)) });
+  }
+  const keys = Object.keys(patch);
+  // Rappel (jour + heure) : une ligne dans la discussion, ex. « Demande à être rappelé demain à 17h ».
+  if (lead && "rappelLe" in patch && `fields.${RAPPEL_HEURE_KEY}` in patch) {
+    const d = String(patch.rappelLe ?? "");
+    const t = String(patch[`fields.${RAPPEL_HEURE_KEY}`] ?? "");
+    if (d !== lead.rappelLe || t !== (lead.fields[RAPPEL_HEURE_KEY] ?? "")) {
+      const { m } = await fs();
+      full = { ...patch, notes: m.arrayUnion(rappelNote(d, t, email)) };
+    }
+  } else if (lead && keys.length === 1 && !("notes" in patch)) {
+    const k = keys[0];
+    const colKey = k.startsWith("fields.") ? k.slice(7) : k;
+    const col = LEAD_COLUMNS.find((c) => c.key === colKey);
+    if (col && col.type !== "name") {
+      const before = cellValue(lead, col);
+      const after = String(patch[k] ?? "");
+      if (before !== after) {
+        const { m } = await fs();
+        full = { ...patch, notes: m.arrayUnion(trace(`${col.title.replace(/^[^A-Za-z0-9\u00C0-\u00FF]+/, "")} : ${before || "vide"} → ${after || "vide"}`, email)) };
+      }
+    }
+  }
+  const t0 = performance.now();
+  await patchLead(id, email, full);
+  chrono.noter("enregistrement", performance.now() - t0);
+}
 
 const isOverdue = (l: Lead) =>
   !!l.rappelLe && rappelEnRetard(l.rappelLe, l.fields[RAPPEL_HEURE_KEY] ?? "") && !isClosedStatus(l.status);
@@ -619,14 +684,27 @@ export const LeadSheet = ({
     }, "Impossible d'ajouter la mise à jour.");
   };
 
+  const appli = useIsMobile();
   const tel = lead ? telHref(lead.phone) : "";
   const detailEntries = lead ? Object.entries(lead.details).filter(([, v]) => v) : [];
   const notes = lead ? [...lead.notes].sort((a, b) => (a.at < b.at ? 1 : -1)) : [];
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" overlayClassName="bg-black/40" className="w-full sm:max-w-md overflow-y-auto data-[state=open]:duration-200 data-[state=closed]:duration-150" dir="ltr" onOpenAutoFocus={(e) => !creating && e.preventDefault()}>
-        <SheetHeader data-tete-tel="fiche" className="text-left">
+      <SheetContent side="right" data-plein-ecran={appli ? "fiche" : undefined} overlayClassName="bg-black/40" className="w-full sm:max-w-md overflow-y-auto data-[state=open]:duration-200 data-[state=closed]:duration-150" dir="ltr" onOpenAutoFocus={(e) => !creating && e.preventDefault()}>
+        {appli && (
+          <header className="tel-haut fiche">
+            <div className="tel-titre">
+              <button type="button" onClick={onClose} aria-label="Retour" className="tel-rond">
+                <ChevronLeft size={27} strokeWidth={2.2} />
+              </button>
+              <div aria-hidden>{lead?.name || "Fiche"}</div>
+              <span className="tel-rond" />
+            </div>
+            <i aria-hidden className="tel-coins" />
+          </header>
+        )}
+        <SheetHeader className={appli ? "sr-only" : "text-left"}>
           <SheetTitle>{creating ? "Nouveau lead" : lead?.name || "Fiche lead"}</SheetTitle>
           <SheetDescription>
             {creating
@@ -638,10 +716,10 @@ export const LeadSheet = ({
         </SheetHeader>
 
         <div className="mt-4 space-y-4">
-          {lead && <LieuxClient lead={lead} email={email} />}
+          {lead && !appli && <LieuxClient lead={lead} email={email} />}
           {lead && (
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-              {tel && (
+            <div className={appli ? "grid" : "grid grid-cols-2 sm:flex sm:flex-wrap gap-2"}>
+              {tel && !appli && (
                 <a
                   href={tel}
                   className="inline-flex items-center justify-center gap-1.5 bg-[#2b5a8f] text-white text-sm font-bold px-3 py-2.5 rounded-xl shadow-sm active:scale-95 transition"
@@ -649,7 +727,7 @@ export const LeadSheet = ({
                   <Phone size={15} /> Appeler
                 </a>
               )}
-              {tel && (
+              {tel && !appli && (
                 <a
                   href={whatsappHref(lead.phone)}
                   target="_blank"
@@ -667,13 +745,14 @@ export const LeadSheet = ({
                   <Mail size={15} /> Mail
                 </a>
               )}
-              <button
+              {!appli && <button
                 type="button"
                 onClick={() => ouvrirClient(lead.id, { bulle: true })}
                 className="inline-flex items-center justify-center gap-1.5 bg-gray-100 text-gray-800 text-sm font-bold px-3 py-2.5 rounded-xl hover:bg-gray-200 transition"
               >
                 <MessageSquare size={15} /> Bulle
-              </button>
+              </button>}
+              {!appli && <AvisGoogle lead={lead} email={email} />}
               <button
                 type="button"
                 onClick={sendToPraimy}
@@ -696,7 +775,8 @@ export const LeadSheet = ({
             </div>
           )}
 
-          {lead && (
+          {/* Appli : l'étiquette, le rappel et les appels sont sur la fiche simple, juste avant. */}
+          {lead && !appli && (
             <div className="grid grid-cols-2 gap-3">
               <Field label="Statut">
                 <select
@@ -813,12 +893,12 @@ export const LeadSheet = ({
           {lead && (
             <div className="pt-3 border-t border-gray-100 space-y-2">
               <EspaceClientCRM lead={lead} onLien={(url) => patchLead(lead.id, email, { "fields.lienSuiviPraimy": url })} />
-              <LienSuivi lead={lead} email={email} />
+              <LienSuivi lead={lead} email={email} appli={appli} />
               <button
                 onClick={() => setPreviewSpace(true)}
                 className="w-full text-sm font-bold text-[#2b5a8f] border-2 border-[#2b5a8f]/40 hover:bg-blue-50 rounded-xl py-2"
               >
-                👁 Aperçu de ce que voit le client avec son lien
+                {!appli && "👁 "}Aperçu de ce que voit le client avec son lien
               </button>
               {previewSpace && (
                 <Dialog open onOpenChange={(o) => !o && setPreviewSpace(false)}>
@@ -834,7 +914,7 @@ export const LeadSheet = ({
             </div>
           )}
 
-          {lead && <MessageSender key={`envoi-${lead.id}`} lead={lead} />}
+          {lead && !appli && <MessageSender key={`envoi-${lead.id}`} lead={lead} />}
 
           {lead && (
             <div className="grid grid-cols-2 gap-2">
@@ -874,7 +954,7 @@ export const LeadSheet = ({
             />
           )}
 
-          {lead && (
+          {lead && !appli && (
             <div id="updates-section" className="pt-3 border-t border-gray-100">
               <span className="block text-xs font-semibold text-gray-600 mb-2">
                 Mises à jour et historique (toute l'équipe est prévenue par e-mail · tapez @ pour taguer quelqu'un sur son mail perso)
@@ -1016,6 +1096,7 @@ function RelancesBouton({ leads, email, onOpen }: { leads: Lead[]; email: string
 // (tableau, fiche ou téléphone). Un clic suffit ; « Plus tard » le laisse de côté pour cette session.
 function RaisonPerteFenetre({ leads, email }: { leads: Lead[]; email: string }) {
   const [plusTard, setPlusTard] = useState<string[]>([]);
+  const appli = useIsMobile();
   const [autre, setAutre] = useState("");
   const [saisieAutre, setSaisieAutre] = useState(false);
   const file = useMemo(() => aExpliquer(leads, email).filter((l) => !plusTard.includes(l.id)), [leads, email, plusTard]);
@@ -1034,6 +1115,37 @@ function RaisonPerteFenetre({ leads, email }: { leads: Lead[]; email: string }) 
       setPlusTard((x) => [...x, l.id]);
     }
   };
+  if (appli)
+    return (
+      <FeuilleBas key={l.id} titre="Pourquoi ce client est perdu ?" sousTitre={[l.name || "Sans nom", file.length > 1 && `1 sur ${file.length}`].filter(Boolean).join(", ")} onFermer={() => setPlusTard((x) => [...x, l.id])}>
+        <div className="tel-choix">
+          {RAISONS.map((r) => (
+            <button key={r.k} type="button" aria-pressed={r.k === "autre" && saisieAutre} onClick={() => (r.k === "autre" ? setSaisieAutre(true) : void choisir(r.label))} className="tel-case" style={{ minHeight: 58 }}>
+              {r.label}
+            </button>
+          ))}
+        </div>
+        {saisieAutre && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (autre.trim()) void choisir(`Autre : ${autre.trim().slice(0, 80)}`);
+            }}
+          >
+            <label className="tel-champ">
+              <span>Quelle raison ?</span>
+              <input autoFocus value={autre} onChange={(e) => setAutre(e.target.value)} enterKeyHint="done" />
+            </label>
+            <button disabled={!autre.trim()} className="tel-gros">
+              Enregistrer
+            </button>
+          </form>
+        )}
+        <button type="button" onClick={() => setPlusTard((x) => [...x, l.id])} className="tel-lien">
+          Plus tard
+        </button>
+      </FeuilleBas>
+    );
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40 p-3">
       <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-2xl">
@@ -1423,7 +1535,10 @@ export default function LeadsCRM({
   boardId = LEADS_BOARD_ID,
   onBoardViewChange,
   vueFixe,
+  titre,
 }: {
+  /** Nom du tableau ouvert depuis le menu (appli du téléphone). */
+  titre?: string;
   // Page qui montre une partie de Pac Pac dans le même tableau (Dossiers BETS, 15/12) : fiches filtrées, groupées par une colonne.
   vueFixe?: { filtre: (l: Lead) => boolean; groupBy: string };
   // Tableau de leads à part (créé depuis le menu) ; par défaut Pac Pac.
@@ -1496,7 +1611,7 @@ export default function LeadsCRM({
     } catch {
       return;
     }
-    const garder = new Set(["name", "status", "phone", "rappel"]);
+    const garder = new Set(["name", "status", "phone", "email", "rappel"]);
     const vides = LEAD_COLUMNS.filter((c) => {
       if (garder.has(c.key) || ["formula", "files", "autodate", "appels"].includes(c.type) || !visibleCols.includes(c.key)) return false;
       const remplies = leads.reduce((n, l) => n + (String(cellValue(l, c) ?? "").trim() ? 1 : 0), 0);
@@ -1631,19 +1746,9 @@ export default function LeadsCRM({
   }, [leads]);
   const moveLead = async (id: string, status: LeadStatus) => {
     const lead = leads?.find((l) => l.id === id);
-    if (!lead || lead.status === status) return;
+    if (!lead) return;
     try {
-      const { m } = await fs();
-      await patchLead(id, email, {
-        status,
-        notes: m.arrayUnion({
-          id: newId(),
-          text: `${statusInfo(lead.status).label} → ${statusInfo(status).label}`,
-          by: email,
-          at: new Date().toISOString(),
-          kind: "statut",
-        } satisfies LeadNote),
-      });
+      await changerEtiquette(lead, status, email);
     } catch (e) {
       console.error(e);
       setError("Impossible de déplacer le lead. Réessayez.");
@@ -1657,21 +1762,8 @@ export default function LeadsCRM({
   const moveEtape = async (id: string, etape: string) => {
     const lead = leads?.find((l) => l.id === id);
     if (!lead || !etapeCol) return;
-    const before = lead.fields[etapeCol.key] ?? "";
-    if (before === etape) return;
-    const label = (k: string) => etapeOptions(etapeCol).find((o) => o.key === k)?.label ?? (k || "vide");
     try {
-      const { m } = await fs();
-      await patchLead(id, email, {
-        [`fields.${etapeCol.key}`]: etape,
-        notes: m.arrayUnion({
-          id: newId(),
-          text: `Étape : ${label(before)} → ${label(etape)}`,
-          by: email,
-          at: new Date().toISOString(),
-          kind: "statut",
-        } satisfies LeadNote),
-      });
+      await changerEtape(lead, etapeCol, etape, email);
     } catch (e) {
       console.error(e);
       setError("Impossible de changer l'étape. Réessayez.");
@@ -1901,21 +1993,8 @@ export default function LeadsCRM({
   const moveToGroup = async (id: string, groupId: string) => {
     const lead = leads?.find((l) => l.id === id);
     if (!lead) return;
-    const from = groups.find((g) => g.id === lead.group) ?? groups[0];
-    const to = groups.find((g) => g.id === groupId);
-    if (!to || from.id === to.id) return;
     try {
-      const { m } = await fs();
-      await patchLead(id, email, {
-        group: groupId,
-        notes: m.arrayUnion({
-          id: newId(),
-          text: `Groupe : ${from.title} → ${to.title}`,
-          by: email,
-          at: new Date().toISOString(),
-          kind: "statut",
-        } satisfies LeadNote),
-      });
+      await changerGroupe(lead, groups, groupId, email);
     } catch (e) {
       console.error(e);
       setError("Impossible de changer le groupe. Réessayez.");
@@ -2060,54 +2139,7 @@ export default function LeadsCRM({
 
   const patchFromTable = async (id: string, patch: Record<string, unknown>) => {
     try {
-      let full = patch;
-      const lead = leads?.find((l) => l.id === id);
-      // « ✅ Fait » sur un rappel : on l'enlève et on laisse une trace « Rappel fait » dans la discussion.
-      if (lead && patch.__rappelFait) {
-        const { m } = await fs();
-        const prevu = lead.rappelLe ? ` (prévu ${rappelPhraseNote(lead.rappelLe, lead.fields[RAPPEL_HEURE_KEY] ?? "")})` : "";
-        full = {
-          rappelLe: "",
-          [`fields.${RAPPEL_HEURE_KEY}`]: "",
-          notes: m.arrayUnion({ id: newId(), text: `✅ Rappel fait${prevu}`, by: email, at: new Date().toISOString(), kind: "statut" } satisfies LeadNote),
-        };
-        await patchLead(id, email, full);
-        return;
-      }
-      const keys = Object.keys(patch);
-      // Rappel (jour + heure) : une ligne dans la discussion, ex. « Demande à être rappelé demain à 17h ».
-      if (lead && "rappelLe" in patch && `fields.${RAPPEL_HEURE_KEY}` in patch) {
-        const d = String(patch.rappelLe ?? "");
-        const t = String(patch[`fields.${RAPPEL_HEURE_KEY}`] ?? "");
-        if (d !== lead.rappelLe || t !== (lead.fields[RAPPEL_HEURE_KEY] ?? "")) {
-          const { m } = await fs();
-          full = { ...patch, notes: m.arrayUnion(rappelNote(d, t, email)) };
-        }
-      } else if (lead && keys.length === 1 && !("notes" in patch)) {
-        const k = keys[0];
-        const colKey = k.startsWith("fields.") ? k.slice(7) : k;
-        const col = LEAD_COLUMNS.find((c) => c.key === colKey);
-        if (col && col.type !== "name") {
-          const before = cellValue(lead, col);
-          const after = String(patch[k] ?? "");
-          if (before !== after) {
-            const { m } = await fs();
-            full = {
-              ...patch,
-              notes: m.arrayUnion({
-                id: newId(),
-                text: `${col.title.replace(/^[^A-Za-z0-9\u00C0-\u00FF]+/, "")} : ${before || "vide"} → ${after || "vide"}`,
-                by: email,
-                at: new Date().toISOString(),
-                kind: "statut",
-              } satisfies LeadNote),
-            };
-          }
-        }
-      }
-      const t0 = performance.now();
-      await patchLead(id, email, full);
-      chrono.noter("enregistrement", performance.now() - t0);
+      await modifierClient(leads?.find((l) => l.id === id), id, patch, email);
     } catch (e) {
       console.error(e);
       setError("Modification non enregistrée. Réessayez.");
@@ -2142,9 +2174,9 @@ export default function LeadsCRM({
     }
   };
 
-  const createManual = async (groupId: string, d: NouveauLead) => {
+  const createManual = async (groupId: string, d: NouveauLead): Promise<string> => {
     const { m, db } = await fs();
-    await m.addDoc(m.collection(db, CRM_LEADS_COLLECTION), {
+    const ref = await m.addDoc(m.collection(db, CRM_LEADS_COLLECTION), {
       name: d.name,
       phone: d.phone,
       email: "",
@@ -2164,17 +2196,18 @@ export default function LeadsCRM({
       updatedAt: m.serverTimestamp(),
       updatedBy: email,
     });
+    return ref.id;
   };
 
   const total = leads?.length ?? 0;
 
   // Téléphone : « + » de la barre du bas → « Un client ».
-  const tel = useTel();
+  const nouveau = useTel((e) => e.nouveau);
   useEffect(() => {
-    if (!tel.nouveau || boardId !== LEADS_BOARD_ID) return;
+    if (!nouveau || boardId !== LEADS_BOARD_ID) return;
     setAjoutDans("");
     majTel({ nouveau: 0 });
-  }, [tel.nouveau]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [nouveau]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const attribCol = boardId === LEADS_BOARD_ID ? LEAD_COLUMNS.find((c) => c.key === ATTRIBUE_KEY) : undefined;
   const attribCount = (name: string) => (leads ?? []).filter((l) => l.fields[ATTRIBUE_KEY] === name).length;
@@ -2305,7 +2338,7 @@ export default function LeadsCRM({
         );
       })()}
       {/* Raison de perte : fenêtre affichée partout (tableau, fiche, téléphone). */}
-      {boardId === LEADS_BOARD_ID && STATS_VIEWERS.includes(email.toLowerCase()) && <AlarmePub email={email} />}
+      {view !== "mobile" && boardId === LEADS_BOARD_ID && STATS_VIEWERS.includes(email.toLowerCase()) && <AlarmePub email={email} />}
       {boardId === LEADS_BOARD_ID && <RaisonPerteFenetre leads={leads ?? []} email={email} />}
       {/* Barre d'outils façon Monday */}
       <div className={`${view === "mobile" ? "hidden" : "flex"} items-center gap-1.5 mb-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm px-2 py-1`}>
@@ -2475,33 +2508,24 @@ export default function LeadsCRM({
         </StatusEditContext.Provider>
       )}
 
-      {/* Version simple pour téléphone */}
-      {leads && view === "mobile" && (
+      {/* Appli du téléphone : ses écrans sont dans MobileLeads. */}
+      {leads && groupsReady && view === "mobile" && (
         <MobileLeads
           email={email}
-          etapeCol={etapeCol}
-          groups={groups}
-          groupIdOf={(l) => groupOf(l, groups).id}
-          onGroup={moveToGroup}
-          onMoveEtape={moveEtape}
-          leads={filtered}
-          all={leads}
-          total={total}
+          pacpac={pacpac && !vueFixe && !boardView}
+          titre={vueFixe ? PAGE_TITLES.bets : titre}
+          groups={grouping ? grouping.groups : groups}
+          groupIdOf={grouping ? grouping.keyOf : (l) => groupOf(l, groups).id}
+          all={boardView ? filtered : leads}
           query={query}
-          onQuery={(v: string) => { chrono.debut("recherche"); setQuery(v); }}
-          onglet={pacpac && !vueFixe ? tel.onglet : "liste"}
-          personnes={(attribCol?.options ?? []).filter((x) => !x.off).map((x) => ({ key: x.key, label: x.label, n: attribCount(x.key) }))}
-          personne={attribTab}
-          onPersonne={setAttribTab}
-          filtres={pacpac && !vueFixe ? filtresTraiter.filter((x) => x.k !== "rappels").map((x) => ({ ...x, f: () => { if (!x.on) { setStatusFilter(""); setRangerOnly(false); } x.f(); } })) : []}
-          lateCount={rappelsCount}
-          onPatch={patchFromTable}
-          onStatus={moveLead}
-          onNote={async (id, text) => {
-            await callFn("postUpdate", { kind: "lead", id, text });
-          }}
-          onChat={(id) => ouvrirClient(id, { bulle: true })}
-          onFull={(id) => ouvrirClient(id, { complete: true })}
+          trouves={filtered}
+          onQuery={setQuery}
+          alerte={
+            <>
+              {pacpac && STATS_VIEWERS.includes(email.toLowerCase()) && <AlarmePub email={email} />}
+              {error && <p className="tel-alerte rouge">{error}</p>}
+            </>
+          }
         />
       )}
 

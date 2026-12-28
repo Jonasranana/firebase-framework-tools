@@ -16,7 +16,7 @@ export type NoteLead = { n: number; raisons: string[] };
 
 // Formulaire Facebook : les réponses sont rangées sous le texte des questions (« quel est votre logement ? »).
 // On les ramène aux mêmes cases que le site. Copie dans functions/prioritesJour.js (mails, brief).
-function reponsesFacebook(l: Lead): Record<string, unknown> {
+export function reponsesFacebook(l: Lead): Record<string, unknown> {
   const d: Record<string, unknown> = l.details ?? {};
   if (!d["Formulaire Meta"] && !/facebook/i.test(l.source ?? "")) return d;
   const cles = Object.keys(d).map((k) => [sans(k).replace(/_/g, " "), sans(d[k]).replace(/_/g, " ")]);

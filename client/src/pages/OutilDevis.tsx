@@ -1,14 +1,16 @@
 import { TOTALS_VIEWERS, NEWS_VIEWERS, RENTA_VIEWERS, STATS_VIEWERS } from "@/lib/crm";
-import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import LeadsCRM from "./LeadsCRM";
+import { nom } from "@/lib/menuCrm";
 import { memberName } from "@/lib/crmTeam";
-import { whenIdle } from "@/lib/netSpeed";
 import AccueilCRM from "@/components/AccueilCRM";
 import BrandLoader from "@/components/BrandLoader";
 import { chrono } from "@/lib/chrono";
 import { COMPTE_DEMO, DEMO, chargerFonctions, entrerDemo, quitterDemo } from "@/lib/demo";
 import { pagesCachees } from "@/lib/pagesCrm";
 import { dansAppliIos, demanderIphone, pastille } from "@/lib/appliIos";
+import { oublierGarde, relireGarde } from "@/lib/garde";
+import { preparerPages } from "@/lib/pageAPart";
 import { majTel } from "@/lib/telephone";
 
 // Chronomètre invisible : fin d'un changement de page (rendu quand le code de la page est chargé).
@@ -21,27 +23,8 @@ function FinPage({ page }: { page: string }) {
 import AdminShell, { initialPage, rememberPage, type AdminPage, type PageTools } from "./AdminShell";
 import type { SideItem } from "@/lib/crmSidebar";
 
-// Les pages secondaires ne sont chargées qu'à l'ouverture (démarrage plus rapide).
-const GonflageCRM = lazy(() => import("./GonflageCRM"));
-const ClientsCRM = lazy(() => import("./ClientsCRM"));
-const ArtisansCRM = lazy(() => import("./ArtisansCRM"));
-const StatsCRM = lazy(() => import("./StatsCRM"));
-const BaremeCRM = lazy(() => import("./BaremeCRM"));
-const DocumentsPage = lazy(() => import("./DocumentsPage"));
-const TeamPage = lazy(() => import("./TeamPage"));
-const PraimyCRM = lazy(() => import("./PraimyCRM"));
-const RentaMeta = lazy(() => import("./RentaMeta"));
-const Chantiers = lazy(() => import("./Chantiers"));
-const DossiersBets = lazy(() => import("./DossiersBets"));
-const SimulateurMarge = lazy(() => import("./SimulateurMarge"));
-const ActiviteEquipe = lazy(() => import("./ActiviteEquipe"));
-const ParrainageCRM = lazy(() => import("./ParrainageCRM"));
-const DossierRGE = lazy(() => import("./DossierRGE"));
-const Terrain = lazy(() => import("./Terrain"));
-const ActusCRM = lazy(() => import("./ActusCRM"));
-const Archives = lazy(() => import("./Archives"));
-const Automatismes = lazy(() => import("./Automatismes"));
-const Parametres = lazy(() => import("./Parametres"));
+// Les pages secondaires sont chargées à part (démarrage plus rapide), puis préparées quand l'appareil se repose.
+import { ActiviteEquipe, ActusCRM, Archives, ArtisansCRM, Automatismes, BaremeCRM, Chantiers, ClientsCRM, DocumentsPage, DossierRGE, DossiersBets, GonflageCRM, Parametres, ParrainageCRM, PraimyCRM, RentaMeta, SimulateurMarge, StatsCRM, TeamPage, Terrain, aPreparer } from "./pagesAPart";
 import Nouveautes from "@/components/Nouveautes";
 import ClientHote from "@/components/ClientHote";
 import { ouvrirClient } from "@/lib/ficheClient";
@@ -82,6 +65,7 @@ function useNoIndex() {
 }
 
 type FirebaseUser = {
+  uid: string;
   email: string | null;
   displayName?: string | null;
   metadata?: { creationTime?: string };
@@ -176,15 +160,9 @@ export default function OutilDevis() {
   useLeadFromUrl();
   useNoIndex();
   useCrmTabColor();
-  // Démarrage en parallèle de la connexion : la base de données (et son cache local) s'initialise tout de suite,
-  // puis, au repos et seulement sur bonne connexion, les pages les plus ouvertes se préchargent.
+  // Démarrage en parallèle de la connexion : la base de données (et son cache local) s'initialise tout de suite.
   useEffect(() => {
     import("@/lib/crmDb").then((m) => m.crmFirestore()).catch(() => {});
-    whenIdle(() => {
-      import("./StatsCRM").catch(() => {});
-      import("./Automatismes").catch(() => {});
-      import("./Parametres").catch(() => {});
-    });
   }, []);
   const [status, setStatus] = useState<
     "loading" | "signed-out" | "authorized" | "denied"
@@ -260,8 +238,9 @@ export default function OutilDevis() {
         setUserName(memberName(mail, user.displayName ?? ""));
         if (ok) {
           // Prépare tout de suite la base du CRM (cache local) pour que les
-          // tableaux s'affichent sans attendre.
+          // tableaux s'affichent sans attendre, et ce que chaque page a lu la dernière fois.
           import("@/lib/crmDb").then((m) => m.crmFirestore()).catch(() => {});
+          relireGarde(user.uid);
           import("@/lib/activite").then(({ demarrerActivite }) => demarrerActivite(mail)).catch(() => {});
           import("@/lib/chrono").then(({ chrono }) => {
             chrono.utilisateur(mail);
@@ -284,6 +263,13 @@ export default function OutilDevis() {
     });
     return () => unsub();
   }, []);
+
+  // Une fois le CRM affiché : les autres pages se préparent l'une après l'autre, pour s'ouvrir ensuite d'un coup.
+  useEffect(() => {
+    if (status !== "authorized") return;
+    const t = setTimeout(() => void preparerPages(aPreparer(email)), 1200);
+    return () => clearTimeout(t);
+  }, [status, email]);
 
   const signIn = async () => {
     if (!authApi) return;
@@ -335,7 +321,8 @@ export default function OutilDevis() {
     if (DEMO) return quitterDemo();
     refuse.current = false;
     setStatus("signed-out");
-    // La copie rapide des fiches reste sur l'appareil seulement tant qu'on est connecté.
+    // Les copies rapides (fiches, pages) restent sur l'appareil seulement tant qu'on est connecté.
+    oublierGarde();
     await import("@/lib/copieFiches").then((c) => c.effacerCopies()).catch(() => {});
     pastille(0);
     if (authApi) await authApi.signOut(authApi.authInstance);
@@ -364,6 +351,7 @@ export default function OutilDevis() {
             boardView={item?.kind === "view" ? item.view : undefined}
             boardId={item?.kind === "view" ? item.board : undefined}
             onBoardViewChange={item?.kind === "view" ? (v) => tools.updateItem(item.id, { view: v }) : undefined}
+            titre={item?.kind === "view" ? nom(item) : undefined}
           />
         )}
         {p === "artisans" && <ArtisansCRM email={email} />}

@@ -3245,6 +3245,13 @@ Object.assign(
     google,
     buildRawMessage,
     secrets: { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL },
+    // Mail laissé sur l'écran « Demande envoyée » : mêmes conditions que sendLeadWelcomeEmail.
+    bienvenue: async ({ leadId, lead, email, creneau }) => {
+      if (!(await require("./automatismes").estActif(db, "sendLeadWelcomeEmail"))) return;
+      if (!/pompe|les deux/i.test(String(lead.projectType ?? ""))) return;
+      const r = await envoyerBienvenue({ leadId, email, name: lead.name, creneau });
+      logger.info("Mail de bienvenue (mail laissé après la demande)", { leadId, resultat: r });
+    },
   }),
 );
 

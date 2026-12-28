@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import LeadChat, { type MailPreview } from "@/pages/LeadChat";
-import { LeadSheet, callFn, newId, patchLead } from "@/pages/LeadsCRM";
+import { LeadSheet, callFn, modifierClient, newId, patchLead } from "@/pages/LeadsCRM";
 import { useLeads, useTrashedLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
 import { chrono } from "@/lib/chrono";
 import { CRM_LEADS_COLLECTION, LEADS_BOARD_ID, leadFromDoc, type Lead, type LeadNote } from "@/lib/crm";
 import { allerPage, noterRecent, ouvrirClient, tableauAffiche, type DemandeClient } from "@/lib/ficheClient";
-import { ouvrirFicheSimple, useRetour } from "@/lib/telephone";
+import { useRetour } from "@/lib/telephone";
+import { useIsMobile } from "@/hooks/use-mobile";
+import FicheTel from "@/components/appli/Fiche";
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 
 // La fiche et la bulle d'un client, affichées par-dessus n'importe quelle page du CRM.
@@ -26,10 +28,18 @@ const demandeDepart = (): DemandeClient | null => {
 };
 
 export default function ClientHote({ email }: { email: string }) {
-  const [demande, setDemande] = useState<DemandeClient | null>(demandeDepart);
+  const appli = useIsMobile();
+  const [depart] = useState(demandeDepart);
+  // Appli du téléphone : la fiche de l'appli. Le dossier complet et la bulle s'ouvrent par-dessus, et on y revient en les fermant.
+  // « bulle » : la fiche, sur ses commentaires. Écrire un mail ou un SMS reste une page à part.
+  const simple = (d: DemandeClient) => appli && !d.complete && !d.mail && !d.echanges;
+  const [fiche, setFiche] = useState<DemandeClient | null>(depart && simple(depart) ? depart : null);
+  const [demande, setDemande] = useState<DemandeClient | null>(depart && !simple(depart) ? depart : null);
   const [message, setMessage] = useState("");
   // Les fiches ne sont lues qu'à partir du premier client ouvert (rien à charger sur les autres pages).
   const [pret, setPret] = useState(!!demande);
+  const simpleRef = useRef(simple);
+  simpleRef.current = simple;
   useEffect(() => {
     if (demande) setPret(true);
   }, [demande]);
@@ -38,11 +48,14 @@ export default function ClientHote({ email }: { email: string }) {
       const d = (e as CustomEvent<DemandeClient>).detail;
       if (!d?.id) return;
       setMessage("");
-      if (!d.bulle && !d.complete && ouvrirFicheSimple(d.id)) return setDemande(null);
       if (!d.bulle) chrono.debut("ouverture-fiche");
+      if (simpleRef.current(d)) {
+        setDemande(null);
+        return setFiche(d);
+      }
       setDemande(d);
     };
-    const aller = () => setDemande(null);
+    const aller = () => (setDemande(null), setFiche(null));
     window.addEventListener("crm-client", ouvrir);
     window.addEventListener("crm-aller", aller);
     return () => {
@@ -58,6 +71,7 @@ export default function ClientHote({ email }: { email: string }) {
   }, [message]);
   return (
     <>
+      {fiche && <ClientOuvert simple email={email} demande={fiche} setDemande={setFiche} setMessage={setMessage} />}
       {(pret || demande) && <ClientOuvert email={email} demande={demande} setDemande={setDemande} setMessage={setMessage} />}
       {message && (
         <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl bg-[#1f2430] px-4 py-2.5 text-sm font-semibold text-white shadow-xl" dir="ltr">
@@ -68,13 +82,13 @@ export default function ClientHote({ email }: { email: string }) {
   );
 }
 
-function ClientOuvert({ email, demande, setDemande, setMessage }: { email: string; demande: DemandeClient | null; setDemande: (d: DemandeClient | null) => void; setMessage: (m: string) => void }) {
+function ClientOuvert({ simple, email, demande, setDemande, setMessage }: { simple?: boolean; email: string; demande: DemandeClient | null; setDemande: (d: DemandeClient | null) => void; setMessage: (m: string) => void }) {
   const { data, error, partiel } = useLeads();
   const { data: corbeille } = useTrashedLeads();
   // Fiche pas encore arrivée dans la liste (lien d'un mail, téléphone) : lue seule, tout de suite.
   const [seule, setSeule] = useState<Lead | null>(null);
   const fermer = useCallback(() => setDemande(null), [setDemande]);
-  useRetour(!!demande, fermer);
+  useRetour(!!demande && !simple, fermer);
   useEffect(() => {
     if (error) setMessage(error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -144,16 +158,25 @@ function ClientOuvert({ email, demande, setDemande, setMessage }: { email: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demande?.bulle, lead?.id, lead?.mailNonLu]);
 
+  if (simple)
+    return (
+      <>
+        {charger && <ReglagesPacPac email={email} onPretes={setPretes} />}
+        {lead && <FicheTel key={lead.id} lead={lead} email={email} commentaires={demande?.bulle} demande={demande} onFermer={fermer} />}
+      </>
+    );
   return (
     <>
       {charger && <ReglagesPacPac email={email} onPretes={setPretes} />}
       <LeadChat
         lead={demande?.bulle ? lead : null}
+        ecrireMail={!!demande?.mail}
         email={email}
         onClose={fermer}
         onSend={async (leadId, text) => {
           await callFn("postUpdate", { kind: "lead", id: leadId, text });
         }}
+        onMail={(leadId, adresse) => modifierClient(lead ?? undefined, leadId, { email: adresse }, email)}
         onSendMail={async (leadId, mail) => {
           await callFn("sendLeadMessage", { leadId, channel: "mail", template: mail.template, subject: mail.subject, body: mail.body, files: mail.files?.map((f) => ({ name: f.name, type: f.type, data: f.data })) });
         }}

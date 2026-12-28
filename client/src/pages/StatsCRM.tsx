@@ -1,7 +1,8 @@
+import BrandLoader from "@/components/BrandLoader";
 import NomClient from "@/components/NomClient";
 import { useMemo, useState } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
-import { ArrowDownRight, ArrowUpRight, BellRing, Loader2, Minus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BellRing, Minus } from "lucide-react";
 import { useArtisans, useLeads } from "@/lib/crmStore";
 import {
   ARTISAN_STATUSES,
@@ -497,12 +498,7 @@ export default function StatsCRM({ email = "" }: { email?: string }) {
 
   if (error) return <p className="text-red-600 text-sm">{error}</p>;
   if (!leads || !artisans) {
-    return (
-      <div className="py-10 text-center text-gray-400">
-        <Loader2 className="animate-spin mx-auto mb-2" size={24} />
-        Chargement…
-      </div>
-    );
+    return <BrandLoader />;
   }
 
   const periodLabel = PERIODS.find((p) => p.key === period)!.label.toLowerCase();

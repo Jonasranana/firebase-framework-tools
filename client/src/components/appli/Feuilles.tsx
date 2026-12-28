@@ -1,0 +1,405 @@
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { AlarmClock, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronRight, FileCheck, FileText, Hand, MessagesSquare, PhoneMissed, Star, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
+import { LogoGoogle } from "@/components/AvisGoogle";
+import { WhatsAppPlein } from "@/components/appli/Morceaux";
+import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
+import { ChoixAppel } from "@/components/AppelTel";
+import LienSuivi from "@/components/LienSuivi";
+import { etiquetteApres, heureDuRappel, noterMot, noterResultat, phraseMoment, poserEtiquette, poserRappel, type Moment, type Resultat, type Retour } from "@/components/appli/actions";
+import { telValide } from "@/components/NouveauLeadDialog";
+import { LEADS_BOARD_ID, LEAD_STATUSES, formatPhone, statusInfo, type Lead } from "@/lib/crm";
+import { ATTRIBUE_KEY, LEAD_COLUMNS, prenomAuto } from "@/lib/crmColumns";
+import { useLeads } from "@/lib/crmStore";
+import { nomCourt, teinte } from "@/lib/etiquetteTel";
+import { equipe } from "@/lib/fileAppel";
+import { groupesDe, ouvrirClient } from "@/lib/ficheClient";
+import { aWhatsApp, lienMot, motsPour, type CleMot, type Mot } from "@/lib/motsWhatsApp";
+import { chauffageDe } from "@/lib/essentielClient";
+import { reponsesFacebook } from "@/lib/noteLead";
+import { ymdOf } from "@/lib/rappel";
+import { trancheInfo } from "@/lib/tranche";
+import { dire, majTel, useTel } from "@/lib/telephone";
+import { etapeOptions, findEtapeColumn } from "@/pages/DossiersBoard";
+import DocumentsPanel from "@/pages/DocumentsPanel";
+import { changerEtape, changerGroupe, modifierClient, patchLead } from "@/pages/LeadsCRM";
+
+// ─────────────────────────────────────────────────────────────────────────
+// Les feuilles du bas d'un client : son étiquette, quand le rappeler, « Alors ? » au retour d'un appel, son dossier.
+// Une seule ouverte à la fois, depuis n'importe quel écran : ouvrirFeuille("etiquette", id) (lib/telephone.ts).
+// ─────────────────────────────────────────────────────────────────────────
+
+const CIVILITE = /^(m\.?|mr\.?|mme\.?|mlle|monsieur|madame)\s+/i;
+/** « Martine » pour « Martine Leroy » ; « Mme Leroy » reste « Mme Leroy ». */
+export const prenomDe = (l: Lead) => {
+  const nom = l.name.trim();
+  if (!nom) return "ce client";
+  if (CIVILITE.test(nom)) return nom;
+  const p = prenomAuto(nom);
+  return p ? p[0].toUpperCase() + p.slice(1).toLowerCase() : nom;
+};
+
+function Etiquettes({ lead, email }: { lead: Lead; email: string }) {
+  const fermer = useFermerFeuille();
+  return (
+    <div className="tel-nuage">
+      {LEAD_STATUSES.filter((s) => s.label && (!(s as { off?: boolean }).off || s.key === lead.status)).map((s) => (
+        <button key={s.key} type="button" data-etiquette={s.key} aria-pressed={s.key === lead.status} onClick={() => (fermer(), void poserEtiquette(lead, s.key, email))} className="tel-et m" style={teinte(s.hex)}>
+          {s.key === lead.status && <Check size={17} strokeWidth={3} className="shrink-0" />}
+          <span>{nomCourt(s.label)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ── Quand rappeler ? Un seul geste dans la plupart des cas. ──
+const dansJours = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d;
+};
+const heureCourte = (h: string) => h.replace(/^0/, "").replace(":00", " h").replace(":", " h ");
+const HEURES = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00", "18:30", "19:00"];
+const proposes = (): { t: string; m: Moment }[] => {
+  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  const auj = ymdOf(new Date());
+  const versLundi = (8 - new Date().getDay()) % 7 || 7;
+  // Samedi : on n'appelle pas le dimanche, le jour suivant est lundi.
+  const samedi = new Date().getDay() === 6;
+  const suivant = { t: samedi ? "Lundi" : "Demain", d: ymdOf(dansJours(samedi ? 2 : 1)) };
+  const l = [
+    h < 12 && { t: "Cet après-midi", m: { d: auj, h: "14:00" } },
+    h < 17.5 && { t: "Ce soir", m: { d: auj, h: "18:00" } },
+    ...["10:00", "14:00", "18:00"].map((x) => ({ t: suivant.t, m: { d: suivant.d, h: x } })),
+  ].filter((x): x is { t: string; m: Moment } => !!x);
+  return [...l.slice(0, 3), versLundi > 2 ? { t: "Lundi", m: { d: ymdOf(dansJours(versLundi)), h: "10:00" } } : { t: "Dans 7 jours", m: { d: ymdOf(dansJours(7)), h: "10:00" } }];
+};
+
+function QuandRappeler({ lead, onChoisir, onSans }: { lead: Lead; onChoisir: (m: Moment) => void; /** Lien du bas : pas de rappel, ou enlever celui qui existe. */ onSans?: () => void }) {
+  const [precis, setPrecis] = useState(false);
+  const [m, setM] = useState<Moment>(() => (lead.rappelLe >= ymdOf(new Date()) && lead.rappelLe ? { d: lead.rappelLe, h: heureDuRappel(lead) || "10:00" } : { d: ymdOf(dansJours(1)), h: "10:00" }));
+  const jours = useMemo(() => Array.from({ length: 21 }, (_, i) => dansJours(i)), []);
+  // Aujourd'hui, les heures déjà passées ne se choisissent plus.
+  const passee = (d: string, h: string) => d === ymdOf(new Date()) && h <= `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
+  const poserJour = (d: string) => setM({ d, h: passee(d, m.h) ? HEURES.find((h) => !passee(d, h)) ?? "20:00" : m.h });
+  if (!precis)
+    return (
+      <>
+        <div className="tel-choix">
+          {proposes().map(({ t, m: x }) => (
+            <button key={x.d + x.h} type="button" data-moment={`${x.d} ${x.h}`} onClick={() => onChoisir(x)} className="tel-case">
+              {t}
+              <small>{heureCourte(x.h)}</small>
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setPrecis(true)} className="tel-lien">
+          Choisir le jour et l'heure
+        </button>
+        {onSans && (
+          <button type="button" onClick={onSans} className={`tel-lien ${lead.rappelLe ? "rouge" : ""}`} style={{ marginTop: 0 }}>
+            {lead.rappelLe ? "Enlever le rappel" : "Pas de rappel"}
+          </button>
+        )}
+      </>
+    );
+  const listeJours = jours.some((d) => ymdOf(d) === m.d);
+  const listeHeures = HEURES.includes(m.h);
+  return (
+    <>
+      <div className="tel-jours">
+        {jours.map((d, i) => {
+          const y = ymdOf(d);
+          return (
+            <button key={y} type="button" aria-pressed={m.d === y} onClick={() => poserJour(y)} ref={m.d === y ? (e) => e?.parentElement && e.dataset.vu !== "1" && ((e.dataset.vu = "1"), (e.parentElement.scrollLeft = e.offsetLeft - 90)) : undefined}>
+              {i ? d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "").replace(/^./, (c) => c.toUpperCase()) : "Auj."}
+              <b>{d.getDate()}</b>
+            </button>
+          );
+        })}
+        <label aria-pressed={!listeJours} style={{ padding: "0 14px" }}>
+          {listeJours ? "Autre" : new Date(`${m.d}T12:00:00`).toLocaleDateString("fr-FR", { month: "short" })}
+          <b>{listeJours ? "…" : Number(m.d.slice(8))}</b>
+          <input type="date" aria-label="Autre jour" min={ymdOf(new Date())} value={m.d} onChange={(e) => e.target.value && poserJour(e.target.value)} />
+        </label>
+      </div>
+      <div className="tel-heures">
+        {HEURES.map((h) => (
+          <button key={h} type="button" aria-pressed={m.h === h} disabled={passee(m.d, h)} onClick={() => setM({ ...m, h })}>
+            {h}
+          </button>
+        ))}
+        <label aria-pressed={!listeHeures}>
+          {listeHeures ? "Autre" : m.h}
+          <input type="time" aria-label="Autre heure" step={300} value={m.h} onChange={(e) => e.target.value && setM({ ...m, h: e.target.value })} />
+        </label>
+      </div>
+      <button type="button" onClick={() => onChoisir(m)} className="tel-gros">
+        Rappeler {phraseMoment(m)}
+      </button>
+    </>
+  );
+}
+
+function Rappel({ lead, email }: { lead: Lead; email: string }) {
+  const fermer = useFermerFeuille();
+  return <QuandRappeler lead={lead} onChoisir={(m) => (fermer(), void poserRappel(lead, m, email))} onSans={lead.rappelLe ? () => (fermer(), void poserRappel(lead, { d: "", h: "" }, email)) : undefined} />;
+}
+
+// ── Au retour de l'appel ──
+const REPONSES: { r: Resultat; t: string; I: typeof ThumbsUp; hex: string }[] = [
+  { r: "oui", t: "Intéressé", I: ThumbsUp, hex: "#037f4c" },
+  { r: "pasrep", t: "Pas répondu", I: PhoneMissed, hex: "#ca8a04" },
+  { r: "rappeler", t: "À rappeler", I: CalendarClock, hex: "#7c3aed" },
+  { r: "non", t: "Pas intéressé", I: ThumbsDown, hex: "#be123c" },
+];
+function ApresAppel({ lead, email, onQuand }: { lead: Lead; email: string; onQuand: () => void }) {
+  const fermer = useFermerFeuille();
+  const [retour, setRetour] = useState<Retour | null>(null);
+  const [attend, setAttend] = useState(false);
+  const repondre = async (r: Resultat) => {
+    if (attend) return;
+    if (r === "pasrep" || r === "non") return fermer(), void noterResultat(lead, r, email);
+    setAttend(true);
+    const x = await noterResultat(lead, r, email);
+    setAttend(false);
+    if (!x) return;
+    setRetour(x);
+    onQuand();
+  };
+  if (retour) return <QuandRappeler lead={lead} onChoisir={(m) => (fermer(), void poserRappel(lead, m, email, retour))} onSans={() => fermer()} />;
+  const mot = aWhatsApp(lead.phone) ? motsPour(lead, email).find((m) => m.k === "injoignable") : undefined;
+  return (
+    <>
+    <div className="tel-choix">
+      {REPONSES.map(({ r, t, I, hex }) => {
+        const s = etiquetteApres(lead, r);
+        return (
+          <button key={r} type="button" data-resultat={r} disabled={attend} onClick={() => void repondre(r)} className="tel-case res">
+            <i className="tel-pastille" style={teinte(s ? statusInfo(s).hex : hex)}>
+              <I size={22} strokeWidth={2.1} />
+            </i>
+            {t}
+          </button>
+        );
+      })}
+    </div>
+    {/* Pas répondu et un mot sur WhatsApp, en un seul geste. */}
+    {mot && (
+      <div style={{ marginTop: 8 }}>
+        <LigneMot lead={lead} email={email} mot={{ ...mot, titre: "Pas répondu, je lui écris", aide: "WhatsApp : « Quand puis-je vous rappeler ? »" }} onClick={() => void noterResultat(lead, "pasrep", email)} />
+      </div>
+    )}
+    </>
+  );
+}
+
+// ── Un petit mot sur WhatsApp : le plus utile en premier, déjà écrit (lib/motsWhatsApp.ts) ──
+const ICONES: Record<CleMot, [LucideIcon, string]> = {
+  avis: [Star, "#1f4b7f"],
+  bienvenue: [Hand, "#16a34a"],
+  injoignable: [PhoneMissed, "#ca8a04"],
+  documents: [FileText, "#1f4b7f"],
+  proposition: [FileCheck, "#0f8a5f"],
+  pose: [CalendarCheck, "#7c3aed"],
+  visite: [CalendarCheck, "#0284c7"],
+  appel: [AlarmClock, "#ea580c"],
+};
+const LigneMot = ({ lead, email, mot, onClick }: { lead: Lead; email: string; mot: Mot; onClick?: () => void }) => {
+  const fermer = useFermerFeuille();
+  const [I, hex] = ICONES[mot.k];
+  return (
+    <a href={lienMot(lead, mot)} target="_blank" rel="noreferrer" data-mot={mot.k} onClick={() => (onClick?.(), fermer(), void noterMot(lead, mot, email))} className="tel-rang option">
+      {mot.k === "avis" ? (
+        <i className="tel-pastille google">
+          <LogoGoogle />
+        </i>
+      ) : (
+        <i className="tel-pastille" style={teinte(hex)}>
+          <I size={21} strokeWidth={2.1} />
+        </i>
+      )}
+      <span>
+        {mot.titre}
+        <small className="dessous">{mot.aide}</small>
+      </span>
+      <ChevronRight size={19} strokeWidth={2.2} />
+    </a>
+  );
+};
+// Le vrai fichier PDF, par le partage du téléphone (un lien WhatsApp ne peut pas joindre de fichier) : on choisit
+// WhatsApp, puis le client. Chargé d'avance : le téléphone refuse le partage s'il faut attendre après le toucher.
+function JoindrePdf() {
+  const fermer = useFermerFeuille();
+  const [pdf, setPdf] = useState<File | null>(null);
+  useEffect(() => {
+    let la = true;
+    fetch("/brochure/pompe-a-chaleur-ip5-energie.pdf")
+      .then((r) => (r.ok && /pdf/.test(r.headers.get("content-type") ?? "") ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => {
+        const f = new File([b], "Pompe-a-chaleur-IP5-Energie.pdf", { type: "application/pdf" });
+        if (la && navigator.canShare?.({ files: [f] })) setPdf(f);
+      })
+      .catch(() => {});
+    return () => void (la = false);
+  }, []);
+  if (!pdf) return null;
+  const partager = () =>
+    navigator.share({ files: [pdf] }).then(
+      () => fermer(),
+      (e) => e?.name !== "AbortError" && dire("Le PDF n'a pas pu être partagé."),
+    );
+  return (
+    <button type="button" data-mot="pdf" onClick={() => void partager()} className="tel-rang option">
+      <i className="tel-pastille" style={teinte("#c0452b")}>
+        <FileText size={21} strokeWidth={2.1} />
+      </i>
+      <span>
+        Envoyer la brochure en PDF
+        <small className="dessous">Choisissez WhatsApp, puis le client</small>
+      </span>
+      <ChevronRight size={19} strokeWidth={2.2} />
+    </button>
+  );
+}
+
+function Ecrire({ lead, email }: { lead: Lead; email: string }) {
+  const fermer = useFermerFeuille();
+  const mots = motsPour(lead, email);
+  return (
+    <div style={{ marginTop: 10 }}>
+      {mots.map((m) => (
+        <Fragment key={m.k}>
+          <LigneMot lead={lead} email={email} mot={m} />
+          {m.k === "bienvenue" && <JoindrePdf />}
+        </Fragment>
+      ))}
+      {!mots.some((m) => m.k === "bienvenue") && <JoindrePdf />}
+      <a href={lienMot(lead)} target="_blank" rel="noreferrer" data-mot="vide" onClick={() => fermer()} className="tel-rang option">
+        <i className="tel-pastille" style={teinte("#16a34a")}>
+          <WhatsAppPlein taille={24} />
+        </i>
+        <span>
+          Ouvrir la conversation
+          <small className="dessous">Sans message</small>
+        </span>
+        <ChevronRight size={19} strokeWidth={2.2} />
+      </a>
+    </div>
+  );
+}
+
+// ── Le dossier : les cases qu'on corrige au téléphone, puis tout le reste ──
+const Champ = ({ nom, valeur, onSave, clavier }: { nom: string; valeur: string; onSave: (v: string) => void; clavier?: "numeric" | "tel" | "email" }) => {
+  const [v, setV] = useState(valeur);
+  useEffect(() => setV(valeur), [valeur]);
+  return (
+    <label className="tel-champ">
+      <span>{nom}</span>
+      <input value={v} inputMode={clavier} autoComplete="off" autoCapitalize={clavier === "email" ? "none" : undefined} enterKeyHint="done" onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} onBlur={() => v.trim() !== valeur && onSave(v.trim())} />
+    </label>
+  );
+};
+const Choix = ({ nom, valeur, options, onSave }: { nom: string; valeur: string; options: { k: string; t: string }[]; onSave: (v: string) => void }) => (
+  <label className="tel-champ choix">
+    <span>{nom}</span>
+    <select value={valeur} onChange={(e) => onSave(e.target.value)}>
+      {options.map((o) => (
+        <option key={o.k} value={o.k}>
+          {o.t}
+        </option>
+      ))}
+    </select>
+    <ChevronDown size={19} />
+  </label>
+);
+
+// Les quatre profils, écrits comme le simulateur du site les enregistre.
+const REVENUS = [
+  { k: "Très modeste (bleu)", t: "Bleu, très modestes" },
+  { k: "Modeste (jaune)", t: "Jaune, modestes" },
+  { k: "Intermédiaire (violet)", t: "Violet, moyens" },
+  { k: "Supérieur (rose)", t: "Rose, élevés" },
+];
+
+/** Ses papiers : la même boîte que sur l'ordinateur, sans rien autour. */
+const Papiers = ({ lead, email }: { lead: Lead; email: string }) => (
+  <div className="tel-papiers">
+    <DocumentsPanel ownerType="lead" ownerId={lead.id} ownerName={lead.name} email={email} stored={{ docCount: lead.docCount, docCats: lead.docCats }} onSummary={(x) => void patchLead(lead.id, email, x).catch(console.error)} />
+  </div>
+);
+
+function Dossier({ lead, email }: { lead: Lead; email: string }) {
+  const fermer = useFermerFeuille();
+  const f = lead.fields;
+  const profil = trancheInfo(f.tranche || String(reponsesFacebook(lead)["Revenus"] ?? ""))?.name.toLowerCase();
+  const revenus = REVENUS.find((r) => profil && r.k.includes(profil))?.k ?? "";
+  const faire = (p: Promise<unknown>) => p.catch(() => dire("Pas enregistré. Vérifiez la connexion et réessayez."));
+  const poser = (patch: Record<string, unknown>) => void faire(modifierClient(lead, lead.id, patch, email));
+  const col = findEtapeColumn(LEAD_COLUMNS);
+  const groupes = groupesDe(lead.board || LEADS_BOARD_ID);
+  const aller = (x: () => void) => (fermer(), x());
+  return (
+    <>
+      <div className="tel-champs" style={{ marginTop: 6 }}>
+        <Champ nom="Nom" valeur={lead.name} onSave={(name) => poser({ name })} />
+        <Champ nom="Téléphone" clavier="tel" valeur={lead.phone ? formatPhone(lead.phone) : ""} onSave={(v) => poser({ phone: telValide(v) ?? v })} />
+        <div className="large">
+          <Champ nom="Mail" clavier="email" valeur={lead.email} onSave={(email) => poser({ email })} />
+        </div>
+        <Choix nom="Suivi par" valeur={f[ATTRIBUE_KEY] ?? ""} options={[{ k: "", t: "Personne" }, ...equipe().map((o) => ({ k: o.key, t: o.label }))]} onSave={(v) => poser({ [`fields.${ATTRIBUE_KEY}`]: v })} />
+        {groupes.length > 1 && <Choix nom="Groupe" valeur={(groupes.find((g) => g.id === lead.group) ?? groupes[0]).id} options={groupes.map((g) => ({ k: g.id, t: nomCourt(g.title) }))} onSave={(v) => void faire(changerGroupe(lead, groupes, v, email))} />}
+        {col && <Choix nom="Étape" valeur={f[col.key] ?? ""} options={[{ k: "", t: "Pas d'étape" }, ...etapeOptions(col).map((o) => ({ k: o.key, t: nomCourt(o.label) }))]} onSave={(v) => void faire(changerEtape(lead, col, v, email))} />}
+        <Champ nom="Code postal" clavier="numeric" valeur={lead.postalCode} onSave={(postalCode) => poser({ postalCode })} />
+        <Champ nom="Ville" valeur={lead.city} onSave={(city) => poser({ city })} />
+        <Champ nom="Chauffage" valeur={f.chauffageSite || chauffageDe(lead)} onSave={(v) => poser({ "fields.chauffageSite": v })} />
+        <Champ nom="Surface (m²)" clavier="numeric" valeur={f.surface ?? ""} onSave={(v) => poser({ "fields.surface": v })} />
+        <Champ nom="Personnes au foyer" clavier="numeric" valeur={f.foyerSite ?? ""} onSave={(v) => poser({ "fields.foyerSite": v })} />
+        <Choix nom="Revenus" valeur={revenus} options={[{ k: "", t: "À demander" }, ...REVENUS]} onSave={(v) => poser({ "fields.tranche": v })} />
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <button type="button" onClick={() => aller(() => ouvrirClient(lead.id, { complete: true }))} className="tel-rang">
+          <FileText size={22} strokeWidth={1.9} />
+          <span>Fiche complète</span>
+          <ChevronRight size={19} strokeWidth={2.2} />
+        </button>
+        <button type="button" onClick={() => aller(() => ouvrirClient(lead.id, { bulle: true, echanges: true }))} className="tel-rang">
+          <MessagesSquare size={22} strokeWidth={1.9} />
+          <span>Envoyer un mail ou un SMS</span>
+          <ChevronRight size={19} strokeWidth={2.2} />
+        </button>
+        <LienSuivi appli lead={lead} />
+        <ChoixAppel />
+      </div>
+    </>
+  );
+}
+
+const TITRES = { etiquette: "Étiquette de", rappel: "Quand rappeler", dossier: "Les infos de", documents: "Documents de", ecrire: "Écrire à", apres: "Alors, avec" };
+
+/** Posé une fois dans l'appli (AppliTelephone). */
+export default function FeuillesTel({ email }: { email: string }) {
+  const feuille = useTel((e) => e.feuille);
+  const { data } = useLeads();
+  const [quand, setQuand] = useState(false);
+  useEffect(() => setQuand(false), [feuille]);
+  // La fiche peut quitter la liste pendant qu'on répond (corbeille, autre tableau) : on garde la dernière lue.
+  const [garde, setGarde] = useState<Lead | null>(null);
+  const lue = feuille ? data?.find((l) => l.id === feuille.id) ?? null : null;
+  useEffect(() => setGarde(lue), [lue]);
+  const lead = lue ?? (garde && garde.id === feuille?.id ? garde : null);
+  if (!feuille || !lead) return null;
+  const k = feuille.k === "apres" && quand ? "rappel" : feuille.k;
+  const titre = `${TITRES[k]} ${prenomDe(lead)}${k === "rappel" || k === "apres" ? " ?" : ""}`;
+  const props = { lead, email };
+  return (
+    <FeuilleBas key={`${feuille.k}-${feuille.id}`} titre={titre} sousTitre={feuille.k === "ecrire" ? "WhatsApp s'ouvre, le mot est déjà écrit." : undefined} onFermer={() => majTel({ feuille: null })}>
+      {feuille.k === "etiquette" && <Etiquettes {...props} />}
+      {feuille.k === "rappel" && <Rappel {...props} />}
+      {feuille.k === "apres" && <ApresAppel {...props} onQuand={() => setQuand(true)} />}
+      {feuille.k === "dossier" && <Dossier {...props} />}
+      {feuille.k === "documents" && <Papiers {...props} />}
+      {feuille.k === "ecrire" && <Ecrire {...props} />}
+    </FeuilleBas>
+  );
+}

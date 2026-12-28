@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { BarrePage, TexteBarre } from "@/components/BarrePage";
+import BrandLoader from "@/components/BrandLoader";
 import { RotateCcw, Search, Trash2 } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import { useLeads } from "@/lib/crmStore";
@@ -81,7 +82,7 @@ export default function PacPacArchive({ email, onOpenLead }: { email: string; on
 
   const remplies = (c: LeadColumn) => (leads ?? []).filter((l) => (l.board || "leads") === "leads" && lire(l, c)).length;
 
-  if (!cfg || !leads) return <p className="text-sm text-gray-500 py-10 text-center">Chargement…</p>;
+  if (!cfg || !leads) return <BrandLoader />;
 
   return (
     <div className="w-full space-y-4 [color-scheme:light] [&_input]:bg-white [&_input]:text-gray-900">
