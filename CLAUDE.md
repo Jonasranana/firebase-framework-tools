@@ -1632,8 +1632,6 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; 360 sombre, 390 et 412 px, 18 pages sans débordement, iPad debout et couché ; gestes, retours, étiquette, rappel, appel, avis Google ; comptes de Jonas, Carole et Mebarek ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Mets l'appli en ligne » de Jonas du 28/12, PR 600, version `9c914c4`, déploiement n° 719 réussi, contrôlé sur le vrai site avec l'accès démo.
 
-- Statut : branche seulement, en attente du go de Jonas (avec la demande d'avis Google pour tous).
-
 ### 2026-12-28 — Apple : renseignements demandés (règle 2.1), page Confidentialité corrigée
 
 - Apple n'a signalé aucun défaut dans l'appli iPhone : il demande une vidéo sur un vrai appareil et une description. Réponse préparée pour Jonas ; pas de nouvelle version à envoyer. Demande « non répertoriée » toujours en attente.
