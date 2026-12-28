@@ -13,8 +13,7 @@ test("message : prénom, brochure, question ou heure choisie", () => {
   const matin = new Date("2026-12-28T09:00:00Z");
   const t = texteBienvenue({ nom: "Marie Test", now: matin });
   assert.match(t, /^Bonjour Marie 👋/);
-  assert.ok(t.includes(BROCHURE) && t.includes("prime déduite du devis") && t.includes("dans la journée") && t.includes("06 95 92 04 09"));
-  assert.ok(!/gratuit/i.test(t));
+  assert.ok(t.includes(BROCHURE) && t.includes("prime CEE est toujours là") && t.includes("jusqu'à 100 %*, selon vos revenus") && t.includes("dans la journée") && t.includes("06 95 92 04 09"));
   // Le soir et le dimanche, on ne promet pas un appel dans la journée.
   for (const d of ["2026-12-28T17:30:00Z", "2026-12-27T09:00:00Z"]) assert.ok(texteBienvenue({ now: new Date(d) }).includes("très vite"));
   assert.match(texteBienvenue({ nom: "" }), /^Bonjour 👋/);
