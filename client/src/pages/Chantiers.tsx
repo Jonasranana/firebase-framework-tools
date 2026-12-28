@@ -20,7 +20,7 @@ import { NosPoseurs, PlanningChantiers } from "./pagesAPart";
 type Onglet = "calendrier" | "tournees";
 const CLE = "crm-chantiers-onglet";
 
-export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: string; onOpenLead: (id: string) => void; ongletDepart?: Onglet }) {
+export default function Chantiers({ email, onOpenLead, ongletDepart, onPrevus }: { email: string; onOpenLead: (id: string) => void; ongletDepart?: Onglet; /** Appli : rien à l'écran, donne seulement les poses placées dans « Poseurs ». */ onPrevus?: (p: PrevuLoan[]) => void }) {
   const admin = TOTALS_VIEWERS.includes(email.toLowerCase());
   // Téléphone : une page par sujet (« Planning » et « Nos poseurs » dans « Menu »), pas d'onglets en plus.
   const tel = useIsMobile();
@@ -41,7 +41,7 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
     } catch {}
   };
   const [prevus, setPrevus] = useState<PrevuLoan[]>([]);
-  const onPlan = useCallback((p: PrevuLoan[]) => setPrevus(p), []);
+  const onPlan = useCallback((p: PrevuLoan[]) => (setPrevus(p), onPrevus?.(p)), [onPrevus]);
   const { data: leads } = useLeads();
   const datesPose = useMemo(() => {
     const m: Record<string, string> = {};
@@ -81,6 +81,15 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
     ...(admin ? [{ k: "tournees" as Onglet, label: "Poseurs", I: HardHat, info: nbPrevus ? `${nbPrevus} prévue${nbPrevus > 1 ? "s" : ""}` : "" }] : []),
   ];
 
+  const poseurs = (
+    <NosPoseurs visible={onglet === "tournees" && !onPrevus} email={email} onPlan={onPlan} datesPose={datesPose} baremes={baremes} installes={installes} onFixer={fixer} onOpenLead={onOpenLead} />
+  );
+  if (onPrevus)
+    return admin ? (
+      <div hidden>
+        <Suspense fallback={null}>{poseurs}</Suspense>
+      </div>
+    ) : null;
   return (
     <div className={tel ? "" : "w-full space-y-3"}>
       {tel && erreur && <p className="tel-alerte rouge">{erreur}</p>}
@@ -104,7 +113,7 @@ export default function Chantiers({ email, onOpenLead, ongletDepart }: { email: 
         {/* « Nos poseurs » reste chargé (calcul des poses prévues pour le calendrier), cachées sur l'onglet Calendrier. */}
         {admin && (
           <div className={onglet === "tournees" ? "" : "hidden"}>
-            <NosPoseurs visible={onglet === "tournees"} email={email} onPlan={onPlan} datesPose={datesPose} baremes={baremes} installes={installes} onFixer={fixer} onOpenLead={onOpenLead} />
+            {poseurs}
           </div>
         )}
       </Suspense>

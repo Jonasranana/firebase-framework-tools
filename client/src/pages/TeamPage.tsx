@@ -360,15 +360,15 @@ function FichePersonne({ m, onOpenLead }: { m: TeamMember; onOpenLead?: (id: str
                 </div>
               ))}
             </div>
-            <div className="grid md:grid-cols-2 gap-6 mt-5">
+            <div className="grid md:grid-cols-2 gap-6 mt-5 [&>div]:min-w-0">
               <div>
                 <p className="text-sm font-bold text-gray-700 mb-2">Actions par jour (14 derniers jours)</p>
                 <div className="flex items-end gap-1 h-32">
                   {stats.parJour.map((p) => (
-                    <div key={p.k} className="flex-1 flex flex-col items-center justify-end h-full" title={`${p.n} action(s)`}>
+                    <div key={p.k} className="min-w-0 flex-1 flex flex-col items-center justify-end h-full" title={`${p.n} action(s)`}>
                       <span className="text-[10px] text-gray-500">{p.n || ""}</span>
                       <div className={`w-full rounded-t ${p.we ? "bg-gray-300" : "bg-[#2b5a8f]"}`} style={{ height: `${(p.n / stats.max) * 100}%`, minHeight: p.n ? 3 : 0 }} />
-                      <span className="text-[10px] text-gray-400 mt-1 whitespace-nowrap">{p.label}</span>
+                      <span className="text-[10px] text-gray-400 mt-1 whitespace-nowrap"><span className="max-sm:hidden">{p.label}</span><span className="sm:hidden">{p.label.replace(/\D+/g, "")}</span></span>
                     </div>
                   ))}
                 </div>
@@ -379,7 +379,7 @@ function FichePersonne({ m, onOpenLead }: { m: TeamMember; onOpenLead?: (id: str
                   <div className="space-y-1.5">
                     {stats.resultats.map(([lab, n]) => (
                       <div key={lab} className="flex items-center gap-2 text-sm">
-                        <span className="w-40 truncate text-gray-700" title={lab}>
+                        <span className="w-40 max-sm:w-32 shrink-0 truncate text-gray-700" title={lab}>
                           {lab}
                         </span>
                         <div className="flex-1 h-2 bg-gray-100 rounded-full">

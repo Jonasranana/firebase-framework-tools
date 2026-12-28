@@ -1,21 +1,25 @@
-import { memo, Suspense, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarPlus, ChevronRight, UserPlus } from "lucide-react";
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { CalendarPlus, ChevronRight, MapPin, UserPlus } from "lucide-react";
 import { Attente } from "@/components/appli/Ecran";
 import { BoutonChercher } from "@/components/appli/Chercher";
-import { LigneClient, ListeTel, Rien, Section, dansCombien, jourLong } from "@/components/appli/Morceaux";
+import { Combine, LigneClient, ListeTel, Rien, Section, jourCourt, jourLong } from "@/components/appli/Morceaux";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
-import { NEWS_VIEWERS, formatPhone, statusInfo, type Lead } from "@/lib/crm";
-import { teinte } from "@/lib/etiquetteTel";
+import { chantiersDe, type Chantier } from "@/lib/agendaChantiers";
+import { NEWS_VIEWERS, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
+import { nomCourt, teinte } from "@/lib/etiquetteTel";
 import { quiAppelle, type Appel, type FileAppel } from "@/lib/fileAppel";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { buildIcs, openIcs, type IcsEvent } from "@/lib/ics";
-import { ymdOf } from "@/lib/rappel";
-import { dire, majTel, useTel } from "@/lib/telephone";
+import { lienAller } from "@/lib/liensMaps";
+import { dateOfYmd, ymdOf } from "@/lib/rappel";
+import { majTel, useTel } from "@/lib/telephone";
+import type { PrevuLoan } from "@/lib/tourneesLoan";
 import { Chantiers, PlanningChantiers } from "@/pages/pagesAPart";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Planning (refait le 27/12, demande de Jonas) : d'abord « À appeler », comme un agenda, chaque jour avec l'heure
-// exacte à gauche ; puis les clients à relancer sans heure fixée, les chantiers, et ce qu'il reste à organiser.
+// Planning (maquette « P1 » choisie par Jonas le 28/12) : « Ma journée », heure par heure, les appels, les
+// pré-visites et les poses ensemble, avec un trait rouge à l'heure qu'il est ; on touche un jour en haut pour voir le
+// sien. Puis les clients à relancer sans heure fixée, et les chantiers qu'il reste à organiser.
 // ─────────────────────────────────────────────────────────────────────────
 const rappelEvent = ({ l, ymd, heure }: Appel): IcsEvent => ({
   uid: `${l.id}-${ymd}-${heure.replace(":", "")}@ip5energie.fr`,
@@ -25,136 +29,232 @@ const rappelEvent = ({ l, ymd, heure }: Appel): IcsEvent => ({
   description: [l.phone && `Tél : ${formatPhone(l.phone)}`, `Statut : ${statusInfo(l.status).label || "—"}`, l.postalCode && `CP : ${l.postalCode}`, "Ouvrir dans le CRM : https://ip5energie.fr/admin"].filter(Boolean).join("\n"),
 });
 
-const joursSuivants = () =>
-  Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    return d;
-  });
-const parHeure = (a: Appel, b: Appel) => (a.heure || "99").localeCompare(b.heure || "99");
-const RETARDS = 4;
+const AVANT = 14; // on peut revenir deux semaines en arrière dans la bande des jours
+const APRES = 60;
+const RETARDS = 3;
+const plusJours = (ymd: string, n: number) => {
+  const d = dateOfYmd(ymd);
+  d.setDate(d.getDate() + n);
+  return ymdOf(d);
+};
+const VERT = "#0f8a5f";
+const ROUGE = "#b3261e";
+
+type Prevu = { prevu: PrevuLoan; lead?: Lead };
+type Etape = { cle: string; heure: string; type: string; hex: string; nom: string; infos: string; alerte?: string; onOuvrir: () => void; bouton?: ReactNode };
+
+/** Un moment de la journée : l'heure, un point sur le fil, et une carte. */
+const Moment = ({ e }: { e: Etape }) => (
+  <li className="tel-ev" style={teinte(e.hex) as CSSProperties} data-moment-jour={e.cle}>
+    <time className={e.heure ? "" : "sans"}>{e.heure || "–"}</time>
+    <div className="carte">
+      <button type="button" className="ouvre" onClick={e.onOuvrir} aria-label={`Ouvrir ${e.nom}`} />
+      <div>
+        <small className="type">{e.type}</small>
+        <b>{e.nom}</b>
+        {e.infos && <small>{e.infos}</small>}
+        {e.alerte && <small className="rouge">{e.alerte}</small>}
+      </div>
+      {e.bouton}
+    </div>
+  </li>
+);
+
+const compter = (n: number, t: string) => (n ? `${n} ${t}${n > 1 ? "s" : ""}` : "");
 
 export default memo(function Planning({ email, all, file, qui, now, selecteur, aRanger, onRanger }: { email: string; all: Lead[]; file: FileAppel; qui: string; now: number; selecteur: ReactNode; aRanger: number; onRanger: () => void }) {
   const page = useTel((e) => e.planning);
+  const haut = useTel((e) => e.haut);
   const chantiers = NEWS_VIEWERS.includes(email.toLowerCase());
   const auj = ymdOf(new Date(now));
+  const heureNow = new Date(now).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const [jour, setJour] = useState(auj);
   const [tousRetards, setTousRetards] = useState(false);
+  const [prevus, setPrevus] = useState<PrevuLoan[]>([]);
+  const [feuille, setFeuille] = useState<{ id?: string; prevu?: PrevuLoan } | null>(null);
+  const [envoye, setEnvoye] = useState(false);
+  // « Planning » touché une deuxième fois, ou un nouveau jour commence : retour à aujourd'hui.
+  useEffect(() => setJour(auj), [haut, auj]);
 
-  const { duJour, retards, suite, neufs } = useMemo(() => {
+  const { appels, retards, neufs } = useMemo(() => {
     const rappels = file.maintenant.filter((a) => !a.neuf);
     const m = new Map<string, Appel[]>();
-    for (const a of file.plusTard) m.set(a.ymd, [...(m.get(a.ymd) ?? []), a]);
-    return {
-      duJour: rappels.filter((a) => a.ymd === auj).sort(parHeure),
-      retards: rappels.filter((a) => a.ymd < auj),
-      suite: Array.from(m)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([j, l]) => [j, l.sort(parHeure)] as const),
-      neufs: file.maintenant.length - rappels.length,
-    };
+    for (const a of [...rappels.filter((a) => a.ymd === auj), ...file.plusTard]) m.set(a.ymd, [...(m.get(a.ymd) ?? []), a]);
+    return { appels: m, retards: rappels.filter((a) => a.ymd < auj), neufs: file.maintenant.length - rappels.length };
   }, [file, auj]);
-  // Un point sous chaque jour où il se passe quelque chose.
-  const occupes = useMemo(() => {
-    const s = new Set(suite.map(([j]) => j));
-    if (duJour.length || retards.length) s.add(auj);
-    if (chantiers) for (const l of all) for (const k of ["dateVt", "datePose"]) if (l.fields[k]) s.add(String(l.fields[k]).slice(0, 10));
-    return s;
-  }, [suite, duJour, retards, auj, all, chantiers]);
-  const [envoye, setEnvoye] = useState(false);
-
-  // Toute l'équipe : on dit qui doit appeler. Sinon, la ville.
-  const ligne = (a: Appel) => <LigneClient key={a.l.id} l={a.l} agenda minute={now} infos={qui ? a.l.city : quiAppelle(a.l)} />;
-
-  const allerAu = (ymd: string): void => {
-    if (page !== "rappels" && page !== "chantiers") {
-      majTel({ planning: "rappels" });
-      return void setTimeout(() => allerAuRef.current(ymd), 450);
+  const poses = useMemo(() => {
+    const m = new Map<string, (Chantier | Prevu)[]>();
+    if (!chantiers) return m;
+    const ajoute = (j: string, x: Chantier | Prevu) => m.set(j, [...(m.get(j) ?? []), x]);
+    for (const c of chantiersDe(all, email)) ajoute(c.ymd, c);
+    // Placée dans « Poseurs » mais pas encore écrite dans la fiche du client.
+    for (const p of prevus) {
+      const lead = p.leadId ? all.find((l) => l.id === p.leadId) : undefined;
+      if (lead && (String(lead.fields.datePose ?? "").slice(0, 10) === p.date || lead.fields.pipeline === "Installé")) continue;
+      ajoute(p.date, { prevu: p, lead });
     }
-    const p = document.querySelector<HTMLElement>(`[data-ecran="Planning"] .tel-page[aria-hidden="false"]`);
-    const h = p?.querySelector<HTMLElement>(`[data-jour="${ymd}"]`);
-    if (!p || !h) return dire(`Rien ${jourLong(ymd).toLowerCase()}`);
-    setJour(ymd);
-    p.scrollTo({ top: h.offsetTop - 14, behavior: "smooth" });
+    return m;
+  }, [all, email, chantiers, prevus]);
+
+  const versAppel = (a: Appel, vieux = false): Etape => {
+    const { l } = a;
+    const tel = telHref(l.phone);
+    const qui_ = qui ? "" : quiAppelle(l);
+    return {
+      cle: l.id,
+      heure: vieux ? jourCourt(a.ymd) : a.heure,
+      type: [a.quand === "retard" ? "En retard" : "Appel", qui_].filter(Boolean).join(" · "),
+      hex: a.quand === "retard" ? ROUGE : VERT,
+      nom: l.name || "Sans nom",
+      infos: [l.city, vieux ? a.heure && `prévu à ${a.heure}` : nomCourt(statusInfo(l.status).label || "")].filter(Boolean).join(" · "),
+      onOuvrir: () => ouvrirClient(l.id),
+      bouton: tel ? (
+        <a href={tel} data-client={l.id} className="tel-go appel" aria-label={`Appeler ${l.name || "ce client"}`}>
+          <Combine taille={20} />
+        </a>
+      ) : undefined,
+    };
   };
-  const allerAuRef = useRef(allerAu);
-  allerAuRef.current = allerAu;
-  // Le jour affiché suit ce qu'on lit.
-  const suivre = (p: HTMLElement) => {
-    const h = Array.from(p.querySelectorAll<HTMLElement>("[data-jour]")).filter((x) => x.offsetTop - p.scrollTop < 90).pop();
-    if (h?.dataset.jour) setJour(h.dataset.jour);
+  const versPose = (x: Chantier | Prevu): Etape => {
+    const l = "prevu" in x ? x.lead : x.l;
+    const lieu = l ? [l.postalCode, l.city].filter(Boolean).join(" ") : "prevu" in x ? x.prevu.ville : "";
+    const bouton = lieu ? (
+      <a href={lienAller(lieu)} target="_blank" rel="noreferrer" className="tel-go ici" aria-label={`Y aller : ${lieu}`}>
+        <MapPin size={20} strokeWidth={2.1} />
+      </a>
+    ) : undefined;
+    if ("prevu" in x) {
+      const p = x.prevu;
+      return { cle: `prevu-${p.ref}`, heure: "", type: "Pose prévue, à fixer", hex: "#7c3aed", nom: p.client, infos: [p.ville, p.poseur && `avec ${p.poseur}`].filter(Boolean).join(" · "), onOuvrir: () => setFeuille({ prevu: p }), bouton };
+    }
+    const poseur = String(x.l.fields.poseur ?? "").trim();
+    return {
+      cle: `${x.type}-${x.l.id}`,
+      heure: x.heure,
+      type: x.nom,
+      hex: x.hex,
+      nom: x.l.name || "Sans nom",
+      infos: [x.l.city, poseur && `avec ${poseur}`].filter(Boolean).join(" · "),
+      alerte: x.alerte ? "MaPrimeRénov' pas reçue" : undefined,
+      onOuvrir: () => setFeuille({ id: x.l.id }),
+      bouton,
+    };
   };
-  // D'une page à l'autre, le jour marqué est celui qu'on lit sur la nouvelle.
-  const changer = (k: string) => {
-    majTel({ planning: k });
-    const p = document.querySelector<HTMLElement>(`[data-ecran="Planning"] .tel-page[data-page="${k}"]`);
-    setJour(auj);
-    if (p) suivre(p);
+
+  // ── La bande des jours : deux semaines passées, puis deux mois. Elle s'ouvre sur aujourd'hui. ──
+  const jours = useMemo(() => Array.from({ length: AVANT + APRES }, (_, i) => plusJours(auj, i - AVANT)), [auj]);
+  const bande = useRef<HTMLDivElement>(null);
+  const montrer = useCallback((ymd: string, doux: boolean) => {
+    const b = bande.current;
+    const e = b?.querySelector<HTMLElement>(`[data-ymd="${ymd}"]`);
+    if (!b || !e) return;
+    const x = e.offsetLeft - b.offsetLeft;
+    // Déjà à l'écran : la bande ne bouge pas sous le doigt.
+    if (doux && x >= b.scrollLeft - 4 && x + e.offsetWidth <= b.scrollLeft + b.clientWidth + 4) return;
+    b.scrollTo({ left: x, behavior: doux ? "smooth" : "auto" });
+  }, []);
+  const prete = useRef(false);
+  useLayoutEffect(() => {
+    montrer(jour, prete.current);
+    prete.current = true;
+  }, [jour, montrer]);
+  useEffect(() => {
+    const o = new ResizeObserver(() => montrer(jourRef.current, false));
+    if (bande.current) o.observe(bande.current);
+    return () => o.disconnect();
+  }, [montrer]);
+  const jourRef = useRef(jour);
+  jourRef.current = jour;
+  const points = (j: string) => {
+    const p: string[] = [];
+    if (j === auj && retards.length) p.push("ret");
+    if (appels.get(j)?.length) p.push("app");
+    for (const x of poses.get(j) ?? []) p.push("prevu" in x || x.type === "pose" ? "pos" : x.type === "vt" ? "vis" : "aut");
+    return Array.from(new Set(p)).slice(0, 3);
   };
+
   const semaine = (
-    <div className="tel-semaine">
-      {joursSuivants().map((d, i) => {
-        const y = ymdOf(d);
-        return (
-          <button key={y} type="button" onClick={() => allerAu(y)} aria-current={jour === y ? "date" : undefined} aria-label={jourLong(y)}>
-            {i ? d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "").replace(/^./, (c) => c.toUpperCase()) : "Auj."}
-            <b>{d.getDate()}</b>
-            <i className={occupes.has(y) ? "" : "non"} />
-          </button>
-        );
-      })}
+    <div className="tel-tete jours">
+      <div ref={bande} className="tel-semaine">
+        {jours.map((y) => {
+          const d = dateOfYmd(y);
+          return (
+            <button key={y} type="button" data-ymd={y} onClick={() => setJour(y)} aria-current={jour === y ? "date" : undefined} aria-label={jourLong(y)}>
+              {y === auj ? "Auj." : d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "").replace(/^./, (c) => c.toUpperCase())}
+              <b>{d.getDate()}</b>
+              <i>
+                {points(y).map((p) => (
+                  <u key={p} className={p} />
+                ))}
+              </i>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
-  const aVenir = [...duJour.filter((a) => a.quand !== "retard"), ...file.plusTard];
-  const pages: PageTel[] = [
-    {
-      k: "rappels",
-      t: "À appeler",
-      n: duJour.length + retards.length,
-      contenu: () => (
-        <>
-          {neufs > 0 && (
-            <button type="button" data-vers-nouveaux="" onClick={() => majTel({ onglet: "liste", groupe: "*" })} className="tel-avis lien">
-              <i style={teinte("#1f4b7f")}>
-                <UserPlus size={22} strokeWidth={2.1} />
-              </i>
-              <span>{neufs > 1 ? `${neufs} nouveaux leads à appeler` : "1 nouveau lead à appeler"}</span>
-              <ChevronRight size={20} strokeWidth={2.2} />
-            </button>
-          )}
-          <Section jour={auj} droite={selecteur}>
-            Aujourd'hui
-          </Section>
-          {duJour.length > 0 ? <ListeTel liste={duJour} ligne={ligne} /> : <Rien court>Aucun appel prévu aujourd'hui.</Rien>}
-          {retards.length > 0 && (
-            <>
-              <Section nombre={retards.length} rouge>
-                En retard
-              </Section>
-              <ListeTel liste={tousRetards ? retards : retards.slice(0, RETARDS)} ligne={ligne} />
-              {retards.length > RETARDS && !tousRetards && (
-                <button type="button" onClick={() => setTousRetards(true)} className="tel-lien">
-                  Voir les {retards.length} appels en retard
-                </button>
-              )}
-            </>
-          )}
-          {suite.map(([j, l]) => (
-            <div key={j}>
-              <Section jour={j} droite={<small>{dansCombien(j)}</small>}>
-                {jourLong(j)}
-              </Section>
-              <ListeTel liste={l} ligne={ligne} />
-            </div>
+
+  const contenuJour = () => {
+    const duJour = appels.get(jour) ?? [];
+    const ici = poses.get(jour) ?? [];
+    const vieux = jour === auj ? retards : [];
+    const etapes = [...duJour.map((a) => versAppel(a)), ...ici.map(versPose)].sort((a, b) => (a.heure || "99").localeCompare(b.heure || "99"));
+    const avant = jour === auj ? etapes.filter((e) => e.heure && e.heure <= heureNow) : [];
+    const apres = jour === auj ? etapes.filter((e) => !avant.includes(e)) : etapes;
+    const n = (t: string) => ici.filter((x) => !("prevu" in x) && x.type === t).length;
+    const resume = [compter(duJour.length + vieux.length, "appel"), compter(n("vt"), "pré-visite"), compter(n("pose") + ici.filter((x) => "prevu" in x).length, "pose")].filter(Boolean).join(", ");
+    const suivant = Array.from(new Set([...Array.from(appels.keys()), ...Array.from(poses.keys())])).filter((j) => j > jour && (j >= auj || jour < auj)).sort()[0];
+    const nSuivant = suivant ? (appels.get(suivant)?.length ?? 0) + (poses.get(suivant)?.length ?? 0) : 0;
+    const d = dateOfYmd(jour).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    return (
+      <>
+        <h2 className="tel-jour" data-jour={jour}>
+          {d[0].toUpperCase() + d.slice(1)}
+          <small>{resume || "Rien de prévu"}</small>
+        </h2>
+        {jour === auj && neufs > 0 && (
+          <button type="button" data-vers-nouveaux="" onClick={() => majTel({ onglet: "liste", groupe: "*" })} className="tel-carte" style={{ marginBottom: 12 }}>
+            <UserPlus size={22} strokeWidth={2.1} />
+            <span>{neufs > 1 ? `${neufs} nouveaux leads à appeler` : "1 nouveau lead à appeler"}</span>
+            <ChevronRight size={20} strokeWidth={2.2} />
+          </button>
+        )}
+        <ul className="tel-fil-jour">
+          {(tousRetards ? vieux : vieux.slice(0, RETARDS)).map((a) => (
+            <Moment key={a.l.id} e={versAppel(a, true)} />
           ))}
-          <div style={{ marginTop: 18 }}>
-            {file.ensuite.length > 0 && (
-              <button type="button" onClick={() => majTel({ planning: "relancer" })} className="tel-rang">
-                <span>Clients à relancer, sans heure fixée</span>
-                <small>{file.ensuite.length}</small>
-                <ChevronRight size={19} strokeWidth={2.2} />
+          {vieux.length > RETARDS && !tousRetards && (
+            <li>
+              <button type="button" onClick={() => setTousRetards(true)} className="tel-lien">
+                Voir les {vieux.length} appels en retard
               </button>
-            )}
+            </li>
+          )}
+          {avant.map((e) => (
+            <Moment key={e.cle} e={e} />
+          ))}
+          {jour === auj && (
+            <li className="maintenant" aria-label={`Il est ${heureNow}`}>
+              <time>{heureNow}</time>
+              <i />
+            </li>
+          )}
+          {apres.map((e) => (
+            <Moment key={e.cle} e={e} />
+          ))}
+        </ul>
+        {!etapes.length && !vieux.length && <Rien court>{jour === auj ? "Rien de prévu aujourd'hui." : "Rien de prévu ce jour-là."}</Rien>}
+        {suivant && (
+          <button type="button" data-jour-suivant="" onClick={() => setJour(suivant)} className="tel-carte" style={{ marginTop: 14 }}>
+            <span>
+              {jourLong(suivant)}
+              <small>{nSuivant > 1 ? `${nSuivant} rendez-vous` : "1 rendez-vous"}</small>
+            </span>
+            <ChevronRight size={20} strokeWidth={2.2} />
+          </button>
+        )}
+        {jour === auj && (
+          <div style={{ marginTop: 12 }}>
             {aRanger > 0 && (
               <button type="button" onClick={onRanger} className="tel-rang">
                 <span>Fiches à ranger, rappels oubliés</span>
@@ -169,26 +269,42 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
               </button>
             )}
           </div>
-        </>
-      ),
-    },
+        )}
+      </>
+    );
+  };
+  const aVenir = [...(appels.get(auj) ?? []).filter((a) => a.quand !== "retard"), ...file.plusTard];
+  const ouvrir = useCallback((id: string) => void ouvrirClient(id), []);
+  const pages: PageTel[] = [
+    { k: "rappels", t: "Ma journée", tete: semaine, contenu: contenuJour },
     {
       k: "relancer",
       t: "À relancer",
-      n: file.ensuite.length,
       contenu: () => (
         <>
-          <Section droite={selecteur}>Sans heure fixée</Section>
+          <Section nombre={file.ensuite.length}>Sans heure fixée</Section>
           {file.ensuite.length ? <ListeTel liste={file.ensuite} ligne={(a) => <LigneClient key={a.l.id} l={a.l} agenda infos={qui ? undefined : quiAppelle(a.l)} />} /> : <Rien>Personne à relancer.</Rien>}
         </>
       ),
     },
     ...(chantiers
-      ? [
-          { k: "chantiers", t: "Chantiers", contenu: () => <Suspense fallback={<Attente />}><Chantiers email={email} onOpenLead={(id) => void ouvrirClient(id)} /></Suspense> },
-          { k: "organiser", t: "À organiser", contenu: () => <Suspense fallback={<Attente />}><PlanningChantiers email={email} onOpenLead={(id) => void ouvrirClient(id)} partie="organiser" /></Suspense> },
-        ]
+      ? [{ k: "organiser", t: "À organiser", contenu: () => <Suspense fallback={<Attente />}><PlanningChantiers email={email} onOpenLead={ouvrir} /></Suspense> }]
       : []),
   ];
-  return <PagesTel nom="Planning" pages={pages} page={page} onPage={changer} droite={<BoutonChercher email={email} />} sous={semaine} onDefile={suivre} />;
+  return (
+    <>
+      <PagesTel nom="Planning" titre="Planning" aCote={selecteur} pages={pages} page={pages.some((p) => p.k === page) ? page : "rappels"} onPage={(k) => majTel({ planning: k })} droite={<BoutonChercher email={email} />} />
+      {/* Calcule les poses placées dans « Poseurs », sans rien montrer. */}
+      {chantiers && (
+        <Suspense fallback={null}>
+          <Chantiers email={email} onOpenLead={ouvrir} onPrevus={setPrevus} />
+        </Suspense>
+      )}
+      {feuille && (
+        <Suspense fallback={null}>
+          <PlanningChantiers email={email} onOpenLead={ouvrir} depart={feuille} onFermer={() => setFeuille(null)} />
+        </Suspense>
+      )}
+    </>
+  );
 });

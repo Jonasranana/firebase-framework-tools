@@ -1,12 +1,12 @@
 import { startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { EcranVisible } from "@/components/appli/Ecran";
 import MontreGlisser, { aGlisse } from "@/components/appli/Glisser";
 import { lireTel, majTel, useTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Écran à onglets de l'appli : les onglets sont le titre, et on glisse le doigt de l'un à l'autre (défilement du
-// téléphone, donc fluide). Chaque onglet garde sa hauteur de lecture. Utilisé par Clients, Planning, Notifs, Menu,
+// Écran à onglets de l'appli (modèle « P1 », Jonas, 28/12) : le nom de l'écran, puis ses onglets en boutons ; on glisse
+// aussi le doigt de l'un à l'autre (défilement du téléphone, donc fluide). Chaque onglet garde sa hauteur de lecture. Utilisé par Clients, Planning, Notifs, Menu,
 // PRAIMY, BETS et les tableaux ajoutés : à réutiliser pour tout nouvel écran à onglets.
 // ─────────────────────────────────────────────────────────────────────────
 export type PageTel = {
@@ -32,6 +32,8 @@ type Props = {
   droite?: ReactNode;
   /** Sous les onglets, dans le bleu nuit (la semaine du planning). */
   sous?: ReactNode;
+  /** À droite du nom de l'écran (« Toute l'équipe »). */
+  aCote?: ReactNode;
   /** Posé par-dessus une autre page (Notifs, Menu). */
   couche?: boolean;
   /** Phrase montrée aux premières ouvertures, avec la page qui glisse toute seule : « Glissez pour voir… ». */
@@ -42,7 +44,7 @@ type Props = {
 
 const doux = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") as ScrollBehavior;
 
-export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, droite, sous, couche, montrer, onDefile }: Props) {
+export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, droite, sous, aCote, couche, montrer, onDefile }: Props) {
   const cadre = useRef<HTMLDivElement>(null);
   const bande = useRef<HTMLDivElement>(null);
   const i = Math.max(0, pages.findIndex((p) => p.k === page));
@@ -60,7 +62,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
     return () => majTel({ pages: lireTel().pages - 1 });
   }, [couche, visible]);
 
-  // Les onglets suivent le doigt : le nom choisi se range à gauche, les autres s'estompent.
+  // Les onglets suivent le doigt : celui qu'on lit reste au milieu de la rangée.
   const places = useRef<number[]>([]);
   const suivre = useCallback(() => {
     const c = cadre.current;
@@ -71,7 +73,6 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
     const x = Math.min(l.length - 1, Math.max(0, c.scrollLeft / (c.clientWidth || 1)));
     const n = Math.floor(x);
     b.scrollLeft = (p[n] ?? 0) + ((p[n + 1] ?? p[n] ?? 0) - (p[n] ?? 0)) * (x - n);
-    for (let k = 0; k < l.length; k++) l[k].style.setProperty("--o", String(1 - Math.min(1, Math.abs(x - k)) * 0.45));
   }, []);
 
   const doigt = useRef(0);
@@ -79,7 +80,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
     const c = cadre.current;
     const b = bande.current;
     if (!c || !b) return;
-    places.current = Array.from(b.children as unknown as HTMLElement[], (e) => e.offsetLeft - 20);
+    places.current = Array.from(b.children as unknown as HTMLElement[], (e) => Math.max(0, e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2));
     c.scrollLeft = actuel.current * c.clientWidth;
     suivre();
   }, [suivre]);
@@ -146,34 +147,29 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
       <header className="tel-haut">
         {titre !== undefined && (
           <div className="tel-titre">
-            {onRetour ? (
-              <button onClick={onRetour} aria-label="Retour" className="tel-rond">
+            {onRetour && (
+              <button onClick={onRetour} aria-label="Retour" className="tel-retour">
                 <ChevronLeft size={27} strokeWidth={2.2} />
               </button>
-            ) : (
-              <span className="tel-rond" />
             )}
             {typeof titre === "string" ? <h1>{titre}</h1> : <div>{titre}</div>}
-            {droite ?? <span className="tel-rond" />}
+            {aCote}
+            {droite}
           </div>
         )}
         {(titre === undefined || pages.length > 1) && (
-          <div ref={bande} role="tablist" aria-label={nom} className={`tel-onglets ${titre === undefined && droite ? "loupe" : ""}`}>
-            {pages.map((p, n) => (
-              <button key={p.k} role="tab" data-onglet-page={p.k} aria-selected={n === i} onClick={() => choisir(p.k, n)}>
-                {p.t}
-                {!!p.n && <sup>{p.n}</sup>}
-              </button>
-            ))}
+          <div className="tel-rangee">
+            <div ref={bande} role="tablist" aria-label={nom} className={`tel-onglets ${titre !== undefined && pages.length < 4 ? "egal" : titre === undefined && pages.length > 4 ? "deux" : ""}`}>
+              {pages.map((p, n) => (
+                <button key={p.k} role="tab" data-onglet-page={p.k} aria-selected={n === i} onClick={() => choisir(p.k, n)}>
+                  {p.t}
+                  {!!p.n && <sup>{p.n}</sup>}
+                </button>
+              ))}
+            </div>
+            {titre === undefined && droite}
           </div>
         )}
-        {/* Il y a une page à droite : on peut glisser, ou toucher la flèche. */}
-        {titre === undefined && pages.length > 1 && (
-          <button type="button" tabIndex={-1} aria-hidden={i === pages.length - 1} aria-label="Page suivante" onClick={() => pages[i + 1] && choisir(pages[i + 1].k, i + 1)} className={`tel-suivante ${i === pages.length - 1 ? "fini" : ""} ${droite ? "loupe" : ""}`}>
-            <ChevronRight size={19} strokeWidth={2.4} />
-          </button>
-        )}
-        {titre === undefined && droite && <div className="tel-loupe">{droite}</div>}
         {sous}
         <i aria-hidden className="tel-coins" />
       </header>

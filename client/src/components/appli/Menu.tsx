@@ -40,6 +40,7 @@ export default function MenuTel({ email, userName, config, theme, basculerTheme,
     <>
       <PagesTel
         nom="Menu"
+        titre={prenom.includes("@") ? "Menu" : prenom}
         couche
         page="menu"
         onPage={() => {}}
@@ -47,7 +48,7 @@ export default function MenuTel({ email, userName, config, theme, basculerTheme,
         pages={[
           {
             k: "menu",
-            t: prenom.includes("@") ? "Menu" : prenom,
+            t: "Menu",
             tete: (
               <div className="tel-tete courte">
                 <div className="tel-rapide">
@@ -61,10 +62,10 @@ export default function MenuTel({ email, userName, config, theme, basculerTheme,
               </div>
             ),
             contenu: () => (
-              <div data-ecran-menu="">
+              <div data-ecran-menu="" className="tel-blocs">
                 {rubriques.map((r) => (
-                  <section key={r.id} data-rubrique={r.titre}>
-                    <h2 className="tel-section">{r.titre}</h2>
+                  <section key={r.id} data-rubrique={r.titre} className="tel-bloc">
+                    <h2>{r.titre}</h2>
                     <div className="tel-tuiles">
                       {r.liste.map((it) => {
                         const I = iconeDe(it);
@@ -73,12 +74,14 @@ export default function MenuTel({ email, userName, config, theme, basculerTheme,
                     </div>
                   </section>
                 ))}
-                <h2 className="tel-section">Réglages</h2>
+                <section className="tel-bloc">
+                <h2>Réglages</h2>
                 <div className="tel-tuiles">
                   {!DEMO && tuile("automatismes", "Automatismes", <Zap size={24} strokeWidth={1.8} />, () => aller("automatismes"))}
                   {!DEMO && tuile("archivage", "Archives", <Archive size={24} strokeWidth={1.8} />, () => aller("archivage"))}
                   {tuile("sortir", "Se déconnecter", <LogOut size={24} strokeWidth={1.8} />, () => setFeuille("sortir"), true)}
                 </div>
+                </section>
               </div>
             ),
           },

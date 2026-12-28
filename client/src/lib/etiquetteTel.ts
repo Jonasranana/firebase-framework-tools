@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Étiquettes dans l'appli : la vraie couleur du CRM, un peu foncée si besoin pour que le texte blanc se lise,
-// ou un texte foncé sur les couleurs claires. Et un nom court : sans émoji ni numéro devant.
+// ou un texte foncé sur les couleurs claires. « --h » : la couleur exacte de l'ordinateur (étiquettes des clients). Et un nom court : sans émoji ni numéro devant.
 // ─────────────────────────────────────────────────────────────────────────
 const rvb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lin = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -14,13 +14,14 @@ const nuit = (a: number[]) => {
   return a.map((x) => (242.25 - (2 * y - x)) / 0.9);
 };
 
-// La même couleur en texte, sur une carte blanche (jour) ou bleu nuit (mode sombre) : foncée ou éclaircie jusqu'à bien se lire.
+// La même couleur en texte, sur une carte blanche (jour) ou bleu nuit (mode sombre) : foncée ou éclaircie juste assez pour se lire (texte gras),
+// pour rester proche de la couleur de l'ordinateur.
 const enTexte = (a: number[], sombre: boolean) => {
   let c = a;
   for (let t = 0; t <= 0.8; t += 0.04) {
     c = a.map((x) => (sombre ? x + (255 - x) * t : x * (1 - t)));
     const l = lum(c);
-    if ((sombre ? (l + 0.05) / 0.066 : 1.05 / (l + 0.05)) >= 4.6) break;
+    if ((sombre ? (l + 0.05) / 0.066 : 1.05 / (l + 0.05)) >= 3.3) break;
   }
   return c;
 };
@@ -41,7 +42,7 @@ export function teinte(hex?: string): CSSProperties {
         break;
       }
     }
-    s = { "--b": css(fond), "--t": css(texte), "--bn": css(nuit(fond)), "--tn": css(nuit(texte)), "--c": css(enTexte(a, false)), "--cn": css(nuit(enTexte(a, true))) } as CSSProperties;
+    s = { "--b": css(fond), "--t": css(texte), "--bn": css(nuit(fond)), "--tn": css(nuit(texte)), "--h": h, "--c": css(enTexte(a, false)), "--cn": css(nuit(enTexte(a, true))) } as CSSProperties;
     memo.set(h, s);
   }
   return s;
