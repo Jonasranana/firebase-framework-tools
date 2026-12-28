@@ -71,3 +71,19 @@ test("note d'un lead Facebook : propriétaire, maison et délai comptent comme s
   assert.equal(fb("appartement", "électrique", "dans_les_6_mois"), 23);
   assert.equal(noteLead({ details: { "Formulaire Meta": "1" } }), null);
 });
+
+test("listes ajoutées à la main et clients de test : jamais annoncés comme des nouveaux leads", () => {
+  const L = [
+    { id: "led", name: "A", status: "a_appeler", group: "led_anciens", source: "ancien-client-led", fields: { attribue: "Carole" }, createdAt: "2026-11-28T10:00:00Z", notes: [] },
+    { id: "rdv", name: "B", status: "a_appeler", group: "rdv_mebarek", source: "rdv-mebarek", fields: { attribue: "Mebarek" }, createdAt: "2026-11-28T10:00:00Z", notes: [] },
+    { id: "ledRappel", name: "C", status: "rappel_demande", group: "led_anciens", rappelLe: "2026-11-30", fields: { attribue: "Carole" }, createdAt: "2026-11-28T10:00:00Z", notes: [] },
+    { id: "rdvNrp", name: "D", status: "nrp", group: "rdv_mebarek", fields: { attribue: "Mebarek" }, createdAt: "2026-11-28T10:00:00Z", notes: [st("À appeler → NRP", "meba@x.fr", "2026-11-29T08:00:00Z")] },
+    { id: "test", name: "E (client test)", status: "rappel_demande", group: "test", rappelLe: "2026-11-30", createdAt: "2026-11-28T10:00:00Z", notes: [] },
+    { id: "vrai", name: "F", status: "a_appeler", group: "nouveaux", createdAt: "2026-11-28T10:00:00Z", notes: [] },
+  ];
+  const r = priorites(L, labels, now);
+  assert.deepEqual(r.sections.nouveaux.map((x) => x.id), ["vrai"]);
+  // Un rappel promis reste dans le brief, et un rendez-vous de Mebarek reste à Mebarek.
+  assert.deepEqual(r.sections.creneaux.map((x) => x.id), ["ledRappel"]);
+  assert.deepEqual(r.sections.nrp.map((x) => [x.id, x.qui]), [["rdvNrp", "Mebarek"]]);
+});
