@@ -1,16 +1,17 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Clock } from "lucide-react";
+import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronRight, Clock, UserRound } from "lucide-react";
 import { ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { nomCourt, teinte } from "@/lib/etiquetteTel";
 import { estPerdu, quandAppeler, type Appel } from "@/lib/fileAppel";
-import { aWhatsApp } from "@/lib/motsWhatsApp";
+import { enBref } from "@/lib/essentielClient";
 import { dateOfYmd, ymdOf } from "@/lib/rappel";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { ouvrirFeuille } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Les morceaux communs à tous les écrans de l'appli : une ligne par client, son étiquette (on la touche pour la
-// changer) et un rond vert pour l'appeler. Tout le reste de la ligne ouvre sa fiche (demande de Jonas du 27/12).
+// Les morceaux communs à tous les écrans de l'appli. Une carte par client (maquette « A1 » choisie par Jonas le 28/12) :
+// en haut son nom et « Fiche », puis un trait, et deux cases séparées : son étiquette (on la touche pour la changer)
+// et « Appeler ». WhatsApp est dans la fiche. Toute la partie du haut ouvre la fiche.
 // ─────────────────────────────────────────────────────────────────────────
 
 /** Combiné plein (Appeler). */
@@ -63,7 +64,7 @@ export const dansCombien = (ymd: string) => {
   const n = ecart(ymd);
   return n < 2 ? "" : n < 14 ? `dans ${n} jours` : `dans ${Math.round(n / 7)} semaines`;
 };
-const ilya = (iso: string, now: number) => {
+export const ilya = (iso: string, now: number) => {
   const min = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
   if (!Number.isFinite(min)) return "";
   if (min < 1) return "à l'instant";
@@ -86,12 +87,12 @@ const Moment = ({ a }: { a: Appel }) => (
   <span className={a.quand === "retard" ? "rouge" : a.quand === "auj" ? "vert" : ""}>{a.quand === "retard" ? "En retard" : `${a.quand === "auj" ? "Aujourd'hui" : jourCourt(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}`}</span>
 );
 
-/** Le rond vert d'une ligne : il appelle, et ne fait que ça. */
+/** La case verte d'une carte : elle appelle, et ne fait que ça. */
 export const BoutonAppel = ({ a, nom }: { a: Appel; nom?: string }) => {
   const tel = telHref(a.l.phone);
   return tel ? (
-    <a href={tel} data-client={a.l.id} className="tel-quand auj vide" aria-label={`Appeler ${nom || a.l.name || "ce client"}`}>
-      <Combine taille={19} />
+    <a href={tel} data-client={a.l.id} className="tel-quand appel" aria-label={`Appeler ${nom || a.l.name || "ce client"}`}>
+      <Combine taille={17} /> Appeler
     </a>
   ) : null;
 };
@@ -112,46 +113,68 @@ export const HeureChantier = ({ heure }: { heure: string }) => <span className={
 /** « Klein ? » reste sur la même ligne (espace insécable du français). */
 const insecable = (t: ReactNode) => (typeof t === "string" ? t.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : t);
 
-/** Une ligne, la même dans tous les tableaux. */
-export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, haute, nonLu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactNode; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; haute?: boolean; nonLu?: boolean; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => (
-  <li className={`tel-l ${haute || texte ? "haute" : ""} ${nonLu ? "non-lu" : ""}`} {...reste}>
-    {onOuvrir && <button type="button" className="ouvre" onClick={onOuvrir} aria-label={`Ouvrir ${nom}`} />}
-    {gauche}
-    <div>
-      <b>{nom}</b>
-      {(etiquette || infos) && (
-        <p>
+/** La carte d'un client, la même dans tous les tableaux. `aller` : ce que fait le bouton à droite du nom ; `coin` le remplace. */
+export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, coin, aller = "Fiche", nonLu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactElement<{ onClick?: () => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; coin?: ReactNode; aller?: string; nonLu?: boolean; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
+  // Une bande de boutons seulement s'il y a quelque chose à y toucher ; sinon l'étiquette reste sous le nom.
+  const bande = !!droite || !!etiquette?.props.onClick;
+  return (
+    <li className={`tel-l ${nonLu ? "non-lu" : ""}`} {...reste}>
+      {onOuvrir && <button type="button" className="ouvre" onClick={onOuvrir} aria-label={`Ouvrir ${nom}`} />}
+      <div className="qui">
+        {gauche}
+        <div>
+          <b>{nom}</b>
+          {((!bande && etiquette) || infos) && (
+            <p>
+              {!bande && etiquette}
+              {infos && (typeof infos === "string" ? <span>{infos}</span> : infos)}
+            </p>
+          )}
+          {texte && <span className={`txt ${rouge ? "rouge" : ""}`}>{insecable(texte)}</span>}
+        </div>
+        {coin ?? (onOuvrir && (
+          <span aria-hidden className="tel-aller">
+            {aller} <ChevronRight size={15} strokeWidth={2.4} />
+          </span>
+        ))}
+      </div>
+      {bande && (
+        <div className="bande">
           {etiquette}
-          {infos && <span>{infos}</span>}
-        </p>
+          {droite}
+        </div>
       )}
-      {texte && <span className={`txt ${rouge ? "rouge" : ""}`}>{insecable(texte)}</span>}
-    </div>
-    {droite}
-  </li>
-);
+    </li>
+  );
+};
 
 /** Depuis quand l'étiquette n'a pas bougé : orange à 6 jours, rouge à 15 (même règle que le tableau de l'ordinateur). */
 const Depuis = ({ l }: { l: Lead }) => {
-  if (l.status === "nouveau_lead") return <>{ilya(l.createdAt, Date.now())}</>;
+  if (l.status === "nouveau_lead") return <em>{ilya(l.createdAt, Date.now())}</em>;
   const t = dateEtiquette(l);
   const j = Number.isFinite(t) ? Math.floor((Date.now() - t) / DAY) : 0;
   if (j < 1) return null;
   const n = ageLevel(l);
-  return <span className={n === "rouge" ? "rouge" : n === "orange" ? "orange" : ""}>depuis {j} j</span>;
+  return <em className={n === "rouge" ? "rouge" : n === "orange" ? "orange" : ""}>depuis {j} j</em>;
 };
 
 /** Un client de Pac Pac. Redessiné seulement si sa fiche change : la liste reste fluide. */
 export const LigneClient = memo(function LigneClient({ l, neuf = false, agenda, infos, texte, minute: _minute }: { l: Lead; neuf?: boolean; /** Planning : l'heure est à gauche. */ agenda?: boolean; infos?: string; texte?: string; /** Change chaque minute : l'heure d'un rappel vient de passer. */ minute?: number }) {
   const s = statusInfo(l.status);
   const a = { ...quandAppeler(l), neuf };
+  const bref = infos ? [l.city !== infos && l.city, infos].filter(Boolean).join(" · ") : enBref(l);
   return (
     <LigneTel
       data-client-ligne={l.id}
       nom={l.name || "Sans nom"}
-      etiquette={<EtiquetteTel texte={s.label} hex={s.hex} de={l.name} onClick={() => ouvrirFeuille("etiquette", l.id)} />}
-      infos={infos ?? (a.quand === "libre" || agenda || texte ? <Depuis l={l} /> : <Moment a={a} />)}
-      texte={texte}
+      etiquette={<EtiquetteTel texte={s.label} hex={s.hex} de={l.name} fleche onClick={() => ouvrirFeuille("etiquette", l.id)} />}
+      infos={
+        <>
+          {bref && <span>{bref}</span>}
+          <Depuis l={l} />
+        </>
+      }
+      texte={texte ?? (a.quand === "libre" || agenda ? undefined : <Moment a={a} />)}
       gauche={agenda && a.quand !== "libre" ? <HeureAppel a={a} /> : undefined}
       droite={estPerdu(l) && a.quand === "libre" ? null : <BoutonAppel a={a} />}
       onOuvrir={() => ouvrirClient(l.id)}
@@ -159,38 +182,29 @@ export const LigneClient = memo(function LigneClient({ l, neuf = false, agenda, 
   );
 });
 
-/** Le premier client à appeler, en grand : toucher n'importe où ouvre sa fiche, sauf l'étiquette et « Appeler ». */
-export const TeteClient = ({ a, note, infos }: { a: Appel; note?: string; /** Une ligne de plus : son chauffage, sa ville. */ infos?: string }) => {
+/** Le premier client à appeler, en grand : « Appeler », ou n'importe où ailleurs pour ouvrir sa fiche. */
+export const TeteClient = ({ a, note }: { a: Appel; note?: string }) => {
   const { l } = a;
   const nom = l.name || "Sans nom";
-  const s = statusInfo(l.status);
   const tel = telHref(l.phone);
   return (
     <>
       <button type="button" className="tel-partout" onClick={() => ouvrirClient(l.id)} aria-label={`Ouvrir ${nom}`} />
+      <p className="tel-premier">À appeler en premier</p>
       <h2 className={`tel-nom ${nom.length > 19 ? "long" : ""}`}>{nom}</h2>
-      <div className="tel-sous">
-        <EtiquetteTel texte={s.label} hex={s.hex} de={l.name} onClick={() => ouvrirFeuille("etiquette", l.id)} />
-        <span>{note ?? phraseAppel(a)}</span>
-      </div>
-      {infos && <p className="tel-sous infos">{infos}</p>}
+      <p className="tel-sous">{[enBref(l), note ?? phraseAppel(a)].filter(Boolean).join(" · ")}</p>
       <div className="tel-actions">
         {tel ? (
-          <a href={tel} data-client={l.id} className="tel-go">
-            <Combine taille={20} /> Appeler
+          <a href={tel} data-client={l.id} className="tel-go appel">
+            <Combine taille={19} /> Appeler
           </a>
         ) : (
           <button type="button" className="tel-go sans" onClick={() => ouvrirFeuille("dossier", l.id)}>
             Ajouter son numéro
           </button>
         )}
-        {aWhatsApp(l.phone) && (
-          <button type="button" aria-label="WhatsApp" className="tel-rond wa" onClick={() => ouvrirFeuille("ecrire", l.id)}>
-            <WhatsAppPlein taille={27} />
-          </button>
-        )}
-        <button type="button" className="tel-go sans" onClick={() => ouvrirClient(l.id)}>
-          Sa fiche
+        <button type="button" className="tel-go blanc" onClick={() => ouvrirClient(l.id)}>
+          <UserRound size={19} strokeWidth={2.1} /> Voir la fiche
         </button>
       </div>
     </>

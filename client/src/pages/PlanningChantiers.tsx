@@ -254,8 +254,8 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
     const lieu = (l: Lead) => [l.postalCode, l.city].filter(Boolean).join(" ");
     const yAller = (l: Lead) =>
       lieu(l) ? (
-        <a href={lienAller(lieu(l))} target="_blank" rel="noreferrer" aria-label={`Y aller : ${l.city || l.postalCode}`} className="tel-quand vide">
-          <MapPin size={20} strokeWidth={2.1} />
+        <a href={lienAller(lieu(l))} target="_blank" rel="noreferrer" aria-label={`Y aller : ${l.city || l.postalCode}`} className="tel-quand info">
+          <MapPin size={18} strokeWidth={2.1} /> Y aller
         </a>
       ) : null;
     const choixPoseur = poseurs.length > 1 && (
@@ -290,12 +290,13 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
                 rouge
                 gauche={<HeureChantier heure={ev.heure} />}
                 droite={yAller(ev.l)}
+                aller="Voir"
                 onOuvrir={() => setOuvert(ev.l.id)}
               />
             );
           })}
           {(loanParJour.get(iso) ?? []).map((p) => (
-            <LigneTel key={`loan-${p.ref}`} gauche={<HeureChantier heure="" />} nom={p.client} etiquette={<EtiquetteTel texte="Prévu" />} infos={[p.ville, p.poseur].filter(Boolean).join(", ")} onOuvrir={() => setPrevu(p)} />
+            <LigneTel key={`loan-${p.ref}`} gauche={<HeureChantier heure="" />} nom={p.client} etiquette={<EtiquetteTel texte="Prévu" />} infos={[p.ville, p.poseur].filter(Boolean).join(", ")} aller="Voir" onOuvrir={() => setPrevu(p)} />
           ))}
         </ul>
       </section>
@@ -354,6 +355,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
                           texte={manque || undefined}
                           rouge
                           droite={<BoutonAppel a={{ ...quandAppeler(l), quand: "libre" }} />}
+                          aller="Voir"
                           onOuvrir={() => setOuvert(l.id)}
                         />
                       );
@@ -383,6 +385,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, parti
                             <LogoGoogle taille={19} /> Demander
                           </a>
                         }
+                        aller="Voir"
                         onOuvrir={() => setOuvert(l.id)}
                       />
                     );

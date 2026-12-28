@@ -1610,3 +1610,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 81 tests ; 360, 390 sombre et 412 px ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur.
 - Maquettes A, B, C de la page d'accueil de l'appli envoyées à Jonas (boutons mieux séparés) : rien de codé, son choix d'abord.
 - Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-28 — Appli : carte client et fiche refaites d'après les maquettes de Jonas (préparé, pas en ligne)
+
+- Maquettes proposées, choix de Jonas : **A1** pour la liste, **F1** pour la fiche. Téléphone et tablette seulement. **Règle : pour un écran de l'appli, lui montrer des maquettes avant de coder.**
+- **Liste** (`components/appli/Morceaux.tsx`, `LigneTel`, donc tous les tableaux) : une carte blanche par client sur fond gris clair, son nom et le bouton « Fiche », puis un trait et deux cases séparées, l'étiquette et « Appeler ». WhatsApp n'est plus dans la liste. Premier client en grand : « Appeler » et « Voir la fiche ».
+- **Fiche** (`Fiche.tsx`) : une seule page, sans onglets. « Appeler » en grand, puis WhatsApp, Gmail, Rappel et Documents avec leurs logos en couleur (`Logos.tsx`, nouveau) ; ses infos ; les 2 derniers commentaires « entre nous », la conversation entière s'ouvre par-dessus ; le suivi.
+- `crm-telephone.css` : page gris clair (`--t-fond`), blocs blancs (`--t-case`), l'inverse dans les feuilles du bas. `teinte` (`lib/etiquetteTel.ts`) donne aussi la couleur en texte, toujours lisible.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; 360, 390 sombre, 412 px et iPad, 18 pages ; gestes, retours, étiquette, appel, commentaire, Gmail, avis Google ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas (avec la demande d'avis Google pour tous).
