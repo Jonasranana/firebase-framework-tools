@@ -1,7 +1,8 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlarmClock, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronRight, FileCheck, FileText, Hand, MessagesSquare, PhoneMissed, Star, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
 import { LogoGoogle } from "@/components/AvisGoogle";
+import { PlanningChantiers } from "@/pages/pagesAPart";
 import { WhatsAppPlein } from "@/components/appli/Morceaux";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
 import { ChoixAppel } from "@/components/AppelTel";
@@ -372,7 +373,13 @@ const Papiers = ({ lead, email }: { lead: Lead; email: string }) => (
   </div>
 );
 
-function Dossier({ lead, email }: { lead: Lead; email: string }) {
+function Dossier({ lead, email, ou }: { lead: Lead; email: string; /** La partie touchée dans la fiche : la feuille s'ouvre dessus. */ ou?: string }) {
+  const boite = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const e = ou && ou !== "Contact" && boite.current?.querySelector<HTMLElement>(`[data-ou="${ou}"]`);
+    const f = boite.current?.closest<HTMLElement>(".tel-feuille");
+    if (e && f) f.scrollTop = e.getBoundingClientRect().top - f.getBoundingClientRect().top - 24;
+  }, [ou]);
   const fermer = useFermerFeuille();
   const f = lead.fields;
   const profil = trancheInfo(f.tranche || String(reponsesFacebook(lead)["Revenus"] ?? ""))?.name.toLowerCase();
@@ -384,8 +391,8 @@ function Dossier({ lead, email }: { lead: Lead; email: string }) {
   const aller = (x: () => void) => (fermer(), x());
   return (
     <>
-      <div className="tel-champs" style={{ marginTop: 6 }}>
-        <h3 className="tel-section large">Contact</h3>
+      <div ref={boite} className="tel-champs" style={{ marginTop: 6 }}>
+        <h3 className="tel-section large" data-ou="Contact">Contact</h3>
         <Champ nom="Nom" valeur={lead.name} onSave={(name) => poser({ name })} />
         <Champ nom="Téléphone" clavier="tel" valeur={lead.phone ? formatPhone(lead.phone) : ""} onSave={(v) => poser({ phone: telValide(v) ?? v })} />
         <div className="large">
@@ -393,13 +400,13 @@ function Dossier({ lead, email }: { lead: Lead; email: string }) {
         </div>
         <Champ nom="Code postal" clavier="numeric" valeur={lead.postalCode} onSave={(postalCode) => poser({ postalCode })} />
         <Champ nom="Ville" valeur={lead.city} onSave={(city) => poser({ city })} />
-        <h3 className="tel-section large">Maison</h3>
+        <h3 className="tel-section large" data-ou="Maison">Maison</h3>
         <Champ nom="Chauffage" valeur={f.chauffageSite || chauffageDe(lead)} onSave={(v) => poser({ "fields.chauffageSite": v })} />
         <Champ nom="Surface (m²)" clavier="numeric" valeur={f.surface ?? ""} onSave={(v) => poser({ "fields.surface": v })} />
-        <h3 className="tel-section large">Revenus</h3>
+        <h3 className="tel-section large" data-ou="Revenus">Revenus</h3>
         <Champ nom="Personnes au foyer" clavier="numeric" valeur={f.foyerSite ?? ""} onSave={(v) => poser({ "fields.foyerSite": v })} />
         <Choix nom="Revenus" valeur={revenus} options={[{ k: "", t: "À demander" }, ...REVENUS]} onSave={(v) => poser({ "fields.tranche": v })} />
-        <h3 className="tel-section large">Suivi</h3>
+        <h3 className="tel-section large" data-ou="Suivi">Suivi</h3>
         <Choix nom="Suivi par" valeur={f[ATTRIBUE_KEY] ?? ""} options={[{ k: "", t: "Personne" }, ...equipe().map((o) => ({ k: o.key, t: o.label }))]} onSave={(v) => poser({ [`fields.${ATTRIBUE_KEY}`]: v })} />
         {groupes.length > 1 && <Choix nom="Groupe" valeur={(groupes.find((g) => g.id === lead.group) ?? groupes[0]).id} options={groupes.map((g) => ({ k: g.id, t: nomCourt(g.title) }))} onSave={(v) => void faire(changerGroupe(lead, groupes, v, email))} />}
         {col && <Choix nom="Étape" valeur={f[col.key] ?? ""} options={[{ k: "", t: "Pas d'étape" }, ...etapeOptions(col).map((o) => ({ k: o.key, t: nomCourt(o.label) }))]} onSave={(v) => void faire(changerEtape(lead, col, v, email))} />}
@@ -422,7 +429,7 @@ function Dossier({ lead, email }: { lead: Lead; email: string }) {
   );
 }
 
-const TITRES = { etiquette: "", rappel: "Quand rappeler", dossier: "Les infos de", documents: "Documents de", ecrire: "Écrire à", apres: "Alors, avec" };
+const TITRES = { etiquette: "", rappel: "Quand rappeler", dossier: "Les infos de", chantier: "", documents: "Documents de", ecrire: "Écrire à", apres: "Alors, avec" };
 
 /** Posé une fois dans l'appli (AppliTelephone). */
 export default function FeuillesTel({ email }: { email: string }) {
@@ -441,11 +448,18 @@ export default function FeuillesTel({ email }: { email: string }) {
   const titre = `${TITRES[k]} ${prenomDe(lead)}${k === "rappel" || k === "apres" ? " ?" : ""}`;
   const props = { lead, email };
   if (feuille.k === "etiquette") return feuille.ancre ? <MenuEtiquette {...props} ancre={feuille.ancre} onFermer={() => majTel({ feuille: null })} /> : null;
+  // Pré-visite et pose : la même feuille que dans Planning.
+  if (feuille.k === "chantier")
+    return (
+      <Suspense fallback={null}>
+        <PlanningChantiers email={email} onOpenLead={(id) => ouvrirClient(id)} depart={{ id: lead.id }} onFermer={() => majTel({ feuille: null })} />
+      </Suspense>
+    );
   return (
     <FeuilleBas key={`${feuille.k}-${feuille.id}`} titre={titre} sousTitre={feuille.k === "ecrire" ? "WhatsApp s'ouvre, le mot est déjà écrit." : undefined} onFermer={() => majTel({ feuille: null })}>
       {feuille.k === "rappel" && <Rappel {...props} />}
       {feuille.k === "apres" && <ApresAppel {...props} onQuand={() => setQuand(true)} />}
-      {feuille.k === "dossier" && <Dossier {...props} />}
+      {feuille.k === "dossier" && <Dossier {...props} ou={feuille.ou} />}
       {feuille.k === "documents" && <Papiers {...props} />}
       {feuille.k === "ecrire" && <Ecrire {...props} />}
     </FeuilleBas>

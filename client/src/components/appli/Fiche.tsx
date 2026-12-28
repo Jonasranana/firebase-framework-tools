@@ -5,11 +5,11 @@ import AvisGoogle from "@/components/AvisGoogle";
 import Fil, { auteurDe, couleurDe, extraitDe, messagesDe } from "@/components/appli/Fil";
 import { LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } from "@/components/appli/Logos";
 import { Combine, EtiquetteTel, ilya, jourLong } from "@/components/appli/Morceaux";
-import { LEADS_BOARD_ID, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
+import { LEADS_BOARD_ID, NEWS_VIEWERS, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { chauffageDe, logementDe, surfaceDe } from "@/lib/essentielClient";
 import { pasAvant } from "@/lib/rappel";
 import { couleurTel, nomCourt } from "@/lib/etiquetteTel";
-import { groupesDe, ouvrirClient } from "@/lib/ficheClient";
+import { groupesDe, ouvrirClient, type DemandeClient } from "@/lib/ficheClient";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
 import { noterMot } from "@/components/appli/actions";
 import { aAccueillir, aWhatsApp, lienMot, motsPour } from "@/lib/motsWhatsApp";
@@ -102,12 +102,12 @@ function Conversation({ lead, email, ecrire, onFermer }: { lead: Lead; email: st
   );
 }
 
-export default function FicheTel({ lead, email, commentaires, demande, onFermer }: { lead: Lead; email: string; /** Ouverte sur les commentaires (notification, bulle). */ commentaires?: boolean; /** Change à chaque ouverture demandée. */ demande?: unknown; onFermer: () => void }) {
+export default function FicheTel({ lead, email, commentaires, demande, onFermer }: { lead: Lead; email: string; /** Ouverte sur les commentaires (notification, bulle). */ commentaires?: boolean; /** Change à chaque ouverture demandée. */ demande?: DemandeClient | null; onFermer: () => void }) {
   const { part, fermer } = useSortie(onFermer, 210);
   useRetour(true, fermer);
   const [fil, setFil] = useState<"" | "lire" | "ecrire">("");
   // Après la fiche, jamais en même temps : « retour » ferme d'abord la conversation, puis la fiche.
-  useLayoutEffect(() => setFil(commentaires ? "lire" : ""), [demande]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => setFil(!commentaires ? "" : demande?.ecrire ? "ecrire" : "lire"), [demande]); // eslint-disable-line react-hooks/exhaustive-deps
   // Le mail reçu est affiché ici : le repère « Réponse » disparaît du tableau.
   useEffect(() => {
     if (lead.mailNonLu) patchLead(lead.id, email, { mailNonLu: false }).catch(() => {});
@@ -122,7 +122,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
   const accueil = aAccueillir(lead) ? motsPour(lead, email).find((m) => m.k === "bienvenue") : undefined;
   const groupes = groupesDe(lead.board || LEADS_BOARD_ID);
   const groupe = groupes.find((g) => g.id === lead.group);
-  const corriger = () => ouvrirFeuille("dossier", lead.id);
+  const corriger = (ou?: string) => ouvrirFeuille("dossier", lead.id, undefined, ou);
   const contact: Info[] = [
     ["Téléphone", lead.phone && formatPhone(lead.phone)],
     ["Gmail", lead.email],
@@ -174,7 +174,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                   <Combine taille={20} /> Appeler
                 </a>
               ) : (
-                <button type="button" className="tel-go numero" onClick={corriger}>
+                <button type="button" className="tel-go numero" onClick={() => corriger("Contact")}>
                   Ajouter son numéro
                 </button>
               )}
@@ -218,14 +218,14 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
             <section className="tel-bloc">
               <h2>
                 <span>Ses infos</span>
-                <button type="button" onClick={corriger} className="tel-modifier">
+                <button type="button" onClick={() => corriger()} className="tel-modifier">
                   <Pencil size={15} strokeWidth={2.2} /> Modifier
                 </button>
               </h2>
-              <Theme nom="Contact" icone={<Phone />} infos={contact} onClick={corriger} />
-              <Theme nom="Maison" icone={<House />} infos={maison} onClick={corriger} />
-              <Theme nom="Revenus" icone={<Wallet />} infos={revenus} onClick={corriger} />
-              <Theme nom="Chantier" icone={<Wrench />} infos={chantier} onClick={() => ouvrirClient(lead.id, { complete: true })} />
+              <Theme nom="Contact" icone={<Phone />} infos={contact} onClick={() => corriger("Contact")} />
+              <Theme nom="Maison" icone={<House />} infos={maison} onClick={() => corriger("Maison")} />
+              <Theme nom="Revenus" icone={<Wallet />} infos={revenus} onClick={() => corriger("Revenus")} />
+              <Theme nom="Chantier" icone={<Wrench />} infos={chantier} onClick={() => (NEWS_VIEWERS.includes(email.toLowerCase()) ? ouvrirFeuille("chantier", lead.id) : ouvrirClient(lead.id, { complete: true }))} />
             </section>
             <section className="tel-bloc" data-commentaires="">
               <h2>
@@ -267,7 +267,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
               <h2>
                 <span>Suivi</span>
               </h2>
-              <Bloc infos={suivi} onClick={corriger} />
+              <Bloc infos={suivi} onClick={() => corriger("Suivi")} />
               {/* Leads du robot d'appel : l'enregistrement (functions/appelsRobot.js). */}
               {/^https:\/\//.test(f.r_ecouter ?? "") && (
                 <a href={f.r_ecouter} target="_blank" rel="noreferrer" data-ecouter="" className="tel-rang">

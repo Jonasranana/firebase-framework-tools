@@ -1,5 +1,5 @@
 import { tableauxEnFiches } from "@/lib/tableauxTel";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AlarmClock, ChevronLeft, ClipboardCheck, MessageSquarePlus, UserPlus } from "lucide-react";
 import "@/crm-telephone.css";
 import AppelTel from "@/components/AppelTel";
@@ -12,15 +12,16 @@ import MenuTel from "@/components/appli/Menu";
 import NotifsTel from "@/components/appli/Notifs";
 import { BoutonChercher, Recherche } from "@/components/appli/Chercher";
 import type { AdminPage } from "@/pages/AdminShell";
-import type { Lead } from "@/lib/crm";
-import { openNotifTarget, useNotifs } from "@/lib/crmNotifs";
+import { aParis, type Lead } from "@/lib/crm";
+import { openNotifTarget, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 import { estPacPac, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 import type { Theme } from "@/lib/crmTheme";
 import { useApresAppel } from "@/lib/apresAppel";
 import { teinte } from "@/lib/etiquetteTel";
 import { ouvrirClient } from "@/lib/ficheClient";
+import { dateOfYmd, ymdOf } from "@/lib/rappel";
 import { repos } from "@/lib/pageAPart";
-import { changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, retourMenu, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
+import { changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, reculer, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Le CRM sur téléphone et tablette, comme une vraie appli. Une barre en bas, la même partout : Clients, Planning,
@@ -30,6 +31,12 @@ import { changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, retou
 //  - autres pages : le haut simple d'ici, avec le nom de la page et le retour au menu ;
 //  - Notifs et Menu : par-dessus la page, qui reste à sa place derrière.
 // ─────────────────────────────────────────────────────────────────────────
+
+type Lieu = { page: AdminPage; item: SideItem | null; onglet: OngletTel; couche: "" | "notifs" | "menu" };
+const ACCUEIL: Lieu = { page: "leads", item: null, onglet: "liste", couche: "" };
+const cleDe = (l: Lieu) => l.couche || (estPacPac(l.page, l.item) ? l.onglet : `${l.page}|${l.item?.id ?? ""}`);
+/** Un écran derrière : le bouton retour du téléphone y ramène. */
+const RetourTel = () => (useRetour(true, reculer), null);
 
 export default function AppliTelephone({
   email,
@@ -87,16 +94,14 @@ export default function AppliTelephone({
   const onglet = useTel((e) => e.onglet);
   const sansHaut = useTel((e) => e.pages === 0);
   const { unread } = useNotifs();
-  const [couche, setCouche] = useState<"" | "notifs" | "menu">("");
   const [place, setPlace] = useState<HTMLElement | null>(null);
   const [action, setAction] = useState<"" | "ajouter" | "commentaire" | "rappel">("");
 
-  useEffect(() => setCouche(""), [page, activeItem?.id]);
-  useEffect(() => {
-    const f = () => setCouche("menu");
-    window.addEventListener("tel-menu", f);
-    return () => window.removeEventListener("tel-menu", f);
-  }, []);
+  // Notifs et Menu sont posés sur une page : elle change, ils se ferment.
+  const dessous = `${page}|${activeItem?.id ?? ""}`;
+  const [pose, setPose] = useState<{ k: "" | "notifs" | "menu"; sur: string }>({ k: "", sur: "" });
+  const couche = pose.sur === dessous ? pose.k : "";
+  const setCouche = (k: "" | "notifs" | "menu") => setPose({ k, sur: dessous });
   // Le planning est un écran de l'appli (rappels et chantiers ensemble) : la page de l'ordinateur y mène.
   useEffect(() => {
     if (page !== "planning") return;
@@ -128,6 +133,47 @@ export default function AppliTelephone({
     majTel({ onglet: o });
     aller("leads");
   };
+
+  // ── « Retour » ramène toujours à l'écran d'où l'on vient, avec la flèche du haut ou le retour du téléphone (Jonas,
+  // 28/12). Chaque écran ouvert se range derrière le précédent ; la barre du bas, elle, revient à un écran déjà ouvert. ──
+  const ici: Lieu = { page, item: activeItem, onglet: surClients ? onglet : "liste", couche };
+  const [pile, setPile] = useState<Lieu[]>([]);
+  const pileRef = useRef(pile);
+  const poserPile = (p: Lieu[]) => setPile((pileRef.current = p));
+  const avant = useRef<Lieu | null>(null);
+  const sens = useRef({ k: "", vers: "" });
+  useLayoutEffect(() => {
+    if (page === "planning") return; // aussitôt remplacé par l'écran Planning
+    const de = avant.current;
+    const { k, vers } = sens.current;
+    avant.current = ici;
+    sens.current = { k: "", vers: "" };
+    const cle = cleDe(ici);
+    if (!de) return void (cle !== cleDe(ACCUEIL) && poserPile([ACCUEIL]));
+    if (vers === cle && k === "retour") return;
+    if (vers === cle && k === "barre") {
+      if (cle === cleDe(ACCUEIL)) return poserPile([]);
+      const i = pileRef.current.findIndex((l) => cleDe(l) === cle);
+      if (i >= 0) return poserPile(pileRef.current.slice(0, i));
+    }
+    poserPile([...pileRef.current, de].slice(-12));
+  }, [cleDe(ici)]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => majTel({ recul: pile.length }), [pile.length]);
+  const enArriere = useRef(() => {});
+  enArriere.current = () => {
+    const l = pileRef.current[pileRef.current.length - 1] ?? ACCUEIL;
+    poserPile(pileRef.current.slice(0, -1));
+    sens.current = { k: "retour", vers: cleDe(l) };
+    if (l.page === "leads" && !l.item) majTel({ onglet: l.onglet });
+    if (l.page !== page || (l.item?.id ?? "") !== (activeItem?.id ?? "")) onNavigate(l.page, l.item ?? undefined);
+    setPose({ k: l.couche, sur: `${l.page}|${l.item?.id ?? ""}` });
+  };
+  useEffect(() => {
+    const f = () => enArriere.current();
+    window.addEventListener("tel-reculer", f);
+    return () => window.removeEventListener("tel-reculer", f);
+  }, []);
+  const parLaBarre = (l: Partial<Lieu>) => (sens.current = { k: "barre", vers: cleDe({ ...ACCUEIL, ...l }) });
   // Revenu après plus de deux heures : l'appli se rouvre sur les nouveaux leads, sauf si on était en train de faire quelque chose.
   const libre = useRef(false);
   libre.current = surClients && !couche && !action;
@@ -135,22 +181,36 @@ export default function AppliTelephone({
     let parti = 0;
     const f = () => {
       if (document.visibilityState === "hidden") return void (parti = Date.now());
-      if (parti && Date.now() - parti > 7200000 && libre.current && !document.querySelector(".tel-couche, .tel-feuille, [role=dialog]")) majTel({ onglet: "liste", groupe: "*" });
+      if (parti && Date.now() - parti > 7200000 && libre.current && !document.querySelector(".tel-couche, .tel-feuille, [role=dialog]")) {
+        parLaBarre({});
+        majTel({ onglet: "liste", groupe: "*" });
+      }
       parti = 0;
     };
     document.addEventListener("visibilitychange", f);
     return () => document.removeEventListener("visibilitychange", f);
   }, []);
-  // « Retour » du téléphone : l'écran du dessus se ferme, puis on revient aux clients.
-  useRetour(!surListe, () => clients("liste"));
-  useRetour(!!couche, () => setCouche(""));
 
   const actif: EcranTel = couche || (surPlanning ? "planning" : surListe ? "clients" : "menu");
   const choisir = (e: EcranTel) => {
-    if (e === actif && (e === "clients" || e === "planning")) return majTel({ haut: lireTel().haut + 1 });
-    if (e === "clients") return clients("liste");
-    if (e === "planning") return clients("agenda");
-    setCouche(couche === e ? "" : e);
+    if (e === actif && (e === "clients" || e === "planning")) {
+      if (e === "clients") poserPile([]);
+      return majTel({ haut: lireTel().haut + 1 });
+    }
+    if (e === "clients") return parLaBarre({}), clients("liste");
+    if (e === "planning") return parLaBarre({ onglet: "agenda" }), clients("agenda");
+    if (couche === e) return enArriere.current();
+    parLaBarre({ couche: e });
+    setCouche(e);
+  };
+
+  // « Demain : 2 poses » : le planning s'ouvre sur ce jour-là.
+  const voirPlanning = (n: CrmNotif) => {
+    const j = dateOfYmd(ymdOf(aParis(n.at)));
+    j.setDate(j.getDate() + 1);
+    setCouche("");
+    majTel({ planning: "rappels", jour: ymdOf(j) });
+    clients("agenda");
   };
 
   return (
@@ -158,8 +218,8 @@ export default function AppliTelephone({
       {sansHaut && (
         <header className="tel-haut tel-haut-page">
           <div className="tel-titre">
-            {!surListe && !surPlanning && (
-              <button type="button" onClick={retourMenu} aria-label="Retour" className="tel-retour">
+            {pile.length > 0 && (
+              <button type="button" onClick={reculer} aria-label="Retour" className="tel-retour">
                 <ChevronLeft size={27} strokeWidth={2.2} />
               </button>
             )}
@@ -178,7 +238,7 @@ export default function AppliTelephone({
       {couche && (
         <div className="fixed inset-0 z-40">
           {couche === "notifs" ? (
-            <NotifsTel email={email} onOuvrir={(n) => openNotifTarget(n, () => (setCouche(""), majTel({ planning: "rappels" }), clients("agenda")))} />
+            <NotifsTel email={email} onOuvrir={(n) => openNotifTarget(n, () => voirPlanning(n))} />
           ) : (
             <MenuTel email={email} userName={userName} config={config} theme={theme} basculerTheme={basculerTheme} aller={aller} onSignOut={onSignOut} actif={activeItem?.id ?? page} />
           )}
@@ -199,9 +259,12 @@ export default function AppliTelephone({
       )}
       {(action === "commentaire" || action === "rappel") && (
         <FeuilleBas haute sansTitre titre={action === "rappel" ? "Rappeler quel client ?" : "Écrire à propos de qui ?"} onFermer={() => setAction("")}>
-          <Recherche email={email} question={action === "rappel" ? "Rappeler quel client ?" : "Écrire à propos de qui ?"} onChoisir={(l: Lead) => (action === "rappel" ? ouvrirFeuille("rappel", l.id) : ouvrirClient(l.id))} />
+          <Recherche email={email} question={action === "rappel" ? "Rappeler quel client ?" : "Écrire à propos de qui ?"} onChoisir={(l: Lead) => (action === "rappel" ? ouvrirFeuille("rappel", l.id) : ouvrirClient(l.id, { bulle: true, ecrire: true }))} />
         </FeuilleBas>
       )}
+      {pile.map((_, i) => (
+        <RetourTel key={i} />
+      ))}
       <FeuillesTel email={email} />
       <AppelTel onMessage={dire} />
       <MessageTel />

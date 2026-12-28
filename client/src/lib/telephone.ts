@@ -39,7 +39,7 @@ export const poserEcran = (largeur: "ordi" | "appli") => {
 // ── Petit magasin commun à tous les écrans de l'appli ──
 export type OngletTel = "liste" | "agenda";
 /** Feuille du bas ouverte pour un client : son étiquette, son rappel, son dossier, un mot WhatsApp, ou le résultat d'un appel. */
-export type FeuilleTel = { k: "etiquette" | "rappel" | "dossier" | "ecrire" | "apres" | "documents"; id: string; /** Étiquette : le bouton touché, pour ouvrir la petite liste juste dessous. */ ancre?: { left: number; top: number; bottom: number; width: number } };
+export type FeuilleTel = { k: "etiquette" | "rappel" | "dossier" | "chantier" | "ecrire" | "apres" | "documents"; id: string; /** Dossier : la partie à montrer (« Maison », « Suivi »…). */ ou?: string; /** Étiquette : le bouton touché, pour ouvrir la petite liste juste dessous. */ ancre?: { left: number; top: number; bottom: number; width: number } };
 type Etat = {
   onglet: OngletTel;
   /** « + » → « Un client ». */
@@ -54,11 +54,15 @@ type Etat = {
   clientsDe: string;
   /** Onglet du planning : « Ma journée » (rappels), à relancer, à organiser. */
   planning: string;
+  /** Jour demandé au planning (notification « Demain : 2 poses »). */
+  jour: string;
+  /** Combien d'écrans avant celui-ci : la flèche « retour » s'affiche dès qu'il y en a un. */
+  recul: number;
   feuille: FeuilleTel | null;
   /** Petit message en bas de l'écran, avec « Annuler » si on peut revenir en arrière. */
   message: { t: string; annuler?: () => void } | null;
 };
-let etat: Etat = { onglet: "liste", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", feuille: null, message: null };
+let etat: Etat = { onglet: "liste", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", recul: 0, feuille: null, message: null };
 const abonnes = new Set<() => void>();
 export const majTel = (p: Partial<Etat>) => {
   if ((Object.keys(p) as (keyof Etat)[]).every((k) => etat[k] === p[k])) return;
@@ -73,13 +77,13 @@ const abonner = (f: () => void) => {
 /** Une seule valeur de l'appli : l'écran ne se redessine que si elle change (ouvrir une feuille ne redessine plus les listes). */
 export const useTel = <T,>(lire: (e: Etat) => T): T => useSyncExternalStore(abonner, () => lire(etat));
 
-export const ouvrirFeuille = (k: FeuilleTel["k"], id: string, bouton?: Element) => {
+export const ouvrirFeuille = (k: FeuilleTel["k"], id: string, bouton?: Element, ou?: string) => {
   const r = bouton?.getBoundingClientRect();
-  majTel({ feuille: { k, id, ancre: r && { left: r.left, top: r.top, bottom: r.bottom, width: r.width } }, message: null });
+  majTel({ feuille: { k, id, ou, ancre: r && { left: r.left, top: r.top, bottom: r.bottom, width: r.width } }, message: null });
 };
 export const dire = (t: string, annuler?: () => void) => majTel({ message: { t, annuler } });
-/** Page ouverte depuis le menu : sa flèche « retour » y revient (écouté par AppliTelephone). */
-export const retourMenu = () => window.dispatchEvent(new Event("tel-menu"));
+/** La flèche « retour » : l'écran d'où l'on vient, comme le bouton retour du téléphone (écouté par AppliTelephone). */
+export const reculer = () => window.dispatchEvent(new Event("tel-reculer"));
 /** Petite vibration au toucher (Android ; sans effet sur iPhone). */
 export const vibrer = (n = 8) => {
   try {
