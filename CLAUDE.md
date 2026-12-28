@@ -1646,9 +1646,18 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Statut : « go mets en ligne l'article et la correction » de Jonas du 28/12, PR 598, version `ac5d8cd`, déploiement n° 717 réussi, contrôlé sur le vrai site (téléphone et ordinateur).
 - Même jour, demande de Jonas : photo de couverture remplacée par la photo Pexels « pompe à chaleur au jardin » déjà utilisée sur /pac (libre de droits, « Photo d'illustration »). **Pour les prochains articles : pas de photo de chantier envoyée par l'équipe, prendre une belle photo libre de droits.**
 
-### 2026-12-28 — Appli : noms des groupes comme avant, groupes à la suite, barre collée en bas (préparé, pas en ligne)
+### 2026-12-28 — Appli : noms des groupes comme avant, groupes à la suite, barre collée en bas
 
 - Retours de Jonas après la mise en ligne du modèle P1. **Clients** (`MobileLeads.tsx`, `Pages.tsx`) : les noms des groupes de nouveau en grand sur une seule ligne, tout en haut (les deux rangées de boutons sont retirées, refusées). Dessous, les groupes l'un sous l'autre dans le même ordre : Nouveaux leads, Anciens clients LED… (le nom du groupe reste en haut pendant qu'on le lit). Plus de « Pas encore appelés / Déjà appelés » : **l'ordre des appels est dans Planning, pas dans Clients**.
 - **Barre du bas** (`Barre.tsx`, `crm-telephone.css`) : collée en bas, sur toute la largeur, pleine, **plus flottante**.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; ordre des 14 groupes identique en haut et dans la liste (360, 390 sombre, 412 px, iPad) ; gestes, 18 pages, accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Mets en ligne » de Jonas du 28/12, PR 601, version `0e5fd23`, déploiement n° 720 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Appli : heure de Paris, onglet qui suit la lecture, fiche avec des titres (préparé, pas en ligne)
+
+- Demandes de Jonas. **« + » → Commentaire ou Rappel** (`Chercher.tsx`, `question`) : « Écrire à propos de qui ? » et « Rappeler quel client ? » étaient cachés par la case de recherche ; la question est maintenant posée au-dessus et reste visible en défilant.
+- **Fiche** (`Fiche.tsx`, `Theme`) : « Ses infos » rangées sous quatre titres, Contact, Maison (avec le logement), Revenus (personnes, profil d'aides, revenu fiscal) et Chantier (pré-visite, pose). Mêmes titres dans « Modifier » (`Feuilles.tsx`).
+- **Clients** (`Pages.tsx`, `onLire` ; `MobileLeads.tsx`) : en descendant, le grand nom du haut suit le groupe qu'on lit ; glisser ou toucher la flèche part de ce groupe ; toucher le nom ramène à son début.
+- **Heure de Paris** (`aParis` dans `lib/crm.ts`, seule règle, à utiliser au lieu de `new Date()` pour lire l'heure ou le jour) : rappels, retards, trait rouge, commentaires, notifications, calendrier, choix d'un rappel, aussi sur ordinateur. Fichier d'agenda (`lib/ics.ts`) écrit en temps universel : l'alarme sonne à la bonne heure à l'étranger.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; téléphones réglés sur Jérusalem, Paris et New York (même heure affichée) ; 360 sombre, 390, 412 px, iPad, gestes, 18 pages ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : en attente du go de Jonas.

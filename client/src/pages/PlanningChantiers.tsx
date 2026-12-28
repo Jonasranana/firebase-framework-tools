@@ -6,7 +6,7 @@ import { BoutonAppel, Combine, EtiquetteTel, LigneTel, jourLong } from "@/compon
 import { ChevronLeft, ChevronRight, ChevronDown, Check, X, Phone, ExternalLink, Search, Wrench, Send, Banknote, Flag, HardHat, Clock, Hourglass, CheckCircle2, HelpCircle, AlertTriangle, CalendarCheck, Plus, PenLine, type LucideIcon } from "lucide-react";
 import { useLeads } from "@/lib/crmStore";
 import { crmFirestore } from "@/lib/crmDb";
-import { TOTALS_VIEWERS, type Lead } from "@/lib/crm";
+import { aParis, TOTALS_VIEWERS, type Lead } from "@/lib/crm";
 import { POSEUR } from "@/lib/crmColumns";
 import { useColumnsConfig } from "@/lib/crmColumnsConfig";
 import { baremeOf, ceeSeule, mprRecue, isSigne, moisSigne, peutPoser } from "@/lib/chantiers";
@@ -30,7 +30,7 @@ import type { PrevuLoan } from "@/lib/tourneesLoan";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const todayIso = () => isoOf(new Date());
+const todayIso = () => isoOf(aParis());
 const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T12:00:00`);
   d.setDate(d.getDate() + n);

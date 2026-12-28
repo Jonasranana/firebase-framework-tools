@@ -243,13 +243,32 @@ export function formatPhone(raw: string): string {
 }
 
 // ── Dates ──────────────────────────────────────────────────────────────────
+const FMT_PARIS = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+/**
+ * L'heure qu'il est à Paris, même si l'appareil est réglé sur un autre pays (Jonas, 28/12) : une date dont getHours(),
+ * getDate()… donnent l'heure et le jour de Paris. Pour lire ou comparer avec les rappels, jamais pour enregistrer un moment.
+ */
+const ecartsParis = new Map<number, number>(); // l'écart ne change qu'à un quart d'heure rond : calculé une fois par quart
+export const aParis = (quand: number | string | Date = Date.now()) => {
+  const t = new Date(quand).getTime();
+  if (isNaN(t)) return new Date(NaN);
+  const quart = Math.floor(t / 900000);
+  let e = ecartsParis.get(quart);
+  if (e === undefined) {
+    const p = Object.fromEntries(FMT_PARIS.formatToParts(quart * 900000).map((x) => [x.type, Number(x.value)]));
+    e = new Date(p.year, p.month - 1, p.day, p.hour, p.minute).getTime() - quart * 900000;
+    ecartsParis.set(quart, e);
+  }
+  return new Date(t + e);
+};
+
 export const todayYmd = () => {
-  const d = new Date();
+  const d = aParis();
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-const FMT_COURT = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short" });
+const FMT_COURT = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short", timeZone: "Europe/Paris" });
 export function formatShortDate(iso: string): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -262,6 +281,7 @@ export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return iso;
   return d.toLocaleString("fr-FR", {
+    timeZone: "Europe/Paris",
     day: "2-digit",
     month: "short",
     hour: "2-digit",

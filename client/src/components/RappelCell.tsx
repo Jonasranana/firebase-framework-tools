@@ -1,3 +1,4 @@
+import { aParis } from "@/lib/crm";
 import { useEffect, useState } from "react";
 import { fr } from "date-fns/locale";
 import { BellRing, X } from "lucide-react";
@@ -30,13 +31,13 @@ export function RappelPicker({
   const [open, setOpen] = useState(false);
   const [d, setD] = useState<Date | undefined>(date ? dateOfYmd(date) : undefined);
   const [t, setT] = useState(time || "");
-  const [month, setMonth] = useState<Date>(date ? dateOfYmd(date) : new Date());
+  const [month, setMonth] = useState<Date>(date ? dateOfYmd(date) : aParis());
 
   useEffect(() => {
     if (open) {
       setD(date ? dateOfYmd(date) : undefined);
       setT(time || "");
-      setMonth(date ? dateOfYmd(date) : new Date());
+      setMonth(date ? dateOfYmd(date) : aParis());
     }
   }, [open, date, time]);
 
@@ -45,12 +46,12 @@ export function RappelPicker({
     setMonth(x);
   };
   const day = (n: number) => {
-    const x = new Date();
+    const x = aParis();
     x.setDate(x.getDate() + n);
     return x;
   };
   const nextMonday = () => {
-    const x = new Date();
+    const x = aParis();
     x.setDate(x.getDate() + ((8 - x.getDay()) % 7 || 7));
     return x;
   };
@@ -114,7 +115,7 @@ export function RappelPicker({
           onSelect={(x) => x && pick(x)}
           month={month}
           onMonthChange={setMonth}
-          disabled={{ before: new Date(new Date().setHours(0, 0, 0, 0)) }}
+          disabled={{ before: new Date(aParis().setHours(0, 0, 0, 0)) }}
           className="p-1 bg-white text-gray-900"
         />
         <div className="border-t border-gray-100 pt-2">

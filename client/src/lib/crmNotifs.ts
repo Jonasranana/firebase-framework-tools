@@ -1,3 +1,4 @@
+import { aParis } from "@/lib/crm";
 import { pastille } from "@/lib/appliIos";
 import { chargerFonctions } from "@/lib/demo";
 import { ouvrirClient } from "@/lib/ficheClient";
@@ -85,10 +86,11 @@ export function useNotifs() {
 export function notifTime(iso: string) {
   const d = new Date(iso);
   const min = Math.round((Date.now() - d.getTime()) / 60000);
-  const heure = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const jour = d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
-  const today = new Date().toDateString() === d.toDateString();
-  const hier = new Date(Date.now() - 86400000).toDateString() === d.toDateString();
+  const p = aParis(iso);
+  const heure = p.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const jour = p.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+  const today = aParis().toDateString() === p.toDateString();
+  const hier = aParis(Date.now() - 86400000).toDateString() === p.toDateString();
   const rel = min < 1 ? "à l'instant" : min < 60 ? `il y a ${min} min` : min < 24 * 60 ? `il y a ${Math.floor(min / 60)} h` : "";
   return today ? `${rel} · ${heure}` : hier ? `hier · ${heure}` : `${jour} · ${heure}`;
 }

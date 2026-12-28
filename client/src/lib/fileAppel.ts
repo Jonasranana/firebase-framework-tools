@@ -1,4 +1,4 @@
-import { statusInfo, type Lead } from "@/lib/crm";
+import { aParis, statusInfo, type Lead } from "@/lib/crm";
 import { ATTRIBUE, ATTRIBUE_KEY, LEAD_COLUMNS } from "@/lib/crmColumns";
 import { DEMO } from "@/lib/demo";
 import { noteLead } from "@/lib/noteLead";
@@ -81,7 +81,7 @@ export function quandAppeler(l: Lead, now = Date.now()): Appel {
   const ymd = String(l.rappelLe || "").slice(0, 10);
   const heure = l.fields[RAPPEL_HEURE_KEY] ?? "";
   if (!ymd) return { l, quand: "libre", ymd: "", heure: "", neuf: false };
-  const d = new Date(now);
+  const d = aParis(now);
   const auj = ymdOf(d);
   const quand: Quand = ymd < auj || (ymd === auj && !!heure && heure <= heureDe(d)) ? "retard" : ymd === auj ? "auj" : "plus";
   return { l, quand, ymd, heure, neuf: false };
@@ -112,8 +112,8 @@ export function fileAppel(tous: Lead[], now: number, qui = ""): FileAppel {
   const maintenant: (Appel & { rang: number })[] = [];
   const ensuite: (Appel & { rang: number; note: number })[] = [];
   const plusTard: Appel[] = [];
-  const auj = ymdOf(new Date(now));
-  const vieux = ymdOf(new Date(now - 14 * J));
+  const auj = ymdOf(aParis(now));
+  const vieux = ymdOf(aParis(now - 14 * J));
   for (const l of tous) {
     if (l.deletedAt || estPerdu(l) || (qui && quiAppelle(l, now) !== qui)) continue;
     const a = quandAppeler(l, now);
@@ -122,7 +122,7 @@ export function fileAppel(tous: Lead[], now: number, qui = ""): FileAppel {
       // Rappel oublié depuis plus de 14 jours : dans « À ranger », pas ici.
       else if (a.ymd >= vieux) {
         // L'heure promise vient de sonner : avant tout le reste.
-        const promis = a.ymd === auj && !!a.heure && a.quand === "retard" && now - Date.parse(`${a.ymd}T${a.heure}:00`) < H;
+        const promis = a.ymd === auj && !!a.heure && a.quand === "retard" && aParis(now).getTime() - Date.parse(`${a.ymd}T${a.heure}:00`) < H;
         maintenant.push({ ...a, rang: promis ? 0 : a.quand === "retard" ? 2 : 4 });
       }
       continue;

@@ -1,4 +1,4 @@
-import { CRM_LEADS_COLLECTION, LEAD_STATUSES, statusInfo, type Lead, type LeadNote, type LeadStatus } from "@/lib/crm";
+import { aParis, CRM_LEADS_COLLECTION, LEAD_STATUSES, statusInfo, type Lead, type LeadNote, type LeadStatus } from "@/lib/crm";
 import { crmFirestore } from "@/lib/crmDb";
 import { estEngage } from "@/lib/fileAppel";
 import { nomCourt } from "@/lib/etiquetteTel";
@@ -61,7 +61,7 @@ const rate = () => dire("Pas enregistré. Vérifiez la connexion et réessayez."
 const direAnnulable = (t: string, r: Retour, email: string) => dire(t, () => void remettre(r, email).then(() => dire("C'est annulé"), rate));
 
 const jourPhrase = (d: string) => {
-  const n = Math.round((Date.parse(`${d}T12:00:00`) - Date.parse(`${ymdOf(new Date())}T12:00:00`)) / 86400000);
+  const n = Math.round((Date.parse(`${d}T12:00:00`) - Date.parse(`${ymdOf(aParis())}T12:00:00`)) / 86400000);
   return n === 0 ? "aujourd'hui" : n === 1 ? "demain" : new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 };
 export const phraseMoment = ({ d, h }: Moment) => `${jourPhrase(d)}${h ? ` à ${h}` : ""}`;
@@ -103,7 +103,7 @@ export async function noterResultat(l: Lead, r: Resultat, email: string): Promis
   const status = etiquetteApres(l, r);
   // Pas de réponse sur un dossier engagé : on réessaie demain. Sinon la file d'appel ramène le NRP toute seule
   // (4 h après le premier, 24 h après le deuxième), et le SMS « choisissez un créneau » peut partir.
-  const demain = new Date(Date.now() + 86400000);
+  const demain = aParis(Date.now() + 86400000);
   const rappel: Moment | undefined = r === "pasrep" && !status ? { d: ymdOf(demain), h: "10:00" } : r === "rappeler" ? undefined : { d: "", h: "" };
   try {
     const retour = await enregistrer(l, { status, rappel, note: status ? "" : `📞 Appel : ${r === "pasrep" ? "pas de réponse" : r === "rappeler" ? "à rappeler" : "client joint"}` }, email);

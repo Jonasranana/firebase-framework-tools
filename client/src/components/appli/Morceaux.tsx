@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Clock } from "lucide-react";
-import { ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
+import { aParis, ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { nomCourt, teinte } from "@/lib/etiquetteTel";
 import { estPerdu, quandAppeler, type Appel } from "@/lib/fileAppel";
 import { enBref } from "@/lib/essentielClient";
@@ -43,7 +43,7 @@ export const EtiquetteTel = ({ texte, hex, onClick, fleche, de }: { texte: strin
 };
 
 const DAY = 86400000;
-const ecart = (ymd: string, now = Date.now()) => Math.round((+dateOfYmd(ymd) - +dateOfYmd(ymdOf(new Date(now)))) / DAY);
+const ecart = (ymd: string, now = Date.now()) => Math.round((+dateOfYmd(ymd) - +dateOfYmd(ymdOf(aParis(now)))) / DAY);
 const maj = (t: string) => t[0].toUpperCase() + t.slice(1);
 /** « Aujourd'hui », « Demain », « Mardi 29 décembre ». */
 export const jourLong = (ymd: string) => {
@@ -193,8 +193,8 @@ export const Section = ({ children, nombre, droite, jour, rouge }: { children: R
 
 const PAS = 30;
 /** Une longue liste : la suite arrive toute seule en descendant. */
-export const ListeTel = <T,>({ liste, ligne }: { liste: T[]; ligne: (x: T) => ReactNode }) => {
-  const [n, setN] = useState(PAS);
+export const ListeTel = <T,>({ liste, ligne, depart = PAS }: { liste: T[]; ligne: (x: T) => ReactNode; /** Combien de lignes dessiner tout de suite. */ depart?: number }) => {
+  const [n, setN] = useState(depart);
   const fin = useRef<HTMLLIElement>(null);
   const reste = liste.length > n;
   useEffect(() => {

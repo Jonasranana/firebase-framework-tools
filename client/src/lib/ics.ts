@@ -1,5 +1,6 @@
 // Fichier calendrier (.ics) : s'ouvre dans l'agenda de l'iPhone ou d'Android et ajoute les rappels avec une alarme.
-// Les heures sont « locales » (sans fuseau) : elles s'affichent à la même heure que celle choisie dans le CRM.
+// Les heures du CRM sont celles de Paris : écrites en temps universel, l'agenda sonne au bon moment partout.
+import { aParis } from "@/lib/crm";
 
 export type IcsEvent = {
   uid: string;
@@ -25,9 +26,11 @@ const fold = (line: string) => {
 const stamp = (date: string, time: string, addMin = 0) => {
   const [y, mo, d] = date.split("-").map(Number);
   const [h, mi] = (time || "09:00").split(":").map(Number);
-  const t = new Date(y, mo - 1, d, h, mi + addMin);
+  const local = new Date(y, mo - 1, d, h, mi + addMin);
+  // L'heure du rappel est celle de Paris : on retire l'écart avec l'appareil pour que l'alarme sonne au bon moment.
+  const t = new Date(2 * local.getTime() - aParis(local).getTime());
   const p = (n: number) => String(n).padStart(2, "0");
-  return `${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}T${p(t.getHours())}${p(t.getMinutes())}00`;
+  return `${t.getUTCFullYear()}${p(t.getUTCMonth() + 1)}${p(t.getUTCDate())}T${p(t.getUTCHours())}${p(t.getUTCMinutes())}00Z`;
 };
 
 export function buildIcs(events: IcsEvent[]): string {

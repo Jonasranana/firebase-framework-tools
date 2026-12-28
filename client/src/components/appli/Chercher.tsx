@@ -49,7 +49,7 @@ export function BoutonChercher({ email, ici }: { email: string; ici?: RechercheI
 }
 
 const DANS = new Set(["leads", ""]);
-export function Recherche({ email, champ, ici, onChoisir }: { email: string; ici?: RechercheIci; champ?: RefObject<HTMLInputElement>; /** On cherche un client pour lui faire quelque chose (rappel, commentaire) : pas d'appel ni de groupes. */ onChoisir?: (l: Lead) => void }) {
+export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écrite au-dessus de la case, toujours visible : « Rappeler quel client ? ». */ question?: string; email: string; ici?: RechercheIci; champ?: RefObject<HTMLInputElement>; /** On cherche un client pour lui faire quelque chose (rappel, commentaire) : pas d'appel ni de groupes. */ onChoisir?: (l: Lead) => void }) {
   const { data, partiel } = useLeads();
   const clientsDe = useTel((e) => e.clientsDe);
   const fermer = useFermerFeuille();
@@ -108,6 +108,7 @@ export function Recherche({ email, champ, ici, onChoisir }: { email: string; ici
     <>
       {sansTableau && <ReglagesPacPac email={email} onPretes={setPretes} />}
       <div className="tel-chercher">
+        {question && <h2>{question}</h2>}
         <Search size={22} strokeWidth={2.1} />
         <input ref={champ} value={q} onChange={(e) => setQ(e.target.value)} type="search" autoComplete="off" autoCorrect="off" enterKeyHint="search" placeholder="Nom, téléphone, ville" aria-label="Chercher un client" />
         {q && (
