@@ -51,14 +51,14 @@ html.crm-appli * { scrollbar-width: none; }
 .tel-onglets sup { top: 0; margin-left: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 0; vertical-align: 0; opacity: .7; }
 /* Clients : les noms des groupes sont le titre, en grand, sur une seule ligne (Jonas, 28/12). */
 .tel-rangee:has(> .grand) { padding: 0; } .tel-rangee:has(> .grand) > .tel-rond { width: 56px; height: 56px; } .tel-suivante { flex: none; display: grid; place-items: center; width: 26px; height: 56px; color: var(--t-blanc); opacity: .85; }
-.tel-onglets.grand { gap: 20px; padding-left: 20px; } .tel-retour + .tel-onglets.grand { padding-left: 2px; } .tel-rangee > .tel-retour { margin-left: 4px; } .tel-onglets.grand button { height: 56px; padding: 0; border-radius: 0; background: none; color: var(--t-blanc); font-size: 21.5px; font-weight: 650; letter-spacing: -.032em; opacity: var(--o, .55); transition: none; } .tel-onglets.grand sup { margin-left: 4px; vertical-align: 7px; opacity: .75; }
+.tel-onglets.grand { gap: 20px; padding-left: 20px; } .tel-trois + .tel-onglets.grand { padding-left: 4px; } .tel-rangee > .tel-trois { margin-left: 4px; } .tel-onglets.grand button { height: 56px; padding: 0; border-radius: 0; background: none; color: var(--t-blanc); font-size: 21.5px; font-weight: 650; letter-spacing: -.032em; opacity: var(--o, .55); transition: none; } .tel-onglets.grand sup { margin-left: 4px; vertical-align: 7px; opacity: .75; }
 /* Clients : les groupes l'un sous l'autre ; le nom du groupe reste en haut pendant qu'on le lit. */
 .tel-groupe { position: sticky; top: 0; z-index: 3; grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; margin: 0 -12px; padding: 13px 20px 9px; background: var(--t-fond); font-size: 16.5px; font-weight: 660; letter-spacing: -.022em; } .tel-groupe:not(:first-child) { margin-top: 8px; } .tel-groupe i { flex: none; width: 5px; height: 18px; border-radius: 3px; background: var(--h); } .tel-groupe small { font-size: 14.5px; font-weight: 500; color: var(--t-gris); } html.crm-sombre .tel-groupe i { filter: invert(1) hue-rotate(180deg); }
 /* Trois onglets au plus : côte à côte, sur toute la largeur. */
 .tel-onglets.egal { gap: 0; margin: 0 14px; padding: 4px; border-radius: 15px; background: var(--t-voileclair); -webkit-mask: none; mask: none; max-width: 560px; } .tel-onglets.egal::after { content: none; } .tel-onglets.egal button { flex: 1 1 auto; height: 40px; padding: 0 8px; border-radius: 11px; } .tel-onglets.egal button:not([aria-selected="true"]) { background: none; }
 .tel-rond { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; transition: transform .16s, background-color .2s; }
 /* Le nom de l'écran, en haut à gauche. */
-.tel-titre { display: flex; align-items: center; height: 58px; padding: 0 4px 0 20px; } .tel-titre:has(> .tel-retour:first-child) { padding-left: 4px; }
+.tel-titre { display: flex; align-items: center; height: 58px; padding: 0 4px 0 20px; } .tel-titre:has(> :is(.tel-retour, .tel-trois):first-child) { padding-left: 4px; }
 .tel-titre > :is(h1, h2, div) { flex: 1; min-width: 0; font-size: 23px; font-weight: 680; letter-spacing: -.035em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.crm-appli .tel-titre > :is(h1, h2, div) { color: inherit; } .tel-titre > .tel-choixqui { margin: 0; color: var(--t-sous); }
 /* Deux vues d'une même page (PRAIMY : dossiers ou poses), à la place du titre. */
@@ -161,6 +161,17 @@ html.crm-clavier .tel-barre { transform: translateY(130%); }
 .tel-qui > div { flex: 1; min-width: 0; margin-left: -8px; } .tel-qui h1 { font-size: 20px !important; font-weight: 670; letter-spacing: -.032em !important; line-height: 1.18; color: inherit; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .tel-qui small { display: block; margin-top: 2px; font-size: 13px; color: var(--t-sous); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tel-qui > .tel-et { max-width: 46%; height: 36px; padding: 0 10px 0 12px; border-radius: 11px; font-size: 13.5px; font-weight: 650; }
 .tel-qui > .tel-rond { width: 46px; height: 46px; background: var(--t-appel); color: var(--t-appel-texte); }
+/* Le menu du haut à gauche : il glisse depuis la gauche, une ligne par page (Jonas, 28/12). */
+.tel-trois { display: grid; place-items: center; flex: none; width: 50px; height: 52px; color: var(--t-blanc); } .tel-trois:active { opacity: .6; }
+.tel-tiroir { position: fixed; z-index: 56; left: 0; top: 0; bottom: 0; width: min(86vw, 350px); display: flex; flex-direction: column; overflow: hidden; background: var(--t-case); color: var(--t-encre); border-radius: 0 26px 26px 0; animation: tel-ouvre .3s var(--t-courbe); touch-action: pan-y; }
+.tel-tiroir.part { animation: tel-range .2s ease-in forwards; }
+.tel-tiroir > header { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 6px 12px 20px; background: var(--t-nuit); color: var(--t-blanc); } .tel-tiroir > header b { flex: 1; min-width: 0; font-size: 21px; font-weight: 680; letter-spacing: -.032em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tel-tiroir > div { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px calc(20px + env(safe-area-inset-bottom)); }
+.tel-tiroir section + section { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--t-ligne); } .tel-tiroir h2 { padding: 8px 12px 4px; font-size: 13.5px; font-weight: 620; letter-spacing: -.005em; color: var(--t-gris); }
+.tel-tiroir section button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 12px; border-radius: 14px; text-align: left; font-size: 16.5px; font-weight: 600; letter-spacing: -.02em; } .tel-tiroir section svg { flex: none; width: 22px; height: 22px; color: var(--t-bleu); } .tel-tiroir section button:active { background: var(--t-champ); }
+.tel-tiroir section small { flex: 1; min-width: 0; text-align: right; font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--t-gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tel-tiroir section em { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--t-badge); color: var(--t-blanc); font: 650 12.5px/22px "Inter Appli", Inter, sans-serif; text-align: center; }
+.tel-tiroir section [aria-current] { background: var(--t-bleu-fond); color: var(--t-bleu); } .tel-tiroir section button.rouge, .tel-tiroir section .rouge svg { color: var(--t-rouge); }
+@keyframes tel-ouvre { from { transform: translateX(-100%); } } @keyframes tel-range { to { transform: translateX(-102%); } }
 .tel-retour { display: grid; place-items: center; flex: none; width: 48px; height: 52px; }
 .tel-couche > .tel-page { flex: 1 1 0; min-height: 0; background: none; }
 /* Une seule page, des blocs blancs bien séparés. */
@@ -323,7 +334,7 @@ html.crm-appli { --t-or: #ffab0f; --t-or-pale: #ffd36b59; } html.crm-sombre.crm-
 @keyframes tel-efface { to { opacity: 0; } } /* pas « tel-fondu » à l'envers : la même animation ne repart pas, le fond disparaissait d'un coup */
 @keyframes tel-fondu-in { to { opacity: 1; } }
 @keyframes tel-monte { from { opacity: 0; transform: translateY(14px); } }
-@media (prefers-reduced-motion: reduce) { :is(.tel-couche, .tel-feuille, .tel-voile, .tel-message, .tel-entre > *) { animation-duration: .01ms !important; } :is(.tel-barre, .tel-rond, .tel-go, .tel-quand) { transition: none !important; } [data-lumiere]::before, [data-lumiere]::after, [data-lumiere] *, [data-lumiere] *::before, [data-lumiere] *::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :is(.tel-couche, .tel-feuille, .tel-tiroir, .tel-voile, .tel-message, .tel-entre > *) { animation-duration: .01ms !important; } :is(.tel-barre, .tel-rond, .tel-go, .tel-quand) { transition: none !important; } [data-lumiere]::before, [data-lumiere]::after, [data-lumiere] *, [data-lumiere] *::before, [data-lumiere] *::after { animation: none !important; } }
 
 /* ─────────────────────────────────────────────────────────────────────────
    Les autres pages (Publicité, Poseurs, RGE, Documents…) : même haut bleu nuit, même feuille blanche, sans les réécrire.

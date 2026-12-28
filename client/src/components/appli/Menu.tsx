@@ -17,7 +17,9 @@ import { changerVersion } from "@/lib/telephone";
 
 // Le menu de l'appli : les réglages qu'on touche souvent, puis les mêmes rubriques et les mêmes noms que le menu de
 // l'ordinateur (lib/menuCrm.ts). Pac Pac et Planning sont déjà dans la barre du bas.
-export default function MenuTel({ email, userName, config, theme, basculerTheme, aller, onSignOut, actif }: { email: string; userName: string; config: SideConfig; theme: Theme; basculerTheme: () => void; aller: (p: AdminPage, item?: SideItem) => void; onSignOut: () => void; actif: string }) {
+// Le même contenu sert à l'onglet « Menu » de la barre du bas et au menu du haut à gauche (Tiroir.tsx).
+export type MenuProps = { email: string; userName: string; config: SideConfig; theme: Theme; basculerTheme: () => void; aller: (p: AdminPage, item?: SideItem) => void; onSignOut: () => void; actif: string };
+export function useMenu({ email, userName, config, theme, basculerTheme, aller, onSignOut }: Omit<MenuProps, "actif">) {
   const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
   const [feuille, setFeuille] = useState<"" | "appel" | "sortir">("");
   const rubriques = rangementMenu(config, pagesCachees(email))
@@ -30,17 +32,43 @@ export default function MenuTel({ email, userName, config, theme, basculerTheme,
     { k: "ordi", t: "Ordinateur", icone: <Monitor size={24} strokeWidth={1.9} />, f: () => changerVersion(true) },
     { k: "parametres", t: "Réglages", icone: <Settings size={24} strokeWidth={1.9} />, f: () => aller("parametres") },
   ];
+  const prenom = (moi?.name || userName).trim().split(/\s+/)[0] || "Menu";
+  const reglages: { k: string; t: string; icone: ReactNode; f: () => void; rouge?: boolean }[] = [
+    ...(DEMO ? [] : [{ k: "automatismes", t: "Automatismes", icone: <Zap size={24} strokeWidth={1.8} />, f: () => aller("automatismes") }]),
+    ...(DEMO ? [] : [{ k: "archivage", t: "Archives", icone: <Archive size={24} strokeWidth={1.8} />, f: () => aller("archivage") }]),
+    { k: "sortir", t: "Se déconnecter", icone: <LogOut size={24} strokeWidth={1.8} />, f: () => setFeuille("sortir"), rouge: true },
+  ];
+  const feuilles = (
+    <>
+      {feuille === "appel" && <FeuilleAppel onFermer={() => setFeuille("")} />}
+      {feuille === "sortir" && (
+        <FeuilleBas titre="Se déconnecter ?" sousTitre={DEMO ? "La démonstration sera fermée." : "Il faudra se reconnecter avec Google."} onFermer={() => setFeuille("")}>
+          <button type="button" onClick={onSignOut} className="tel-gros rouge">
+            Se déconnecter
+          </button>
+          <button type="button" onClick={() => setFeuille("")} className="tel-lien">
+            Rester
+          </button>
+        </FeuilleBas>
+      )}
+    </>
+  );
+  return { rubriques, rapides, reglages, feuilles, prenom: prenom.includes("@") ? "Menu" : prenom };
+}
+
+export default function MenuTel(props: MenuProps) {
+  const { email, actif, aller } = props;
+  const { rubriques, rapides, reglages, feuilles, prenom } = useMenu(props);
   const tuile = (k: string, t: string, icone: ReactNode, f: () => void, rouge = false) => (
     <button key={k} type="button" data-tuile={k} onClick={f} aria-current={actif === k ? "page" : undefined} className={`tel-tuile ${rouge ? "rouge" : ""}`}>
       {icone} {t}
     </button>
   );
-  const prenom = (moi?.name || userName).trim().split(/\s+/)[0] || "Menu";
   return (
     <>
       <PagesTel
         nom="Menu"
-        titre={prenom.includes("@") ? "Menu" : prenom}
+        titre={prenom}
         couche
         page="menu"
         onPage={() => {}}
@@ -77,9 +105,7 @@ export default function MenuTel({ email, userName, config, theme, basculerTheme,
                 <section className="tel-bloc">
                 <h2>Réglages</h2>
                 <div className="tel-tuiles">
-                  {!DEMO && tuile("automatismes", "Automatismes", <Zap size={24} strokeWidth={1.8} />, () => aller("automatismes"))}
-                  {!DEMO && tuile("archivage", "Archives", <Archive size={24} strokeWidth={1.8} />, () => aller("archivage"))}
-                  {tuile("sortir", "Se déconnecter", <LogOut size={24} strokeWidth={1.8} />, () => setFeuille("sortir"), true)}
+                  {reglages.map((r) => tuile(r.k, r.t, r.icone, r.f, r.rouge))}
                 </div>
                 </section>
               </div>
@@ -87,17 +113,7 @@ export default function MenuTel({ email, userName, config, theme, basculerTheme,
           },
         ]}
       />
-      {feuille === "appel" && <FeuilleAppel onFermer={() => setFeuille("")} />}
-      {feuille === "sortir" && (
-        <FeuilleBas titre="Se déconnecter ?" sousTitre={DEMO ? "La démonstration sera fermée." : "Il faudra se reconnecter avec Google."} onFermer={() => setFeuille("")}>
-          <button type="button" onClick={onSignOut} className="tel-gros rouge">
-            Se déconnecter
-          </button>
-          <button type="button" onClick={() => setFeuille("")} className="tel-lien">
-            Rester
-          </button>
-        </FeuilleBas>
-      )}
+      {feuilles}
     </>
   );
 }
