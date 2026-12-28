@@ -1575,11 +1575,22 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : tsc 0 erreur, build OK, 76 tests ; parcours complets avec une fausse base (412 clair, 390 sombre, 360 depuis l'accueil, ordinateur 1440 px) : une seule demande, adresse fausse signalée, rien ne déborde, aucune erreur. Pac Pac non touché. Non vérifié : le vrai serveur et l'envoi réel du mail.
 - Statut : « Mets la case en ligne » de Jonas du 27/12, PR 593, version `a379853`, déploiement n° 712 réussi. Parcours refaits sur le vrai site sans envoyer de demande.
 
-### 2026-12-28 — Appli du CRM : fiche client plus simple (préparé, pas en ligne)
+### 2026-12-28 — Appli du CRM : fiche client plus simple
 
 - Demande de Jonas : c'était « galère » d'entrer dans une fiche, les infos doivent être dedans, simple pour ses parents. Téléphone et tablette seulement.
 - **Entrer dans la fiche** (`client/src/components/appli/Morceaux.tsx`, `crm-telephone.css`) : toucher n'importe où sur un client ouvre sa fiche, sauf l'étiquette et le rond vert d'appel (plus petit, il ne dit plus l'heure : elle est écrite à côté de l'étiquette). Le premier client en grand s'ouvre pareil, avec un bouton « Voir sa fiche ». La zone de l'étiquette débordait sur la ligne et s'ouvrait à la place de la fiche : réduite. Planning : toucher l'heure ouvre la fiche.
 - **La fiche** (`Fiche.tsx`) : « Retour » écrit, Appeler en grand, quatre gestes avec leur nom (WhatsApp, Mail, Rappel, Documents), puis « Ses infos » l'une sous l'autre (« À demander » quand il manque quelque chose, on touche pour corriger), puis les commentaires. Plus de « … ».
 - `Feuilles.tsx` : mail et revenus modifiables, documents dans une feuille. `LeadChat.tsx` (`ecrireMail`) : « Mail » ouvre tout de suite le mail à écrire, « retour » ramène à la fiche.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 76 tests ; gestes sur 360, 390 sombre, 412 px et iPad ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 11), aucune erreur ; accès démo. Non vérifié : un vrai téléphone.
+- Statut : « Go » de Jonas du 28/12, PR 594, version `96793e1`, déploiement n° 713 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Appli : commentaires comme WhatsApp ; message de bienvenue avec la brochure (préparé, pas en ligne)
+
+- Demandes de Jonas. Téléphone et tablette seulement, sauf le mail et la page brochure.
+- **Liste** (`crm-telephone.css`, `Morceaux.tsx`) : étiquette et infos plus petites ; environ 90 % d'une ligne ouvre la fiche. Premier nouveau lead : Appeler, WhatsApp, Sa fiche.
+- **Fiche** (`Fiche.tsx`) : nom et étiquette toujours en haut, deux onglets, « Ses infos » (Contact, Sa maison, Suivi) et « Commentaires » (on touche ou on glisse). La bulle et les notifications ouvrent les commentaires de la même fiche.
+- **Commentaires** (`components/appli/Fil.tsx`, nouveau, aussi dans `LeadChat.tsx` sur téléphone) : date qui reste en haut, nom en couleur, heure dans chaque bulle, changements au milieu. Toucher un message : qui, quand, qui a été prévenu, répondre, copier. Une réponse garde le message d'origine sur sa première ligne (`↩ Nom : « … »`).
+- **Message de bienvenue WhatsApp** : bouton dans le mail « Nouveau lead » (`functions/messageLead.js`, `mailEquipe.js` ; pas pour un numéro fixe ni « Pas éligible ») et dans l'appli (`motsWhatsApp.ts`, noté dans l'historique). Même texte aux deux endroits : les changer ensemble. Depuis le mail, rien n'est noté dans la fiche.
+- **Brochure** : `client/public/brochure/` (page `ip5energie.fr/brochure`, PDF de Jonas), photo de partage `og/brochure.jpg`. WhatsApp ne permet pas de joindre un fichier depuis un lien ; « Envoyer la brochure en PDF » passe par le partage du téléphone.
+- Vérifié : tsc 0 erreur, build OK, 79 tests ; 360, 390 sombre, 412 px et iPad ; gestes, réponse, retours, accès démo ; mail à 320 et 390 px ; Pac Pac Tableau (vert 5) et Liste (vert 11) à 1440 et 1920 px, aucune erreur. Non vérifié : un vrai téléphone, l'aperçu dans WhatsApp, le partage du PDF.
 - Statut : en attente du go de Jonas.

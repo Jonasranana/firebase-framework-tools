@@ -31,7 +31,8 @@ export default function ClientHote({ email }: { email: string }) {
   const appli = useIsMobile();
   const [depart] = useState(demandeDepart);
   // Appli du téléphone : la fiche de l'appli. Le dossier complet et la bulle s'ouvrent par-dessus, et on y revient en les fermant.
-  const simple = (d: DemandeClient) => appli && !d.bulle && !d.complete;
+  // « bulle » : la fiche, sur ses commentaires. Écrire un mail ou un SMS reste une page à part.
+  const simple = (d: DemandeClient) => appli && !d.complete && !d.mail && !d.echanges;
   const [fiche, setFiche] = useState<DemandeClient | null>(depart && simple(depart) ? depart : null);
   const [demande, setDemande] = useState<DemandeClient | null>(depart && !simple(depart) ? depart : null);
   const [message, setMessage] = useState("");
@@ -161,7 +162,7 @@ function ClientOuvert({ simple, email, demande, setDemande, setMessage }: { simp
     return (
       <>
         {charger && <ReglagesPacPac email={email} onPretes={setPretes} />}
-        {lead && <FicheTel key={lead.id} lead={lead} email={email} onFermer={fermer} />}
+        {lead && <FicheTel key={lead.id} lead={lead} email={email} commentaires={demande?.bulle} demande={demande} onFermer={fermer} />}
       </>
     );
   return (

@@ -3,7 +3,7 @@ import { statusInfo, whatsappHref, type Lead } from "@/lib/crm";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
 import { memberName } from "@/lib/crmTeam";
 import { prenomAuto } from "@/lib/crmColumns";
-import { quandAppeler } from "@/lib/fileAppel";
+import { estFrais, quandAppeler } from "@/lib/fileAppel";
 import { ymdOf } from "@/lib/rappel";
 import { datePoseOf, dateVtOf } from "@/lib/suiviPraimy";
 
@@ -15,7 +15,9 @@ import { datePoseOf, dateVtOf } from "@/lib/suiviPraimy";
 // (functions/avisApresPose.js).
 // ─────────────────────────────────────────────────────────────────────────
 export const LIEN_AVIS = "https://g.page/r/CQreEU8HGP2XEBM/review";
-export type CleMot = "avis" | "injoignable" | "documents" | "proposition" | "pose" | "visite" | "appel";
+/** La brochure en 2 pages (client/public/brochure) : sa photo s'affiche dans la conversation WhatsApp. */
+export const BROCHURE = "https://ip5energie.fr/brochure";
+export type CleMot = "bienvenue" | "avis" | "injoignable" | "documents" | "proposition" | "pose" | "visite" | "appel";
 export type Mot = { k: CleMot; titre: string; aide: string; texte: string; trace: string };
 
 const sans = (s: string) =>
@@ -46,7 +48,9 @@ const bonjour = (l: Lead) => {
   const civilite = nom.match(/^(mme|madame|m\.?|mr\.?|monsieur)\s+(\S.*)$/i);
   if (civilite) return `Bonjour ${/^m(me|adame)/i.test(civilite[1]) ? "Madame" : "Monsieur"}`;
   const p = prenomAuto(nom);
-  if (!/\s/.test(nom) || SOCIETE.test(sans(nom)) || !/^[a-zà-ÿ-]{3,}$/i.test(p)) return "Bonjour";
+  // Depuis le 24/12, le simulateur du site ne demande que le prénom.
+  const prenomSeul = /^(simulateur|landing)/.test(l.source ?? "") && String(l.createdAt ?? "") >= "2026-12-24";
+  if ((!/\s/.test(nom) && !prenomSeul) || SOCIETE.test(sans(nom)) || !/^[a-zà-ÿ-]{3,}$/i.test(p)) return "Bonjour";
   return `Bonjour ${p.toLowerCase().replace(/(^|-)([a-zà-ÿ])/g, (_, a, b) => a + b.toUpperCase())}`;
 };
 const moiDe = (email: string) => {
@@ -61,6 +65,12 @@ const PIECES: Record<string, string> = {
   "Pièce d'identité": "votre pièce d'identité",
   "Facture énergie": "une facture récente d'électricité, de gaz ou de fioul",
 };
+
+/** Le message de bienvenue est déjà parti par WhatsApp. */
+export const bienvenueEnvoyee = (l: Lead) => (l.notes ?? []).some((n) => n.kind === "message" && n.text.includes("Message de bienvenue"));
+/** Nouveau lead joignable par WhatsApp, à qui personne n'a encore envoyé le message de bienvenue. */
+export const aAccueillir = (l: Lead) => aWhatsApp(l.phone) && estAccueil(l) && !bienvenueEnvoyee(l);
+const estAccueil = (l: Lead) => l.board !== "appels_robot" && estFrais(l, Date.now()) && !isSigne(l) && !estInstalle(l) && /nouveau|a appeler|rappel|nrp|^$/.test(etiquette(l));
 
 /** Les messages prêts pour ce client, le plus utile en premier. */
 export function motsPour(l: Lead, email: string): Mot[] {
@@ -82,6 +92,23 @@ export function motsPour(l: Lead, email: string): Mot[] {
     texte: `${b},\n\nMerci d'avoir fait confiance à IP5 Énergie ! 🙏\n\nVotre avis compte beaucoup pour nous. Auriez-vous une minute pour le partager sur Google ?\n\n⭐ ${LIEN_AVIS}\n\nMerci beaucoup et à bientôt,\n${moi ? `${moi}, ` : "L'équipe "}IP5 Énergie`,
     trace: "⭐ Demande d'avis Google envoyée par WhatsApp",
   };
+  // Même texte que le bouton du mail « Nouveau lead » (functions/messageLead.js) : changer les deux ensemble.
+  const carole = /^carole$/i.test(moi);
+  const convenu = (quand === "auj" || quand === "plus") && h ? `*${jour(rappel)}${heure(h)}*` : "";
+  const bienvenue: Mot = {
+    k: "bienvenue",
+    titre: "Message de bienvenue",
+    aide: bienvenueEnvoyee(l) ? "Déjà envoyé" : "Déjà écrit, avec la brochure",
+    texte: [
+      `${b} 👋`,
+      `${moi ? `C'est ${moi}, d'*IP5 Énergie*. J'ai` : "C'est l'équipe *IP5 Énergie*. Nous avons"} bien reçu votre demande pour votre projet de pompe à chaleur, merci !`,
+      "*Voici comment on avance ensemble :*\n1️⃣ Un appel de 5 minutes pour parler de votre maison\n2️⃣ Une pré-visite gratuite chez vous\n3️⃣ On s'occupe du reste : les aides, les papiers et la pose, par un artisan RGE QualiPAC",
+      `📄 Un exemple de pompe à chaleur, en 2 pages :\n${BROCHURE}`,
+      `📞 ${carole ? (convenu ? `Je vous appelle comme convenu ${convenu}.` : "*Quel est le meilleur moment pour vous appeler ?*") : convenu ? `Carole, votre conseillère, vous appelle comme convenu ${convenu}.` : "Carole, votre conseillère, va vous appeler. *Quel est le meilleur moment pour vous ?*"}`,
+      `À très bientôt,\n${moi ? `${moi}, ` : "L'équipe "}IP5 Énergie\n${carole ? "" : "Carole : "}06 95 92 04 09`,
+    ].join("\n\n"),
+    trace: "💬 WhatsApp : « Message de bienvenue »",
+  };
   const mot = (k: CleMot, titre: string, aide: string, corps: string): Mot => ({ k, titre, aide, texte: `${b},\n\n${ici} ${corps}`, trace: `💬 WhatsApp : « ${titre} »` });
   const injoignable = mot("injoignable", "Pas réussi à vous joindre", "Quand puis-je vous rappeler ?", `J'ai essayé de vous joindre${led ? "" : " au sujet de votre projet de pompe à chaleur"}.\n\nQuand puis-je vous rappeler ?`);
   const documents = mot(
@@ -99,8 +126,10 @@ export function motsPour(l: Lead, email: string): Mot[] {
   if ((quand === "auj" || quand === "plus") && h) dates.push(mot("appel", "Confirmer l'appel", `${jour(rappel)}${heure(h)}`, `Je vous appelle comme convenu ${jour(rappel)}${heure(h)}.\n\nÀ bientôt !`));
 
   const premier = estInstalle(l) || led ? avis : /nrp|pas de reponse|sans reponse/.test(t) ? injoignable : /propal|proposition|devis/.test(t) ? proposition : /attente|docs?\b|papiers|manque/.test(t) ? documents : null;
-  const reste = led ? [avis, injoignable] : isSigne(l) || estInstalle(l) ? [avis, documents, injoignable] : [injoignable, documents, proposition, avis];
-  return [...dates, ...(premier ? [premier] : []), ...reste].filter((m, i, tous) => tous.findIndex((x) => x.k === m.k) === i);
+  const reste = led ? [avis, injoignable] : isSigne(l) || estInstalle(l) ? [avis, documents, injoignable] : estAccueil(l) ? [injoignable, documents] : [injoignable, documents, proposition, avis];
+  const accueil = estAccueil(l) ? [bienvenue] : [];
+  if (accueil.length && !bienvenueEnvoyee(l)) dates.unshift(bienvenue);
+  return [...dates, ...(premier ? [premier] : []), ...reste, ...accueil].filter((m, i, tous) => tous.findIndex((x) => x.k === m.k) === i);
 }
 
 export const lienMot = (l: Lead, m?: Mot) => `${whatsappHref(l.phone)}${m ? `?text=${encodeURIComponent(m.texte)}` : ""}`;

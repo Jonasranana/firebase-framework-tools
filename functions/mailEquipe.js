@@ -2,6 +2,8 @@
 // bleu clair = commentaire dans une bulle · bleu nuit = nouveau lead ; rendez-vous choisi par le client dans un encadré rouge.
 // Fonctions pures, testées dans mailEquipe.test.js. Tout texte reçu ici est brut : il est échappé ici, une seule fois.
 
+const { lienBienvenue } = require("./messageLead");
+
 const NAVY = "#122f4d";
 const GRIS = "#64748b";
 const LIGNE = "#e6eaf2";
@@ -85,6 +87,12 @@ function blocRdv({ creneau, icsUrl }) {
     precis && icsUrl ? rond(icsUrl, "bouton-agenda", "Agenda", BLEU_AGENDA) : "", { fond: "#fef1f0", bord: ROUGE });
 }
 
+// Message de bienvenue par WhatsApp, déjà écrit avec la brochure (messageLead.js). Rien pour un numéro fixe.
+const blocWhatsApp = (d) => {
+  const lien = lienBienvenue(d);
+  return lien ? bloc(deuxLignes("Message de bienvenue", "Déjà écrit, avec la brochure"), rond(lien, "bouton-whatsapp", "WhatsApp", VERT)) : "";
+};
+
 // Tableau des infos : [libellé, valeur en HTML].
 const tableau = (lignes) => `
   <tr><td style="padding:10px 14px 16px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${POLICE} font-size:15px; line-height:1.45; color:${NAVY};">${lignes
@@ -142,7 +150,7 @@ function htmlLead(d) {
     type: "lead",
     etiquette,
     apercu: [d.creneau && `Rendez-vous ${d.creneau.texte || d.creneau.libelle}`, d.avis && `${d.avis.titre} : ${d.avis.detail}`].filter(Boolean).join(". "),
-    corps: `${d.creneau ? blocRdv(d) : ""}${blocLead({ nom: d.name, tel: d.phone, ficheUrl: d.ficheUrl })}${d.avis ? blocAvis(d.avis, d.note) : ""}${tableau(infos)}${d.ref ? `
+    corps: `${d.creneau ? blocRdv(d) : ""}${blocLead({ nom: d.name, tel: d.phone, ficheUrl: d.ficheUrl })}${d.avis?.niveau === "non" ? "" : blocWhatsApp({ nom: d.name, tel: d.phone, creneau: d.creneau })}${d.avis ? blocAvis(d.avis, d.note) : ""}${tableau(infos)}${d.ref ? `
   <tr><td style="${POLICE} padding:0 14px 16px 14px; font-size:11px; color:#94a3b8;">Réf. ${esc(d.ref)}</td></tr>` : ""}`,
   });
 }
@@ -151,7 +159,7 @@ function htmlLead(d) {
 const htmlCreneauApres = ({ creneau, nom, tel, ficheUrl, icsUrl }) =>
   coque({
     type: "lead", etiquette: "Rendez-vous choisi par le client", apercu: creneau.texte || creneau.libelle,
-    corps: `${blocRdv({ creneau, icsUrl })}${blocLead({ nom, tel, ficheUrl })}`,
+    corps: `${blocRdv({ creneau, icsUrl })}${blocLead({ nom, tel, ficheUrl })}${blocWhatsApp({ nom, tel, creneau })}`,
   });
 const htmlDoublon = ({ nom, tel, avis, note = 0, ficheUrl }) =>
   coque({
