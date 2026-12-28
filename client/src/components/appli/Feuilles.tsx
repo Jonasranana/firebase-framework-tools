@@ -264,26 +264,34 @@ const LigneMot = ({ lead, email, mot, onClick }: { lead: Lead; email: string; mo
 };
 // Le vrai fichier PDF, par le partage du téléphone (un lien WhatsApp ne peut pas joindre de fichier) : on choisit
 // WhatsApp, puis le client. Chargé d'avance : le téléphone refuse le partage s'il faut attendre après le toucher.
+// La ligne est là dès l'ouverture (elle arrivait une seconde après et poussait tout, Jonas, 28/12).
+const NOM_PDF = "Pompe-a-chaleur-IP5-Energie.pdf";
+let pdfGarde: File | null = null;
+let partageable: boolean | undefined;
+const peutPartager = () => (partageable ??= !!navigator.canShare?.({ files: [new File(["%PDF"], NOM_PDF, { type: "application/pdf" })] }));
 function JoindrePdf() {
   const fermer = useFermerFeuille();
-  const [pdf, setPdf] = useState<File | null>(null);
+  const [pdf, setPdf] = useState<File | null>(pdfGarde);
   useEffect(() => {
+    if (pdfGarde || !peutPartager()) return;
     let la = true;
     fetch("/brochure/pompe-a-chaleur-ip5-energie.pdf")
       .then((r) => (r.ok && /pdf/.test(r.headers.get("content-type") ?? "") ? r.blob() : Promise.reject(new Error(String(r.status)))))
       .then((b) => {
-        const f = new File([b], "Pompe-a-chaleur-IP5-Energie.pdf", { type: "application/pdf" });
-        if (la && navigator.canShare?.({ files: [f] })) setPdf(f);
+        pdfGarde = new File([b], NOM_PDF, { type: "application/pdf" });
+        if (la) setPdf(pdfGarde);
       })
       .catch(() => {});
     return () => void (la = false);
   }, []);
-  if (!pdf) return null;
-  const partager = () =>
-    navigator.share({ files: [pdf] }).then(
+  if (!peutPartager()) return null;
+  const partager = async () => {
+    if (!pdf) return dire("Le PDF se prépare, réessayez dans un instant.");
+    await navigator.share({ files: [pdf] }).then(
       () => fermer(),
       (e) => e?.name !== "AbortError" && dire("Le PDF n'a pas pu être partagé."),
     );
+  };
   return (
     <button type="button" data-mot="pdf" onClick={() => void partager()} className="tel-rang option">
       <i className="tel-pastille" style={teinte("#c0452b")}>
