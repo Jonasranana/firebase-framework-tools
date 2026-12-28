@@ -198,8 +198,8 @@ export default function AppliTelephone({
         </FeuilleBas>
       )}
       {(action === "commentaire" || action === "rappel") && (
-        <FeuilleBas haute titre={action === "rappel" ? "Rappeler quel client ?" : "Écrire à propos de qui ?"} onFermer={() => setAction("")}>
-          <Recherche email={email} onChoisir={(l: Lead) => (action === "rappel" ? ouvrirFeuille("rappel", l.id) : ouvrirClient(l.id))} />
+        <FeuilleBas haute sansTitre titre={action === "rappel" ? "Rappeler quel client ?" : "Écrire à propos de qui ?"} onFermer={() => setAction("")}>
+          <Recherche email={email} question={action === "rappel" ? "Rappeler quel client ?" : "Écrire à propos de qui ?"} onChoisir={(l: Lead) => (action === "rappel" ? ouvrirFeuille("rappel", l.id) : ouvrirClient(l.id))} />
         </FeuilleBas>
       )}
       <FeuillesTel email={email} />

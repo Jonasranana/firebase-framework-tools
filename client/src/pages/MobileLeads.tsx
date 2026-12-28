@@ -192,18 +192,32 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
 
   // Les groupes l'un sous l'autre, dans l'ordre des noms du haut (Jonas, 28/12) : l'onglet choisi, puis les suivants en
   // descendant. L'ordre des appels, lui, est dans Planning.
+  // En descendant, l'onglet suit le groupe qu'on lit (PagesTel, onLire) : sa page commence alors au groupe d'avant, pour
+  // pouvoir remonter.
+  const [lu, setLu] = useState<{ k: string; de: string; n: number } | null>(null);
+  const lire = useCallback(
+    (k: string, rang: number | null) => {
+      const avant = suite[suite.findIndex((g) => g.id === k) - 1];
+      if (rang === null) return setLu((x) => (x?.k === k ? null : x));
+      setLu({ k, de: avant?.id ?? k, n: (avant ? (parGroupe.get(avant.id)?.length ?? 0) + 1 : 0) + rang + 40 });
+      setPage(k);
+    },
+    [suite, parGroupe], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const pageGroupe = (g: Groupe): PageTel => ({
     k: g.id,
     t: nomCourt(g.title),
     n: parGroupe.get(g.id)?.length ?? 0,
     contenu: () => {
-      const l = suite.slice(suite.indexOf(g)).flatMap((x): (Lead | Groupe)[] => [x, ...(parGroupe.get(x.id) ?? [])]);
+      const vue = lu?.k === g.id ? lu : null;
+      const de = suite.find((x) => x.id === vue?.de) ?? g;
+      const l = suite.slice(suite.indexOf(de)).flatMap((x): (Lead | Groupe)[] => [x, ...(parGroupe.get(x.id) ?? [])]);
       return (
         <>
-          {g.id === accueil && alerte}
+          {de.id === accueil && alerte}
           {filtre}
-          {!parGroupe.get(g.id)?.length && <Rien court>{g.id === "nouveaux" ? "Aucun nouveau lead." : "Aucun client dans ce groupe."}</Rien>}
-          <ListeTel liste={l} ligne={ligne} />
+          {!parGroupe.get(de.id)?.length && <Rien court>{de.id === "nouveaux" ? "Aucun nouveau lead." : "Aucun client dans ce groupe."}</Rien>}
+          <ListeTel key={de.id} depart={vue?.n} liste={l} ligne={ligne} />
         </>
       );
     },
@@ -238,6 +252,7 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
       pages={pages}
       page={pageVue}
       onPage={setPage}
+      onLire={lire}
       montrer={pacpac ? "Glissez pour changer de groupe" : undefined}
       droite={<BoutonChercher email={email} />}
     />

@@ -13,7 +13,7 @@ import { APPEL_SLOTS, LEAD_COLUMNS } from "@/lib/crmColumns";
 import { IaAnalyseButton, IaBubble, isIaNote, useIaFiches } from "@/components/RelanceIA";
 import { findEtapeColumn } from "./DossiersBoard";
 import { RAPPEL_HEURE_KEY, rappelShort } from "@/lib/rappel";
-import { NEWS_VIEWERS, formatDateTime, formatPhone, statusInfo, telHref, whatsappHref, type Lead, type LeadNote } from "@/lib/crm";
+import { aParis, NEWS_VIEWERS, formatDateTime, formatPhone, statusInfo, telHref, whatsappHref, type Lead, type LeadNote } from "@/lib/crm";
 
 // Prénom lisible à partir d'une adresse e-mail (« jonas.sitbon@… » → « Jonas »).
 export const authorName = (by: string) => {
@@ -138,14 +138,14 @@ export const mouvement = (n: LeadNote) => {
 
 export const hhmm = (iso: string) => {
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 };
 
 export const dayLabel = (iso: string) => {
-  const d = new Date(iso);
+  const d = aParis(iso);
   if (isNaN(d.getTime())) return "";
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-  const now = new Date();
+  const now = aParis();
   const yest = new Date(now.getTime() - 86400000);
   if (same(d, now)) return "Aujourd'hui";
   if (same(d, yest)) return "Hier";

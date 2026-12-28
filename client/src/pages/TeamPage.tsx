@@ -4,7 +4,7 @@ import { BellOff, Check, Loader2, Pencil, Phone, Trash2, UserPlus, X } from "luc
 import Avatar from "@/components/Avatar";
 import { callTeam, isRootAdmin, useTeam, type TeamMember } from "@/lib/crmTeam";
 import { useLeads } from "@/lib/crmStore";
-import { statusInfo, type Lead } from "@/lib/crm";
+import { aParis, statusInfo, type Lead } from "@/lib/crm";
 import { accesDe } from "@/lib/crmAcces";
 import ProfileDialog from "./ProfileDialog";
 
@@ -206,11 +206,11 @@ export default function TeamPage({ email, onOpenLead }: { email: string; onOpenL
 
 // ── Fiche d'une personne (vue administrateur) ───────────────────────────────
 const JOUR = 86400000;
-const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 const quand = (iso: string) => {
-  const d = new Date(iso);
-  const auj = new Date();
-  const hier = new Date(Date.now() - JOUR);
+  const d = aParis(iso);
+  const auj = aParis();
+  const hier = aParis(Date.now() - JOUR);
   if (d.toDateString() === auj.toDateString()) return `aujourd'hui à ${heure(iso)}`;
   if (d.toDateString() === hier.toDateString()) return `hier à ${heure(iso)}`;
   return `${d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} à ${heure(iso)}`;

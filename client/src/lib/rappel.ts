@@ -1,5 +1,5 @@
 // Rappels : date (rappelLe, AAAA-MM-JJ) + heure exacte (fields.rappelHeure, HH:MM).
-import { todayYmd } from "@/lib/crm";
+import { aParis, todayYmd } from "@/lib/crm";
 
 export const RAPPEL_HEURE_KEY = "rappelHeure";
 
@@ -44,7 +44,7 @@ export function rappelShort(ymd: string, time = ""): string {
 }
 
 // Rappel dépassé (date passée, ou aujourd'hui et heure passée) ; « aujourd'hui sans heure » compte comme à faire.
-export function rappelEnRetard(ymd: string, time = "", now = new Date()): boolean {
+export function rappelEnRetard(ymd: string, time = "", now = aParis()): boolean {
   if (!ymd) return false;
   const today = ymdOf(now);
   if (ymd < today) return true;

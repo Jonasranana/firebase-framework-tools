@@ -30,7 +30,7 @@ const extrait = (n: LeadNote) => {
   return t.length > 90 ? `${t.slice(0, 90)}…` : t;
 };
 export const auteurDe = (n: LeadNote, email: string) => (isMailReceived(n) ? "Mail du client" : n.by === email ? "Vous" : quiEcrit(n.by));
-const jourHeure = (iso: string) => maj(new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+const jourHeure = (iso: string) => maj(new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }));
 
 /** Les messages écrits (ou reçus) sur un client, du plus ancien au plus récent. */
 export const messagesDe = (l: Lead) => (l.notes ?? []).filter((n) => estMessage(n) && !isIaNote(n)).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));

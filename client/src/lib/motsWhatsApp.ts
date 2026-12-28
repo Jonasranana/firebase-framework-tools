@@ -1,5 +1,5 @@
 import { isSigne } from "@/lib/chantiers";
-import { statusInfo, whatsappHref, type Lead } from "@/lib/crm";
+import { aParis, statusInfo, whatsappHref, type Lead } from "@/lib/crm";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
 import { memberName } from "@/lib/crmTeam";
 import { prenomAuto } from "@/lib/crmColumns";
@@ -81,7 +81,7 @@ export function motsPour(l: Lead, email: string): Mot[] {
   const moi = moiDe(email);
   const ici = moi ? `C'est ${moi}, d'IP5 Énergie.` : "C'est l'équipe IP5 Énergie.";
   const led = l.group === "led_anciens";
-  const auj = ymdOf(new Date());
+  const auj = ymdOf(aParis());
   const manque = REQUIRED_LEAD_DOCS.filter((c) => !(l.docCats ?? []).includes(c)).map((c) => PIECES[c] ?? c);
   const vt = dateVtOf(l);
   const pose = datePoseOf(l);

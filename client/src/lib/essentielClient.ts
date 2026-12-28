@@ -10,5 +10,11 @@ export const surfaceDe = (l: Lead) => {
   const s = (l.fields.surface || l.details["Surface"] || "").replace(/\s*m[²2]?$/i, "");
   return s && `${s} m²`;
 };
+/** « Maison, propriétaire ». */
+export const logementDe = (l: Lead) => {
+  const d = reponsesFacebook(l);
+  const t = `${d["Logement"] ?? ""} ${d["Propriétaire"] ?? ""}`.toLowerCase();
+  return maj([/appart/.test(t) ? "appartement" : /maison/.test(t) ? "maison" : "", /locat/.test(t) ? "locataire" : /propri/.test(t) ? "propriétaire" : ""].filter(Boolean).join(", "));
+};
 /** « Sens · Fioul, 120 m² ». */
 export const enBref = (l: Lead) => [l.city || l.postalCode, [chauffageDe(l), surfaceDe(l)].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
