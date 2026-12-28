@@ -1088,7 +1088,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - Tâche du lundi. `client/src/pages/articles-data.ts` (article du 14/12, rubrique Aides & subventions, slug `pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026`) et `client/public/images/articles/pompe-a-chaleur-nouveau-coup-de-pouce-cee-decembre-2026.jpg` (photo IP5 recadrée en 16:9, en attendant une photo choisie par Jonas). Arrêté du 8/12/2026 (JO du 10/12), conditions (engagement à partir du 11/12, pas de dossier MaPrimeRénov' pour la même PAC avant le 1/1/2027 sauf refus), budget Anah du 9/12. Aucun montant d'aide, sources citées, fin vers le simulateur et le 07 49 52 52 67.
 - Vérifié : `npx tsc --noEmit` 0 erreur, `npx vite build` OK, capture locale de la page (aucune erreur).
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Mets le message en ligne » de Jonas du 28/12, PR 603, version `7b7d3db`, déploiement n° 722 réussi, message relu sur le vrai site avec l'accès démo. À confirmer avec PRAIMY : « jusqu'à 100 % » avec la prime CEE seule.
 
 ### 2026-12-21 — Article « DPE : l'électricité mieux notée au 1er janvier 2027 »
 
@@ -1662,8 +1662,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; téléphones réglés sur Jérusalem, Paris et New York (même heure affichée) ; 360 sombre, 390, 412 px, iPad, gestes, 18 pages ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « tu peux mettre les améliorations de l'appli à jour » de Jonas du 28/12, PR 602, version `6fe9132`, déploiement n° 721 réussi, contrôlé sur le vrai site avec l'accès démo.
 
-### 2026-12-28 — Message de bienvenue WhatsApp refait (préparé, pas en ligne)
+### 2026-12-28 — Message de bienvenue WhatsApp refait
 
 - **Message de bienvenue WhatsApp** (texte demandé par Alexis et Jonas ; `functions/messageLead.js` et `motsWhatsApp.ts`, même texte) : mêmes mots que la vidéo de la pub (demande de Jonas) : grâce à la prime CEE, jusqu'à 100 % selon les revenus et la maison, étude, pré-visite et dossier gratuits, court comme le modèle d'Alexis (ni MaPrimeRénov' ni année : le message reste bon après 2027) ; puis le lien de la brochure (image et page gardées, choix de Jonas), puis Carole appelle « dans la journée » (« très vite » après 17 h et le dimanche) ou au moment demandé par le client : jour et heure choisis, plage, « le matin », « mardi » (réponse du formulaire Facebook ; `momentSouhaite`), avec son numéro.
 - Vérifié : tsc 0 erreur, 82 tests, chaque moment d'appel contrôlé dans l'appli et dans le mail.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Mets le message en ligne » de Jonas du 28/12, PR 603, version `7b7d3db`, déploiement n° 722 réussi, message relu sur le vrai site avec l'accès démo. À confirmer avec PRAIMY : « jusqu'à 100 % » avec la prime CEE seule.
