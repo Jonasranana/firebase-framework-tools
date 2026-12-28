@@ -1658,3 +1658,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 - `ios-crm/scripts/vues.mjs` (nouveau : les 6 écrans iPhone et les 3 écrans iPad, essayés d'abord dans un navigateur), `captures.mjs`, `ios-crm.yml` (iPhone et iPad en même temps, chacun sur son Mac), `EcranCRM.swift` (simulateur seulement : bulle « Glissez » cachée). Rien ne change dans le CRM ni dans l'appli envoyée à Apple.
 - Points rouge, jaune et vert vus sur la vidéo de Jonas : fenêtre réduite sur son iPad, pas un défaut. Rien à corriger, pas de nouvelle version.
+- Captures faites le 28/12 (lancement n° 15) : 6 iPhone 1320 × 2868 et 3 iPad 2064 × 2752, contrôlées et envoyées à Jonas, après les PR 602 et 603 (design en ligne à ce moment-là). Jonas : un petit changement ensuite n'est pas grave, ne pas refaire les captures pour ça.
