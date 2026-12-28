@@ -10,5 +10,5 @@ export const surfaceDe = (l: Lead) => {
   const s = (l.fields.surface || l.details["Surface"] || "").replace(/\s*m[²2]?$/i, "");
   return s && `${s} m²`;
 };
-/** « Fioul, 120 m², Sens ». */
-export const enBref = (l: Lead) => [chauffageDe(l), surfaceDe(l), l.city || l.postalCode].filter(Boolean).join(", ");
+/** « Sens · Fioul, 120 m² ». */
+export const enBref = (l: Lead) => [l.city || l.postalCode, [chauffageDe(l), surfaceDe(l)].filter(Boolean).join(", ")].filter(Boolean).join(" · ");

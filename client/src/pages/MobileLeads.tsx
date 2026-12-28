@@ -8,7 +8,6 @@ import { BoutonChercher } from "@/components/appli/Chercher";
 import { raisonARanger } from "@/lib/aRanger";
 import { ATTRIBUE_KEY } from "@/lib/crmColumns";
 import type { Lead } from "@/lib/crm";
-import { enBref } from "@/lib/essentielClient";
 import { nomCourt } from "@/lib/etiquetteTel";
 import { equipe, fileAppel, moiDans, nouveauxLeads, type Appel, type FileAppel } from "@/lib/fileAppel";
 import { repos } from "@/lib/pageAPart";
@@ -186,7 +185,7 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
     <div className="tel-tete" data-client-tete={premierAppel?.l.id}>
       {premierAppel ? (
         <div key={premierAppel.l.id} className="tel-entre">
-          <TeteClient a={premierAppel} note={phraseAppel(premierAppel, now) || undefined} infos={enBref(premierAppel.l)} />
+          <TeteClient a={premierAppel} note={phraseAppel(premierAppel, now) || undefined} />
         </div>
       ) : (
         <Fini>{pourMebarek ? "Personne d'autre à appeler." : `Tous les nouveaux leads sont appelés.${dernier ? ` Le dernier est arrivé ${arrivee(dernier)}.` : ""}`}</Fini>
@@ -199,7 +198,7 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
       Clients de {equipe().find((p) => p.key === clientsDe)?.label ?? clientsDe} <X size={16} strokeWidth={2.4} />
     </button>
   );
-  const ligneNeuf = (a: Appel) => <LigneClient key={a.l.id} l={a.l} neuf minute={now} texte={a.quand === "libre" ? enBref(a.l) : maj(phraseAppel(a, now))} />;
+  const ligneNeuf = (a: Appel) => <LigneClient key={a.l.id} l={a.l} neuf minute={now} texte={a.quand === "libre" ? undefined : maj(phraseAppel(a, now))} />;
   const ligneClient = (x: Lead) => <LigneClient key={x.id} l={x} minute={x.rappelLe ? now : 0} />;
 
   const pageGroupe = (g: Groupe): PageTel => {

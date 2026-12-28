@@ -241,6 +241,7 @@ export default function SuiviPac({ email, entete, voirMarges }: { email: string;
           infos={[d.ville, j && j > 0 ? `${j} j` : ""].filter(Boolean).join(", ")}
           texte={d.note || undefined}
           droite={lead ? <BoutonAppel a={quandAppeler(lead)} /> : undefined}
+          aller="Dossier"
           onOuvrir={() => setOuvert(d.ref)}
         />
       );

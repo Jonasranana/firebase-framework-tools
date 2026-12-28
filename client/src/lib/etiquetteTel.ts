@@ -14,6 +14,17 @@ const nuit = (a: number[]) => {
   return a.map((x) => (242.25 - (2 * y - x)) / 0.9);
 };
 
+// La même couleur en texte, sur une carte blanche (jour) ou bleu nuit (mode sombre) : foncée ou éclaircie jusqu'à bien se lire.
+const enTexte = (a: number[], sombre: boolean) => {
+  let c = a;
+  for (let t = 0; t <= 0.8; t += 0.04) {
+    c = a.map((x) => (sombre ? x + (255 - x) * t : x * (1 - t)));
+    const l = lum(c);
+    if ((sombre ? (l + 0.05) / 0.066 : 1.05 / (l + 0.05)) >= 4.6) break;
+  }
+  return c;
+};
+
 const memo = new Map<string, CSSProperties>();
 export function teinte(hex?: string): CSSProperties {
   const h = /^#[0-9a-f]{6}$/i.test(hex ?? "") ? hex!.toLowerCase() : "#7b8898";
@@ -30,7 +41,7 @@ export function teinte(hex?: string): CSSProperties {
         break;
       }
     }
-    s = { "--b": css(fond), "--t": css(texte), "--bn": css(nuit(fond)), "--tn": css(nuit(texte)) } as CSSProperties;
+    s = { "--b": css(fond), "--t": css(texte), "--bn": css(nuit(fond)), "--tn": css(nuit(texte)), "--c": css(enTexte(a, false)), "--cn": css(nuit(enTexte(a, true))) } as CSSProperties;
     memo.set(h, s);
   }
   return s;

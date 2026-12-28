@@ -86,9 +86,10 @@ export function Recherche({ email, champ, ici, onChoisir }: { email: string; ici
         key={l.id}
         data-resultat={l.id}
         nom={l.name || "Sans nom"}
-        etiquette={pac && s.label ? <EtiquetteTel texte={s.label} hex={s.hex} de={l.name} onClick={onChoisir ? undefined : () => ouvrirFeuille("etiquette", l.id)} /> : undefined}
+        etiquette={pac && s.label ? <EtiquetteTel texte={s.label} hex={s.hex} de={l.name} fleche={!onChoisir} onClick={onChoisir ? undefined : () => ouvrirFeuille("etiquette", l.id)} /> : undefined}
         infos={l.city || (l.phone ? formatPhone(l.phone) : "Pas de numéro")}
         droite={onChoisir ? undefined : <BoutonAppel a={quandAppeler(l)} />}
+        aller={onChoisir ? "Choisir" : undefined}
         onOuvrir={() => {
           fermer();
           if (onChoisir) onChoisir(l);

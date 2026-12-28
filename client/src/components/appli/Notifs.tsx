@@ -66,12 +66,11 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
                   <LigneTel
                     key={n.id}
                     data-notif={n.kind}
-                    haute
                     nonLu={!n.read}
                     nom={sansEmoji(n.title)}
                     etiquette={<EtiquetteTel texte={t.nom} hex={t.hex} />}
                     texte={n.body}
-                    droite={<time>{heure(n.at)}</time>}
+                    coin={<time>{heure(n.at)}</time>}
                     onOuvrir={() => {
                       if (!n.read) void markNotifRead(n.id);
                       onOuvrir(n);

@@ -168,7 +168,7 @@ function Relier({ d, leads, email, ouvert }: { d: PraimyDossier; leads: Lead[]; 
         </label>
         <ul className="tel-lignes">
           {choix.map((l) => (
-            <LigneTel key={l.id} nom={l.name || "Sans nom"} infos={[l.city, l.phone && formatPhone(l.phone)].filter(Boolean).join(", ")} onOuvrir={busy ? undefined : () => void relier(l)} />
+            <LigneTel key={l.id} nom={l.name || "Sans nom"} infos={[l.city, l.phone && formatPhone(l.phone)].filter(Boolean).join(", ")} aller="Choisir" onOuvrir={busy ? undefined : () => void relier(l)} />
           ))}
         </ul>
         {q.trim().length >= 2 && !choix.length && <p className="tel-rien">Aucun client à ce nom.</p>}
@@ -515,6 +515,7 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
           texte={d.awaiting_me ? d.next_action_label : undefined}
           rouge
           droite={lead ? <BoutonAppel a={quandAppeler(lead)} /> : undefined}
+          aller="Dossier"
           onOuvrir={() => setOuvertId(d.id)}
         />
       );

@@ -20,11 +20,11 @@ import { callFn } from "@/pages/LeadsCRM";
 const PAR_PAGE = 40;
 const maj = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : "");
 const COULEURS = ["#0f7a55", "#a34a00", "#7a3fb0", "#b0305c", "#0b6b8f"];
-const couleurDe = (by: string) => COULEURS[by.split("").reduce((s, c) => s + c.charCodeAt(0), 0) % COULEURS.length];
+export const couleurDe = (by: string) => COULEURS[by.split("").reduce((s, c) => s + c.charCodeAt(0), 0) % COULEURS.length];
 
 // Une réponse garde le message d'origine sur sa première ligne : « ↩ Carole : « … » ».
 const CITE = /^↩ ([^:\n]{1,40}) : « ([^\n]*) »\n/;
-const texteDe = (n: LeadNote) => (isMailReceived(n) ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : n.text);
+export const texteDe = (n: LeadNote) => (isMailReceived(n) ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : n.text);
 const extrait = (n: LeadNote) => {
   const t = texteDe(n).replace(CITE, "").replace(/\s+/g, " ").trim();
   return t.length > 90 ? `${t.slice(0, 90)}…` : t;
@@ -32,8 +32,8 @@ const extrait = (n: LeadNote) => {
 export const auteurDe = (n: LeadNote, email: string) => (isMailReceived(n) ? "Mail du client" : n.by === email ? "Vous" : quiEcrit(n.by));
 const jourHeure = (iso: string) => maj(new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
 
-/** Le dernier message écrit (ou reçu) sur un client. */
-export const dernierMessage = (l: Lead) => (l.notes ?? []).filter((n) => estMessage(n) && !isIaNote(n)).reduce<LeadNote | null>((x, n) => (!x || n.at > x.at ? n : x), null);
+/** Les messages écrits (ou reçus) sur un client, du plus ancien au plus récent. */
+export const messagesDe = (l: Lead) => (l.notes ?? []).filter((n) => estMessage(n) && !isIaNote(n)).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 export const extraitDe = extrait;
 
 const Texte = ({ t }: { t: string }) => {
@@ -95,9 +95,12 @@ function Detail({ n, email, ia, onRepondre }: { n: LeadNote; email: string; ia?:
   );
 }
 
-export default function Fil({ lead, email }: { lead: Lead; email: string }) {
+export default function Fil({ lead, email, ecrire }: { lead: Lead; email: string; /** Le clavier s'ouvre tout de suite. */ ecrire?: boolean }) {
   const zone = useRef<HTMLDivElement>(null);
   const case_ = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    if (ecrire) case_.current?.focus({ preventScroll: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ia = useIaFiches() && canUseIa(email);
   const etapeCol = useMemo(() => findEtapeColumn(LEAD_COLUMNS), []);
   const [max, setMax] = useState(PAR_PAGE);
