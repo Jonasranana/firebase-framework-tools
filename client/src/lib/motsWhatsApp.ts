@@ -31,8 +31,10 @@ const etiquette = (l: Lead) => sans(String(statusInfo(l.status).label ?? ""));
 export const estInstalle = (l: Lead) => l.fields.pipeline === "Installé" || /^install[ée](?!r)/i.test(String(statusInfo(l.status).label ?? "").trim());
 /** WhatsApp ne marche qu'avec un portable (06, 07, ou un numéro étranger). */
 export const aWhatsApp = (tel: string) => /^(?!33[1-589])\d{8,15}$/.test(whatsappHref(tel).replace("https://wa.me/", ""));
-/** Client à qui un avis Google peut être demandé : signé, posé, ou ancien client LED. */
-export const peutDonnerAvis = (l: Lead) => aWhatsApp(l.phone) && (isSigne(l) || estInstalle(l) || l.group === "led_anciens");
+const dejaClient = (l: Lead) => isSigne(l) || estInstalle(l) || /^(led_anciens|test)$/.test(l.group);
+/** Grand bouton « Demander un avis Google » de la fiche : client signé, posé, ancien client LED, ou client de test.
+ *  Le menu WhatsApp, lui, le propose pour tous (demande de Jonas du 28/12). */
+export const peutDonnerAvis = (l: Lead) => aWhatsApp(l.phone) && dejaClient(l);
 /** Dernière demande d'avis (WhatsApp, SMS ou mail), ou vide. */
 export const avisDemande = (l: Lead) =>
   (l.notes ?? [])
@@ -88,8 +90,8 @@ export function motsPour(l: Lead, email: string): Mot[] {
   const avis: Mot = {
     k: "avis",
     titre: "Demander un avis Google",
-    aide: avisDemande(l) ? `Déjà demandé le ${new Date(avisDemande(l)).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : "Votre avis compte beaucoup",
-    texte: `${b},\n\nMerci d'avoir fait confiance à IP5 Énergie ! 🙏\n\nVotre avis compte beaucoup pour nous. Auriez-vous une minute pour le partager sur Google ?\n\n⭐ ${LIEN_AVIS}\n\nMerci beaucoup et à bientôt,\n${moi ? `${moi}, ` : "L'équipe "}IP5 Énergie`,
+    aide: avisDemande(l) ? `Déjà demandé le ${new Date(avisDemande(l)).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : "Déjà écrit, avec le lien Google",
+    texte: `${b},\n\n${dejaClient(l) ? "Merci d'avoir fait confiance à IP5 Énergie" : "Merci pour votre confiance et pour nos échanges"} ! 🙏\n\nVotre avis compte beaucoup pour nous. Auriez-vous une minute pour le partager sur Google ?\n\n⭐ ${LIEN_AVIS}\n\nMerci beaucoup et à bientôt,\n${moi ? `${moi}, ` : "L'équipe "}IP5 Énergie`,
     trace: "⭐ Demande d'avis Google envoyée par WhatsApp",
   };
   // Même texte que le bouton du mail « Nouveau lead » (functions/messageLead.js) : changer les deux ensemble.
@@ -126,7 +128,7 @@ export function motsPour(l: Lead, email: string): Mot[] {
   if ((quand === "auj" || quand === "plus") && h) dates.push(mot("appel", "Confirmer l'appel", `${jour(rappel)}${heure(h)}`, `Je vous appelle comme convenu ${jour(rappel)}${heure(h)}.\n\nÀ bientôt !`));
 
   const premier = estInstalle(l) || led ? avis : /nrp|pas de reponse|sans reponse/.test(t) ? injoignable : /propal|proposition|devis/.test(t) ? proposition : /attente|docs?\b|papiers|manque/.test(t) ? documents : null;
-  const reste = led ? [avis, injoignable] : isSigne(l) || estInstalle(l) ? [avis, documents, injoignable] : estAccueil(l) ? [injoignable, documents] : [injoignable, documents, proposition, avis];
+  const reste = led ? [avis, injoignable] : isSigne(l) || estInstalle(l) ? [avis, documents, injoignable] : estAccueil(l) ? [injoignable, documents, avis] : [injoignable, documents, proposition, avis];
   const accueil = estAccueil(l) ? [bienvenue] : [];
   if (accueil.length && !bienvenueEnvoyee(l)) dates.unshift(bienvenue);
   return [...dates, ...(premier ? [premier] : []), ...reste, ...accueil].filter((m, i, tous) => tous.findIndex((x) => x.k === m.k) === i);
