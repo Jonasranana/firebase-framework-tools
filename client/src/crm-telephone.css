@@ -7,7 +7,7 @@
 @font-face { font-family: "Inter Appli"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("./assets/inter-appli.woff2") format("woff2"); }
 
 html.crm-appli {
-  --t-ici: #0b78a8; --t-logo: #8cc4ff; --t-deg1: #10294a; --t-deg2: #1b456f; --t-deg3: #2c6aa8; --t-lueur: #8fd0ff3d; --t-lueur0: #8fd0ff00; --t-nuit: #173a5e; --t-halo: #2f679d80; --t-halo0: #2f679d00; --t-blanc: #fff; --t-sous: #cfdeec; --t-voileclair: #ffffff1f;
+  --t-ici: #0b78a8; --t-deg1: #10294a; --t-deg2: #1b456f; --t-deg3: #2c6aa8; --t-lueur: #8fd0ff3d; --t-lueur0: #8fd0ff00; --t-nuit: #173a5e; --t-halo: #2f679d80; --t-halo0: #2f679d00; --t-blanc: #fff; --t-sous: #cfdeec; --t-voileclair: #ffffff1f;
   --t-fond: #dfe6ee; --t-encre: #0b1b2e; --t-gris: #526275; --t-case: #fff; --t-ligne: #e3e9f0; --t-appel: #0f8a5f; --t-appel-texte: #fff; --t-bleu-fond: #e8f0f9; --t-relief: 0 0 0 1px #0b1b2e08, 0 2px 5px #0b1b2e1a; --t-case2: #e6ebf1; --t-trait: #eaeff4;
   --t-bleu: #1f4b7f; --t-plein: #1f4b7f; --t-vert: #0f8a5f; --t-vert-fond: #e1f4eb; --t-vert-texte: #0a6a49; --t-champ: #eef2f7; --t-menthe: #3ed598; --t-menthe-texte: #06281b;
   --t-rouge: #b3261e; --t-rouge-fond: #fdeceb; --t-orange: #a35b00; --t-orange-fond: #fff3e0; --t-barre: #fffffff5; --t-voile: #0b1b2e80; --t-badge: #e0353b; --t-point: #2f7fd6;
@@ -21,7 +21,7 @@ html.crm-appli {
    Ces couleurs sont celles « à écrire » pour voir à l'écran : feuille #0d171e, texte #f2f2f4, bleu nuit #173a5e, vert menthe… */
 html.crm-appli.crm-sombre {
   filter: invert(.95) hue-rotate(180deg);
-  --t-ici: #00547f; --t-logo: #003a73; --t-deg1: #c2e2ff; --t-deg2: #a3d7ff; --t-deg3: #63b0fe; --t-lueur: #0035703d; --t-lueur0: #00357000; --t-nuit: #b1d8ff; --t-halo: #6eade980; --t-halo0: #6eade900; --t-blanc: #000; --t-sous: #0b1b2b; --t-voileclair: #0000001f;
+  --t-ici: #00547f; --t-deg1: #c2e2ff; --t-deg2: #a3d7ff; --t-deg3: #63b0fe; --t-lueur: #0035703d; --t-lueur0: #00357000; --t-nuit: #b1d8ff; --t-halo: #6eade980; --t-halo0: #6eade900; --t-blanc: #000; --t-sous: #0b1b2b; --t-voileclair: #0000001f;
   --t-ligne: #c3d5ea; --t-appel: #00722e; --t-appel-texte: #cdf3e4; --t-bleu-fond: #c2d8f0; --t-relief: none; --t-fond: #ecf7ff; --t-encre: #000002; --t-gris: #43576c; --t-case: #cddff4; --t-case2: #c5d8f0; --t-trait: #d2e3f6;
   --t-bleu: #083b6e; --t-plein: #72b0f2; --t-vert: #006c2d; --t-vert-fond: #bee5dc; --t-vert-texte: #004d19; --t-champ: var(--t-fond); --t-menthe: #00722e; --t-menthe-texte: #cdf3e4;
   --t-rouge: #942e25; --t-rouge-fond: #f9dce4; --t-orange: #672600; --t-orange-fond: #f3e2dc; --t-barre: #d6e7fd; --t-voile: #ffffffa6; --t-badge: #ff8087; --t-point: #1c6fc4;
@@ -41,16 +41,13 @@ html.crm-appli ::-webkit-scrollbar { width: 0; height: 0; }
 html.crm-appli * { scrollbar-width: none; }
 
 /* ── Haut : les onglets sont le titre, on glisse de l'un à l'autre ── */
-/* Tout droit, sans arrondi. Choix de Jonas du 28/12 : partout un dégradé lumineux (« F1 »), qui s'éclaire vers la droite en haut
-   et vers la gauche en bas ; dans Clients seulement, le vrai logo d'IP5 en grand (« T1 », pages/ip5-logo.ts) : son sommet
-   en haut, sa base dans la barre. La barre suit la page ouverte. */
+/* Tout droit, sans arrondi. Le même dégradé lumineux sur toutes les pages, Clients compris (choix de Jonas du 28/12) :
+   il s'éclaire vers la droite en haut, et vers la gauche dans la barre du bas. Plus de logo dans les bandeaux. */
 .tel-haut::before, .tel-tete.jours::before, .tel-barre::before { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: radial-gradient(60% 60% at 96% 0, var(--t-lueur), var(--t-lueur0)), linear-gradient(to bottom right, var(--t-deg1), var(--t-deg2) 55%, var(--t-deg3)); background-size: 100% var(--deg-h, 100%); background-repeat: no-repeat; }
 .tel-barre::before { background-image: radial-gradient(60% 60% at 4% 100%, var(--t-lueur), var(--t-lueur0)), linear-gradient(to top left, var(--t-deg1), var(--t-deg2) 55%, var(--t-deg3)); }
 /* Planning : le même dégradé continue derrière la bande des jours. */
 [data-ecran="Planning"] { --deg-h: calc(202px + env(safe-area-inset-top)); }
 .tel-tete.jours { z-index: 0; } .tel-tete.jours::before { background-position: 0 calc(-118px - env(safe-area-inset-top)); }
-[data-ecran="Clients"] > .tel-haut::before, .tel-barre:has([data-onglet="clients"][aria-current])::before { background: var(--t-logo); opacity: .12; -webkit-mask: url("./assets/logo-symbole.svg") center top -50px / auto 430px no-repeat; mask: url("./assets/logo-symbole.svg") center top -50px / auto 430px no-repeat; }
-.tel-barre:has([data-onglet="clients"][aria-current])::before { -webkit-mask-position: center bottom -46px; mask-position: center bottom -46px; }
 .tel-haut { position: relative; z-index: 6; flex: none; background: var(--t-nuit); color: var(--t-blanc); padding-top: env(safe-area-inset-top); }
 .tel-rangee { display: flex; align-items: center; padding: 6px 4px 10px 0; } .tel-titre + .tel-rangee { padding: 0 0 12px; } .tel-rangee > .tel-rond { width: 52px; height: 44px; }
 .tel-onglets { position: relative; flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding-left: 14px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000); }
