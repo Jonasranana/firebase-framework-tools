@@ -1653,12 +1653,17 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; ordre des 14 groupes identique en haut et dans la liste (360, 390 sombre, 412 px, iPad) ; gestes, 18 pages, accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Mets en ligne » de Jonas du 28/12, PR 601, version `0e5fd23`, déploiement n° 720 réussi, contrôlé sur le vrai site avec l'accès démo.
 
-### 2026-12-28 — Appli : heure de Paris, onglet qui suit la lecture, fiche avec des titres (préparé, pas en ligne)
+### 2026-12-28 — Appli : heure de Paris, onglet qui suit la lecture, fiche avec des titres
 
 - Demandes de Jonas. **« + » → Commentaire ou Rappel** (`Chercher.tsx`, `question`) : « Écrire à propos de qui ? » et « Rappeler quel client ? » étaient cachés par la case de recherche ; la question est maintenant posée au-dessus et reste visible en défilant.
 - **Fiche** (`Fiche.tsx`, `Theme`) : « Ses infos » rangées sous quatre titres, Contact, Maison (avec le logement), Revenus (personnes, profil d'aides, revenu fiscal) et Chantier (pré-visite, pose). Mêmes titres dans « Modifier » (`Feuilles.tsx`).
 - **Clients** (`Pages.tsx`, `onLire` ; `MobileLeads.tsx`) : en descendant, le grand nom du haut suit le groupe qu'on lit ; glisser ou toucher la flèche part de ce groupe ; toucher le nom ramène à son début.
 - **Heure de Paris** (`aParis` dans `lib/crm.ts`, seule règle, à utiliser au lieu de `new Date()` pour lire l'heure ou le jour) : rappels, retards, trait rouge, commentaires, notifications, calendrier, choix d'un rappel, aussi sur ordinateur. Fichier d'agenda (`lib/ics.ts`) écrit en temps universel : l'alarme sonne à la bonne heure à l'étranger.
-- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; téléphones réglés sur Jérusalem, Paris et New York (même heure affichée) ; 360 sombre, 390, 412 px, iPad, gestes, 18 pages ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; téléphones réglés sur Jérusalem, Paris et New York (même heure affichée) ; 360 sombre, 390, 412 px, iPad, gestes, 18 pages ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « tu peux mettre les améliorations de l'appli à jour » de Jonas du 28/12, PR 602, version `6fe9132`, déploiement n° 721.
+
+### 2026-12-28 — Message de bienvenue WhatsApp refait (préparé, pas en ligne)
+
 - **Message de bienvenue WhatsApp** (texte demandé par Alexis et Jonas ; `functions/messageLead.js` et `motsWhatsApp.ts`, même texte) : mêmes mots que la vidéo de la pub (demande de Jonas) : grâce à la prime CEE, jusqu'à 100 % selon les revenus et la maison, étude, pré-visite et dossier gratuits, court comme le modèle d'Alexis (ni MaPrimeRénov' ni année : le message reste bon après 2027) ; puis le lien de la brochure (image et page gardées, choix de Jonas), puis Carole appelle « dans la journée » (« très vite » après 17 h et le dimanche) ou au moment demandé par le client : jour et heure choisis, plage, « le matin », « mardi » (réponse du formulaire Facebook ; `momentSouhaite`), avec son numéro.
-- Statut : en attente du go de Jonas.
+- Vérifié : tsc 0 erreur, 82 tests, chaque moment d'appel contrôlé dans l'appli et dans le mail.
+- Statut : branche seulement, en attente du go de Jonas.
