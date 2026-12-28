@@ -1660,7 +1660,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Clients** (`Pages.tsx`, `onLire` ; `MobileLeads.tsx`) : en descendant, le grand nom du haut suit le groupe qu'on lit ; glisser ou toucher la flèche part de ce groupe ; toucher le nom ramène à son début.
 - **Heure de Paris** (`aParis` dans `lib/crm.ts`, seule règle, à utiliser au lieu de `new Date()` pour lire l'heure ou le jour) : rappels, retards, trait rouge, commentaires, notifications, calendrier, choix d'un rappel, aussi sur ordinateur. Fichier d'agenda (`lib/ics.ts`) écrit en temps universel : l'alarme sonne à la bonne heure à l'étranger.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; téléphones réglés sur Jérusalem, Paris et New York (même heure affichée) ; 360 sombre, 390, 412 px, iPad, gestes, 18 pages ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : « tu peux mettre les améliorations de l'appli à jour » de Jonas du 28/12, PR 602, version `6fe9132`, déploiement n° 721.
+- Statut : « tu peux mettre les améliorations de l'appli à jour » de Jonas du 28/12, PR 602, version `6fe9132`, déploiement n° 721 réussi, contrôlé sur le vrai site avec l'accès démo.
 
 ### 2026-12-28 — Message de bienvenue WhatsApp refait (préparé, pas en ligne)
 
