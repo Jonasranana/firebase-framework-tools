@@ -5,6 +5,7 @@ import { Combine, WhatsAppPlein } from "@/components/appli/Morceaux";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { nomCourt } from "@/lib/etiquetteTel";
 import { memberName } from "@/lib/crmTeam";
+import Fil from "@/components/appli/Fil";
 import { useRetour } from "@/lib/telephone";
 import { LieuxClient } from "@/components/NomClient";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -162,14 +163,14 @@ type Modele = { key: string; subject: string; sms?: string; name?: string; perso
 let modelesGardes: Modele[] = [];
 let creditGarde: { balance: number; currency: string } | null = null;
 
-const estMessage = (n: LeadNote) => isChat(n) || isMailReceived(n) || isIaNote(n);
+export const estMessage = (n: LeadNote) => isChat(n) || isMailReceived(n) || isIaNote(n);
 const PAR_PAGE = 40;
 
-type Bloc = { type: "jour"; id: string; label: string } | { type: "note"; id: string; note: LeadNote; suite: boolean } | { type: "plis"; id: string; notes: LeadNote[] };
+export type Bloc = { type: "jour"; id: string; label: string } | { type: "note"; id: string; note: LeadNote; suite: boolean } | { type: "plis"; id: string; notes: LeadNote[] };
 
 // Range les notes affichées : un séparateur par jour, et les mouvements qui se suivent
 // (changements d'étiquette, de colonne…) repliés sur une ligne pour laisser la place aux messages.
-function enBlocs(notes: LeadNote[], replier: boolean): Bloc[] {
+export function enBlocs(notes: LeadNote[], replier: boolean): Bloc[] {
   const out: Bloc[] = [];
   let jour = "";
   let avant: LeadNote | null = null;
@@ -220,7 +221,6 @@ const Discussion = memo(function Discussion({ lead, email, tab, canIa }: { lead:
   }, [lead.notes, tab]);
   const blocs = useMemo(() => enBlocs(notes.slice(-max), tab === "tout"), [notes, max, tab]);
   const reste = Math.max(0, notes.length - max);
-  const appli = useIsMobile();
 
   // Toujours en bas à l'ouverture et à chaque nouveau message, sans attente ni saut.
   useLayoutEffect(() => {
@@ -233,54 +233,6 @@ const Discussion = memo(function Discussion({ lead, email, tab, canIa }: { lead:
     zone.current.scrollTop += zone.current.scrollHeight - hauteur.current;
     hauteur.current = 0;
   }, [max]);
-
-  // Appli du téléphone : les mêmes bulles que sur la fiche du client (components/appli/Fiche.tsx).
-  if (appli)
-    return (
-      <div ref={zone} data-discussion="" className="tel-discussion">
-        <div className="tel-fil">
-          {reste > 0 && (
-            <button type="button" onClick={() => ((hauteur.current = zone.current?.scrollHeight ?? 0), setMax((x) => x + 80))} className="tel-lien" style={{ marginTop: 0 }}>
-              Voir plus ancien
-            </button>
-          )}
-          {!notes.length && <p className="fait">Aucun message pour l'instant.</p>}
-          {blocs.map((b) => {
-            if (b.type === "jour") return <p key={b.id} className="jour">{b.label[0]?.toUpperCase() + b.label.slice(1)}</p>;
-            if (b.type === "plis") {
-              const ouvert = ouverts.includes(b.id);
-              return (
-                <div key={b.id} style={{ display: "contents" }}>
-                  <button type="button" aria-expanded={ouvert} onClick={() => setOuverts((o) => (ouvert ? o.filter((x) => x !== b.id) : [...o, b.id]))} className="fait">
-                    {ouvert ? "Replier" : `Voir ${b.notes.length} changements`}
-                  </button>
-                  {(ouvert ? b.notes : b.notes.slice(-1)).map((n) => (
-                    <p key={n.id} className="fait">{mouvement(n)}</p>
-                  ))}
-                </div>
-              );
-            }
-            const n = b.note;
-            if (isIaNote(n)) return <IaBubble key={b.id} lead={lead} note={n} email={email} etapeCol={etapeCol} />;
-            if (!estMessage(n)) return <p key={b.id} className="fait">{mouvement(n)}</p>;
-            const client = isMailReceived(n);
-            const moi = !client && n.by === email;
-            return (
-              <div key={b.id} className={`tel-bulle ${moi ? "moi" : client ? "client" : ""}`}>
-                {!moi && (
-                  <small>
-                    {client ? "Mail reçu du client" : quiEcrit(n.by)}, {hhmm(n.at)}
-                  </small>
-                )}
-                {client ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : <MentionText text={n.text} light={moi} />}
-                <TaggedLine note={n} light={moi} />
-                {isChat(n) && canIa && <IaAnalyseButton lead={lead} note={n} etapeCol={etapeCol} light={moi} />}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
 
   return (
     <div ref={zone} data-discussion="" className="flex-1 overflow-y-auto overscroll-contain px-4 py-3">
@@ -385,26 +337,6 @@ function Composeur({ onEnvoyer, canIa, zoneRef }: { onEnvoyer: (t: string) => Pr
       setBusy(false);
     }
   };
-  const appli = useIsMobile();
-  if (appli)
-    return (
-      <form
-        className="tel-ecrire"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        <div className="tel-noms">
-          {error && <p className="tel-aide rouge">{error}</p>}
-          <MentionPicker text={text} onPick={setText} />
-        </div>
-        <textarea ref={zoneRef} value={text} onChange={(e) => setText(e.target.value)} rows={1} placeholder="Écrire un commentaire" aria-label="Écrire un commentaire" />
-        <button type="submit" disabled={!text.trim() || busy} aria-label="Envoyer">
-          <ArrowUp size={23} strokeWidth={2.4} />
-        </button>
-      </form>
-    );
   return (
     <div className="border-t border-[#eceef3] bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
       {error && <p className="mb-1 px-1 text-xs text-red-600">{error}</p>}
@@ -1090,8 +1022,15 @@ export default function LeadChat({
         {/* ── Discussion ──────────────────────────────────────────────────── */}
         {!composing && lead && (
           <>
-            <Discussion key={lead.id} lead={lead} email={email} tab={tab} canIa={canIa} />
-            <Composeur key={`c-${lead.id}`} onEnvoyer={envoyer} canIa={canIa} zoneRef={zoneRef} />
+            {/* Appli du téléphone : la même conversation que sur la fiche du client. */}
+            {appli ? (
+              <Fil key={lead.id} lead={lead} email={email} />
+            ) : (
+              <>
+                <Discussion key={lead.id} lead={lead} email={email} tab={tab} canIa={canIa} />
+                <Composeur key={`c-${lead.id}`} onEnvoyer={envoyer} canIa={canIa} zoneRef={zoneRef} />
+              </>
+            )}
           </>
         )}
       </SheetContent>

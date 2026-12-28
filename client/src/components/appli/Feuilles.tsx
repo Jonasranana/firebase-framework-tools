@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { AlarmClock, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronRight, FileCheck, FileText, MessagesSquare, PhoneMissed, Star, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { AlarmClock, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronRight, FileCheck, FileText, Hand, MessagesSquare, PhoneMissed, Star, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
 import { LogoGoogle } from "@/components/AvisGoogle";
 import { WhatsAppPlein } from "@/components/appli/Morceaux";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
@@ -197,6 +197,7 @@ function ApresAppel({ lead, email, onQuand }: { lead: Lead; email: string; onQua
 // ── Un petit mot sur WhatsApp : le plus utile en premier, déjà écrit (lib/motsWhatsApp.ts) ──
 const ICONES: Record<CleMot, [LucideIcon, string]> = {
   avis: [Star, "#1f4b7f"],
+  bienvenue: [Hand, "#16a34a"],
   injoignable: [PhoneMissed, "#ca8a04"],
   documents: [FileText, "#1f4b7f"],
   proposition: [FileCheck, "#0f8a5f"],
@@ -226,13 +227,54 @@ const LigneMot = ({ lead, email, mot, onClick }: { lead: Lead; email: string; mo
     </a>
   );
 };
+// Le vrai fichier PDF, par le partage du téléphone (un lien WhatsApp ne peut pas joindre de fichier) : on choisit
+// WhatsApp, puis le client. Chargé d'avance : le téléphone refuse le partage s'il faut attendre après le toucher.
+function JoindrePdf() {
+  const fermer = useFermerFeuille();
+  const [pdf, setPdf] = useState<File | null>(null);
+  useEffect(() => {
+    let la = true;
+    fetch("/brochure/pompe-a-chaleur-ip5-energie.pdf")
+      .then((r) => (r.ok && /pdf/.test(r.headers.get("content-type") ?? "") ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => {
+        const f = new File([b], "Pompe-a-chaleur-IP5-Energie.pdf", { type: "application/pdf" });
+        if (la && navigator.canShare?.({ files: [f] })) setPdf(f);
+      })
+      .catch(() => {});
+    return () => void (la = false);
+  }, []);
+  if (!pdf) return null;
+  const partager = () =>
+    navigator.share({ files: [pdf] }).then(
+      () => fermer(),
+      (e) => e?.name !== "AbortError" && dire("Le PDF n'a pas pu être partagé."),
+    );
+  return (
+    <button type="button" data-mot="pdf" onClick={() => void partager()} className="tel-rang option">
+      <i className="tel-pastille" style={teinte("#c0452b")}>
+        <FileText size={21} strokeWidth={2.1} />
+      </i>
+      <span>
+        Envoyer la brochure en PDF
+        <small className="dessous">Choisissez WhatsApp, puis le client</small>
+      </span>
+      <ChevronRight size={19} strokeWidth={2.2} />
+    </button>
+  );
+}
+
 function Ecrire({ lead, email }: { lead: Lead; email: string }) {
   const fermer = useFermerFeuille();
+  const mots = motsPour(lead, email);
   return (
     <div style={{ marginTop: 10 }}>
-      {motsPour(lead, email).map((m) => (
-        <LigneMot key={m.k} lead={lead} email={email} mot={m} />
+      {mots.map((m) => (
+        <Fragment key={m.k}>
+          <LigneMot lead={lead} email={email} mot={m} />
+          {m.k === "bienvenue" && <JoindrePdf />}
+        </Fragment>
       ))}
+      {!mots.some((m) => m.k === "bienvenue") && <JoindrePdf />}
       <a href={lienMot(lead)} target="_blank" rel="noreferrer" data-mot="vide" onClick={() => fermer()} className="tel-rang option">
         <i className="tel-pastille" style={teinte("#16a34a")}>
           <WhatsAppPlein taille={24} />
@@ -321,9 +363,9 @@ function Dossier({ lead, email }: { lead: Lead; email: string }) {
           <span>Fiche complète</span>
           <ChevronRight size={19} strokeWidth={2.2} />
         </button>
-        <button type="button" onClick={() => aller(() => ouvrirClient(lead.id, { bulle: true }))} className="tel-rang">
+        <button type="button" onClick={() => aller(() => ouvrirClient(lead.id, { bulle: true, echanges: true }))} className="tel-rang">
           <MessagesSquare size={22} strokeWidth={1.9} />
-          <span>Mails, SMS et toute la discussion</span>
+          <span>Envoyer un mail ou un SMS</span>
           <ChevronRight size={19} strokeWidth={2.2} />
         </button>
         <LienSuivi appli lead={lead} />

@@ -27,15 +27,15 @@ export const WhatsAppPlein = ({ taille = 27 }: { taille?: number }) => (
   </svg>
 );
 
-export const EtiquetteTel = ({ texte, hex, onClick, grande, de }: { texte: string; hex?: string; onClick?: () => void; grande?: boolean; de?: string }) => {
+export const EtiquetteTel = ({ texte, hex, onClick, fleche, de }: { texte: string; hex?: string; onClick?: () => void; /** Montre qu'on peut la changer (fiche). */ fleche?: boolean; de?: string }) => {
   const t = nomCourt(texte) || "Étiquette";
   return onClick ? (
-    <button type="button" data-etiquette-client="" onClick={onClick} aria-label={`Étiquette${de ? ` de ${de}` : ""} : ${texte || "aucune"}`} className={`tel-et ${grande ? "g" : ""}`} style={teinte(texte ? hex : undefined)}>
+    <button type="button" data-etiquette-client="" onClick={onClick} aria-label={`Étiquette${de ? ` de ${de}` : ""} : ${texte || "aucune"}`} className="tel-et" style={teinte(texte ? hex : undefined)}>
       <span>{t}</span>
-      {grande && <ChevronDown size={15} strokeWidth={2.6} className="shrink-0" />}
+      {fleche && <ChevronDown size={13} strokeWidth={2.6} className="shrink-0" />}
     </button>
   ) : (
-    <span className={`tel-et ${grande ? "g" : ""}`} style={teinte(texte ? hex : undefined)}>
+    <span className="tel-et" style={teinte(texte ? hex : undefined)}>
       <span>{t}</span>
     </span>
   );
@@ -159,20 +159,19 @@ export const LigneClient = memo(function LigneClient({ l, neuf = false, agenda, 
   );
 });
 
-/** Le client en grand : le premier à appeler (toucher n'importe où ouvre sa fiche), et en haut de sa fiche. */
-export const TeteClient = ({ a, fiche, note, infos }: { a: Appel; fiche?: boolean; note?: string; /** Une ligne de plus : son chauffage, sa ville. */ infos?: string }) => {
+/** Le premier client à appeler, en grand : toucher n'importe où ouvre sa fiche, sauf l'étiquette et « Appeler ». */
+export const TeteClient = ({ a, note, infos }: { a: Appel; note?: string; /** Une ligne de plus : son chauffage, sa ville. */ infos?: string }) => {
   const { l } = a;
   const nom = l.name || "Sans nom";
   const s = statusInfo(l.status);
   const tel = telHref(l.phone);
-  const Nom = fiche ? "h1" : "h2";
   return (
     <>
-      {!fiche && <button type="button" className="tel-partout" onClick={() => ouvrirClient(l.id)} aria-label={`Ouvrir ${nom}`} />}
-      <Nom className={`tel-nom ${nom.length > 19 ? "long" : ""}`}>{nom}</Nom>
+      <button type="button" className="tel-partout" onClick={() => ouvrirClient(l.id)} aria-label={`Ouvrir ${nom}`} />
+      <h2 className={`tel-nom ${nom.length > 19 ? "long" : ""}`}>{nom}</h2>
       <div className="tel-sous">
-        <EtiquetteTel texte={s.label} hex={s.hex} de={l.name} grande={fiche} onClick={() => ouvrirFeuille("etiquette", l.id)} />
-        {(note ?? !fiche) && <span>{note ?? phraseAppel(a)}</span>}
+        <EtiquetteTel texte={s.label} hex={s.hex} de={l.name} onClick={() => ouvrirFeuille("etiquette", l.id)} />
+        <span>{note ?? phraseAppel(a)}</span>
       </div>
       {infos && <p className="tel-sous infos">{infos}</p>}
       <div className="tel-actions">
@@ -185,11 +184,14 @@ export const TeteClient = ({ a, fiche, note, infos }: { a: Appel; fiche?: boolea
             Ajouter son numéro
           </button>
         )}
-        {!fiche && (
-          <button type="button" className="tel-go sans" onClick={() => ouvrirClient(l.id)}>
-            Voir sa fiche
+        {aWhatsApp(l.phone) && (
+          <button type="button" aria-label="WhatsApp" className="tel-rond wa" onClick={() => ouvrirFeuille("ecrire", l.id)}>
+            <WhatsAppPlein taille={27} />
           </button>
         )}
+        <button type="button" className="tel-go sans" onClick={() => ouvrirClient(l.id)}>
+          Sa fiche
+        </button>
       </div>
     </>
   );

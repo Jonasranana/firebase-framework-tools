@@ -1,54 +1,34 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AlarmClock, ArrowUp, ChevronLeft, ChevronRight, FileText, Headphones, Mail, Pencil } from "lucide-react";
+import { AlarmClock, ChevronLeft, ChevronRight, FileText, Headphones, Mail, MessageCircle, Pencil } from "lucide-react";
 import AvisGoogle from "@/components/AvisGoogle";
-import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
-import { IaAnalyseButton, IaBubble, canUseIa, isIaNote, useIaFiches } from "@/components/RelanceIA";
-import { Section, TeteClient, WhatsAppPlein, jourLong } from "@/components/appli/Morceaux";
+import Fil, { auteurDe, dernierMessage, extraitDe } from "@/components/appli/Fil";
+import { Combine, EtiquetteTel, Section, WhatsAppPlein, jourLong } from "@/components/appli/Morceaux";
+import { LEADS_BOARD_ID, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { chauffageDe, surfaceDe } from "@/lib/essentielClient";
+import { nomCourt } from "@/lib/etiquetteTel";
+import { groupesDe, ouvrirClient } from "@/lib/ficheClient";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
-import { formatPhone, type Lead, type LeadNote } from "@/lib/crm";
-import { LEAD_COLUMNS } from "@/lib/crmColumns";
-import { ouvrirClient } from "@/lib/ficheClient";
-import { aWhatsApp } from "@/lib/motsWhatsApp";
+import { noterMot } from "@/components/appli/actions";
+import { aAccueillir, aWhatsApp, lienMot, motsPour } from "@/lib/motsWhatsApp";
 import { noteLead, reponsesFacebook } from "@/lib/noteLead";
 import { useSortie } from "@/lib/sortie";
-import { dire, ouvrirFeuille, useRetour } from "@/lib/telephone";
+import { ouvrirFeuille, useRetour } from "@/lib/telephone";
 import { trancheInfo } from "@/lib/tranche";
-import { findEtapeColumn } from "@/pages/DossiersBoard";
-import { dayLabel, hhmm, isChat, isMailReceived, mouvement, quiEcrit } from "@/pages/LeadChat";
-import { callFn, patchLead } from "@/pages/LeadsCRM";
+import { dayLabel, estMessage } from "@/pages/LeadChat";
+import { patchLead } from "@/pages/LeadsCRM";
 
 // ─────────────────────────────────────────────────────────────────────────
-// La fiche d'un client dans l'appli, faite pour quelqu'un qui n'est pas à l'aise avec un téléphone (Jonas, 27/12) :
-// Appeler, quatre gestes avec leur nom écrit, ses infos l'une sous l'autre, puis les commentaires et la case pour
-// écrire, toujours en bas. Rien n'est caché derrière un « … ». Affichée par components/ClientHote.tsx, par-dessus n'importe quel écran.
+// La fiche d'un client dans l'appli, faite pour quelqu'un qui n'est pas à l'aise avec un téléphone (Jonas, 27 et
+// 28/12). En haut, toujours visibles : son nom, son étiquette et deux onglets. « Ses infos » : Appeler, quatre gestes
+// avec leur nom, puis ses infos rangées par thème. « Commentaires » : une vraie conversation (Fil.tsx). On touche
+// l'onglet ou on glisse. Affichée par components/ClientHote.tsx, par-dessus n'importe quel écran.
 // ─────────────────────────────────────────────────────────────────────────
-
-const maj = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : "");
-
-/** Ses infos, toujours les mêmes et dans le même ordre : ce qui manque est écrit « À demander ». */
-const infosDe = (l: Lead): [string, string][] => {
-  const rep = reponsesFacebook(l);
-  const lu = (k: string) => String(rep[k] ?? "");
-  const f = l.fields;
-  const robot = f.r_creneau ? [["Préfère être appelé", f.r_creneau] as [string, string]] : [];
-  return [
-    ["Téléphone", l.phone && formatPhone(l.phone)],
-    ["Mail", l.email],
-    ["Ville", [l.postalCode, l.city].filter(Boolean).join(" ")],
-    ["Chauffage", chauffageDe(l)],
-    ["Surface", surfaceDe(l)],
-    ["Personnes", f.foyerSite && f.foyerSite.replace(/\D+$/, "")],
-    ["Revenus", trancheInfo(f.tranche || lu("Revenus"))?.name ?? ""],
-    ...robot,
-  ];
-};
 
 // Qualité du lead en un mot (mêmes seuils que la colonne « Note »).
 const profilDe = (l: Lead) => {
   const x = noteLead(l);
   if (!x) return null;
-  return { mot: x.n >= 70 ? "Bon profil" : x.n >= 45 ? "À vérifier" : "Profil faible", classe: x.n >= 70 ? "var(--t-vert)" : x.n >= 45 ? "var(--t-orange)" : "var(--t-gris)" };
+  return { mot: x.n >= 70 ? "Bon profil" : x.n >= 45 ? "À vérifier" : "Profil faible", couleur: x.n >= 70 ? "var(--t-vert)" : x.n >= 45 ? "var(--t-orange)" : "var(--t-gris)" };
 };
 
 /** Un geste, avec son nom écrit dessous. */
@@ -62,206 +42,203 @@ const Geste = ({ nom, nombre = 0, onClick, children }: { nom: string; nombre?: n
   </button>
 );
 
-const VUS = 14;
-export default function FicheTel({ lead, email, onFermer }: { lead: Lead; email: string; onFermer: () => void }) {
+type Info = [nom: string, valeur: string | undefined, couleur?: string];
+/** Un thème : on touche n'importe où dessus pour remplir ou corriger. Ce qui manque est écrit « À demander ». */
+const Bloc = ({ infos, cases, onClick }: { infos: Info[]; cases?: boolean; onClick: () => void }) => (
+  <button type="button" onClick={onClick} aria-label="Modifier ses infos" className={cases ? "tel-cases" : "tel-infos"}>
+    {infos.map(([t, v, couleur]) => (
+      <span key={t}>
+        <i>{t}</i>
+        <b className={v ? "" : "orange"} style={couleur ? { color: couleur } : undefined}>
+          {v || "À demander"}
+        </b>
+      </span>
+    ))}
+  </button>
+);
+
+const ONGLETS = ["infos", "commentaires"] as const;
+export default function FicheTel({ lead, email, commentaires, demande, onFermer }: { lead: Lead; email: string; /** Ouverte sur les commentaires (notification, bulle). */ commentaires?: boolean; /** Change à chaque ouverture demandée. */ demande?: unknown; onFermer: () => void }) {
   const { part, fermer } = useSortie(onFermer, 210);
   useRetour(true, fermer);
-  const ia = useIaFiches();
-  const etapeCol = findEtapeColumn(LEAD_COLUMNS);
-  const [mot, setMot] = useState("");
-  // Commentaires partis mais pas encore revenus du serveur : affichés tout de suite, en clair.
-  const [attente, setAttente] = useState<string[]>([]);
-  const [descendu, setDescendu] = useState(false);
-  const corps = useRef<HTMLDivElement>(null);
-  const enBas = useRef(false);
-
-  // Les rangements automatiques ne disent rien d'utile ici : ils restent dans « toute la discussion ».
-  const utiles = (lead.notes ?? []).filter((n) => n.by !== "automation" || isIaNote(n) || isMailReceived(n));
-  const fil = utiles.slice(-VUS);
-  const dernier = fil[fil.length - 1]?.id;
-  useEffect(() => {
-    if (!attente.length) return;
-    const recus = new Set((lead.notes ?? []).slice(-6).filter((n) => n.by === email).map((n) => n.text.trim()));
-    setAttente((a) => (a.some((t) => recus.has(t)) ? a.filter((t) => !recus.has(t)) : a));
-  }, [lead.notes, attente.length, email]);
-  // Après avoir écrit, on reste sur le dernier message.
+  const [onglet, setOnglet] = useState(commentaires ? 1 : 0);
+  const cadre = useRef<HTMLDivElement>(null);
+  const placer = (n: number, doux = true) => {
+    const c = cadre.current;
+    c?.scrollTo({ left: n * c.clientWidth, behavior: doux && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+  };
+  const actuel = useRef(onglet);
+  actuel.current = onglet;
   useLayoutEffect(() => {
-    if (enBas.current) corps.current?.scrollTo({ top: corps.current.scrollHeight, behavior: "smooth" });
-  }, [attente.length, dernier]);
+    setOnglet(commentaires ? 1 : 0);
+    placer(commentaires ? 1 : 0, false);
+  }, [demande]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Le téléphone tourne : on reste sur le même onglet.
+  useEffect(() => {
+    const o = new ResizeObserver(() => placer(actuel.current, false));
+    if (cadre.current) o.observe(cadre.current);
+    return () => o.disconnect();
+  }, []);
+  // On quitte la conversation : le clavier se ferme.
+  useEffect(() => {
+    if (onglet === 0 && document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
+  }, [onglet]);
   // Le mail reçu est affiché ici : le repère « Réponse » disparaît du tableau.
   useEffect(() => {
     if (lead.mailNonLu) patchLead(lead.id, email, { mailNonLu: false }).catch(() => {});
   }, [lead.id, lead.mailNonLu, email]);
 
-  const envoyer = async () => {
-    const t = mot.trim();
-    if (!t) return;
-    setMot("");
-    enBas.current = true;
-    setAttente((a) => [...a, t]);
-    try {
-      await callFn("postUpdate", { kind: "lead", id: lead.id, text: t });
-    } catch {
-      setMot((m) => m || t);
-      dire("Commentaire pas envoyé. Réessayez.");
-      setAttente((a) => a.filter((x) => x !== t));
-    }
-    // Déjà revenu dans la fiche, ou pas : la bulle claire ne reste jamais plus de quelques secondes.
-    setTimeout(() => setAttente((a) => a.filter((x) => x !== t)), 6000);
-  };
-
+  const f = lead.fields;
   const a = quandAppeler(lead);
-  const suivi = attribueA(lead);
+  const s = statusInfo(lead.status);
+  const tel = telHref(lead.phone);
   const profil = profilDe(lead);
-  let jour = "";
+  const dernier = dernierMessage(lead);
+  const accueil = aAccueillir(lead) ? motsPour(lead, email).find((m) => m.k === "bienvenue") : undefined;
+  const nombre = (lead.notes ?? []).filter(estMessage).length;
+  const groupes = groupesDe(lead.board || LEADS_BOARD_ID);
+  const groupe = groupes.find((g) => g.id === lead.group);
+  const corriger = () => ouvrirFeuille("dossier", lead.id);
+  const contact: Info[] = [
+    ["Téléphone", lead.phone && formatPhone(lead.phone)],
+    ["Mail", lead.email],
+    ["Ville", [lead.postalCode, lead.city].filter(Boolean).join(" ")],
+    ...(f.r_creneau ? [["Préfère être appelé", f.r_creneau] as Info] : []),
+  ];
+  const maison: Info[] = [
+    ["Chauffage", chauffageDe(lead)],
+    ["Surface", surfaceDe(lead)],
+    ["Personnes", f.foyerSite && f.foyerSite.replace(/\D+$/, "")],
+    ["Revenus", trancheInfo(f.tranche || String(reponsesFacebook(lead)["Revenus"] ?? ""))?.name],
+  ];
+  const suivi: Info[] = [
+    ["Suivi par", attribueA(lead) || "Personne"],
+    ...(groupe ? [["Groupe", nomCourt(groupe.title)] as Info] : []),
+    ...(profil ? [["Profil", profil.mot, profil.couleur] as Info] : []),
+    ...(lead.createdAt ? [["Arrivé le", new Date(lead.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })] as Info] : []),
+  ];
   return (
     <div data-plein-ecran="" data-fiche-tel="" role="dialog" aria-label={lead.name || "Client"} className={`tel-couche ${part ? "part" : ""}`} dir="ltr">
       <header className="tel-haut">
-        <div className="tel-titre">
-          <button type="button" onClick={fermer} className="tel-retour">
-            <ChevronLeft size={27} strokeWidth={2.2} /> Retour
+        <div className="tel-qui">
+          <button type="button" onClick={fermer} aria-label="Retour" className="tel-retour">
+            <ChevronLeft size={28} strokeWidth={2.2} />
           </button>
-          <div aria-hidden={!descendu} style={{ opacity: descendu ? 1 : 0, transition: "opacity .15s" }}>{lead.name || "Sans nom"}</div>
-        </div>
-        <i aria-hidden className="tel-coins" />
-      </header>
-      <div ref={corps} className="tel-corps" onScroll={(e) => (setDescendu(e.currentTarget.scrollTop > 64), (enBas.current = false))}>
-        <div className="tel-tete">
-          <TeteClient a={a} fiche />
-          <div className="tel-gestes">
-            {aWhatsApp(lead.phone) && (
-              <Geste nom="WhatsApp" onClick={() => ouvrirFeuille("ecrire", lead.id)}>
-                <WhatsAppPlein taille={26} />
-              </Geste>
-            )}
-            <Geste nom="Mail" onClick={() => ouvrirClient(lead.id, { bulle: true, mail: true })}>
-              <Mail size={24} strokeWidth={1.9} />
-            </Geste>
-            <Geste nom="Rappel" onClick={() => ouvrirFeuille("rappel", lead.id)}>
-              <AlarmClock size={24} strokeWidth={1.9} />
-            </Geste>
-            <Geste nom="Documents" nombre={lead.docCount} onClick={() => ouvrirFeuille("documents", lead.id)}>
-              <FileText size={24} strokeWidth={1.9} />
-            </Geste>
+          <div>
+            <h1>{lead.name || "Sans nom"}</h1>
+            <EtiquetteTel texte={s.label} hex={s.hex} de={lead.name} fleche onClick={() => ouvrirFeuille("etiquette", lead.id)} />
           </div>
-        </div>
-        <div className="tel-blanc">
-          {lead.rappelLe && (
-            <button type="button" data-rappel="" onClick={() => ouvrirFeuille("rappel", lead.id)} className={`tel-avis ${a.quand === "retard" ? "retard" : ""}`}>
-              <AlarmClock size={24} strokeWidth={1.9} />
-              <span>
-                {a.quand === "retard" ? "Rappel en retard" : "À rappeler"}
-                <small>{`${jourLong(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}`}</small>
-              </span>
-              <em>Changer</em>
-            </button>
-          )}
-          <Section
-            droite={
-              <button type="button" onClick={() => ouvrirFeuille("dossier", lead.id)} className="tel-modifier">
-                <Pencil size={16} strokeWidth={2.2} /> Modifier
-              </button>
-            }
-          >
-            Ses infos
-          </Section>
-          {/* On touche n'importe quelle info pour la remplir ou la corriger. */}
-          <button type="button" onClick={() => ouvrirFeuille("dossier", lead.id)} aria-label="Modifier ses infos" className="tel-infos">
-            {infosDe(lead).map(([t, v]) => (
-              <span key={t}>
-                <i>{t}</i>
-                <b className={v ? "" : "orange"}>{v || "À demander"}</b>
-              </span>
-            ))}
-            {suivi && (
-              <span>
-                <i>Suivi par</i>
-                <b>{suivi}</b>
-              </span>
-            )}
-            {profil && (
-              <span>
-                <i>Profil</i>
-                <b style={{ color: profil.classe }}>{profil.mot}</b>
-              </span>
-            )}
-          </button>
-          <button type="button" onClick={() => ouvrirClient(lead.id, { complete: true })} className="tel-lien">
-            Voir la fiche complète
-          </button>
-          {/* Leads du robot d'appel : l'enregistrement (functions/appelsRobot.js). */}
-          {/^https:\/\//.test(lead.fields.r_ecouter ?? "") && (
-            <a href={lead.fields.r_ecouter} target="_blank" rel="noreferrer" data-ecouter="" className="tel-rang">
-              <Headphones size={22} strokeWidth={1.9} />
-              <span>Écouter l'appel du robot</span>
-              <ChevronRight size={19} strokeWidth={2.2} />
+          {tel && (
+            <a href={tel} data-client={lead.id} aria-label="Appeler" aria-hidden={onglet === 0} tabIndex={onglet ? 0 : -1} className={`tel-rond ${onglet ? "" : "cache"}`}>
+              <Combine taille={20} />
             </a>
           )}
-          <AvisGoogle lead={lead} email={email} appli />
-          <Section
-            droite={
-              utiles.length > 0 && (
-                <button type="button" onClick={() => ouvrirClient(lead.id, { bulle: true })} className="tel-modifier">
-                  Tout voir
-                </button>
-              )
-            }
-          >
-            Commentaires
-          </Section>
-          <div className="tel-fil">
-            {!fil.length && !attente.length && <p className="fait">Aucun commentaire pour l'instant.</p>}
-            {fil.map((n) => {
-              const j = dayLabel(n.at);
-              const nouveauJour = j !== jour;
-              jour = j;
-              const client = isMailReceived(n);
-              const moi = isChat(n) && n.by === email;
-              return (
-                <div key={n.id} style={{ display: "contents" }}>
-                  {nouveauJour && <p className="jour">{maj(j)}</p>}
-                  {isIaNote(n) ? (
-                    <IaBubble lead={lead} note={n} email={email} etapeCol={etapeCol} />
-                  ) : isChat(n) || client ? (
-                    <div className={`tel-bulle ${moi ? "moi" : client ? "client" : ""}`}>
-                      {!moi && (
-                        <small>
-                          {client ? "Mail reçu du client" : quiEcrit(n.by)}, {hhmm(n.at)}
-                        </small>
-                      )}
-                      {client ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : <MentionText text={n.text} light={moi} />}
-                      <TaggedLine note={n} light={moi} />
-                      {isChat(n) && ia && canUseIa(email) && <IaAnalyseButton lead={lead} note={n} etapeCol={etapeCol} light={moi} />}
-                    </div>
-                  ) : (
-                    <p className="fait">{mouvement(n)}</p>
-                  )}
-                </div>
-              );
-            })}
-            {attente.map((t, i) => (
-              <div key={`${i}-${t}`} className="tel-bulle moi attend">
-                {t}
-              </div>
-            ))}
+        </div>
+        <div role="tablist" className="tel-deuxonglets">
+          {["Ses infos", "Commentaires"].map((t, n) => (
+            <button key={t} type="button" role="tab" data-onglet-fiche={ONGLETS[n]} aria-selected={onglet === n} onClick={() => (setOnglet(n), placer(n))}>
+              {t}
+              {n === 1 && nombre > 0 && <sup>{nombre}</sup>}
+            </button>
+          ))}
+        </div>
+      </header>
+      <div ref={cadre} className="tel-pages" onScroll={(e) => e.target === e.currentTarget && setOnglet(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth || 1)))}>
+        <section role="tabpanel" aria-label="Ses infos" aria-hidden={onglet !== 0} className="tel-page">
+          <div className="tel-tete">
+            {tel ? (
+              <a href={tel} data-client={lead.id} className="tel-go">
+                <Combine taille={20} /> Appeler
+              </a>
+            ) : (
+              <button type="button" className="tel-go sans" onClick={corriger}>
+                Ajouter son numéro
+              </button>
+            )}
+            <div className="tel-gestes">
+              {aWhatsApp(lead.phone) && (
+                <Geste nom="WhatsApp" onClick={() => ouvrirFeuille("ecrire", lead.id)}>
+                  <WhatsAppPlein taille={25} />
+                </Geste>
+              )}
+              <Geste nom="Mail" onClick={() => ouvrirClient(lead.id, { bulle: true, mail: true })}>
+                <Mail size={23} strokeWidth={1.9} />
+              </Geste>
+              <Geste nom="Rappel" onClick={() => ouvrirFeuille("rappel", lead.id)}>
+                <AlarmClock size={23} strokeWidth={1.9} />
+              </Geste>
+              <Geste nom="Documents" nombre={lead.docCount} onClick={() => ouvrirFeuille("documents", lead.id)}>
+                <FileText size={23} strokeWidth={1.9} />
+              </Geste>
+            </div>
           </div>
-        </div>
+          <div className="tel-blanc">
+            {lead.rappelLe && (
+              <button type="button" data-rappel="" onClick={() => ouvrirFeuille("rappel", lead.id)} className={`tel-carte ${a.quand === "retard" ? "retard" : ""}`}>
+                <AlarmClock size={22} strokeWidth={1.9} />
+                <span>
+                  {a.quand === "retard" ? "Rappel en retard" : "À rappeler"}
+                  <small>{`${jourLong(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}`}</small>
+                </span>
+                <em>Changer</em>
+              </button>
+            )}
+            {accueil && (
+              <a href={lienMot(lead, accueil)} target="_blank" rel="noreferrer" data-bienvenue="" onClick={() => void noterMot(lead, accueil, email)} className="tel-carte accueil">
+                <WhatsAppPlein taille={24} />
+                <span>
+                  Message de bienvenue
+                  <small>Déjà écrit, avec la brochure</small>
+                </span>
+                <em>Envoyer</em>
+              </a>
+            )}
+            {dernier && (
+              <button type="button" data-dernier="" onClick={() => (setOnglet(1), placer(1))} className="tel-carte">
+                <MessageCircle size={22} strokeWidth={1.9} />
+                <span>
+                  {auteurDe(dernier, email)}, {dayLabel(dernier.at).toLowerCase()}
+                  <small>{extraitDe(dernier)}</small>
+                </span>
+                <ChevronRight size={18} strokeWidth={2.2} />
+              </button>
+            )}
+            <Section
+              droite={
+                <button type="button" onClick={corriger} className="tel-modifier">
+                  <Pencil size={15} strokeWidth={2.2} /> Modifier
+                </button>
+              }
+            >
+              Contact
+            </Section>
+            <Bloc infos={contact} onClick={corriger} />
+            <Section>Sa maison</Section>
+            <Bloc cases infos={maison} onClick={corriger} />
+            <Section>Suivi</Section>
+            <Bloc infos={suivi} onClick={corriger} />
+            <div style={{ marginTop: 12 }}>
+              <AvisGoogle lead={lead} email={email} appli />
+              {/* Leads du robot d'appel : l'enregistrement (functions/appelsRobot.js). */}
+              {/^https:\/\//.test(f.r_ecouter ?? "") && (
+                <a href={f.r_ecouter} target="_blank" rel="noreferrer" data-ecouter="" className="tel-rang">
+                  <Headphones size={22} strokeWidth={1.9} />
+                  <span>Écouter l'appel du robot</span>
+                  <ChevronRight size={19} strokeWidth={2.2} />
+                </a>
+              )}
+              <button type="button" onClick={() => ouvrirClient(lead.id, { complete: true })} className="tel-rang">
+                <FileText size={22} strokeWidth={1.9} />
+                <span>Fiche complète</span>
+                <ChevronRight size={19} strokeWidth={2.2} />
+              </button>
+            </div>
+          </div>
+        </section>
+        <section role="tabpanel" aria-label="Commentaires" aria-hidden={onglet !== 1} className="tel-page chat">
+          <Fil lead={lead} email={email} />
+        </section>
       </div>
-      <form
-        className="tel-ecrire"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void envoyer();
-        }}
-      >
-        <div className="tel-noms">
-          <MentionPicker text={mot} onPick={setMot} />
-        </div>
-        <textarea value={mot} onChange={(e) => setMot(e.target.value)} rows={1} placeholder="Écrire un commentaire" aria-label="Écrire un commentaire" />
-        <button type="submit" disabled={!mot.trim()} aria-label="Envoyer">
-          <ArrowUp size={23} strokeWidth={2.4} />
-        </button>
-      </form>
     </div>
   );
 }
