@@ -22,5 +22,8 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           GCLOUD_PROJECT: kachoto-7554c
-          ECRIRE: oui
-        run: node scripts/groupe-test.mjs
+          ECRIRE: non
+        run: |
+          B=https://raw.githubusercontent.com/${{ github.repository }}/main/functions
+          curl -fsS $B/prioritesJour.js -o functions/avant_priorites.js && curl -fsS $B/rapportLundi.js -o functions/avant_lundi.js
+          node scripts/groupe-test.mjs
