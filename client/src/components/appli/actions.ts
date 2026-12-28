@@ -1,6 +1,7 @@
 import { aParis, CRM_LEADS_COLLECTION, LEAD_STATUSES, statusInfo, type Lead, type LeadNote, type LeadStatus } from "@/lib/crm";
 import { crmFirestore } from "@/lib/crmDb";
-import { estEngage } from "@/lib/fileAppel";
+import { markRappelsVus } from "@/lib/crmNotifs";
+import { estEngage, rappelDu } from "@/lib/fileAppel";
 import { nomCourt } from "@/lib/etiquetteTel";
 import type { Mot } from "@/lib/motsWhatsApp";
 import { RAPPEL_HEURE_KEY, ymdOf } from "@/lib/rappel";
@@ -85,6 +86,20 @@ export async function poserRappel(l: Lead, rappel: Moment, email: string, suite?
   }
 }
 
+let moi = "";
+export const poserMoi = (email: string) => void (moi = email);
+/** « Rappelé » : le rappel est terminé, une ligne le dit dans la discussion. L'étiquette ne change pas. */
+export async function rappelFait(l: Lead) {
+  vibrer(14);
+  try {
+    // Reprogrammé plus tard entre-temps : ce nouveau rappel reste.
+    if (rappelDu(l)) direAnnulable("Rappelé, c'est noté", await enregistrer(l, { rappel: { d: "", h: "" }, note: "📞 Appel : client rappelé" }, moi), moi);
+    markRappelsVus(l.id);
+  } catch {
+    rate();
+  }
+}
+
 // ── Après l'appel ──
 export type Resultat = "oui" | "pasrep" | "rappeler" | "non";
 const visible = (k: string) => LEAD_STATUSES.some((s) => s.key === k && !(s as { off?: boolean }).off);
@@ -107,6 +122,7 @@ export async function noterResultat(l: Lead, r: Resultat, email: string): Promis
   const rappel: Moment | undefined = r === "pasrep" && !status ? { d: ymdOf(demain), h: "10:00" } : r === "rappeler" ? undefined : { d: "", h: "" };
   try {
     const retour = await enregistrer(l, { status, rappel, note: status ? "" : `📞 Appel : ${r === "pasrep" ? "pas de réponse" : r === "rappeler" ? "à rappeler" : "client joint"}` }, email);
+    if (r !== "rappeler") markRappelsVus(l.id);
     if (r === "pasrep") direAnnulable(rappel?.d ? `Rappel ${phraseMoment(rappel)}` : `${nomCourt(statusInfo(status).label)} : il reviendra dans la liste`, retour, email);
     else if (r === "non") direAnnulable(`Étiquette : ${nomCourt(statusInfo(status).label)}`, retour, email);
     return retour;

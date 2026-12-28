@@ -57,12 +57,12 @@ export const nomCourt = (t: string) => {
 
 // ─────────────────────────────────────────────────────────────────────────
 // Étiquettes des clients dans l'appli : des couleurs bien différentes les unes des autres (Jonas, 28/12). Une famille
-// = une teinte : orange vif = nouveau lead, bleu = à appeler, violet et rose = à rappeler, jaune et brun = pas répondu,
+// = une teinte : bleu électrique = nouveau lead, bleu = à appeler, violet = à rappeler, orange = à relancer, jaune et brun = pas répondu,
 // vert = ça avance, turquoise = documents et proposition, rouge et gris = perdu. Reconnues par leur nom : une étiquette
 // ajoutée par l'équipe et pas citée ici garde sa couleur de l'ordinateur. L'ordinateur ne change pas.
 // ─────────────────────────────────────────────────────────────────────────
 const FAMILLES: [RegExp, string][] = [
-  [/nouveau lead/, "#f4511e"],
+  [/^nouveau/, "#4a2bff"],
   [/rappeler \(nrp\)/, "#6b7a00"],
   [/^nrp ?2/, "#8a4b14"],
   [/nrp/, "#c47f00"],
@@ -72,7 +72,7 @@ const FAMILLES: [RegExp, string][] = [
   [/rappeler|a rap /, "#6d3fe0"],
   [/rappel demande/, "#9333d6"],
   [/me rappelle/, "#c026b8"],
-  [/relancer/, "#e0218a"],
+  [/relancer/, "#e8590c"],
   [/a appeler/, "#1d63d8"],
   [/signe/, "#05703a"],
   [/interesse/, "#0e9f4f"],
@@ -81,7 +81,7 @@ const FAMILLES: [RegExp, string][] = [
   [/doc/, "#0a938d"],
   [/propal|proposition/, "#0b7a99"],
   [/rdv|^vt/, "#0284c7"],
-  [/en cours/, "#4650c8"],
+  [/en cours/, "#3f6b8f"],
   [/manque|attente/, "#7c5e4a"],
 ];
 const couleurs = new Map<string, string>();
@@ -96,4 +96,4 @@ export function couleurTel(s: { label: string; hex: string }): string {
   return c;
 }
 /** Un nouveau lead se voit de loin : son étiquette est pleine. */
-export const estNeuve = (label: string) => /nouveau lead/i.test(label);
+export const estNeuve = (label: string) => /^nouveau/i.test(nomCourt(label));

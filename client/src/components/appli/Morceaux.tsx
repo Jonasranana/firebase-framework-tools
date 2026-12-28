@@ -1,10 +1,11 @@
 import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Clock } from "lucide-react";
+import { CalendarClock, Check, ChevronDown, ChevronRight, Clock } from "lucide-react";
 import { aParis, ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { couleurTel, estNeuve, nomCourt, teinte } from "@/lib/etiquetteTel";
-import { estPerdu, quandAppeler, type Appel } from "@/lib/fileAppel";
+import { rappelFait } from "@/components/appli/actions";
+import { aRappelerLa, estPerdu, quandAppeler, rappelDu, type Appel } from "@/lib/fileAppel";
 import { enBref } from "@/lib/essentielClient";
-import { dateOfYmd, ymdOf } from "@/lib/rappel";
+import { dateOfYmd, pasAvant, ymdOf } from "@/lib/rappel";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { ouvrirFeuille } from "@/lib/telephone";
 
@@ -87,14 +88,42 @@ const Moment = ({ a }: { a: Appel }) => (
   <span className={a.quand === "retard" ? "rouge" : a.quand === "auj" ? "vert" : ""}>{a.quand === "retard" ? "En retard" : `${a.quand === "auj" ? "Aujourd'hui" : jourCourt(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}`}</span>
 );
 
+/** L'heure choisie par le client : on ne l'appelle pas avant. */
+export const PasAvant = ({ l }: { l: Lead }) => {
+  const t = pasAvant(l);
+  return t ? (
+    <span className="tel-pasavant" data-pas-avant={l.id}>
+      <CalendarClock size={15} strokeWidth={2.4} />
+      <span>{t}</span>
+    </span>
+  ) : null;
+};
+
 /** La case verte d'une carte : elle appelle, et ne fait que ça. */
 export const BoutonAppel = ({ a, nom }: { a: Appel; nom?: string }) => {
   const tel = telHref(a.l.phone);
   return tel ? (
-    <a href={tel} data-client={a.l.id} className="tel-quand appel" aria-label={`Appeler ${nom || a.l.name || "ce client"}`}>
+    <a href={tel} data-client={a.l.id} className={`tel-quand appel ${pasAvant(a.l) ? "attendre" : ""}`} aria-label={`Appeler ${nom || a.l.name || "ce client"}`}>
       <Combine taille={17} /> Appeler
     </a>
   ) : null;
+};
+
+/** Le client a été rappelé : un seul geste (Jonas, 28/12). */
+export const BoutonRappele = ({ l, onFait }: { l: Lead; onFait?: () => void }) => {
+  const [attend, setAttend] = useState(false);
+  return (
+    <button type="button" data-rappele={l.id} disabled={attend} className="tel-rappele" aria-label={`${l.name || "Ce client"} a été rappelé`} onClick={() => (setAttend(true), void rappelFait(l).then(() => (setAttend(false), onFait?.())))}>
+      <i>
+        <Check size={14} strokeWidth={3.4} />
+      </i>
+      Rappelé
+    </button>
+  );
+};
+export const EtiquetteDe = ({ l }: { l: Lead }) => {
+  const s = statusInfo(l.status);
+  return <EtiquetteTel texte={s.label} hex={couleurTel(s)} de={l.name} fleche onClick={(b) => ouvrirFeuille("etiquette", l.id, b)} />;
 };
 
 /** L'heure exacte, à gauche de la ligne (planning). Un rappel en retard d'un autre jour dit lequel. */
@@ -111,7 +140,7 @@ export const HeureAppel = ({ a }: { a: Appel }) => {
 const insecable = (t: ReactNode) => (typeof t === "string" ? t.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : t);
 
 /** La carte d'un client, la même dans tous les tableaux. `aller` : ce que fait le bouton à droite du nom ; `coin` le remplace. */
-export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, coin, aller = "Fiche", nonLu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactElement<{ onClick?: (b: Element) => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; coin?: ReactNode; aller?: string; nonLu?: boolean; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
+export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, pied, coin, aller = "Fiche", nonLu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactElement<{ onClick?: (b: Element) => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; /** Une ligne de plus en bas de la carte. */ pied?: ReactNode; coin?: ReactNode; aller?: string; nonLu?: boolean; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
   // Une bande de boutons seulement s'il y a quelque chose à y toucher ; sinon l'étiquette reste sous le nom.
   const bande = !!droite || !!etiquette?.props.onClick;
   return (
@@ -141,6 +170,7 @@ export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, 
           {droite}
         </div>
       )}
+      {pied && <div className="bande">{pied}</div>}
     </li>
   );
 };
@@ -157,21 +187,22 @@ const Depuis = ({ l }: { l: Lead }) => {
 
 /** Un client de Pac Pac. Redessiné seulement si sa fiche change : la liste reste fluide. */
 export const LigneClient = memo(function LigneClient({ l, neuf = false, agenda, infos, texte, minute: _minute }: { l: Lead; neuf?: boolean; /** Planning : l'heure est à gauche. */ agenda?: boolean; infos?: string; texte?: string; /** Change chaque minute : l'heure d'un rappel vient de passer. */ minute?: number }) {
-  const s = statusInfo(l.status);
   const a = { ...quandAppeler(l), neuf };
   const bref = infos ? [l.city !== infos && l.city, infos].filter(Boolean).join(" · ") : enBref(l);
   return (
     <LigneTel
       data-client-ligne={l.id}
+      data-lumiere={aRappelerLa(l) ? "" : undefined}
+      pied={rappelDu(l) && !estPerdu(l) && !pasAvant(l) ? <BoutonRappele l={l} /> : undefined}
       nom={l.name || "Sans nom"}
-      etiquette={<EtiquetteTel texte={s.label} hex={couleurTel(s)} de={l.name} fleche onClick={(b) => ouvrirFeuille("etiquette", l.id, b)} />}
+      etiquette={<EtiquetteDe l={l} />}
       infos={
         <>
           {bref && <span>{bref}</span>}
           <Depuis l={l} />
         </>
       }
-      texte={texte ?? (a.quand === "libre" || agenda ? undefined : <Moment a={a} />)}
+      texte={pasAvant(l) ? <PasAvant l={l} /> : texte ?? (a.quand === "libre" || agenda ? undefined : <Moment a={a} />)}
       gauche={agenda && a.quand !== "libre" ? <HeureAppel a={a} /> : undefined}
       droite={estPerdu(l) && a.quand === "libre" ? null : <BoutonAppel a={a} />}
       onOuvrir={() => ouvrirClient(l.id)}

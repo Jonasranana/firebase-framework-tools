@@ -5,7 +5,7 @@
 // chacun avec son titre et son nombre, repliable). Le choix est gardé sur l'appareil.
 // Un clic sur la ligne ouvre la fiche ; l'étiquette se change dans la liste avec la même case que le tableau.
 import { useContext, useEffect, useMemo, useState } from "react";
-import { BellRing, ChevronDown, ChevronRight, List, MessageCircle, MessageSquare, Phone, Rows3 } from "lucide-react";
+import { BellRing, CalendarClock, ChevronDown, ChevronRight, List, MessageCircle, MessageSquare, Phone, Rows3 } from "lucide-react";
 import ArriveeBadge from "@/components/ArriveeBadge";
 import { StatusCell, StatusEditContext, type StatusOption } from "./LeadsTable";
 import {
@@ -21,7 +21,7 @@ import {
   type LeadStatus,
 } from "@/lib/crm";
 import { ATTRIBUE_KEY, LEAD_COLUMNS } from "@/lib/crmColumns";
-import { RAPPEL_HEURE_KEY, rappelEnRetard } from "@/lib/rappel";
+import { RAPPEL_HEURE_KEY, pasAvant, rappelEnRetard } from "@/lib/rappel";
 
 const PAR_PAGE = 100;
 const PAR_GROUPE = 50;
@@ -134,6 +134,12 @@ export default function LeadsListe({
             <span className="font-bold text-[13.5px] text-gray-900 truncate">{l.name || "Sans nom"}</span>
             {l.mailNonLu && <span className="shrink-0 rounded-full bg-[#fde68a] px-1.5 text-[10px] font-bold text-[#92400e]">✉ Réponse</span>}
           </div>
+          {/* Le client a choisi son heure : on ne l'appelle pas avant (Jonas, 28/12). */}
+          {pasAvant(l) && (
+            <div data-pas-avant="" title="Le client a choisi cette heure lui-même" className="flex items-center gap-1 text-[12px] font-semibold text-[#c0271e] whitespace-nowrap">
+              <CalendarClock size={13} strokeWidth={2.3} className="shrink-0" /> {pasAvant(l)}
+            </div>
+          )}
           <div className="text-[12px] text-gray-500 truncate">{ville || <span className="text-gray-300">Ville non renseignée</span>}</div>
         </div>
         <div className="min-w-0">

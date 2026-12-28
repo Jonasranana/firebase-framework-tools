@@ -2,12 +2,12 @@ import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { CalendarPlus, ChevronRight, MapPin, UserPlus } from "lucide-react";
 import { Attente } from "@/components/appli/Ecran";
 import { BoutonChercher } from "@/components/appli/Chercher";
-import { Combine, LigneClient, ListeTel, Rien, Section, jourCourt, jourLong } from "@/components/appli/Morceaux";
+import { BoutonRappele, Combine, EtiquetteDe, LigneClient, ListeTel, PasAvant, Rien, Section, jourCourt, jourLong } from "@/components/appli/Morceaux";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import { chantiersDe, type Chantier } from "@/lib/agendaChantiers";
 import { aParis, NEWS_VIEWERS, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { nomCourt, teinte } from "@/lib/etiquetteTel";
-import { quiAppelle, type Appel, type FileAppel } from "@/lib/fileAppel";
+import { aRappelerLa, quiAppelle, type Appel, type FileAppel } from "@/lib/fileAppel";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { buildIcs, openIcs, type IcsEvent } from "@/lib/ics";
 import { lienAller } from "@/lib/liensMaps";
@@ -41,11 +41,11 @@ const VERT = "#0f8a5f";
 const ROUGE = "#b3261e";
 
 type Prevu = { prevu: PrevuLoan; lead?: Lead };
-type Etape = { cle: string; heure: string; type: string; hex: string; nom: string; infos: string; alerte?: string; onOuvrir: () => void; bouton?: ReactNode };
+type Etape = { cle: string; heure: string; type: string; hex: string; nom: string; infos: string; alerte?: string; /** L'heure choisie par le client. */ avant?: ReactNode; onOuvrir: () => void; bouton?: ReactNode; /** Rappel à faire : son étiquette et « Rappelé », sur place. */ pied?: ReactNode; lumiere?: boolean };
 
 /** Un moment de la journée : l'heure, un point sur le fil, et une carte. */
 const Moment = ({ e }: { e: Etape }) => (
-  <li className="tel-ev" style={teinte(e.hex) as CSSProperties} data-moment-jour={e.cle}>
+  <li className="tel-ev" style={teinte(e.hex) as CSSProperties} data-moment-jour={e.cle} data-lumiere={e.lumiere ? "" : undefined}>
     <time className={e.heure ? "" : "sans"}>{e.heure || "–"}</time>
     <div className="carte">
       <button type="button" className="ouvre" onClick={e.onOuvrir} aria-label={`Ouvrir ${e.nom}`} />
@@ -53,9 +53,11 @@ const Moment = ({ e }: { e: Etape }) => (
         <small className="type">{e.type}</small>
         <b>{e.nom}</b>
         {e.infos && <small>{e.infos}</small>}
+        {e.avant}
         {e.alerte && <small className="rouge">{e.alerte}</small>}
       </div>
       {e.bouton}
+      {e.pied && <div className="pied">{e.pied}</div>}
     </div>
   </li>
 );
@@ -106,13 +108,22 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
       type: [a.quand === "retard" ? "En retard" : "Appel", qui_].filter(Boolean).join(" · "),
       hex: a.quand === "retard" ? ROUGE : VERT,
       nom: l.name || "Sans nom",
-      infos: [l.city, vieux ? a.heure && `prévu à ${a.heure}` : nomCourt(statusInfo(l.status).label || "")].filter(Boolean).join(" · "),
+      infos: [l.city, vieux ? a.heure && `prévu à ${a.heure}` : a.quand === "plus" && nomCourt(statusInfo(l.status).label || "")].filter(Boolean).join(" · "),
       onOuvrir: () => ouvrirClient(l.id),
       bouton: tel ? (
         <a href={tel} data-client={l.id} className="tel-go appel" aria-label={`Appeler ${l.name || "ce client"}`}>
           <Combine taille={20} />
         </a>
       ) : undefined,
+      avant: <PasAvant l={l} />,
+      lumiere: aRappelerLa(l, now),
+      pied:
+        a.quand === "plus" ? undefined : (
+          <>
+            <EtiquetteDe l={l} />
+            <BoutonRappele l={l} />
+          </>
+        ),
     };
   };
   const versPose = (x: Chantier | Prevu): Etape => {
