@@ -13,14 +13,21 @@ jobs:
     outputs:
       coffre: ${{ steps.c.outputs.coffre }}
       machine: ${{ steps.c.outputs.machine }}
+      appareils: ${{ steps.c.outputs.appareils }}
     steps:
       - uses: actions/checkout@v4
       - id: c
         run: |
           echo "coffre=$(node -p 'require("./ios-crm/demande.json").action === "essai" || require("./ios-crm/demande.json").action === "captures" ? "" : "apple"')" >> "$GITHUB_OUTPUT"
           echo "machine=$(node -p 'require("./ios-crm/demande.json").action === "preparer" ? "ubuntu-latest" : "macos-26-intel"')" >> "$GITHUB_OUTPUT"
+          echo "appareils=$(node -p 'const d=require("./ios-crm/demande.json");JSON.stringify(d.action === "captures" ? d.appareils ?? ["iphone","ipad"] : ["tous"])')" >> "$GITHUB_OUTPUT"
   ios:
     needs: choix
+    # Captures : l'iPhone et l'iPad en même temps, chacun sur son Mac.
+    strategy:
+      fail-fast: false
+      matrix:
+        appareil: ${{ fromJSON(needs.choix.outputs.appareils) }}
     # Les clés Apple sont dans l'environnement « apple » : rien ne part chez Apple sans l'accord de Jonas dans GitHub.
     environment: ${{ needs.choix.outputs.coffre }}
     runs-on: ${{ needs.choix.outputs.machine }}
@@ -74,6 +81,8 @@ jobs:
           xcrun simctl spawn "$U" launchctl list | grep fr.ip5energie.crm
       - name: Captures App Store
         if: steps.d.outputs.action == 'captures'
+        env:
+          APPAREIL: ${{ matrix.appareil }}
         run: |
           set -o pipefail
           mkdir -p ../vues
@@ -82,7 +91,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && steps.d.outputs.action != 'testflight' && steps.d.outputs.action != 'preparer'
         with:
-          name: vues
+          name: vues-${{ matrix.appareil }}
           path: vues
           retention-days: 3
       - name: Fabrication de l'appli

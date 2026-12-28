@@ -2,6 +2,7 @@
 
 - **« Quoi de neuf » seulement quand Jonas le demande** (consigne du 6/12) : ne plus ajouter d'entrée dans `client/src/lib/nouveautes.ts` à chaque mise en ligne. Quand il le demande : entrée EN HAUT (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes).
 - **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, pour tout : automatisations, brief, attributions, futures fonctions). Lead frais = groupe « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts ») : il va à Carole, ou à la personne attribuée si ce n'est pas Mebarek. Code commun : `estFrais` dans `functions/prioritesJour.js`.
+- **Design de l'appli du CRM gelé jusqu'à la fin de la vérification Apple** (demande de Jonas du 28/12) : ne rien changer à l'aspect ni à la disposition du CRM sur téléphone et tablette avant la réponse d'Apple, sauf défaut signalé par Jonas. Retirer cette ligne quand il le dit.
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
 - **Pac Pac : vérifier avant chaque mise en ligne** (demande de Jonas du 8/12, « trop de problèmes à chaque modification ») : aperçu Tableau ET Liste avec fiches fictives, couleurs de ligne présentes (`data-age` vert / orange / rouge), aucune erreur dans la console. Couleurs de ligne : une seule règle, `couleurLigne` / `dateEtiquette` dans `client/src/lib/crm.ts`, utilisée par les deux vues ; ne pas la recopier ailleurs.
 - **Mise en page : tout l'écran, sans surcharge** (demande de Jonas du 15/12, pour le CRM et le site) : sur ordinateur, chaque page utilise toute la largeur de l'écran (pas de colonne étroite `max-w-3xl … mx-auto` pour une page entière), avec seulement l'essentiel à l'écran : retirer ce qui ne sert pas. Sur téléphone, mise en page pensée pour le mobile. Vérifier les deux (ordinateur 1440 et 1920 px, iPhone) avant chaque mise en ligne.
@@ -1652,3 +1653,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Barre du bas** (`Barre.tsx`, `crm-telephone.css`) : collée en bas, sur toute la largeur, pleine, **plus flottante**.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; ordre des 14 groupes identique en haut et dans la liste (360, 390 sombre, 412 px, iPad) ; gestes, 18 pages, accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-28 — Captures App Store avec le design actuel, démo comparée au vrai compte
+
+- `ios-crm/scripts/vues.mjs` (nouveau : les 6 écrans iPhone et les 3 écrans iPad, essayés d'abord dans un navigateur), `captures.mjs`, `ios-crm.yml` (iPhone et iPad en même temps, chacun sur son Mac), `EcranCRM.swift` (simulateur seulement : bulle « Glissez » cachée). Rien ne change dans le CRM ni dans l'appli envoyée à Apple.
+- Points rouge, jaune et vert vus sur la vidéo de Jonas : fenêtre réduite sur son iPad, pas un défaut. Rien à corriger, pas de nouvelle version.

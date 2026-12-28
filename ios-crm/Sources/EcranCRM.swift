@@ -27,7 +27,7 @@ final class EcranCRM: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         let essai = ProcessInfo.processInfo.environment
         if let p = essai["CRM_PAGE"] {
             chemin = p
-            c.userContentController.addUserScript(.init(source: "localStorage.setItem('crm-demo','1');localStorage.setItem('admin-menu-compact','1')", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            c.userContentController.addUserScript(.init(source: "localStorage.setItem('crm-demo','1');localStorage.setItem('admin-menu-compact','1');localStorage.setItem('crm-tel-glisse-vu','9')", injectionTime: .atDocumentStart, forMainFrameOnly: true))
             // La page dit elle-même quand elle est prête (essai toutes les 2 s) ; un fichier « pret » prévient alors le script des captures.
             Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] t in
                 self?.page.evaluateJavaScript(essai["CRM_PRET"] ?? "false") { r, _ in
