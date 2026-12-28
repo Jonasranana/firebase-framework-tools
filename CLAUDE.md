@@ -1546,3 +1546,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `MobileLeads.tsx` : un seul onglet choisi à la fois ; les groupes restent affichés quand « À appeler » ou « À ranger » est choisi.
 - Vérifié (vrais gestes tactiles simulés) : tous les groupes dans les deux sens sur 390 px clair et sombre et 360 px, petit geste, bord de l'écran et défilement vertical sans effet, notifications, Rappels / Chantiers, PRAIMY ; 21 pages en 360 px et en sombre, iPad ; tsc 0 erreur, build OK, 73 tests ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Oui » de Jonas du 27/12, PR 590, version `5b047d9`, déploiement n° 709 réussi, contrôlé sur le vrai site (gestes compris).
+
+### 2026-12-28 — Apple : renseignements demandés (règle 2.1), page Confidentialité corrigée
+
+- Apple n'a signalé aucun défaut dans l'appli iPhone : il demande une vidéo sur un vrai appareil et une description. Réponse préparée pour Jonas ; pas de nouvelle version à envoyer. Demande « non répertoriée » toujours en attente.
+- `client/src/pages/Legal.tsx`, partie « Application CRM IP5 » : l'assistant facultatif des fiches utilise Claude (Anthropic), pas Google Gemini (erreur du 26/12). L'assistant du site public reste Gemini.
+- Vérifié : tsc. Statut : branche seulement, en attente du go de Jonas.
