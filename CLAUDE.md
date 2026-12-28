@@ -1632,3 +1632,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `main` (PR 591 à 597) repris dans la branche.
 - Vérifié : tsc 0 erreur, build OK, page de l'article à 390 et 1440 px, aucune erreur, rien ne déborde.
 - Statut : « go mets en ligne l'article et la correction » de Jonas du 28/12, PR 598, version `ac5d8cd`, déploiement n° 717 réussi, contrôlé sur le vrai site (téléphone et ordinateur).
+- Même jour, demande de Jonas : photo de couverture remplacée par la photo Pexels « pompe à chaleur au jardin » déjà utilisée sur /pac (libre de droits, « Photo d'illustration »). **Pour les prochains articles : pas de photo de chantier envoyée par l'équipe, prendre une belle photo libre de droits.**
