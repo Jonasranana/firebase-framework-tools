@@ -1659,3 +1659,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `ios-crm/scripts/vues.mjs` (nouveau : les 6 écrans iPhone et les 3 écrans iPad, essayés d'abord dans un navigateur), `captures.mjs`, `ios-crm.yml` (iPhone et iPad en même temps, chacun sur son Mac), `EcranCRM.swift` (simulateur seulement : bulle « Glissez » cachée). Rien ne change dans le CRM ni dans l'appli envoyée à Apple.
 - Points rouge, jaune et vert vus sur la vidéo de Jonas : fenêtre réduite sur son iPad, pas un défaut. Rien à corriger, pas de nouvelle version.
 - Captures faites le 28/12 (lancement n° 15) : 6 iPhone 1320 × 2868 et 3 iPad 2064 × 2752, contrôlées et envoyées à Jonas, après les PR 602 et 603 (design en ligne à ce moment-là). Jonas : un petit changement ensuite n'est pas grave, ne pas refaire les captures pour ça.
+
+### 2026-12-28 — Chantiers posés en 2026 (lecture seule, demande de Jonas)
+
+- Pour le dossier RGE « vente et pose en sous-traitance » (CERQUAL). Script et workflow ponctuels, résultat chiffré, retirés ; aucun nom sur GitHub ni dans les journaux. Praimy : 7 poses terminées (novembre et décembre 2026), 27 dossiers signés pas encore posés. Rien modifié.
+- Constat : ces 7 poses ne sont pas marquées « Installé » dans Pac Pac (elles le sont dans Praimy et dans le Suivi des poses). À corriger seulement avec le go de Jonas.
