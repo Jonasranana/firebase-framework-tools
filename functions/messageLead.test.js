@@ -40,3 +40,9 @@ test("mail nouveau lead : bouton WhatsApp, sauf numéro fixe ou client pas élig
   assert.ok(!wa({ avis: { ...avis, niveau: "non" } }));
   assert.equal(decodeURIComponent(lienBienvenue({ nom: "Marie", tel: "0600000000" }).split("text=")[1]), texteBienvenue({ nom: "Marie" }));
 });
+
+test("signé par l'équipe, jamais par une seule personne", () => {
+  assert.match(require("./messageLead").texteBienvenue({ nom: "Nadia" }), /À bientôt,\nL'équipe IP5 Énergie$/);
+  const mail = require("./bienvenue").htmlBienvenue({ prenom: "Nadia" });
+  assert.match(mail, /À très vite,<\/p>\s*<p[^>]*>L'équipe IP5 Énergie<\/p>/);
+});

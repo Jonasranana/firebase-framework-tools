@@ -1,7 +1,6 @@
 import { isSigne } from "@/lib/chantiers";
 import { aParis, statusInfo, whatsappHref, type Lead } from "@/lib/crm";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
-import { memberName } from "@/lib/crmTeam";
 import { prenomAuto } from "@/lib/crmColumns";
 import { estFrais, quandAppeler } from "@/lib/fileAppel";
 import { ymdOf } from "@/lib/rappel";
@@ -55,10 +54,8 @@ const bonjour = (l: Lead) => {
   if ((!/\s/.test(nom) && !prenomSeul) || SOCIETE.test(sans(nom)) || !/^[a-zà-ÿ-]{3,}$/i.test(p)) return "Bonjour";
   return `Bonjour ${p.toLowerCase().replace(/(^|-)([a-zà-ÿ])/g, (_, a, b) => a + b.toUpperCase())}`;
 };
-const moiDe = (email: string) => {
-  const p = memberName(email, "").trim().split(/[\s@]+/)[0];
-  return p && !/ip5|contact/i.test(p) ? p[0].toUpperCase() + p.slice(1) : "";
-};
+// Signature de tous les messages : l'équipe, jamais une seule personne (demande de Jonas du 28/12).
+const EQUIPE = "L'équipe IP5 Énergie";
 const heure = (h: string) => (h ? ` à ${h.replace(/^0/, "").replace(/:00$/, " h").replace(":", " h ")}` : "");
 const jour = (ymd: string) => new Date(`${ymd}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
@@ -88,11 +85,9 @@ const momentSouhaite = (t: string) => {
 const souhaitDe = (l: Lead) => String(Object.entries(l.details ?? {}).find(([k]) => /rappel/.test(sans(k)))?.[1] ?? "");
 
 /** Les messages prêts pour ce client, le plus utile en premier. */
-export function motsPour(l: Lead, email: string): Mot[] {
+export function motsPour(l: Lead): Mot[] {
   const t = etiquette(l);
   const b = bonjour(l);
-  const moi = moiDe(email);
-  const ici = moi ? `C'est ${moi}, d'IP5 Énergie.` : "C'est l'équipe IP5 Énergie.";
   const led = l.group === "led_anciens";
   const paris = aParis();
   const auj = ymdOf(paris);
@@ -105,11 +100,10 @@ export function motsPour(l: Lead, email: string): Mot[] {
     k: "avis",
     titre: "Demander un avis Google",
     aide: avisDemande(l) ? `Déjà demandé le ${new Date(avisDemande(l)).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : "Déjà écrit, avec le lien Google",
-    texte: `${b},\n\n${dejaClient(l) ? "Merci d'avoir fait confiance à IP5 Énergie" : "Merci pour votre confiance et pour nos échanges"} ! 🙏\n\nVotre avis compte beaucoup pour nous. Auriez-vous une minute pour le partager sur Google ?\n\n⭐ ${LIEN_AVIS}\n\nMerci beaucoup et à bientôt,\n${moi ? `${moi}, ` : "L'équipe "}IP5 Énergie`,
+    texte: `${b},\n\n${dejaClient(l) ? "Merci d'avoir fait confiance à IP5 Énergie" : "Merci pour votre confiance et pour nos échanges"} ! 🙏\n\nVotre avis compte beaucoup pour nous. Auriez-vous une minute pour le partager sur Google ?\n\n⭐ ${LIEN_AVIS}\n\nMerci beaucoup et à bientôt,\n${EQUIPE}`,
     trace: "⭐ Demande d'avis Google envoyée par WhatsApp",
   };
   // Même texte que le bouton du mail « Nouveau lead » (functions/messageLead.js) : changer les deux ensemble.
-  const carole = /^carole$/i.test(moi);
   // Le moment demandé par le client passe avant tout : l'heure ou le jour du rappel, sinon sa réponse au formulaire.
   const plage = String(l.fields.creneauAppel ?? "").match(/\((\d+ h) – (\d+ h)\)/);
   const souhait = momentSouhaite(souhaitDe(l));
@@ -129,26 +123,26 @@ export function motsPour(l: Lead, email: string): Mot[] {
       `${b} 👋`,
       `D'après vos réponses, vous pourriez bénéficier de cette pompe à chaleur, financée *jusqu'à 100 %* grâce à la prime CEE, selon vos revenus 👇\n${BROCHURE}`,
       "L'étude, la pré-visite et le dossier : *tout est gratuit* ✅",
-      `📞 ${carole ? "Je vous appelle" : "Carole vous appelle"} ${convenu || `*${paris.getDay() && paris.getHours() < 17 ? "dans la journée" : "très vite"}*`} pour confirmer tout ça et parler de la suite de votre projet.\n${carole ? "Mon" : "Son"} numéro : *06 95 92 04 09*`,
-      `À bientôt,\n${moi ? `${moi}, ` : ""}IP5 Énergie`,
+      `📞 Carole vous appelle ${convenu || `*${paris.getDay() && paris.getHours() < 17 ? "dans la journée" : "très vite"}*`} pour confirmer tout ça et parler de la suite de votre projet.\nSon numéro : *06 95 92 04 09*`,
+      `À bientôt,\n${EQUIPE}`,
     ].join("\n\n"),
     trace: "💬 WhatsApp : « Message de bienvenue »",
   };
-  const mot = (k: CleMot, titre: string, aide: string, corps: string): Mot => ({ k, titre, aide, texte: `${b},\n\n${ici} ${corps}`, trace: `💬 WhatsApp : « ${titre} »` });
-  const injoignable = mot("injoignable", "Pas réussi à vous joindre", "Quand puis-je vous rappeler ?", `J'ai essayé de vous joindre${led ? "" : " au sujet de votre projet de pompe à chaleur"}.\n\nQuand puis-je vous rappeler ?`);
+  const mot = (k: CleMot, titre: string, aide: string, corps: string): Mot => ({ k, titre, aide, texte: `${b},\n\n${corps}\n${EQUIPE}`, trace: `💬 WhatsApp : « ${titre} »` });
+  const injoignable = mot("injoignable", "Pas réussi à vous joindre", "Quand vous rappeler ?", `Nous avons essayé de vous joindre${led ? "" : " au sujet de votre projet de pompe à chaleur"}.\n\nQuand pouvons-nous vous rappeler ?\n\nÀ bientôt,`);
   const documents = mot(
     "documents",
     "Demander les documents",
     manque.length ? `Il manque : ${REQUIRED_LEAD_DOCS.filter((c) => !(l.docCats ?? []).includes(c)).join(", ").toLowerCase()}` : "Les papiers du dossier",
-    `Pour avancer sur votre dossier de pompe à chaleur, il me manque :\n${(manque.length ? manque : Object.values(PIECES)).map((x) => `• ${x}`).join("\n")}\n\nUne photo en réponse à ce message suffit. Merci beaucoup !`,
+    `Pour avancer sur votre dossier de pompe à chaleur, il nous manque :\n${(manque.length ? manque : Object.values(PIECES)).map((x) => `• ${x}`).join("\n")}\n\nUne photo en réponse à ce message suffit.\n\nMerci beaucoup,`,
   );
-  const proposition = mot("proposition", "Relancer la proposition", "Avez-vous pu la regarder ?", "Avez-vous pu regarder notre proposition pour votre pompe à chaleur ?\n\nJe suis disponible si vous avez la moindre question.");
+  const proposition = mot("proposition", "Relancer la proposition", "Avez-vous pu la regarder ?", "Avez-vous pu regarder notre proposition pour votre pompe à chaleur ?\n\nNous sommes disponibles si vous avez la moindre question.\n\nÀ bientôt,");
 
   // Un rendez-vous daté à venir : le confirmer est toujours le plus utile.
   const dates: Mot[] = [];
-  if (pose >= auj && pose) dates.push(mot("pose", "Confirmer la pose", `${jour(pose)}${heure(l.fields.heurePose ?? "")}`, `Je vous confirme la pose de votre pompe à chaleur ${jour(pose)}${heure(l.fields.heurePose ?? "")}.\n\nÀ bientôt !`));
-  if (vt >= auj && vt) dates.push(mot("visite", "Confirmer la pré-visite", `${jour(vt)}${heure(l.fields.heureVt ?? "")}`, `Je vous confirme notre visite chez vous ${jour(vt)}${heure(l.fields.heureVt ?? "")}.\n\nÀ bientôt !`));
-  if ((quand === "auj" || quand === "plus") && h) dates.push(mot("appel", "Confirmer l'appel", `${jour(rappel)}${heure(h)}`, `Je vous appelle comme convenu ${jour(rappel)}${heure(h)}.\n\nÀ bientôt !`));
+  if (pose >= auj && pose) dates.push(mot("pose", "Confirmer la pose", `${jour(pose)}${heure(l.fields.heurePose ?? "")}`, `Nous vous confirmons la pose de votre pompe à chaleur ${jour(pose)}${heure(l.fields.heurePose ?? "")}.\n\nÀ bientôt,`));
+  if (vt >= auj && vt) dates.push(mot("visite", "Confirmer la pré-visite", `${jour(vt)}${heure(l.fields.heureVt ?? "")}`, `Nous vous confirmons notre visite chez vous ${jour(vt)}${heure(l.fields.heureVt ?? "")}.\n\nÀ bientôt,`));
+  if ((quand === "auj" || quand === "plus") && h) dates.push(mot("appel", "Confirmer l'appel", `${jour(rappel)}${heure(h)}`, `Nous vous appelons comme convenu ${jour(rappel)}${heure(h)}.\n\nÀ bientôt,`));
 
   const premier = estInstalle(l) || led ? avis : /nrp|pas de reponse|sans reponse/.test(t) ? injoignable : /propal|proposition|devis/.test(t) ? proposition : /attente|docs?\b|papiers|manque/.test(t) ? documents : null;
   const reste = led ? [avis, injoignable] : isSigne(l) || estInstalle(l) ? [avis, documents, injoignable] : estAccueil(l) ? [injoignable, documents, avis] : [injoignable, documents, proposition, avis];

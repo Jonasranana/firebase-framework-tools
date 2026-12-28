@@ -180,8 +180,7 @@ ${
   <tr>
     <td style="padding:22px 32px 28px 32px; ${POLICE}">
       <p style="margin:0 0 12px 0; font-size:15px; color:${TEXTE};">À très vite,</p>
-      <p style="margin:0; font-size:16px; font-weight:bold; color:${NAVY};">Carole Sitbon</p>
-      <p style="margin:2px 0 0 0; font-size:14px; color:${GRIS};">Votre conseillère, IP5 Énergie</p>
+      <p style="margin:0; font-size:16px; font-weight:bold; color:${NAVY};">L'équipe IP5 Énergie</p>
       <p style="margin:8px 0 0 0; font-size:16px;"><a href="tel:+33695920409" style="color:${BLEU}; font-weight:bold; text-decoration:none; white-space:nowrap;">06&nbsp;95&nbsp;92&nbsp;04&nbsp;09</a></p>
     </td>
   </tr>

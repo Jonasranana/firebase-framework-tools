@@ -43,7 +43,7 @@ export function relancesAFaire(leads: Lead[], now = Date.now()): Relance[] {
   return out.sort((a, b) => (a.type === b.type ? a.depuis - b.depuis : a.type === "propal" ? -1 : 1));
 }
 
-// Prénom de la personne qui relance (pour signer le SMS).
+// Prénom de la personne connectée (pour trouver « ses » relances).
 export function prenomEquipe(nom: string) {
   const base = nom.includes("@") ? nom.split("@")[0] : nom;
   if (/^meba/i.test(base)) return "Mebarek";
@@ -53,13 +53,12 @@ export function prenomEquipe(nom: string) {
 
 export const TEL_IP5 = "06 95 92 04 09";
 
-export function smsRelance(r: Relance, moi: string) {
+export function smsRelance(r: Relance) {
   const prenom = String(r.lead.name ?? "").trim().split(/\s+/)[0] ?? "";
   const bonjour = prenom ? `Bonjour ${prenom[0].toUpperCase()}${prenom.slice(1).toLowerCase()}` : "Bonjour";
-  const qui = moi ? `ici ${moi} d'IP5 Énergie` : "ici IP5 Énergie";
   return r.type === "nrp"
-    ? `${bonjour}, ${qui}. J'ai essayé de vous joindre au sujet de vos aides pour la pompe à chaleur. Quand puis-je vous rappeler ? Vous pouvez aussi me joindre au ${TEL_IP5}.`
-    : `${bonjour}, ici votre conseiller IP5 Énergie. Avez-vous pu regarder la proposition pour votre pompe à chaleur ? Je reste disponible pour en parler, au ${TEL_IP5}.`;
+    ? `${bonjour}, nous avons essayé de vous joindre au sujet de vos aides pour la pompe à chaleur. Quand pouvons-nous vous rappeler ? Vous pouvez aussi nous joindre au ${TEL_IP5}. L'équipe IP5 Énergie`
+    : `${bonjour}, avez-vous pu regarder la proposition pour votre pompe à chaleur ? Nous restons disponibles pour en parler, au ${TEL_IP5}. L'équipe IP5 Énergie`;
 }
 
 // Lien SMS : ouvre l'application Messages du téléphone avec le texte déjà écrit (rien n'est envoyé sans vous).

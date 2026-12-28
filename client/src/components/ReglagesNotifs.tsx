@@ -1,13 +1,45 @@
 import { useEffect, useState } from "react";
+import { AlarmClock, AtSign, Bell, CalendarDays, MessageCircle, Send, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
+import { BlocReglages, Inter, LigneReglage } from "@/components/appli/Reglages";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { canUseIa, setIaFiches, useIaFiches } from "@/components/RelanceIA";
 import { DEFAULT_PREFS, PUSH_KINDS, disablePush, enablePush, pushStatus, pushSupport, savePushPrefs, testPush, type PushPrefs } from "@/lib/crmPush";
 
+const ICONES: Record<string, LucideIcon> = { leads: UserPlus, rappels: AlarmClock, messages: MessageCircle, tags: AtSign, planning: CalendarDays };
+const sansEmoji = (t: string) => t.replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "");
+
+/** Appli : « Assistant IA dans les fiches », dans les Paramètres (sur ordinateur, il est sous les notifications). */
+export function AssistantIA({ email }: { email: string }) {
+  const actif = useIaFiches();
+  const [busy, setBusy] = useState(false);
+  const [erreur, setErreur] = useState("");
+  if (!canUseIa(email)) return null;
+  const changer = async (v: boolean) => {
+    setBusy(true);
+    setErreur("");
+    try {
+      await setIaFiches(v, email);
+    } catch {
+      setErreur("Impossible de changer le réglage de l'IA.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <BlocReglages titre="Fiches des clients" aide={erreur || "Pour toute la direction. Coupé, les propositions déjà faites restent dans les fiches."}>
+      <LigneReglage icone={<Sparkles />} titre="Assistant IA" aide="Analyse le client et prépare la relance" droite={<Inter nom="Assistant IA dans les fiches" actif={actif} busy={busy} onChange={changer} />} />
+    </BlocReglages>
+  );
+}
+
 // Réglages des notifications de cet appareil : les mêmes dans la cloche et dans la page « Paramètres ».
 export default function ReglagesNotifs({ email = "", onChange }: { email?: string; onChange?: (actives: boolean) => void }) {
+  const appli = useIsMobile();
   const iaFiches = useIaFiches();
   const [iaBusy, setIaBusy] = useState(false);
   const support = pushSupport();
   const [enabled, setEnabled] = useState(false);
+  const [lu, setLu] = useState(false);
   const [prefs, setPrefs] = useState<PushPrefs>(DEFAULT_PREFS);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -17,6 +49,7 @@ export default function ReglagesNotifs({ email = "", onChange }: { email?: strin
     pushStatus().then((s) => {
       setEnabled(s.enabled);
       setPrefs(s.prefs);
+      setLu(true);
     });
   }, [support]);
 
@@ -53,6 +86,42 @@ export default function ReglagesNotifs({ email = "", onChange }: { email?: strin
   };
 
   useEffect(() => onChange?.(enabled), [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (appli)
+    return (
+      <BlocReglages
+        titre="Notifications"
+        aide={
+          msg ||
+          (support === "ios-install" ? (
+            <>
+              Sur iPhone : ouvrez <b>ip5energie.fr/admin</b> dans Safari, touchez <b>Partager</b>, puis <b>« Sur l'écran d'accueil »</b>. Ouvrez le CRM depuis cette icône et revenez ici.
+            </>
+          ) : support === "unsupported" ? (
+            "Ce navigateur ne permet pas les notifications. Utilisez Chrome sur Android, ou Safari sur iPhone."
+          ) : undefined)
+        }
+      >
+        <LigneReglage
+          repere="notifications"
+          icone={<Bell />}
+          titre="Recevoir les notifications"
+          aide={busy || (support === "ok" && !lu) ? "Un instant…" : support !== "ok" ? "Pas disponibles ici" : enabled ? "Activées sur ce téléphone" : "Coupées sur ce téléphone"}
+          droite={support === "ok" && <Inter nom="Notifications" actif={enabled} busy={busy || !lu} onChange={(v) => void (v ? activer() : couper())} />}
+        />
+        {support === "ok" && (
+          <div className={`rg-suite ${enabled ? "" : "eteint"}`}>
+            {PUSH_KINDS.map((k) => {
+              const I = ICONES[k.key] ?? Bell;
+              return <LigneReglage key={k.key} repere={k.key} icone={<I />} titre={sansEmoji(k.label)} aide={k.hint} droite={<Inter nom={sansEmoji(k.label)} actif={prefs[k.key]} busy={!enabled} onChange={() => void changer(k.key)} />} />;
+            })}
+          </div>
+        )}
+        {support === "ok" && enabled && (
+          <LigneReglage icone={<Send />} titre="Envoyer un essai" onClick={() => testPush().then(() => setMsg("Notification d'essai envoyée.")).catch(() => setMsg("Essai impossible."))} />
+        )}
+      </BlocReglages>
+    );
 
   return (
     <div className="space-y-3">

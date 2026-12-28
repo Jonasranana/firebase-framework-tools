@@ -1052,7 +1052,7 @@ function RelancesBouton({ leads, email, onOpen }: { leads: Lead[]; email: string
         </div>
         <div className="max-h-[60vh] overflow-auto divide-y divide-gray-100">
           {liste.slice(0, 40).map((r) => {
-            const texte = smsRelance(r, moi);
+            const texte = smsRelance(r);
             return (
               <div key={r.lead.id} className="px-3 py-2">
                 <div className="flex items-center gap-2">

@@ -299,7 +299,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, depar
                 </h2>
                 <ul className="tel-lignes">
                   {avisADemander.map((l) => {
-                    const mot = motsPour(l, email).find((m) => m.k === "avis")!;
+                    const mot = motsPour(l).find((m) => m.k === "avis")!;
                     return (
                       <LigneTel
                         key={l.id}

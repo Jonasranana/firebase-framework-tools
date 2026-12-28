@@ -912,8 +912,7 @@ function buildFreeMailHtml({ bodyText }) {
   <div style="margin-top:28px; color:#202124;">--</div>
   <img src="${logoUrl}" width="120" alt="IP5 Énergie" style="display:block; height:auto; margin:8px 0;" />
   <div style="font-size:14px; font-weight:bold; line-height:1.7; color:${PURPLE};">
-    Carole Sitbon<br/>
-    IP5 Énergie<br/>
+    L'équipe IP5 Énergie<br/>
     06 95 92 04 09<br/>
     45 rue de Maubeuge, 75009 Paris
   </div>
@@ -936,7 +935,7 @@ function buildRelanceInjoignableEmailHtml({ nomComplet }) {
       </p>
       <p style="margin:0;">
         Bien cordialement,<br/>
-        Carole Sitbon, IP5 Énergie
+        L'équipe IP5 Énergie
       </p>
     `,
   });
@@ -960,7 +959,7 @@ function buildRelance2InjoignableEmailHtml({ nomComplet }) {
       </p>
       <p style="margin:0;">
         Bien cordialement,<br/>
-        Carole Sitbon, IP5 Énergie
+        L'équipe IP5 Énergie
       </p>
     `,
   });
@@ -985,7 +984,7 @@ function buildRelance3InjoignableEmailHtml({ nomComplet }) {
       </p>
       <p style="margin:0;">
         Bien cordialement,<br/>
-        Carole Sitbon, IP5 Énergie
+        L'équipe IP5 Énergie
       </p>
     `,
   });
@@ -1011,8 +1010,7 @@ function buildFicheTechniqueEmailHtml({ nomComplet, rac }) {
       </p>
       <p style="margin:0;">
         Bien cordialement,<br/>
-        Carole Sitbon<br/>
-        IP5 Énergie
+        L'équipe IP5 Énergie
       </p>
     `,
   });
@@ -1034,8 +1032,7 @@ function buildDemandeAvisImpositionEmailHtml({ nomComplet }) {
       </p>
       <p style="margin:0;">
         Bien cordialement,<br/>
-        Carole Sitbon<br/>
-        IP5 Énergie
+        L'équipe IP5 Énergie
       </p>
     `,
   });
@@ -1056,7 +1053,7 @@ function buildEligibiliteEmailHtml({ nomComplet }) {
       </p>
       <p style="margin:0;">
         Bien cordialement,<br/>
-        IP5 Énergie
+        L'équipe IP5 Énergie
       </p>
     `,
   });
@@ -1078,7 +1075,7 @@ function buildRemerciementAppelEmailHtml({ nomComplet }) {
       </p>
       <p style="margin:0;">
         Bien cordialement,<br/>
-        IP5 Énergie
+        L'équipe IP5 Énergie
       </p>
     `,
   });
@@ -1915,7 +1912,7 @@ function buildReactivationLedEmailHtml({ unsubscribe }) {
       </p>
       <p style="margin:0 0 20px 0;">
         Bien cordialement,<br/>
-        IP5 Énergie
+        L'équipe IP5 Énergie
       </p>
       <p style="margin:0; color:#8a94a3; font-size:12px; line-height:1.5;">
         Vous recevez ce message suite à nos échanges concernant l'éclairage LED.
