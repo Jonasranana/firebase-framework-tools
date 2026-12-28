@@ -1,13 +1,13 @@
 import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CalendarPlus, ChevronRight, MapPin, UserPlus } from "lucide-react";
+import { CalendarPlus, ChevronRight, House, MapPin, Phone, UserPlus, Wrench, type LucideIcon } from "lucide-react";
 import { Attente } from "@/components/appli/Ecran";
 import { BoutonChercher } from "@/components/appli/Chercher";
-import { Combine, LigneClient, ListeTel, Rien, Section, jourCourt, jourLong } from "@/components/appli/Morceaux";
+import { BoutonRappele, Combine, EtiquetteDe, LigneClient, ListeTel, PasAvant, Rien, Section, jourCourt, jourLong } from "@/components/appli/Morceaux";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import { chantiersDe, type Chantier } from "@/lib/agendaChantiers";
 import { aParis, NEWS_VIEWERS, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { nomCourt, teinte } from "@/lib/etiquetteTel";
-import { quiAppelle, type Appel, type FileAppel } from "@/lib/fileAppel";
+import { aRappelerLa, quiAppelle, type Appel, type FileAppel } from "@/lib/fileAppel";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { buildIcs, openIcs, type IcsEvent } from "@/lib/ics";
 import { lienAller } from "@/lib/liensMaps";
@@ -41,21 +41,25 @@ const VERT = "#0f8a5f";
 const ROUGE = "#b3261e";
 
 type Prevu = { prevu: PrevuLoan; lead?: Lead };
-type Etape = { cle: string; heure: string; type: string; hex: string; nom: string; infos: string; alerte?: string; onOuvrir: () => void; bouton?: ReactNode };
+type Etape = { cle: string; heure: string; type: string; I: LucideIcon; hex: string; nom: string; infos: string; alerte?: string; /** L'heure choisie par le client. */ avant?: ReactNode; onOuvrir: () => void; bouton?: ReactNode; /** Rappel à faire : son étiquette et « Rappelé », sur place. */ pied?: ReactNode; lumiere?: boolean };
 
 /** Un moment de la journée : l'heure, un point sur le fil, et une carte. */
 const Moment = ({ e }: { e: Etape }) => (
-  <li className="tel-ev" style={teinte(e.hex) as CSSProperties} data-moment-jour={e.cle}>
+  <li className="tel-ev" style={teinte(e.hex) as CSSProperties} data-moment-jour={e.cle} data-lumiere={e.lumiere ? "" : undefined}>
     <time className={e.heure ? "" : "sans"}>{e.heure || "–"}</time>
     <div className="carte">
       <button type="button" className="ouvre" onClick={e.onOuvrir} aria-label={`Ouvrir ${e.nom}`} />
       <div>
-        <small className="type">{e.type}</small>
+        <small className="type">
+          <e.I size={14} strokeWidth={2.4} /> {e.type}
+        </small>
         <b>{e.nom}</b>
         {e.infos && <small>{e.infos}</small>}
+        {e.avant}
         {e.alerte && <small className="rouge">{e.alerte}</small>}
       </div>
       {e.bouton}
+      {e.pied && <div className="pied">{e.pied}</div>}
     </div>
   </li>
 );
@@ -64,6 +68,7 @@ const compter = (n: number, t: string) => (n ? `${n} ${t}${n > 1 ? "s" : ""}` : 
 
 export default memo(function Planning({ email, all, file, qui, now, selecteur, aRanger, onRanger }: { email: string; all: Lead[]; file: FileAppel; qui: string; now: number; selecteur: ReactNode; aRanger: number; onRanger: () => void }) {
   const page = useTel((e) => e.planning);
+  const demande = useTel((e) => e.jour);
   const haut = useTel((e) => e.haut);
   const chantiers = NEWS_VIEWERS.includes(email.toLowerCase());
   const auj = ymdOf(aParis(now));
@@ -75,6 +80,11 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
   const [envoye, setEnvoye] = useState(false);
   // « Planning » touché une deuxième fois, ou un nouveau jour commence : retour à aujourd'hui.
   useEffect(() => setJour(auj), [haut, auj]);
+  useEffect(() => {
+    if (!demande) return;
+    setJour(demande);
+    majTel({ jour: "" });
+  }, [demande]);
 
   const { appels, retards, neufs } = useMemo(() => {
     const rappels = file.maintenant.filter((a) => !a.neuf);
@@ -103,16 +113,26 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
     return {
       cle: l.id,
       heure: vieux ? jourCourt(a.ymd) : a.heure,
-      type: [a.quand === "retard" ? "En retard" : "Appel", qui_].filter(Boolean).join(" · "),
+      type: [a.quand === "retard" ? "Appel en retard" : "Appel", qui_].filter(Boolean).join(" · "),
+      I: Phone,
       hex: a.quand === "retard" ? ROUGE : VERT,
       nom: l.name || "Sans nom",
-      infos: [l.city, vieux ? a.heure && `prévu à ${a.heure}` : nomCourt(statusInfo(l.status).label || "")].filter(Boolean).join(" · "),
+      infos: [l.city, vieux ? a.heure && `prévu à ${a.heure}` : a.quand === "plus" && nomCourt(statusInfo(l.status).label || "")].filter(Boolean).join(" · "),
       onOuvrir: () => ouvrirClient(l.id),
       bouton: tel ? (
         <a href={tel} data-client={l.id} className="tel-go appel" aria-label={`Appeler ${l.name || "ce client"}`}>
           <Combine taille={20} />
         </a>
       ) : undefined,
+      avant: <PasAvant l={l} />,
+      lumiere: aRappelerLa(l, now),
+      pied:
+        a.quand === "plus" ? undefined : (
+          <>
+            <EtiquetteDe l={l} />
+            <BoutonRappele l={l} />
+          </>
+        ),
     };
   };
   const versPose = (x: Chantier | Prevu): Etape => {
@@ -125,13 +145,14 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
     ) : undefined;
     if ("prevu" in x) {
       const p = x.prevu;
-      return { cle: `prevu-${p.ref}`, heure: "", type: "Pose prévue, à fixer", hex: "#7c3aed", nom: p.client, infos: [p.ville, p.poseur && `avec ${p.poseur}`].filter(Boolean).join(" · "), onOuvrir: () => setFeuille({ prevu: p }), bouton };
+      return { cle: `prevu-${p.ref}`, heure: "", type: "Pose prévue, à fixer", I: Wrench, hex: "#7c3aed", nom: p.client, infos: [p.ville, p.poseur && `avec ${p.poseur}`].filter(Boolean).join(" · "), onOuvrir: () => setFeuille({ prevu: p }), bouton };
     }
     const poseur = String(x.l.fields.poseur ?? "").trim();
     return {
       cle: `${x.type}-${x.l.id}`,
       heure: x.heure,
       type: x.nom,
+      I: x.type === "vt" ? House : Wrench,
       hex: x.hex,
       nom: x.l.name || "Sans nom",
       infos: [x.l.city, poseur && `avec ${poseur}`].filter(Boolean).join(" · "),
@@ -165,13 +186,8 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
   }, [montrer]);
   const jourRef = useRef(jour);
   jourRef.current = jour;
-  const points = (j: string) => {
-    const p: string[] = [];
-    if (j === auj && retards.length) p.push("ret");
-    if (appels.get(j)?.length) p.push("app");
-    for (const x of poses.get(j) ?? []) p.push("prevu" in x || x.type === "pose" ? "pos" : x.type === "vt" ? "vis" : "aut");
-    return Array.from(new Set(p)).slice(0, 3);
-  };
+  // Sous chaque jour : combien de choses à faire.
+  const combien = (j: string) => (j === auj ? retards.length : 0) + (appels.get(j)?.length ?? 0) + (poses.get(j)?.length ?? 0);
 
   const semaine = (
     <div className="tel-tete jours">
@@ -179,14 +195,10 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
         {jours.map((y) => {
           const d = dateOfYmd(y);
           return (
-            <button key={y} type="button" data-ymd={y} onClick={() => setJour(y)} aria-current={jour === y ? "date" : undefined} aria-label={jourLong(y)}>
+            <button key={y} type="button" data-ymd={y} onClick={() => setJour(y)} aria-current={jour === y ? "date" : undefined} aria-label={`${jourLong(y)}, ${combien(y) || "rien"}`}>
               {y === auj ? "Auj." : d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "").replace(/^./, (c) => c.toUpperCase())}
               <b>{d.getDate()}</b>
-              <i>
-                {points(y).map((p) => (
-                  <u key={p} className={p} />
-                ))}
-              </i>
+              <i>{combien(y) || ""}</i>
             </button>
           );
         })}
@@ -209,17 +221,27 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
     return (
       <>
         <h2 className="tel-jour" data-jour={jour}>
-          {d[0].toUpperCase() + d.slice(1)}
+          <span>{jour === auj ? `Aujourd'hui, ${d}` : d[0].toUpperCase() + d.slice(1)}</span>
+          {jour !== auj && (
+            <button type="button" data-aujourdhui="" onClick={() => setJour(auj)}>
+              Aujourd'hui
+            </button>
+          )}
           <small>{resume || "Rien de prévu"}</small>
         </h2>
         {jour === auj && neufs > 0 && (
-          <button type="button" data-vers-nouveaux="" onClick={() => majTel({ onglet: "liste", groupe: "*" })} className="tel-carte" style={{ marginBottom: 12 }}>
+          <button type="button" data-vers-nouveaux="" onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} className="tel-carte" style={{ marginBottom: 12 }}>
             <UserPlus size={22} strokeWidth={2.1} />
             <span>{neufs > 1 ? `${neufs} nouveaux leads à appeler` : "1 nouveau lead à appeler"}</span>
             <ChevronRight size={20} strokeWidth={2.2} />
           </button>
         )}
-        <ul className="tel-fil-jour">
+        {vieux.length > 0 && (
+          <>
+            <Section rouge nombre={vieux.length}>
+              À rattraper, c'est en retard
+            </Section>
+            <ul className="tel-fil-jour">
           {(tousRetards ? vieux : vieux.slice(0, RETARDS)).map((a) => (
             <Moment key={a.l.id} e={versAppel(a, true)} />
           ))}
@@ -230,12 +252,19 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
               </button>
             </li>
           )}
+            </ul>
+            <Section>Aujourd'hui, heure par heure</Section>
+          </>
+        )}
+        <ul className="tel-fil-jour">
           {avant.map((e) => (
             <Moment key={e.cle} e={e} />
           ))}
           {jour === auj && (
             <li className="maintenant" aria-label={`Il est ${heureNow}`}>
               <time>{heureNow}</time>
+              <i />
+              <span>Maintenant</span>
               <i />
             </li>
           )}
@@ -247,7 +276,7 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
         {suivant && (
           <button type="button" data-jour-suivant="" onClick={() => setJour(suivant)} className="tel-carte" style={{ marginTop: 14 }}>
             <span>
-              {jourLong(suivant)}
+              Ensuite : {jourLong(suivant).toLowerCase()}
               <small>{nSuivant > 1 ? `${nSuivant} rendez-vous` : "1 rendez-vous"}</small>
             </span>
             <ChevronRight size={20} strokeWidth={2.2} />
@@ -282,7 +311,7 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
       t: "À relancer",
       contenu: () => (
         <>
-          <Section nombre={file.ensuite.length}>Sans heure fixée</Section>
+          <Section nombre={file.ensuite.length}>À rappeler quand vous pouvez, sans heure fixée</Section>
           {file.ensuite.length ? <ListeTel liste={file.ensuite} ligne={(a) => <LigneClient key={a.l.id} l={a.l} agenda infos={qui ? undefined : quiAppelle(a.l)} />} /> : <Rien>Personne à relancer.</Rien>}
         </>
       ),

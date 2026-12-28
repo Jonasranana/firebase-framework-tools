@@ -11,7 +11,7 @@ import type { Lead } from "@/lib/crm";
 import { nomCourt, teinte } from "@/lib/etiquetteTel";
 import { equipe, fileAppel, moiDans, nouveauxLeads } from "@/lib/fileAppel";
 import { repos } from "@/lib/pageAPart";
-import { majTel, retourMenu, useTel } from "@/lib/telephone";
+import { majTel, useTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Pac Pac dans l'appli (téléphone et tablette). Deux écrans, choisis dans la barre du bas :
@@ -160,7 +160,11 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
   // Groupe demandé par la recherche ou le planning ; « * » : le premier onglet.
   useEffect(() => {
     if (!groupe || !pacpac) return;
-    setPage(groupe === "*" ? accueil : groupe);
+    const g = groupe === "*" ? accueil : groupe;
+    setPage(g);
+    // Demandé par un bouton : on arrive au début du groupe, pas là où on s'était arrêté.
+    setLu(null);
+    document.querySelector(`[data-ecran="Clients"] [data-page="${CSS.escape(g)}"]`)?.scrollTo({ top: 0 });
     majTel({ groupe: "" });
   }, [groupe, pacpac]); // eslint-disable-line react-hooks/exhaustive-deps
   const recherche = query.trim();
@@ -248,7 +252,6 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
     <PagesTel
       nom={titre ?? "Clients"}
       titre={titre}
-      onRetour={titre ? retourMenu : undefined}
       pages={pages}
       page={pageVue}
       onPage={setPage}

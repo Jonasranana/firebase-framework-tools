@@ -206,7 +206,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, depar
     else enregistrer(l, { [TYPES[t].date]: iso });
   };
 
-  const sel = tous.find((l) => l.id === ouvert) ?? null;
+  const sel = (depart ? allLeads ?? [] : tous).find((l) => l.id === ouvert) ?? null; // depuis la fiche : aussi un client pas encore signé
   const compte = (e: Etape) => parEtape(e).length;
   // Appli : chantiers posés dont on n'a pas encore demandé l'avis Google.
   const avisADemander = clients.filter((l) => installe(l) && peutDonnerAvis(l) && !avisDemande(l));
@@ -348,7 +348,7 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, depar
 
         {sel && (
           <FeuilleBas titre={sel.name || "Sans nom"} sousTitre={[sel.city, sel.fields.zoneProfil, sel.fields.pipeline].filter(Boolean).join(", ")} onFermer={fermer}>
-            <p className={`tel-avis ${montantsInconnus(sel) ? "" : peutPoser(sel) ? "vert" : "orange"}`}>{avis(sel)}</p>
+            {tous.includes(sel) && <p className={`tel-avis ${montantsInconnus(sel) ? "" : peutPoser(sel) ? "vert" : "orange"}`}>{avis(sel)}</p>}
             <div className="tel-champs date">
               <ChampDate nom="Pré-visite" valeur={dateVt(sel)} onChoisir={(v) => void poserVt(sel, v)} />
               <ChampDate heure nom="Heure" valeur={f(sel, "heureVt")} onChoisir={(heureVt) => void enregistrer(sel, { heureVt })} />

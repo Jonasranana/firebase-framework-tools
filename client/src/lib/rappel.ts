@@ -1,5 +1,5 @@
 // Rappels : date (rappelLe, AAAA-MM-JJ) + heure exacte (fields.rappelHeure, HH:MM).
-import { aParis, todayYmd } from "@/lib/crm";
+import { aParis, todayYmd, type Lead } from "@/lib/crm";
 
 export const RAPPEL_HEURE_KEY = "rappelHeure";
 
@@ -61,4 +61,14 @@ export function rappelPhraseNote(ymd: string, time = ""): string {
   const full = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const day = diff === 0 ? `aujourd'hui ${full}` : diff === 1 ? `demain ${full}` : full;
   return time ? `${day} à ${hourLabel(time)}` : day;
+}
+
+// Le client a choisi lui-même l'heure de son appel (site, SMS ou mail) et elle n'est pas arrivée : on ne l'appelle pas avant
+// (Jonas, 28/12). « Pas avant demain à 10h » ; vide dès que c'est l'heure. Même règle pour l'appli et le tableau.
+export function pasAvant(l: Lead, now = Date.now()): string {
+  const h = l.fields[RAPPEL_HEURE_KEY] ?? "";
+  if (!l.fields.creneauAppel || !l.rappelLe || !h) return "";
+  const d = aParis(now);
+  if (`${l.rappelLe.slice(0, 10)} ${h}` <= `${ymdOf(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`) return "";
+  return `Pas avant ${rappelPhrase(l.rappelLe.slice(0, 10), h).replace("aujourd'hui à ", "")}`;
 }

@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { EcranVisible } from "@/components/appli/Ecran";
 import MontreGlisser, { aGlisse } from "@/components/appli/Glisser";
-import { lireTel, majTel, useTel } from "@/lib/telephone";
+import { lireTel, majTel, reculer, useTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Écran à onglets de l'appli (modèle « P1 », Jonas, 28/12) : le nom de l'écran, puis ses onglets en boutons ; on glisse
@@ -27,9 +27,8 @@ type Props = {
   pages: PageTel[];
   page: string;
   onPage: (k: string) => void;
-  /** Écran ouvert depuis le menu : son nom au milieu, et le retour à gauche. */
+  /** Le nom de l'écran. La flèche « retour » se met devant toute seule dès qu'on vient d'un autre écran. */
   titre?: ReactNode;
-  onRetour?: () => void;
   /** Bouton à droite (la loupe). */
   droite?: ReactNode;
   /** Sous les onglets, dans le bleu nuit (la semaine du planning). */
@@ -49,7 +48,7 @@ type Props = {
 
 const doux = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") as ScrollBehavior;
 
-export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, droite, sous, aCote, couche, montrer, onLire }: Props) {
+export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous, aCote, couche, montrer, onLire }: Props) {
   const cadre = useRef<HTMLDivElement>(null);
   const bande = useRef<HTMLDivElement>(null);
   const i = Math.max(0, pages.findIndex((p) => p.k === page));
@@ -62,6 +61,12 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
 
   // Cet écran a son propre haut : celui des pages simples se cache (AppliTelephone). Gardé prêt derrière un autre, il ne compte pas.
   const visible = useContext(EcranVisible);
+  const recul = useTel((e) => e.recul > 0);
+  const fleche = recul && (
+    <button type="button" onClick={reculer} aria-label="Retour" className="tel-retour">
+      <ChevronLeft size={27} strokeWidth={2.2} />
+    </button>
+  );
   useLayoutEffect(() => {
     if (couche || !visible) return;
     majTel({ pages: lireTel().pages + 1 });
@@ -151,12 +156,12 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
     const c = cadre.current;
     const b = bande.current;
     if (!c || !b) return;
-    places.current = Array.from(b.children as unknown as HTMLElement[], (e) => (grand ? e.offsetLeft - 20 : Math.max(0, e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2)));
+    places.current = Array.from(b.children as unknown as HTMLElement[], (e) => (grand ? e.offsetLeft - (b.children[0] as HTMLElement).offsetLeft : Math.max(0, e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2)));
     c.scrollLeft = actuel.current * c.clientWidth;
     suivre();
   }, [suivre, grand]);
   // Au départ, quand la liste des onglets change ou quand le téléphone tourne : on reste sur le même onglet.
-  useLayoutEffect(placer, [placer, cles]);
+  useLayoutEffect(placer, [placer, cles, recul]);
   useEffect(() => {
     const o = new ResizeObserver(placer);
     if (cadre.current) o.observe(cadre.current);
@@ -222,11 +227,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
       <header className="tel-haut">
         {titre !== undefined && (
           <div className="tel-titre">
-            {onRetour && (
-              <button onClick={onRetour} aria-label="Retour" className="tel-retour">
-                <ChevronLeft size={27} strokeWidth={2.2} />
-              </button>
-            )}
+            {fleche}
             {typeof titre === "string" ? <h1>{titre}</h1> : <div>{titre}</div>}
             {aCote}
             {droite}
@@ -234,6 +235,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, onRetour, dr
         )}
         {(titre === undefined || pages.length > 1) && (
           <div className="tel-rangee">
+            {grand && fleche}
             <div ref={bande} role="tablist" aria-label={nom} className={`tel-onglets ${grand ? "grand" : pages.length < 4 ? "egal" : ""}`}>
               {pages.map((p, n) => (
                 <button key={p.k} role="tab" data-onglet-page={p.k} aria-selected={n === i} onClick={() => choisir(p.k, n)}>

@@ -32,7 +32,6 @@ import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import { BoutonAppel, EtiquetteTel, LigneTel, ListeTel } from "@/components/appli/Morceaux";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import { quandAppeler } from "@/lib/fileAppel";
-import { retourMenu } from "@/lib/telephone";
 import { useIsMobile } from "@/hooks/use-mobile";
 import BrandLoader from "@/components/BrandLoader";
 import { useLeads } from "@/lib/crmStore";
@@ -580,7 +579,6 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
         <PagesTel
           nom="PRAIMY"
           titre={entete}
-          onRetour={retourMenu}
           droite={<BoutonChercher email={email} ici={{ titre: "Dossiers PRAIMY", trouver: (t) => dossiers.filter((d) => contient(d, t)).slice(0, 12).map(ligne) }} />}
           pages={pages}
           page={vue}

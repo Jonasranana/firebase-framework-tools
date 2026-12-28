@@ -4,14 +4,15 @@ import FeuilleBas from "@/components/FeuilleBas";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { Attente } from "@/components/appli/Ecran";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
-import { Combine, ListeTel, Section, jourLong } from "@/components/appli/Morceaux";
+import { BoutonRappele, Combine, EtiquetteDe, ListeTel, PasAvant, Section, jourLong } from "@/components/appli/Morceaux";
 import { aParis, telHref, type Lead } from "@/lib/crm";
 import { markAllNotifsRead, markNotifRead, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 import { pushStatus, pushSupport } from "@/lib/crmPush";
 import { useLeads } from "@/lib/crmStore";
 import { teinte } from "@/lib/etiquetteTel";
+import { aRappelerLa } from "@/lib/fileAppel";
 import { ouvrirClient } from "@/lib/ficheClient";
-import { ymdOf } from "@/lib/rappel";
+import { pasAvant, ymdOf } from "@/lib/rappel";
 
 // Notifications de l'appli (modèle « P1 », 28/12) : ce qu'il reste à voir en grand, avec le bouton qui sert (appeler,
 // répondre), puis ce qui est déjà vu, sur une ligne, rangé par jour. Une icône et une couleur par type.
@@ -66,8 +67,9 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
     const tel = l && telHref(l.phone);
     const ecrit = n.kind === "messages" || n.kind === "tags";
     const ouvrir = () => (vu(n), onOuvrir(n));
+    const rappel = n.kind === "rappels" && l;
     return (
-      <li key={n.id} className="tel-l" data-notif={n.kind}>
+      <li key={n.id} className="tel-l" data-notif={n.kind} data-lumiere={rappel && aRappelerLa(l) ? "" : undefined}>
         <button type="button" className="ouvre" onClick={ouvrir} aria-label={`Ouvrir ${nom}`} />
         <div className="qui">
           <Icone kind={n.kind} />
@@ -77,10 +79,18 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
             </small>
             <b>{nom}</b>
             {texte && <span className="txt">{texte}</span>}
+            {l && !ecrit && <PasAvant l={l} />}
           </div>
+          {l && !ecrit && (
+            <span aria-hidden className="tel-aller">
+              Fiche <ChevronRight size={15} strokeWidth={2.4} />
+            </span>
+          )}
         </div>
-        <div className="bande egale">
-          {n.leadId ? (
+        <div className={`bande ${l && !ecrit ? "" : "egale"}`}>
+          {l && !ecrit ? (
+            <EtiquetteDe l={l} />
+          ) : n.leadId ? (
             <button type="button" className="tel-quand info" onClick={() => (vu(n), ouvrirClient(n.leadId))}>
               Voir la fiche
             </button>
@@ -90,17 +100,22 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
             </button>
           )}
           {ecrit && n.leadId ? (
-            <button type="button" className="tel-quand info" onClick={ouvrir}>
+            <button type="button" className="tel-quand info" onClick={() => (vu(n), ouvrirClient(n.leadId, { bulle: true, ecrire: true }))}>
               Répondre
             </button>
           ) : (
             tel && (
-              <a href={tel} data-client={n.leadId} className="tel-quand appel" onClick={() => vu(n)} aria-label={`Appeler ${nom}`}>
+              <a href={tel} data-client={n.leadId} className={`tel-quand appel ${l && pasAvant(l) ? "attendre" : ""}`} onClick={() => !rappel && vu(n)} aria-label={`Appeler ${nom}`}>
                 <Combine taille={17} /> Appeler
               </a>
             )
           )}
         </div>
+        {rappel && (
+          <div className="bande">
+            <BoutonRappele l={l} onFait={() => vu(n)} />
+          </div>
+        )}
       </li>
     );
   };

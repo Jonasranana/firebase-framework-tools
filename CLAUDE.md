@@ -2,6 +2,7 @@
 
 - **« Quoi de neuf » seulement quand Jonas le demande** (consigne du 6/12) : ne plus ajouter d'entrée dans `client/src/lib/nouveautes.ts` à chaque mise en ligne. Quand il le demande : entrée EN HAUT (id unique, date AAAA-MM-JJ, emoji, titre, points en français simple, `pour` si réservé à certains comptes).
 - **Mebarek n'appelle pas les leads frais** (règle de Jonas du 5/12, pour tout : automatisations, brief, attributions, futures fonctions). Lead frais = groupe « Nouveaux leads » ou arrivé depuis moins de 21 jours (hors « 0/ Contacts ») : il va à Carole, ou à la personne attribuée si ce n'est pas Mebarek. Code commun : `estFrais` dans `functions/prioritesJour.js`.
+- **Design de l'appli du CRM gelé jusqu'à la fin de la vérification Apple** (demande de Jonas du 28/12) : ne rien changer à l'aspect ni à la disposition du CRM sur téléphone et tablette avant la réponse d'Apple, sauf défaut signalé par Jonas. Retirer cette ligne quand il le dit.
 - Aucune fusion dans `main`, aucun déploiement, aucun envoi de mail, aucune suppression sans l'accord explicite de Jonas (« go ») à chaque fois.
 - **Pac Pac : vérifier avant chaque mise en ligne** (demande de Jonas du 8/12, « trop de problèmes à chaque modification ») : aperçu Tableau ET Liste avec fiches fictives, couleurs de ligne présentes (`data-age` vert / orange / rouge), aucune erreur dans la console. Couleurs de ligne : une seule règle, `couleurLigne` / `dateEtiquette` dans `client/src/lib/crm.ts`, utilisée par les deux vues ; ne pas la recopier ailleurs.
 - **Mise en page : tout l'écran, sans surcharge** (demande de Jonas du 15/12, pour le CRM et le site) : sur ordinateur, chaque page utilise toute la largeur de l'écran (pas de colonne étroite `max-w-3xl … mx-auto` pour une page entière), avec seulement l'essentiel à l'écran : retirer ce qui ne sert pas. Sur téléphone, mise en page pensée pour le mobile. Vérifier les deux (ordinateur 1440 et 1920 px, iPhone) avant chaque mise en ligne.
@@ -1644,13 +1645,26 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `main` (PR 591 à 597) repris dans la branche.
 - Vérifié : tsc 0 erreur, build OK, page de l'article à 390 et 1440 px, aucune erreur, rien ne déborde.
 - Statut : « go mets en ligne l'article et la correction » de Jonas du 28/12, PR 598, version `ac5d8cd`, déploiement n° 717 réussi, contrôlé sur le vrai site (téléphone et ordinateur).
-- Même jour, demande de Jonas : photo de couverture remplacée par la photo Pexels « pompe à chaleur au jardin » déjà utilisée sur /pac (libre de droits, « Photo d'illustration »). **Pour les prochains articles : pas de photo de chantier envoyée par l'équipe, prendre une belle photo libre de droits.**
+- Même jour, demande de Jonas : photo de couverture remplacée par la photo Pexels « pompe à chaleur au jardin » déjà utilisée sur /pac (libre de droits, « Photo d'illustration »). **Pour les prochains articles : pas de photo de chantier envoyée par l'équipe, prendre une belle photo libre de droits.** En ligne : PR 599, version `2e79c80`, déploiement n° 718 réussi, contrôlé sur le vrai site.
 
 ### 2026-12-28 — Appli : noms des groupes comme avant, groupes à la suite, barre collée en bas
 
 - Retours de Jonas après la mise en ligne du modèle P1. **Clients** (`MobileLeads.tsx`, `Pages.tsx`) : les noms des groupes de nouveau en grand sur une seule ligne, tout en haut (les deux rangées de boutons sont retirées, refusées). Dessous, les groupes l'un sous l'autre dans le même ordre : Nouveaux leads, Anciens clients LED… (le nom du groupe reste en haut pendant qu'on le lit). Plus de « Pas encore appelés / Déjà appelés » : **l'ordre des appels est dans Planning, pas dans Clients**.
 - **Barre du bas** (`Barre.tsx`, `crm-telephone.css`) : collée en bas, sur toute la largeur, pleine, **plus flottante**.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; ordre des 14 groupes identique en haut et dans la liste (360, 390 sombre, 412 px, iPad) ; gestes, 18 pages, accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-28 — Captures App Store avec le design actuel, démo comparée au vrai compte
+
+- `ios-crm/scripts/vues.mjs` (nouveau : les 6 écrans iPhone et les 3 écrans iPad, essayés d'abord dans un navigateur), `captures.mjs`, `ios-crm.yml` (iPhone et iPad en même temps, chacun sur son Mac), `EcranCRM.swift` (simulateur seulement : bulle « Glissez » cachée). Rien ne change dans le CRM ni dans l'appli envoyée à Apple.
+- Points rouge, jaune et vert vus sur la vidéo de Jonas : fenêtre réduite sur son iPad, pas un défaut. Rien à corriger, pas de nouvelle version.
+- Captures faites le 28/12 (lancement n° 15) : 6 iPhone 1320 × 2868 et 3 iPad 2064 × 2752, contrôlées et envoyées à Jonas, après les PR 602 et 603 (design en ligne à ce moment-là). Jonas : un petit changement ensuite n'est pas grave, ne pas refaire les captures pour ça.
+
+### 2026-12-28 — Chantiers posés en 2026 (lecture seule, demande de Jonas)
+
+- Pour le dossier RGE « vente et pose en sous-traitance » (CERQUAL). Script et workflow ponctuels, résultat chiffré, retirés ; aucun nom sur GitHub ni dans les journaux. Praimy : 7 poses terminées (novembre et décembre 2026), 27 dossiers signés pas encore posés. Rien modifié.
+- Constat : ces 7 poses ne sont pas marquées « Installé » dans Pac Pac (elles le sont dans Praimy et dans le Suivi des poses). À corriger seulement avec le go de Jonas.
+
 - Statut : « Mets en ligne » de Jonas du 28/12, PR 601, version `0e5fd23`, déploiement n° 720 réussi, contrôlé sur le vrai site avec l'accès démo.
 
 ### 2026-12-28 — Appli : heure de Paris, onglet qui suit la lecture, fiche avec des titres
@@ -1674,6 +1688,32 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Sauts corrigés** : dans WhatsApp, « Envoyer la brochure en PDF » arrivait une seconde après et poussait la feuille (la ligne est là tout de suite, `Feuilles.tsx`) ; le fond gris disparaissait d'un coup à la fermeture de toutes les feuilles (`tel-efface`, `crm-telephone.css`) ; les noms des modèles sont gardés sur l'appareil (`crm-modeles-mail`) et chargés dès l'ouverture d'une fiche.
 - Vérifié (fiches fictives, aucun vrai mail) : tsc 0 erreur, build OK, 82 tests ; 360 sombre, 412 px et iPad : positions mesurées avant et après chargement, envoi, fichier joint, adresse ajoutée ; gestes et écrans de l'appli ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; accès démo. Non vérifié : un vrai téléphone.
 - Statut : « Mets en ligne » de Jonas du 28/12, PR 604, version `9f26375`, déploiement n° 723 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-28 — Appli : couleurs des étiquettes bien différentes
+
+- Demande de Jonas (exception au gel du design). `client/src/lib/etiquetteTel.ts` (`couleurTel`, `FAMILLES`) : une famille = une teinte (orange = nouveau lead, bleu = à appeler, violet et rose = à rappeler, jaune et brun = NRP, vert = ça avance, turquoise = documents et propositions, rouge et gris = perdu), reconnue par le nom de l'étiquette ; une étiquette inconnue garde sa couleur. `crm-telephone.css` : fond très clair de la même couleur, **plein pour « Nouveau lead »** seulement. Téléphone et tablette ; l'ordinateur et les données ne changent pas.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; liste, menu et fiche à 390 px clair et sombre et 360 px, rien ne déborde ; Pac Pac Tableau et Liste sur ordinateur, couleurs présentes ; aucune erreur.
+- Statut : « oui mets les nouvelles couleurs en ligne » de Jonas du 28/12, PR 605, version `fe68213`, déploiement n° 724 réussi. Contrôlé sur le vrai site avec l'accès démo (téléphone, ordinateur), /pac et accueil : aucune erreur.
+- Branche seulement, à joindre à la prochaine mise en ligne : une étiquette appelée « Nouveau » tout court (celle de l'accès démo) sera aussi en orange plein.
+
+### 2026-12-28 — Appli : lumière sur les clients à rappeler, « Rappelé », « Pas avant »
+
+- Demandes de Jonas. **Nouveau lead en bleu électrique** (`#4a2bff`, son choix parmi 3) ; « À relancer » prend l'orange.
+- **Lumière** (`aRappelerLa` dans `lib/fileAppel.ts`, `[data-lumiere]` dans `crm-telephone.css`) : le jour du rappel, à partir de 20 min avant l'heure, la carte a un contour doré qui respire et un point qui scintille (Notifs, Clients, Planning). Pas sur les vieux rappels en retard, sinon tout brillerait. Coupée si le téléphone demande moins d'animations.
+- **« Rappelé »** (`BoutonRappele`, `rappelFait` dans `appli/actions.ts`) : un geste, le rappel est terminé, une ligne dans la discussion, notification vue, annulable ; un rappel reposé à plus tard entre-temps reste. L'étiquette se change sur place dans Notifs et Planning.
+- **« Pas avant demain à 10h »** (`pasAvant` dans `lib/rappel.ts`, seule règle) quand le client a choisi son heure lui-même (`fields.creneauAppel`) : appli (Clients, Planning, Notifs, fiche ; bouton « Appeler » gris jusque-là) et ordinateur (Tableau et Liste, en petit sous le nom).
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; étiquette changée et « Rappelé » dans Notifs et Planning à 390 px clair et sombre et 360 px, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, couleurs présentes, aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « oui mets tout ça en ligne » de Jonas du 28/12, PR 606, version `51c0929`, déploiement n° 725 réussi. Contrôlé sur le vrai site avec l'accès démo : bleu électrique, « Rappelé », Planning, ordinateur, /pac et accueil, aucune erreur ; la lumière et « Pas avant » n'y ont pas de client pour s'afficher (vus seulement avec les fiches fictives).
+
+### 2026-12-28 — Appli : retour partout, planning plus clair, bleu adouci (préparé, pas en ligne)
+
+- Demandes de Jonas. **Arrondi de Clients** : le nom de groupe collé en haut passait par-dessus l'arrondi du bandeau et le coupait net (`.tel-haut` dans `crm-telephone.css`, `z-index`).
+- **Nouveau lead** : bleu indigo doux `#4a63d3` (le bleu électrique faisait mal aux yeux).
+- **Retour** (`AppliTelephone.tsx`, `pile`) : flèche en haut à gauche sur tous les écrans sauf l'accueil Clients ; elle ramène à l'écran d'où l'on vient, comme le bouton retour du téléphone. La barre du bas revient à un écran déjà ouvert, « Clients » remet à zéro. `PagesTel` et le haut des pages simples l'affichent seuls (`recul`) : rien à faire pour un nouvel écran, appeler `reculer()` au besoin.
+- **Boutons qui mènent au bon endroit** : fiche → Maison, Revenus ou Suivi ouvre la feuille sur cette partie ; Chantier ouvre les dates de pré-visite et de pose (avant : la fiche complète) ; « Répondre » et « + → Commentaire » ouvrent la case pour écrire ; la notification « Demain : 2 poses » ouvre le planning sur ce jour-là ; « nouveaux leads à appeler » ouvre toujours ce groupe.
+- **Planning** (`Planning.tsx`) : sous chaque jour, le nombre de choses à faire (au lieu des points) ; les retards à part, « À rattraper » ; icône par type ; « Maintenant » écrit sur le trait rouge ; bouton « Aujourd'hui » quand on regarde un autre jour.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; environ 50 trajets contrôlés sur 390 px clair et sombre et 360 px (bon écran, flèche présente, retour au bon endroit, avec la flèche et le retour du téléphone), 11 pages du menu, rien ne déborde ; Pac Pac Tableau et Liste sur ordinateur, couleurs présentes ; aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.
 
 ### 2026-12-28 — Dossier RGE : nouveau Kbis rangé, étape pas cochée
 
