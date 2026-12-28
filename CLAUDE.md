@@ -1705,7 +1705,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; étiquette changée et « Rappelé » dans Notifs et Planning à 390 px clair et sombre et 360 px, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, couleurs présentes, aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « oui mets tout ça en ligne » de Jonas du 28/12, PR 606, version `51c0929`, déploiement n° 725 réussi. Contrôlé sur le vrai site avec l'accès démo : bleu électrique, « Rappelé », Planning, ordinateur, /pac et accueil, aucune erreur ; la lumière et « Pas avant » n'y ont pas de client pour s'afficher (vus seulement avec les fiches fictives).
 
-### 2026-12-28 — Appli : retour partout, planning plus clair, bleu adouci (préparé, pas en ligne)
+### 2026-12-28 — Appli : retour partout, planning plus clair, bleu adouci
 
 - Demandes de Jonas. **Arrondi de Clients** : le nom de groupe collé en haut passait par-dessus l'arrondi du bandeau et le coupait net (`.tel-haut` dans `crm-telephone.css`, `z-index`).
 - **Nouveau lead** : bleu indigo doux `#4a63d3` (le bleu électrique faisait mal aux yeux).
@@ -1713,4 +1713,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Boutons qui mènent au bon endroit** : fiche → Maison, Revenus ou Suivi ouvre la feuille sur cette partie ; Chantier ouvre les dates de pré-visite et de pose (avant : la fiche complète) ; « Répondre » et « + → Commentaire » ouvrent la case pour écrire ; la notification « Demain : 2 poses » ouvre le planning sur ce jour-là ; « nouveaux leads à appeler » ouvre toujours ce groupe.
 - **Planning** (`Planning.tsx`) : sous chaque jour, le nombre de choses à faire (au lieu des points) ; les retards à part, « À rattraper » ; icône par type ; « Maintenant » écrit sur le trait rouge ; bouton « Aujourd'hui » quand on regarde un autre jour.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; environ 50 trajets contrôlés sur 390 px clair et sombre et 360 px (bon écran, flèche présente, retour au bon endroit, avec la flèche et le retour du téléphone), 11 pages du menu, rien ne déborde ; Pac Pac Tableau et Liste sur ordinateur, couleurs présentes ; aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « oui mets tout ça en ligne » de Jonas du 28/12, PR 607, version `9b407d6`, déploiement n° 726 réussi. Contrôlé sur le vrai site avec l'accès démo : arrondi, bleu, planning, retours, fiche → Chantier, ordinateur, /pac et accueil, aucune erreur.
