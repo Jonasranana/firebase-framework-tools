@@ -150,7 +150,7 @@ function htmlLead(d) {
     type: "lead",
     etiquette,
     apercu: [d.creneau && `Rendez-vous ${d.creneau.texte || d.creneau.libelle}`, d.avis && `${d.avis.titre} : ${d.avis.detail}`].filter(Boolean).join(". "),
-    corps: `${d.creneau ? blocRdv(d) : ""}${blocLead({ nom: d.name, tel: d.phone, ficheUrl: d.ficheUrl })}${d.avis?.niveau === "non" ? "" : blocWhatsApp({ nom: d.name, tel: d.phone, creneau: d.creneau })}${d.avis ? blocAvis(d.avis, d.note) : ""}${tableau(infos)}${d.ref ? `
+    corps: `${d.creneau ? blocRdv(d) : ""}${blocLead({ nom: d.name, tel: d.phone, ficheUrl: d.ficheUrl })}${d.avis?.niveau === "non" ? "" : blocWhatsApp({ nom: d.name, tel: d.phone, creneau: d.creneau, souhait: d.souhait })}${d.avis ? blocAvis(d.avis, d.note) : ""}${tableau(infos)}${d.ref ? `
   <tr><td style="${POLICE} padding:0 14px 16px 14px; font-size:11px; color:#94a3b8;">Réf. ${esc(d.ref)}</td></tr>` : ""}`,
   });
 }

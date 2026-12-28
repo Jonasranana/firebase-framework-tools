@@ -13,22 +13,51 @@ const numeroWhatsApp = (tel) => {
 const heureFr = (h) => h.replace(/^0?(\d+):(\d+)$/, (_, a, b) => `${a} h${b === "00" ? "" : ` ${b}`}`);
 const jourFr = (ymd) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
-function texteBienvenue({ nom = "", creneau = null } = {}) {
+/** « dans la journée » tant qu'il reste du temps pour appeler (lundi à samedi avant 17 h, heure de Paris), sinon « très vite ». */
+const quandAppelle = (now = new Date()) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", hourCycle: "h23", weekday: "short", hour: "numeric" }).formatToParts(now).map((x) => [x.type, x.value]));
+  return p.weekday !== "Sun" && Number(p.hour) < 17 ? "dans la journée" : "très vite";
+};
+
+/** Réponse libre du client (« plutôt le matin », « mardi ») : en mots simples, ou vide (« dès que possible »). */
+const momentSouhaite = (t) => {
+  const s = String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[_-]/g, " ").toLowerCase();
+  const jour = s.match(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi)\b/g);
+  const m = ["apres midi", "matin", "midi", "soir"].filter((x) => new RegExp(`\\b${x}`).test(x === "midi" ? s.replace(/apres midi/g, "") : s));
+  // Plusieurs réponses à la fois (« matin ou soir ») : rien de précis à promettre.
+  if (m.length > 1 || (jour && jour.length > 1)) return "";
+  const j = jour?.[0] ?? "";
+  if (!m.length) return j;
+  return j ? `${j} ${m[0].replace("apres", "après").replace(" ", "-")}` : { "apres midi": "l'après-midi", matin: "le matin", midi: "le midi", soir: "en fin de journée" }[m[0]];
+};
+
+/** Quand Carole appelle : l'heure choisie, sinon le moment souhaité, sinon « dans la journée ». */
+const quandCarole = ({ creneau, souhait, now }) => {
+  if (creneau?.ymd && creneau?.heure) {
+    const entre = String(creneau.texte ?? "").match(/entre .+$/);
+    return `*${jourFr(creneau.ymd)} ${entre ? entre[0] : `à ${heureFr(creneau.heure)}`}*, comme convenu,`;
+  }
+  const m = momentSouhaite(souhait);
+  return m ? `*${m}*, comme demandé,` : `*${quandAppelle(now)}*`;
+};
+
+function texteBienvenue({ nom = "", creneau = null, souhait = "", now } = {}) {
   const prenom = prenomDe(nom);
   const rdv = creneau?.ymd && creneau?.heure;
   return [
     `Bonjour${prenom ? ` ${prenom}` : ""} 👋`,
-    "C'est l'équipe *IP5 Énergie*. Nous avons bien reçu votre demande pour votre projet de pompe à chaleur, merci !",
-    "*Voici comment on avance ensemble :*\n1️⃣ Un appel de 5 minutes pour parler de votre maison\n2️⃣ Une pré-visite gratuite chez vous\n3️⃣ On s'occupe du reste : les aides, les papiers et la pose, par un artisan RGE QualiPAC",
-    `📄 Un exemple de pompe à chaleur, en 2 pages :\n${BROCHURE}`,
-    rdv ? `📞 Carole, votre conseillère, vous appelle comme convenu *${jourFr(creneau.ymd)} à ${heureFr(creneau.heure)}*.` : "📞 Carole, votre conseillère, va vous appeler. *Quel est le meilleur moment pour vous ?*",
-    "À très bientôt,\nL'équipe IP5 Énergie\nCarole : 06 95 92 04 09",
+    "C'est *IP5 Énergie*. Merci pour votre demande !",
+    "D'après les informations que vous nous avez données, vous pourriez bénéficier de cette *pompe à chaleur*, avec une *prime déduite du devis* 👇",
+    BROCHURE,
+    `📞 Carole, votre conseillère, vous appelle ${quandCarole({ creneau, souhait, now })} pour confirmer tout ça et parler de la suite. 5 minutes suffisent.`,
+    `Voici son numéro, pour la reconnaître :\n*06 95 92 04 09*`,
+    rdv ? "À bientôt 😊" : "Un moment vous arrange mieux ? Répondez simplement à ce message 😊",
   ].join("\n\n");
 }
 
 /** Lien WhatsApp avec le message, ou vide si le numéro n'est pas un portable. */
-const lienBienvenue = ({ nom, tel, creneau }) => {
+const lienBienvenue = ({ nom, tel, creneau, souhait, now }) => {
   const n = numeroWhatsApp(tel);
-  return n && `https://wa.me/${n}?text=${encodeURIComponent(texteBienvenue({ nom, creneau }))}`;
+  return n && `https://wa.me/${n}?text=${encodeURIComponent(texteBienvenue({ nom, creneau, souhait, now }))}`;
 };
-module.exports = { texteBienvenue, lienBienvenue, numeroWhatsApp, BROCHURE };
+module.exports = { momentSouhaite, texteBienvenue, lienBienvenue, numeroWhatsApp, BROCHURE };
