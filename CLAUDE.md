@@ -1631,3 +1631,19 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Autres pages** : un tableau d'ordinateur trop large devient tout seul une carte par ligne (`lib/tableauxTel.ts` ; `data-tableau-libre` pour l'éviter). Marges : une carte par zone, réglages repliés. Barème : les quatre profils du foyer choisi. Filtres sur une seule ligne (`RangeeBarre`).
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 81 tests ; 360 sombre, 390 et 412 px, 18 pages sans débordement, iPad debout et couché ; gestes, retours, étiquette, rappel, appel, avis Google ; comptes de Jonas, Carole et Mebarek ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : branche seulement, en attente du go de Jonas.
+
+- Statut : branche seulement, en attente du go de Jonas (avec la demande d'avis Google pour tous).
+
+### 2026-12-28 — Apple : renseignements demandés (règle 2.1), page Confidentialité corrigée
+
+- Apple n'a signalé aucun défaut dans l'appli iPhone : il demande une vidéo sur un vrai appareil et une description. Réponse préparée pour Jonas ; pas de nouvelle version à envoyer. Demande « non répertoriée » toujours en attente.
+- `client/src/pages/Legal.tsx`, partie « Application CRM IP5 » : l'assistant facultatif des fiches utilise Claude (Anthropic), pas Google Gemini (erreur du 26/12). L'assistant du site public reste Gemini.
+- Statut : « go mets en ligne l'article et la correction » de Jonas du 28/12, PR 598, version `ac5d8cd`, déploiement n° 717 réussi, contrôlé sur le vrai site (téléphone et ordinateur).
+
+### 2026-12-28 — Article « Pompe à chaleur : où poser l'unité extérieure » (préparé, pas en ligne)
+
+- Tâche du lundi. `client/src/pages/articles-data.ts` (rubrique Pompe à chaleur, slug `pompe-a-chaleur-bruit-voisin-ou-poser-unite-exterieure`) et sa photo de couverture (photo IP5 recadrée en 16:9, en attendant une photo choisie par Jonas). Sources lues : CidB, réponse ministérielle du 19/03/2024, service-public. À retenir : les limites de 5 et 3 décibels visent les activités professionnelles, pas un particulier.
+- `main` (PR 591 à 597) repris dans la branche.
+- Vérifié : tsc 0 erreur, build OK, page de l'article à 390 et 1440 px, aucune erreur, rien ne déborde.
+- Statut : « go mets en ligne l'article et la correction » de Jonas du 28/12, PR 598, version `ac5d8cd`, déploiement n° 717 réussi, contrôlé sur le vrai site (téléphone et ordinateur).
+- Même jour, demande de Jonas : photo de couverture remplacée par la photo Pexels « pompe à chaleur au jardin » déjà utilisée sur /pac (libre de droits, « Photo d'illustration »). **Pour les prochains articles : pas de photo de chantier envoyée par l'équipe, prendre une belle photo libre de droits.**

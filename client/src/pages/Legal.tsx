@@ -386,7 +386,7 @@ export const Confidentialite = () => {
           passent par Google et Apple, les SMS par Twilio, les dossiers de
           prime par Praimy. Quand on cherche une adresse sur la carte, seule
           l'adresse est envoyée à l'IGN. Si l'assistant de l'application est
-          activé, le texte à analyser est traité par Google Gemini.
+          activé, le texte à analyser est traité par Claude (Anthropic).
         </p>
         <p>
           L'accès est retiré quand la personne quitte l'équipe. Pour faire

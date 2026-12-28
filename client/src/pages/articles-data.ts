@@ -49,6 +49,50 @@ const img = (slug: string) => `/images/articles/${slug}.jpg`;
 
 export const ARTICLES: Article[] = [
   {
+    slug: "pompe-a-chaleur-bruit-voisin-ou-poser-unite-exterieure",
+    title: "Pompe à chaleur : où poser l'unité extérieure pour ne gêner ni vous, ni vos voisins",
+    excerpt:
+      "Une pompe à chaleur air/eau a besoin d'une unité installée dehors, avec un ventilateur et un compresseur. Bien placée, elle se fait oublier. Mal placée, elle peut gâcher les nuits et fâcher le voisinage. Ce que dit la loi sur le bruit, quand prévenir la mairie, et les questions à régler avant la pose.",
+    category: "Pompe à chaleur",
+    date: "2026-12-28",
+    readMinutes: 5,
+    image: img("pompe-a-chaleur-unite-exterieure-jardin"),
+    imageAlt: "Unité extérieure d'une pompe à chaleur au pied d'une façade blanche, entre deux arbustes",
+    imageCredit: "Photo d'illustration (Pexels)",
+    keyPoints: [
+      "Chez un particulier, la loi ne fixe pas de nombre de décibels à respecter : le bruit ne doit pas troubler la tranquillité du voisinage, de jour comme de nuit.",
+      "L'emplacement compte autant que l'appareil : loin de la limite du terrain et de la terrasse du voisin, pas sous une chambre, pas dans une cour fermée.",
+      "Une unité visible de la rue ou d'un immeuble voisin demande une déclaration préalable en mairie. Si elle ne se voit pas, il y a dispense, sauf en secteur protégé.",
+    ],
+    content: [
+      { type: "p", text: "C'est l'une des premières questions que l'on se pose avant de remplacer une chaudière : « Est-ce que ça fait du bruit ? » L'unité extérieure d'une pompe à chaleur contient un ventilateur et un compresseur : elle n'est donc jamais totalement silencieuse. Selon le Centre d'information sur le bruit (CidB), la plupart des appareils émettent entre 50 et 60 décibels. Mais ce chiffre ne dit pas tout : ce qui compte, c'est ce que l'on entend depuis la chambre ou depuis le jardin d'à côté. Et cela se décide avant la pose." },
+      { type: "h2", text: "Bruit : ce que dit vraiment la loi" },
+      { type: "p", text: "On lit souvent qu'une pompe à chaleur ne doit pas dépasser le bruit ambiant de plus de 5 décibels le jour et 3 décibels la nuit. Ces limites existent, mais elles visent les activités professionnelles. Le ministère de la Transition écologique l'a rappelé en mars 2024, en réponse à une question d'une députée. Pour un particulier, la règle est plus simple et plus large : le bruit ne doit pas, par sa durée, sa répétition ou son intensité, porter atteinte à la tranquillité du voisinage ou à la santé (article R. 1336-5 du code de la santé publique)." },
+      { type: "p", text: "Conséquence pratique : aucune mesure au sonomètre n'est nécessaire pour constater la gêne, et l'heure n'y change rien. L'amende peut atteindre 450 €. Un voisin peut aussi saisir le juge pour trouble anormal du voisinage, même si l'installateur a respecté les règles de pose. Mieux vaut donc choisir le bon endroit dès le départ que déplacer l'appareil ensuite." },
+      { type: "h2", text: "Le bon emplacement, point par point" },
+      { type: "p", text: "Le CidB le dit clairement : l'emplacement est un choix crucial. Deux maisons équipées du même appareil peuvent donner deux résultats très différents, selon les murs qui l'entourent et la distance avec les pièces de nuit." },
+      { type: "box", title: "À vérifier avec l'installateur avant la pose", items: [
+        "Éloigner l'unité de la limite du terrain et de la terrasse du voisin.",
+        "Éviter de la placer sous la fenêtre d'une chambre, la vôtre comprise.",
+        "Éviter les cours fermées et les angles de murs : le son rebondit et paraît plus fort.",
+        "Prévoir un support stable, adapté au poids, avec des plots qui absorbent les vibrations.",
+        "Laisser l'air circuler librement autour de l'appareil et prévoir l'écoulement de l'eau qu'il rejette en hiver.",
+      ] },
+      { type: "p", text: "Si le terrain est petit, il existe des solutions : un modèle plus silencieux, un écran antibruit ou un capotage. Attention, un écran ou un coffrage mal conçu peut gêner le passage de l'air et faire baisser le rendement. Il doit être prévu avec l'installateur, pas ajouté au hasard après coup." },
+      { type: "tip", title: "Bon à savoir", text: "Pour comparer deux appareils, regardez bien la même donnée. La « puissance acoustique » décrit le bruit émis par la machine ; la « pression acoustique » décrit ce que l'on entend à une distance donnée. La seconde est toujours plus basse : comparer l'une avec l'autre n'a pas de sens." },
+      { type: "h2", text: "Faut-il prévenir la mairie ?" },
+      { type: "p", text: "Tout dépend de ce qui se voit. D'après service-public.gouv.fr (fiche vérifiée le 30 mars 2026), une pompe à chaleur qui modifie l'aspect extérieur de la maison et qui se voit depuis la rue ou depuis un immeuble voisin demande une déclaration préalable de travaux. Si elle n'est visible ni de l'un ni de l'autre, vous êtes dispensé d'autorisation d'urbanisme. Cette dispense ne vaut pas en secteur protégé, par exemple aux abords d'un monument historique ou dans un site patrimonial remarquable : la déclaration y reste nécessaire." },
+      { type: "p", text: "Dans tous les cas, l'installation doit respecter le plan local d'urbanisme (PLU) de votre commune, qui peut imposer ses propres règles. Un appel au service urbanisme de la mairie avant de signer évite les mauvaises surprises." },
+      { type: "faq", items: [
+        { q: "Mon voisin se plaint du bruit : que faire ?", a: "Commencez par en parler et par écouter depuis chez lui, de préférence le soir. Demandez ensuite à l'installateur de contrôler les supports, le ventilateur et les réglages : une vibration se corrige souvent. Si la gêne persiste, un écran ou un déplacement de l'unité peut être étudié." },
+        { q: "Une pompe à chaleur fait-elle plus de bruit en hiver ?", a: "Oui, cela peut arriver. Quand il fait froid, elle travaille davantage, et elle fait régulièrement fondre le givre qui se forme sur l'unité extérieure. Le son change alors pendant quelques minutes : c'est normal. Un bruit nouveau qui dure, lui, doit être signalé à votre installateur." },
+        { q: "Et à l'intérieur de la maison ?", a: "Le module intérieur fait peu de bruit, mais il contient une pompe qui tourne. On l'installe de préférence dans un garage, une buanderie ou un cellier, plutôt que contre le mur d'une chambre." },
+      ] },
+      { type: "p", text: "Vous vous demandez si votre maison a la place pour une pompe à chaleur ? Estimez vos aides en 1 minute avec notre simulateur, ou appelez un conseiller IP5 Énergie au 06 95 92 04 09 : l'emplacement de l'unité extérieure se choisit avec vous pendant la pré-visite, gratuite et sans engagement." },
+      { type: "p", text: "Sources : Centre d'information sur le bruit, « Bruits des pompes à chaleur » (bruit.fr, mars 2023) ; Assemblée nationale, question écrite n° 15154, réponse du ministère de la Transition écologique publiée au Journal officiel du 19 mars 2024 ; service-public.gouv.fr, « Quelle autorisation d'urbanisme faut-il déposer pour installer un boîtier extérieur de climatisation ou une pompe à chaleur ? » (vérifiée le 30 mars 2026) ; code de la santé publique, article R. 1336-5." },
+    ],
+  },
+  {
     slug: "dpe-2027-electricite-mieux-notee-pompe-a-chaleur",
     title: "DPE : l'électricité mieux notée au 1er janvier 2027, ce que ça change si vous passez à la pompe à chaleur",
     excerpt:
