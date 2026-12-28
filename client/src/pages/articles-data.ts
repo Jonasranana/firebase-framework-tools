@@ -56,9 +56,9 @@ export const ARTICLES: Article[] = [
     category: "Pompe à chaleur",
     date: "2026-12-28",
     readMinutes: 5,
-    image: img("pompe-a-chaleur-bruit-voisin-ou-poser-unite-exterieure"),
-    imageAlt: "Unité extérieure d'une pompe à chaleur posée sur des supports, sur des dalles, le long du mur d'une maison",
-    imageCredit: "Photo IP5 Énergie",
+    image: img("pompe-a-chaleur-unite-exterieure-jardin"),
+    imageAlt: "Unité extérieure d'une pompe à chaleur au pied d'une façade blanche, entre deux arbustes",
+    imageCredit: "Photo d'illustration (Pexels)",
     keyPoints: [
       "Chez un particulier, la loi ne fixe pas de nombre de décibels à respecter : le bruit ne doit pas troubler la tranquillité du voisinage, de jour comme de nuit.",
       "L'emplacement compte autant que l'appareil : loin de la limite du terrain et de la terrasse du voisin, pas sous une chambre, pas dans une cour fermée.",
