@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, ChevronLeft, ChevronRight, FileText, Headphones, House, Pencil, Phone, Wallet, Wrench } from "lucide-react";
+import { ArrowUp, ChevronLeft, ChevronRight, Headphones, House, Phone, UserRound, Wallet, Wrench } from "lucide-react";
 import AvisGoogle from "@/components/AvisGoogle";
 import Fil, { auteurDe, couleurDe, extraitDe, messagesDe } from "@/components/appli/Fil";
 import { LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } from "@/components/appli/Logos";
 import { Combine, EtiquetteTel, ilya, jourLong } from "@/components/appli/Morceaux";
-import { LEADS_BOARD_ID, NEWS_VIEWERS, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
+import { NEWS_VIEWERS, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { chauffageDe, logementDe, surfaceDe } from "@/lib/essentielClient";
 import { pasAvant } from "@/lib/rappel";
-import { couleurTel, nomCourt } from "@/lib/etiquetteTel";
-import { groupesDe, ouvrirClient, type DemandeClient } from "@/lib/ficheClient";
+import { couleurTel } from "@/lib/etiquetteTel";
+import { ouvrirClient, type DemandeClient } from "@/lib/ficheClient";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
 import { noterMot } from "@/components/appli/actions";
 import { aAccueillir, aWhatsApp, lienMot, motsPour } from "@/lib/motsWhatsApp";
@@ -21,10 +21,10 @@ import { dayLabel, hhmm, isMailReceived } from "@/pages/LeadChat";
 import { patchLead } from "@/pages/LeadsCRM";
 
 // ─────────────────────────────────────────────────────────────────────────
-// La fiche d'un client dans l'appli (maquette « F1 » choisie par Jonas le 28/12), faite pour quelqu'un qui n'est pas à
-// l'aise avec un téléphone. Une seule page : le nom et l'étiquette en haut ; un bloc avec « Appeler » en grand, puis
-// WhatsApp, Gmail, Rappel et Documents séparés par des traits ; ses infos ; les commentaires entre nous (les derniers,
-// la conversation entière s'ouvre dessus, Fil.tsx) ; le suivi. Affichée par components/ClientHote.tsx.
+// La fiche d'un client dans l'appli (maquette « F-A » choisie par Jonas le 28/12), faite pour quelqu'un qui n'est pas à
+// l'aise avec un téléphone. Une seule page, presque tout sur un écran : le nom et l'étiquette en haut ; un bloc avec
+// « Appeler » en grand, puis WhatsApp, Gmail, Rappel et Documents ; ses infos en quatre petites cases, qu'on touche pour
+// corriger ; les commentaires entre nous (les derniers, la conversation entière s'ouvre dessus, Fil.tsx) ; le suivi. Affichée par components/ClientHote.tsx.
 // ─────────────────────────────────────────────────────────────────────────
 
 // Qualité du lead en un mot (mêmes seuils que la colonne « Note »).
@@ -45,30 +45,20 @@ const Geste = ({ nom, nombre = 0, onClick, children }: { nom: string; nombre?: n
   </button>
 );
 
-type Info = [nom: string, valeur: string | undefined, couleur?: string, pastille?: string];
-/** Des infos : on touche n'importe où dessus pour remplir ou corriger. Ce qui manque est écrit « À demander ». */
-const Bloc = ({ infos, onClick }: { infos: Info[]; onClick: () => void }) => (
-  <button type="button" onClick={onClick} aria-label="Modifier ses infos" className="tel-infos">
-    {infos.map(([t, v, couleur, pastille]) => (
-      <span key={t}>
-        <i>{t}</i>
-        <b className={v ? "" : "orange"} style={couleur ? { color: couleur } : undefined}>
-          {pastille && <u style={{ background: pastille }} />}
-          {v || "À demander"}
-        </b>
-      </span>
-    ))}
-  </button>
-);
-/** Un thème des infos, avec son titre (Jonas, 28/12) : contact, maison, revenus, chantier. */
-const Theme = ({ nom, icone, infos, onClick }: { nom: string; icone: ReactNode; infos: Info[]; onClick: () => void }) => (
-  <div className="tel-theme" data-theme-info={nom}>
+type Info = { t?: ReactNode; /** Ce qui manque : « Mail à demander ». */ manque?: string; gris?: boolean };
+/** Un thème de ses infos : une petite case blanche. On la touche pour voir le détail et corriger. */
+const Case = ({ nom, icone, infos, onClick }: { nom: string; icone: ReactNode; infos: Info[]; onClick: () => void }) => (
+  <button type="button" className="tel-bloc tel-info" data-theme-info={nom} onClick={onClick}>
     <h3>
       {icone}
       {nom}
     </h3>
-    <Bloc infos={infos} onClick={onClick} />
-  </div>
+    {infos.map((x, k) => (
+      <span key={k} className={x.t ? (x.gris ? "gris" : "") : "orange"}>
+        {x.t || x.manque}
+      </span>
+    ))}
+  </button>
 );
 const quandChantier = (ymd?: string, heure?: string) => (/^\d{4}-\d\d-\d\d/.test(ymd ?? "") ? `${jourLong(ymd!.slice(0, 10))}${heure ? ` à ${heure}` : ""}` : "");
 
@@ -120,37 +110,36 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
   const profil = profilDe(lead);
   const messages = messagesDe(lead);
   const accueil = aAccueillir(lead) ? motsPour(lead, email).find((m) => m.k === "bienvenue") : undefined;
-  const groupes = groupesDe(lead.board || LEADS_BOARD_ID);
-  const groupe = groupes.find((g) => g.id === lead.group);
   const corriger = (ou?: string) => ouvrirFeuille("dossier", lead.id, undefined, ou);
   const contact: Info[] = [
-    ["Téléphone", lead.phone && formatPhone(lead.phone)],
-    ["Gmail", lead.email],
-    ["Ville", [lead.postalCode, lead.city].filter(Boolean).join(" ")],
-    ...(f.r_creneau ? [["Préfère être appelé", f.r_creneau] as Info] : []),
+    { t: lead.phone && formatPhone(lead.phone), manque: "Numéro à demander" },
+    { t: lead.email, manque: "Mail à demander" },
+    { t: [lead.postalCode, lead.city].filter(Boolean).join(" "), manque: "Ville à demander" },
+    ...(f.r_creneau ? [{ t: `Appeler : ${f.r_creneau}` }] : []),
   ];
   const maison: Info[] = [
-    ...(logementDe(lead) ? [["Logement", logementDe(lead)] as Info] : []),
-    ["Chauffage", chauffageDe(lead)],
-    ["Surface", surfaceDe(lead)],
+    ...(logementDe(lead) ? [{ t: logementDe(lead) }] : []),
+    { t: chauffageDe(lead), manque: "Chauffage à demander" },
+    { t: surfaceDe(lead), manque: "Surface à demander" },
   ];
   const tranche = trancheInfo(f.tranche || String(reponsesFacebook(lead)["Revenus"] ?? ""));
   const fiscal = Number(String(f.revenuFiscal ?? "").replace(/[^\d]/g, ""));
+  const foyer = String(f.foyerSite ?? "").replace(/\D+$/, "");
   const revenus: Info[] = [
-    ["Personnes au foyer", f.foyerSite && f.foyerSite.replace(/\D+$/, "")],
-    ["Profil d'aides", tranche?.name, undefined, tranche?.color],
-    ...(fiscal ? [["Revenu fiscal", `${fiscal.toLocaleString("fr-FR")} €`] as Info] : []),
+    { t: foyer && `${foyer} personne${foyer === "1" ? "" : "s"}`, manque: "Foyer à demander" },
+    {
+      t: tranche && (
+        <>
+          Profil <u style={{ background: tranche.color }} /> {tranche.name}
+        </>
+      ),
+      manque: "Revenus à demander",
+    },
+    ...(fiscal ? [{ t: `${fiscal.toLocaleString("fr-FR")} € par an` }] : []),
   ];
-  const chantier: Info[] = [
-    ["Pré-visite", quandChantier(f.dateVt, f.heureVt) || "Pas prévue", "var(--t-gris)"],
-    ["Pose", f.pipeline === "Installé" && !f.datePose ? "Faite" : quandChantier(f.datePose, f.heurePose) || "Pas prévue", "var(--t-gris)"],
-  ].map(([t, v, c]) => (v === "Pas prévue" ? [t, v, c] : [t, v]) as Info);
-  const suivi: Info[] = [
-    ["Suivi par", attribueA(lead) || "Personne"],
-    ...(groupe ? [["Groupe", nomCourt(groupe.title)] as Info] : []),
-    ...(profil ? [["Profil", profil.mot, profil.couleur] as Info] : []),
-    ...(lead.createdAt ? [["Arrivé le", new Date(lead.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" })] as Info] : []),
-  ];
+  const jourDe = (nom: string, t: string): Info => ({ t: `${nom} : ${t ? t[0].toLowerCase() + t.slice(1) : "pas prévue"}`, gris: !t });
+  const chantier: Info[] = [jourDe("Pré-visite", quandChantier(f.dateVt, f.heureVt)), jourDe("Pose", f.pipeline === "Installé" && !f.datePose ? "faite" : quandChantier(f.datePose, f.heurePose))];
+  const suiviPar = attribueA(lead);
   return (
     <>
       <div data-plein-ecran="" data-fiche-tel="" role="dialog" aria-label={lead.name || "Client"} className={`tel-couche ${part ? "part" : ""}`} dir="ltr">
@@ -210,23 +199,16 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                 <LogoWhatsApp taille={27} />
                 <span>
                   Message de bienvenue
-                  <small>Déjà écrit, avec la brochure</small>
                 </span>
                 <em>Envoyer</em>
               </a>
             )}
-            <section className="tel-bloc">
-              <h2>
-                <span>Ses infos</span>
-                <button type="button" onClick={() => corriger()} className="tel-modifier">
-                  <Pencil size={15} strokeWidth={2.2} /> Modifier
-                </button>
-              </h2>
-              <Theme nom="Contact" icone={<Phone />} infos={contact} onClick={() => corriger("Contact")} />
-              <Theme nom="Maison" icone={<House />} infos={maison} onClick={() => corriger("Maison")} />
-              <Theme nom="Revenus" icone={<Wallet />} infos={revenus} onClick={() => corriger("Revenus")} />
-              <Theme nom="Chantier" icone={<Wrench />} infos={chantier} onClick={() => (NEWS_VIEWERS.includes(email.toLowerCase()) ? ouvrirFeuille("chantier", lead.id) : ouvrirClient(lead.id, { complete: true }))} />
-            </section>
+            <div className="tel-quatre">
+              <Case nom="Contact" icone={<Phone />} infos={contact} onClick={() => corriger("Contact")} />
+              <Case nom="Maison" icone={<House />} infos={maison} onClick={() => corriger("Maison")} />
+              <Case nom="Revenus" icone={<Wallet />} infos={revenus} onClick={() => corriger("Revenus")} />
+              <Case nom="Chantier" icone={<Wrench />} infos={chantier} onClick={() => (NEWS_VIEWERS.includes(email.toLowerCase()) ? ouvrirFeuille("chantier", lead.id) : ouvrirClient(lead.id, { complete: true }))} />
+            </div>
             <section className="tel-bloc" data-commentaires="">
               <h2>
                 <LogoCommentaires />
@@ -263,25 +245,23 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
               </button>
             </section>
             <AvisGoogle lead={lead} email={email} appli />
-            <section className="tel-bloc">
-              <h2>
-                <span>Suivi</span>
-              </h2>
-              <Bloc infos={suivi} onClick={() => corriger("Suivi")} />
-              {/* Leads du robot d'appel : l'enregistrement (functions/appelsRobot.js). */}
-              {/^https:\/\//.test(f.r_ecouter ?? "") && (
-                <a href={f.r_ecouter} target="_blank" rel="noreferrer" data-ecouter="" className="tel-rang">
-                  <Headphones size={22} strokeWidth={1.9} />
-                  <span>Écouter l'appel du robot</span>
-                  <ChevronRight size={19} strokeWidth={2.2} />
-                </a>
-              )}
-              <button type="button" onClick={() => ouvrirClient(lead.id, { complete: true })} className="tel-rang">
-                <FileText size={22} strokeWidth={1.9} />
-                <span>Fiche complète</span>
+            {/* Qui le suit ; la feuille donne aussi son groupe, son étape et la fiche complète. */}
+            <button type="button" data-theme-info="Suivi" onClick={() => corriger("Suivi")} className="tel-carte suivi">
+              <UserRound size={21} strokeWidth={2.1} />
+              <span>
+                Suivi
+                <small>{[suiviPar ? `Par ${suiviPar}` : "Personne ne suit", profil?.mot].filter(Boolean).join(" · ")}</small>
+              </span>
+              <ChevronRight size={19} strokeWidth={2.2} />
+            </button>
+            {/* Leads du robot d'appel : l'enregistrement (functions/appelsRobot.js). */}
+            {/^https:\/\//.test(f.r_ecouter ?? "") && (
+              <a href={f.r_ecouter} target="_blank" rel="noreferrer" data-ecouter="" className="tel-carte">
+                <Headphones size={21} strokeWidth={2.1} />
+                <span>Écouter l'appel du robot</span>
                 <ChevronRight size={19} strokeWidth={2.2} />
-              </button>
-            </section>
+              </a>
+            )}
           </div>
         </div>
       </div>

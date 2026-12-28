@@ -1718,3 +1718,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 ### 2026-12-28 — Dossier RGE : nouveau Kbis rangé, étape pas cochée
 
 - « Range le Kbis » de Jonas. Kbis à jour au 24/12/2026, avec les pompes à chaleur, déposé sur la ligne `kbis-nouveau`. Avis « à revoir » : le greffe attend encore la preuve de l'inscription comme artisan. L'étape sera cochée avec un Kbis sans cette condition. Copies et fichier chiffré retirés.
+
+### 2026-12-28 — Appli : les cinq pages refaites d'après les maquettes choisies, barre du bas bleu nuit (préparé, pas en ligne)
+
+- Maquettes choisies par Jonas : Clients C1-B, fiche F-A, Planning P-A, Notifs N-A, Menu M-A ; barre du bas B2. Téléphone et tablette seulement. Design gelé pendant la vérification Apple : à mettre en ligne seulement avec son go.
+- **Une seule carte partout** (`LigneTel` dans `components/appli/Morceaux.tsx`) : Clients, Planning, Notifs, BETS, PRAIMY, Suivi des poses, chantiers. En haut le nom, et à droite quand l'appeler (et « Rappelé ») ; un trait ; trois cases : l'étiquette (un point et un mot de sa couleur, **jamais de fond de couleur**, nouveau lead compris), « Fiche », « Appeler ». Le nom du premier groupe n'est plus répété sous le grand titre ; les titres de groupe ne restent plus collés en haut.
+- **Fiche** (`Fiche.tsx`) : ses infos en quatre petites cases (Contact, Maison, Revenus, Chantier), on touche pour corriger ; « Suivi » sur une ligne : groupe, étape, date d'arrivée et fiche complète sont dans sa feuille.
+- **Planning** : « En retard » d'abord, trait rouge « Maintenant », puis la suite. Retirés : la ligne « N nouveaux leads à appeler » (ils sont dans Clients) et le titre du jour quand c'est aujourd'hui.
+- **Notifs** : « À voir », puis « Déjà vu » dans une seule liste ; loupe en haut. **Menu** : une explication sous chaque page (`sousNom`), réglages en bas.
+- **Barre du bas** (`.tel-barre`) : bleu nuit comme le haut, coins arrondis, onglet ouvert dans une bulle, « + » blanc ; toujours collée en bas.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; 360, 390 et 412 px, clair et sombre, iPad ; gestes, retours, étiquette, rappel, « Rappelé », appel, commentaires, Gmail, avis Google, téléphone réglé sur un autre pays ; comptes de Carole et Mebarek ; 11 pages du menu, rien ne déborde ; accès démo ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.

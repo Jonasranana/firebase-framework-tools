@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { AlarmClock, AtSign, Bell, CalendarDays, ChevronRight, MessageCircle, Settings2, UserPlus, type LucideIcon } from "lucide-react";
+import { AlarmClock, AtSign, Bell, CalendarDays, ChevronRight, MessageCircle, Reply, Settings2, UserPlus, type LucideIcon } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { Attente } from "@/components/appli/Ecran";
+import { BoutonChercher } from "@/components/appli/Chercher";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
-import { BoutonRappele, Combine, EtiquetteDe, ListeTel, PasAvant, Section, jourLong } from "@/components/appli/Morceaux";
+import { BoutonRappele, Combine, EtiquetteDe, LigneTel, ListeTel, PasAvant, Section, jourCourt } from "@/components/appli/Morceaux";
 import { aParis, telHref, type Lead } from "@/lib/crm";
 import { markAllNotifsRead, markNotifRead, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 import { pushStatus, pushSupport } from "@/lib/crmPush";
@@ -14,10 +15,10 @@ import { aRappelerLa } from "@/lib/fileAppel";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { pasAvant, ymdOf } from "@/lib/rappel";
 
-// Notifications de l'appli (modèle « P1 », 28/12) : ce qu'il reste à voir en grand, avec le bouton qui sert (appeler,
-// répondre), puis ce qui est déjà vu, sur une ligne, rangé par jour. Une icône et une couleur par type.
+// Notifications de l'appli (maquette « N-A » choisie par Jonas le 28/12) : ce qu'il reste à voir, avec la même carte que
+// dans Clients et le bouton qui sert (appeler, répondre), puis « Déjà vu », sur une ligne. Une icône et une couleur par type.
 const TYPES: Record<string, { nom: string; onglet: string; hex: string; I: LucideIcon }> = {
-  leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#e8602f", I: UserPlus },
+  leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#4a63d3", I: UserPlus },
   messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5", I: MessageCircle },
   tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed", I: AtSign },
   rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309", I: AlarmClock },
@@ -27,6 +28,11 @@ const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", I: Bell };
 const EMOJI = new RegExp("^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D]*)+\\s*", "u");
 const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
 const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+/** Déjà vu : l'heure si c'est aujourd'hui, sinon le jour. */
+const quandVu = (iso: string) => {
+  const j = jourCourt(ymdOf(aParis(iso)));
+  return j === "Auj." ? heure(iso) : j;
+};
 
 /** Le client d'abord, puis ce qui s'est passé : « Carole : Martine Leroy » → Martine Leroy, « Carole : … ». */
 const lire = (n: CrmNotif, l?: Lead) => {
@@ -36,11 +42,11 @@ const lire = (n: CrmNotif, l?: Lead) => {
   if (n.kind === "tags") return { nom: l.name, texte: `${titre} : ${n.body}` };
   return { nom: l.name, texte: n.body };
 };
-const Icone = ({ kind, petite }: { kind: string; petite?: boolean }) => {
+const Icone = ({ kind }: { kind: string }) => {
   const t = TYPES[kind] ?? INFO;
   return (
-    <i className={`tel-icone ${petite ? "petite" : ""}`} style={teinte(t.hex) as CSSProperties}>
-      <t.I size={petite ? 19 : 22} strokeWidth={2.1} />
+    <i className="tel-icone" style={teinte(t.hex) as CSSProperties}>
+      <t.I size={19} strokeWidth={2.1} />
     </i>
   );
 };
@@ -69,54 +75,45 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
     const ouvrir = () => (vu(n), onOuvrir(n));
     const rappel = n.kind === "rappels" && l;
     return (
-      <li key={n.id} className="tel-l" data-notif={n.kind} data-lumiere={rappel && aRappelerLa(l) ? "" : undefined}>
-        <button type="button" className="ouvre" onClick={ouvrir} aria-label={`Ouvrir ${nom}`} />
-        <div className="qui">
-          <Icone kind={n.kind} />
-          <div>
-            <small className="type" style={teinte(t.hex) as CSSProperties}>
-              {t.nom} · {heure(n.at)}
-            </small>
-            <b>{nom}</b>
-            {texte && <span className="txt">{texte}</span>}
-            {l && !ecrit && <PasAvant l={l} />}
-          </div>
-          {l && !ecrit && (
-            <span aria-hidden className="tel-aller">
-              Fiche <ChevronRight size={15} strokeWidth={2.4} />
-            </span>
-          )}
-        </div>
-        <div className={`bande ${l && !ecrit ? "" : "egale"}`}>
-          {l && !ecrit ? (
-            <EtiquetteDe l={l} />
-          ) : n.leadId ? (
+      <LigneTel
+        key={n.id}
+        data-notif={n.kind}
+        data-lumiere={rappel && aRappelerLa(l) ? "" : undefined}
+        nom={nom}
+        type={
+          <small className="type" style={teinte(t.hex) as CSSProperties}>
+            <t.I size={15} strokeWidth={2.3} /> <strong>{t.nom}</strong> {heure(n.at)}
+          </small>
+        }
+        texte={l && !ecrit && pasAvant(l) ? <PasAvant l={l} /> : texte || undefined}
+        etiquette={l && !ecrit ? <EtiquetteDe l={l} /> : undefined}
+        fait={rappel ? <BoutonRappele l={l} onFait={() => vu(n)} /> : undefined}
+        milieu={
+          !n.leadId ? null : ecrit || !l ? (
             <button type="button" className="tel-quand info" onClick={() => (vu(n), ouvrirClient(n.leadId))}>
-              Voir la fiche
+              Fiche
             </button>
-          ) : (
+          ) : undefined
+        }
+        droite={
+          !n.leadId ? (
             <button type="button" className="tel-quand info" onClick={ouvrir}>
               {n.kind === "planning" ? "Voir le planning" : "Voir"}
             </button>
-          )}
-          {ecrit && n.leadId ? (
+          ) : ecrit ? (
             <button type="button" className="tel-quand info" onClick={() => (vu(n), ouvrirClient(n.leadId, { bulle: true, ecrire: true }))}>
-              Répondre
+              <Reply size={17} strokeWidth={2.3} /> Répondre
             </button>
           ) : (
             tel && (
               <a href={tel} data-client={n.leadId} className={`tel-quand appel ${l && pasAvant(l) ? "attendre" : ""}`} onClick={() => !rappel && vu(n)} aria-label={`Appeler ${nom}`}>
-                <Combine taille={17} /> Appeler
+                <Combine taille={16} /> Appeler
               </a>
             )
-          )}
-        </div>
-        {rappel && (
-          <div className="bande">
-            <BoutonRappele l={l} onFait={() => vu(n)} />
-          </div>
-        )}
-      </li>
+          )
+        }
+        onOuvrir={ouvrir}
+      />
     );
   };
   const petite = (n: CrmNotif) => {
@@ -124,12 +121,12 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
     return (
       <li key={n.id}>
         <button type="button" data-notif={n.kind} onClick={() => onOuvrir(n)}>
-          <Icone kind={n.kind} petite />
+          <Icone kind={n.kind} />
           <span>
             <b>{nom}</b>
             <small>{texte}</small>
           </span>
-          <time>{heure(n.at)}</time>
+          <time>{quandVu(n.at)}</time>
         </button>
       </li>
     );
@@ -138,12 +135,7 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
   const contenu = (k: string) => {
     const tous = k === "tout" ? items : items.filter((n) => n.kind === k);
     const aVoir = tous.filter((n) => !n.read);
-    const jours: [string, CrmNotif[]][] = [];
-    for (const n of tous.filter((x) => x.read)) {
-      const j = ymdOf(aParis(n.at));
-      if (jours[jours.length - 1]?.[0] !== j) jours.push([j, []]);
-      jours[jours.length - 1][1].push(n);
-    }
+    const vus = tous.filter((n) => n.read);
     return (
       <>
         {support !== "unsupported" && !actives && (
@@ -171,12 +163,12 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
             <ListeTel liste={aVoir} ligne={grande} />
           </>
         )}
-        {jours.map(([j, l]) => (
-          <div key={j}>
-            <Section>{jourLong(j)}</Section>
-            <ul className="tel-petites">{l.map(petite)}</ul>
-          </div>
-        ))}
+        {vus.length > 0 && (
+          <>
+            <Section>Déjà vu</Section>
+            <ul className="tel-petites">{vus.map(petite)}</ul>
+          </>
+        )}
         {support !== "unsupported" && (
           <button type="button" onClick={() => setReglages(true)} className="tel-rang" style={{ marginTop: 14 }}>
             <Settings2 size={22} strokeWidth={1.9} />
@@ -190,7 +182,7 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
   const pages: PageTel[] = useMemo(() => [{ k: "tout", t: "Tout" }, ...Object.keys(TYPES).filter((k) => items.some((n) => n.kind === k)).map((k) => ({ k, t: TYPES[k].onglet }))].map((p) => ({ ...p, contenu: () => contenu(p.k) })), [items, loaded, actives, unread, parId]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <PagesTel nom="Notifications" titre="Notifications" couche pages={pages} page={pages.some((p) => p.k === page) ? page : "tout"} onPage={setPage} />
+      <PagesTel nom="Notifications" titre="Notifications" couche droite={<BoutonChercher email={email} />} pages={pages} page={pages.some((p) => p.k === page) ? page : "tout"} onPage={setPage} />
       {reglages && (
         <FeuilleBas titre="Notifications" sousTitre="Sur ce téléphone" onFermer={() => setReglages(false)}>
           <div className="tel-reglages">

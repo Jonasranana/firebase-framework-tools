@@ -12,7 +12,7 @@ import { telValide } from "@/components/NouveauLeadDialog";
 import { aParis, LEADS_BOARD_ID, LEAD_STATUSES, formatPhone, statusInfo, type Lead } from "@/lib/crm";
 import { ATTRIBUE_KEY, LEAD_COLUMNS, prenomAuto } from "@/lib/crmColumns";
 import { useLeads } from "@/lib/crmStore";
-import { couleurTel, estNeuve, nomCourt, teinte } from "@/lib/etiquetteTel";
+import { couleurTel, nomCourt, teinte } from "@/lib/etiquetteTel";
 import { equipe } from "@/lib/fileAppel";
 import { groupesDe, ouvrirClient } from "@/lib/ficheClient";
 import { aWhatsApp, lienMot, motsPour, type CleMot, type Mot } from "@/lib/motsWhatsApp";
@@ -76,7 +76,7 @@ function MenuEtiquette({ lead, email, ancre, onFermer }: { lead: Lead; email: st
       <div dir="ltr" className={`tel-deroule ${enBas ? "" : "dessus"} ${reste.h ? "encore-haut" : ""} ${reste.b ? "encore-bas" : ""}`} style={{ left: gauche, width: large, height: haut, ...(enBas ? { top: ancre.bottom + 4 } : { bottom: H - ancre.top + 4 }) }}>
         <div ref={boite} onScroll={voir} data-menu-etiquette="" role="menu" aria-label={`Étiquette de ${prenomDe(lead)}`}>
         {liste.map((s) => (
-          <button key={s.key} type="button" data-etiquette={s.key} aria-pressed={s.key === lead.status} onClick={() => (onFermer(), void poserEtiquette(lead, s.key, email))} data-neuve={estNeuve(s.label) || undefined} style={teinte(couleurTel(s))}>
+          <button key={s.key} type="button" data-etiquette={s.key} aria-pressed={s.key === lead.status} onClick={() => (onFermer(), void poserEtiquette(lead, s.key, email))} style={teinte(couleurTel(s))}>
             <span>{nomCourt(s.label)}</span>
             {s.key === lead.status && <Check size={17} strokeWidth={3} />}
           </button>
@@ -411,6 +411,7 @@ function Dossier({ lead, email, ou }: { lead: Lead; email: string; /** La partie
         {groupes.length > 1 && <Choix nom="Groupe" valeur={(groupes.find((g) => g.id === lead.group) ?? groupes[0]).id} options={groupes.map((g) => ({ k: g.id, t: nomCourt(g.title) }))} onSave={(v) => void faire(changerGroupe(lead, groupes, v, email))} />}
         {col && <Choix nom="Étape" valeur={f[col.key] ?? ""} options={[{ k: "", t: "Pas d'étape" }, ...etapeOptions(col).map((o) => ({ k: o.key, t: nomCourt(o.label) }))]} onSave={(v) => void faire(changerEtape(lead, col, v, email))} />}
       </div>
+      {lead.createdAt && <p className="tel-aide">Arrivé le {new Date(lead.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" })}</p>}
       <div style={{ marginTop: 14 }}>
         <button type="button" onClick={() => aller(() => ouvrirClient(lead.id, { complete: true }))} className="tel-rang">
           <FileText size={22} strokeWidth={1.9} />

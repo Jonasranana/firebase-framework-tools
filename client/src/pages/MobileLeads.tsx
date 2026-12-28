@@ -3,7 +3,7 @@ import { ChevronDown, X } from "lucide-react";
 import { Ecran } from "@/components/appli/Ecran";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import Planning from "@/components/appli/Planning";
-import { LigneClient, ListeTel, Rien, phraseAppel } from "@/components/appli/Morceaux";
+import { LigneClient, ListeTel, Rien } from "@/components/appli/Morceaux";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import { raisonARanger } from "@/lib/aRanger";
 import { ATTRIBUE_KEY } from "@/lib/crmColumns";
@@ -151,8 +151,6 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
   // Mebarek n'appelle pas les nouveaux leads (règle de Jonas du 5/12) : son appli s'ouvre sur ses clients à lui.
   const pourMebarek = /^meba/i.test(moi) && groups.some((g) => g.id === "mebarek");
   const accueil = !pacpac ? "" : pourMebarek ? "mebarek" : "nouveaux";
-  const neufs = useMemo(() => (pacpac ? nouveauxLeads(all, now) : []), [pacpac, all, now]);
-  const neufDe = useMemo(() => new Map(neufs.map((a) => [a.l.id, a])), [neufs]);
 
   const premier = groups.find((g) => parGroupe.get(g.id)?.length)?.id ?? groups[0]?.id ?? "";
   const [page, setPage] = useState(accueil);
@@ -180,13 +178,12 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
   const visibles = groups.filter((g) => (parGroupe.get(g.id)?.length ?? 0) > 0 || g.id === pageVue || g.id === accueil);
   const suite = [...visibles.filter((g) => g.id === accueil), ...visibles.filter((g) => g.id !== accueil && !estTest(g)), ...visibles.filter(estTest)];
   const ligneClient = (x: Lead) => {
-    const a = neufDe.get(x.id);
-    if (a) return <LigneClient key={x.id} l={x} neuf minute={now} texte={a.quand === "libre" ? undefined : maj(phraseAppel(a, now))} />;
-    return <LigneClient key={x.id} l={x} minute={x.rappelLe ? now : 0} />;
+    return <LigneClient key={x.id} l={x} minute={x.rappelLe || x.status === "nouveau_lead" ? now : 0} />;
   };
-  const ligne = (x: Lead | Groupe) =>
+  // Le premier groupe de la page est déjà écrit en grand en haut : son titre n'est pas répété.
+  const ligne = (premier: string) => (x: Lead | Groupe) =>
     "title" in x ? (
-      <li key={`groupe-${x.id}`} className="tel-groupe" data-groupe={x.id} style={teinte(x.color)}>
+      <li key={`groupe-${x.id}`} className={`tel-groupe ${x.id === premier ? "cache" : ""}`} aria-hidden={x.id === premier || undefined} data-groupe={x.id} style={teinte(x.color)}>
         <i />
         {nomCourt(x.title)} <small>{parGroupe.get(x.id)?.length ?? 0}</small>
       </li>
@@ -221,7 +218,7 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
           {de.id === accueil && alerte}
           {filtre}
           {!parGroupe.get(de.id)?.length && <Rien court>{de.id === "nouveaux" ? "Aucun nouveau lead." : "Aucun client dans ce groupe."}</Rien>}
-          <ListeTel key={de.id} depart={vue?.n} liste={l} ligne={ligne} />
+          <ListeTel key={de.id} depart={vue?.n} liste={l} ligne={ligne(de.id)} />
         </>
       );
     },
@@ -261,5 +258,3 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
     />
   );
 });
-
-const maj = (t: string) => t && t[0].toUpperCase() + t.slice(1);
