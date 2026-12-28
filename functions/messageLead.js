@@ -47,8 +47,8 @@ function texteBienvenue({ nom = "", creneau = null, souhait = "", now } = {}) {
   return [
     `Bonjour${prenom ? ` ${prenom}` : ""} 👋`,
     "C'est *IP5 Énergie*. Merci pour votre demande !",
-    "MaPrimeRénov' ne finance plus les pompes à chaleur seules. Mais bonne nouvelle : *la prime CEE est toujours là* ✅",
-    "Votre pompe à chaleur peut être financée *jusqu'à 100 %*, selon vos revenus et votre maison. On s'occupe de tout, et *toute la démarche est gratuite*.",
+    "Bonne nouvelle : grâce à la *prime CEE*, votre pompe à chaleur peut être financée *jusqu'à 100 %*, selon vos revenus et votre maison ✅",
+    "On s'occupe de tout, et *toute la démarche est gratuite*.",
     `Voici un exemple de pompe à chaleur qu'on installe 👇\n${BROCHURE}`,
     `📞 Carole, votre conseillère, vous appelle ${quandCarole({ creneau, souhait, now })} pour vérifier vos aides avec vous. 5 minutes suffisent.`,
     `Voici son numéro, pour la reconnaître :\n*06 95 92 04 09*`,

@@ -128,8 +128,8 @@ export function motsPour(l: Lead, email: string): Mot[] {
     texte: [
       `${b} 👋`,
       `${moi ? `C'est ${moi}, d'*IP5 Énergie*` : "C'est *IP5 Énergie*"}. Merci pour votre demande !`,
-      "MaPrimeRénov' ne finance plus les pompes à chaleur seules. Mais bonne nouvelle : *la prime CEE est toujours là* ✅",
-      "Votre pompe à chaleur peut être financée *jusqu'à 100 %*, selon vos revenus et votre maison. On s'occupe de tout, et *toute la démarche est gratuite*.",
+      "Bonne nouvelle : grâce à la *prime CEE*, votre pompe à chaleur peut être financée *jusqu'à 100 %*, selon vos revenus et votre maison ✅",
+      "On s'occupe de tout, et *toute la démarche est gratuite*.",
       `Voici un exemple de pompe à chaleur qu'on installe 👇\n${BROCHURE}`,
       `📞 ${carole ? "Je vous appelle" : "Carole, votre conseillère, vous appelle"} ${convenu || `*${paris.getDay() && paris.getHours() < 17 ? "dans la journée" : "très vite"}*`} pour vérifier vos aides avec vous. 5 minutes suffisent.`,
       `Voici ${carole ? "mon" : "son"} numéro, pour ${carole ? "me" : "la"} reconnaître :\n*06 95 92 04 09*`,
