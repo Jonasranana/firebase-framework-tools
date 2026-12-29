@@ -1760,7 +1760,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : réception simulée dans Chrome pour les 5 types, le test, un ancien envoi et un type inconnu ; contenu envoyé par le serveur avec une fausse base ; tsc 0 erreur, build OK, 83 tests. Aucune page du CRM modifiée (Pac Pac vérifié le même jour avant la PR 612). Non vérifié : un vrai téléphone.
 - Statut : « Mets les images en ligne » de Jonas du 29/12, PR 613, version `1e457fa`, déploiement n° 732 réussi ; images et `crm-sw.js` relus sur le vrai site. Confirmé par Jonas sur son téléphone.
 
-### 2026-12-29 — Appli : plus simple pour tout le monde, six changements (préparé, pas en ligne)
+### 2026-12-29 — Appli : plus simple pour tout le monde, six changements (en ligne)
 
 - « Fait tout » de Jonas après les six maquettes. Téléphone et tablette seulement ; rien ne change à l'ordinateur ni dans les étiquettes enregistrées.
 - **Fiche** (`Parcours` dans `components/appli/Fiche.tsx`, règles dans `client/src/lib/avancement.ts`) : cinq étapes (appel, documents, devis, signé, posé) et la prochaine chose à faire avec son bouton. Rien n'est écrit : tout est lu dans l'étiquette, les papiers, le suivi PRAIMY et les dates. Pas de parcours pour un client perdu, BETS ou un ancien client LED pas encore intéressé. Le message de bienvenue est maintenant là.
@@ -1769,4 +1769,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Groupes** (`components/appli/Groupes.tsx`) : toucher le nom ouvert montre tous les groupes, rangés en trois parties ; glisser marche toujours. **Menu** : PRAIMY, Poseurs, Formulaires et Publicité en grand (`EN_GRAND`), le reste plié.
 - **Grand texte** : réglage par appareil (`crm-grand-texte`, Menu et Paramètres). Dans `crm-telephone.css`, écrire toute taille de texte `calc(15px * var(--g, 1))`.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 83 tests ; 20 cas d'avancement ; gestes, photo et fichiers (mode démo), 390 px, 390 px grand texte, 360 px sombre, iPad, 18 pages normales et en grand texte, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone, l'appareil photo réel, les vraies étiquettes.
-- Statut : branche seulement, en attente du go de Jonas (Apple vérifie l'appli : mise en ligne conseillée après sa réponse).
+- Statut : « Mets l'appli en ligne » de Jonas du 29/12, PR 614, version `3e0d1e8`, déploiement n° 733 réussi, contrôlé sur le vrai site avec l'accès démo.
