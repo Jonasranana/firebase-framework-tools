@@ -2,9 +2,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Calculator } from "lucide-react";
+import { anneePlafonds, seuils, supplement, type Region } from "@/lib/plafonds";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Barème : plafonds de ressources 2026 (MaPrimeRénov' / CEE) en Île-de-France,
+// Barème : plafonds de ressources de l'année (lib/plafonds.ts), en Île-de-France et ailleurs,
 // avec un calculateur : nombre de personnes + revenu fiscal de référence
 // (avis d'imposition) → profil bleu / jaune / violet / rose.
 // ─────────────────────────────────────────────────────────────────────────
@@ -17,28 +18,9 @@ const PROFILS: Prof[] = [
   { key: "rose", label: "Profil rose", sub: "aisé", main: "#e8838f", soft: "#fcebee", dark: "#4d2a37" },
 ];
 
-type Region = "idf" | "hors";
-type Data = { max: Record<number, [number, number, number]>; plus: [number, number, number] };
-
-// Plafonds hauts (en €) des profils bleu, jaune, violet pour 1 à 5 personnes, plus le supplément par personne.
-const DATA: Record<Region, Data> = {
-  idf: {
-    max: { 1: [24031, 29253, 40851], 2: [35270, 42933, 60051], 3: [42357, 51564, 71846], 4: [49455, 60208, 84562], 5: [56580, 68877, 96817] },
-    plus: [7116, 8663, 12257],
-  },
-  hors: {
-    max: { 1: [17363, 22259, 31185], 2: [25393, 32553, 45842], 3: [30540, 39148, 55196], 4: [35676, 45735, 64550], 5: [40835, 52348, 73907] },
-    plus: [5151, 6598, 9357],
-  },
-};
 const REGION_LABEL: Record<Region, string> = { idf: "En Île-de-France", hors: "Hors Île-de-France" };
 
-const ceilings = (region: Region, n: number): [number, number, number] => {
-  const { max, plus } = DATA[region];
-  if (n <= 5) return max[n];
-  const k = n - 5;
-  return [max[5][0] + k * plus[0], max[5][1] + k * plus[1], max[5][2] + k * plus[2]];
-};
+const ceilings = seuils;
 
 const eur = (v: number) => `${v.toLocaleString("fr-FR")} €`;
 
@@ -57,7 +39,7 @@ export function profilOf(region: Region, n: number, rfr: number): number {
 
 function Table({ region, n, hit }: { region: Region; n: number; hit: number }) {
   const rows = [1, 2, 3, 4, 5];
-  const plus = DATA[region].plus;
+  const plus = supplement(region);
   return (
     <section>
       <div className="overflow-x-auto rounded-2xl shadow-sm border border-gray-200 bg-white">
@@ -132,7 +114,7 @@ export default function BaremeCRM() {
   return (
     <div className="w-full space-y-3">
       <BarrePage className="!mb-0">
-        <LibelleBarre>Plafonds 2026</LibelleBarre>
+        <LibelleBarre>Plafonds {anneePlafonds()}</LibelleBarre>
         {(["idf", "hors"] as Region[]).map((r) => (
           <button key={r} role="tab" aria-selected={region === r} onClick={() => setRegion(r)} className={ongletClasse(region === r)}>
             {REGION_LABEL[r]}

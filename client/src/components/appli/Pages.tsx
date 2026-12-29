@@ -1,9 +1,10 @@
 import { startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { BoutonMenu } from "@/components/appli/Tiroir";
 import { EcranVisible } from "@/components/appli/Ecran";
 import MontreGlisser, { aGlisse } from "@/components/appli/Glisser";
-import { lireTel, majTel, reculer, useTel } from "@/lib/telephone";
+import { lireTel, majTel, useTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Écran à onglets de l'appli (modèle « P1 », Jonas, 28/12) : le nom de l'écran, puis ses onglets en boutons ; on glisse
@@ -27,7 +28,7 @@ type Props = {
   pages: PageTel[];
   page: string;
   onPage: (k: string) => void;
-  /** Le nom de l'écran. La flèche « retour » se met devant toute seule dès qu'on vient d'un autre écran. */
+  /** Le nom de l'écran. Le bouton du menu se met devant tout seul. */
   titre?: ReactNode;
   /** Bouton à droite (la loupe). */
   droite?: ReactNode;
@@ -63,12 +64,6 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
 
   // Cet écran a son propre haut : celui des pages simples se cache (AppliTelephone). Gardé prêt derrière un autre, il ne compte pas.
   const visible = useContext(EcranVisible);
-  const recul = useTel((e) => e.recul > 0);
-  const fleche = recul && (
-    <button type="button" onClick={reculer} aria-label="Retour" className="tel-retour">
-      <ChevronLeft size={27} strokeWidth={2.2} />
-    </button>
-  );
   useLayoutEffect(() => {
     if (couche || !visible) return;
     majTel({ pages: lireTel().pages + 1 });
@@ -163,7 +158,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
     suivre();
   }, [suivre, grand]);
   // Au départ, quand la liste des onglets change ou quand le téléphone tourne : on reste sur le même onglet.
-  useLayoutEffect(placer, [placer, cles, recul]);
+  useLayoutEffect(placer, [placer, cles]);
   useEffect(() => {
     const o = new ResizeObserver(placer);
     if (cadre.current) o.observe(cadre.current);
@@ -219,7 +214,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
   useEffect(() => {
     if (vuHaut.current !== haut && visible) {
       if (actuel.current > 0 && (cadre.current?.children[actuel.current]?.scrollTop ?? 0) < 5) choisir(pages[0].k, 0);
-      else remonter();
+      else queueMicrotask(remonter);
     }
     vuHaut.current = haut;
   }, [haut]);
@@ -229,7 +224,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
       <header className="tel-haut">
         {titre !== undefined && (
           <div className="tel-titre">
-            {fleche}
+            <BoutonMenu />
             {typeof titre === "string" ? <h1>{titre}</h1> : <div>{titre}</div>}
             {aCote}
             {droite}
@@ -237,7 +232,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
         )}
         {(titre === undefined || pages.length > 1) && (
           <div className="tel-rangee">
-            {grand && fleche}
+            {grand && <BoutonMenu />}
             <div ref={bande} role="tablist" aria-label={nom} className={`tel-onglets ${grand ? "grand" : pages.length < 4 ? "egal" : ""}`}>
               {pages.map((p, n) => (
                 <button key={p.k} role="tab" data-onglet-page={p.k} aria-selected={n === i} onClick={() => choisir(p.k, n)}>

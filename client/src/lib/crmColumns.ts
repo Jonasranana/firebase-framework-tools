@@ -1,4 +1,6 @@
 import { DEMO } from "@/lib/demo";
+import { jourEngagement } from "@/lib/chantiers";
+import { seuils } from "@/lib/plafonds";
 import { noteTexte } from "@/lib/noteLead";
 import { LEAD_STATUSES, LEAD_TYPES, type Lead, type Opt } from "@/lib/crm";
 
@@ -365,19 +367,15 @@ export const zoneClimatique = (cp: string) => {
 
 export const region = (cp: string) => (!String(cp ?? "").trim() ? "" : IDF.includes(dept(cp)) ? "Île-de-France" : "Hors Île-de-France");
 
-// Seuils MaPrimeRénov' 2026 : [Bleu, Jaune, Violet] selon le foyer (1, 2, 3, 4, 5+).
-const SEUILS_IDF = [[24031, 29253, 40851], [35270, 42933, 60051], [42357, 51564, 71846], [49455, 60208, 84562], [56580, 68877, 96817]];
-const SEUILS_PROV = [[17363, 22259, 31185], [25393, 32553, 45842], [30540, 39148, 55196], [35676, 45735, 64550], [40835, 52348, 73907]];
-
 // Prospect du formulaire Facebook sans revenu : Meta interdit de le demander,
 // le commercial doit le demander au téléphone (pastille « 💰 Revenu à demander »).
 export const revenuADemander = (l: { source?: string; fields?: Record<string, unknown> }) =>
   l.source === "formulaire-facebook" && !String(l.fields?.revenuFiscal ?? "").trim() && !String(l.fields?.tranche ?? "").trim();
 
-export const profilAides = (cp: string, revenu: number, foyer: number) => {
+/** Profil d'aides. `jour` : date de signature du devis (elle fixe les plafonds) ; sans elle, les plafonds du jour. */
+export const profilAides = (cp: string, revenu: number, foyer: number, jour?: string) => {
   if (!(revenu > 0) || !(foyer > 0) || !String(cp ?? "").trim()) return "";
-  const table = IDF.includes(dept(cp)) ? SEUILS_IDF : SEUILS_PROV;
-  const [b, j, v] = table[Math.min(Math.max(Math.round(foyer), 1), 5) - 1];
+  const [b, j, v] = seuils(IDF.includes(dept(cp)) ? "idf" : "hors", foyer, jour);
   return revenu <= b ? "🔵 Bleu" : revenu <= j ? "🟡 Jaune" : revenu <= v ? "🟣 Violet" : "🌸 Rose";
 };
 
@@ -399,7 +397,7 @@ const NEG_RESSENTI = ["Négatif", "Pas éligible à la PAC", "Nrp"];
 const POS_RESSENTI = ["Positif", "Tres Positif", "Eligible", "Revenus élevés"];
 
 export const profilOf = (l: Lead) =>
-  profilAides(l.postalCode, num(l.fields.revenuFiscal), num(l.fields.foyerCalc));
+  profilAides(l.postalCode, num(l.fields.revenuFiscal), num(l.fields.foyerCalc), jourEngagement(l));
 
 export function opportunite(l: Lead): string {
   const ressenti = l.fields.ressenti ?? "";

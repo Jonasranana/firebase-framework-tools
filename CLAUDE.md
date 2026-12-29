@@ -1839,3 +1839,22 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Arrêtés dans l'ancien dépôt (désactivés, rien d'effacé) : `deploy-hosting`, `sauvegarde-crm`, `sync-praimy-etapes`, `purge-crm-trash`, `copie-drive`, `copie-fichiers-drive`. **Y restent pour l'instant** : l'application iPhone (`ios-crm.yml`, à ne pas lancer dans le dépôt privé : trop cher) et l'actualité du jour (`publier-actu.yml`).
 - Minutes GitHub limitées dans le dépôt privé (environ 2 000 par mois) : pas de workflow programmé inutile.
 - Vérifié : mise en ligne lancée depuis le dépôt privé (90 tests, réussie), site et CRM contrôlés avec l'accès démo ; essais à blanc réussis pour la sauvegarde, Praimy et la corbeille. À vérifier : le premier passage de nuit, dont les copies Drive.
+
+### 2026-12-29 — Appli : menu en haut à gauche, flèche « retour » seulement dans ce qu'on ouvre (préparé, pas en ligne)
+
+- Demande de Jonas du 28/12, préparée dans l'ancien dépôt (commit `3ce0139`), reportée ici sur la version actuelle de l'appli. **Règle : la flèche « retour » seulement dans ce qu'on ouvre** (fiche, commentaires, mail). Clients, Planning, Notifs, Menu et les pages du menu ont à la place le bouton du menu, tout en haut à gauche ; les toucher deux fois ne change pas d'écran. L'historique des écrans (`pile`, `reculer`) est retiré de `AppliTelephone.tsx` ; sur une page du menu, le bouton retour du téléphone ramène à l'écran d'où on l'a ouverte.
+- `client/src/components/appli/Tiroir.tsx` (nouveau) : le menu glisse depuis la gauche, une ligne par page, par rubrique, réglages compris (grand texte, mode sombre…). Il se ferme en touchant à côté, avec la croix, en le poussant ou avec le retour du téléphone. L'onglet « Menu » du bas ne change pas (grandes tuiles, reste plié) ; contenu commun aux deux : `useMenu` dans `Menu.tsx`. Un nouvel écran qui utilise `PagesTel` ou le haut simple a le bouton tout seul.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 90 tests ; chaque page du menu ouverte, retours, fiche depuis Planning et Clients, à 390 px clair et sombre, 360 px et iPad, grand texte à 360 px, rien ne déborde ; ordinateur 1440 px, Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « oui mets le menu en ligne » de Jonas du 29/12, PR 1 du dépôt privé, version `1072daa`, déploiement n° 3 réussi, contrôlé sur le vrai site avec l'accès démo (menu, fiche, ordinateur, /pac, accueil).
+
+### 2026-12-29 — Plafonds de revenus 2027, qui changent tout seuls au 1er janvier (préparé, pas en ligne)
+
+- Demande de Jonas. **Un seul endroit pour les chiffres** : `client/src/lib/plafonds.json` (une table par année) et sa copie exacte pour le serveur, `functions/plafonds.json` ; règle dans `client/src/lib/plafonds.ts`. Utilisés par le simulateur, la page Barème, la colonne « Profil aides » et l'espace client. Passage à 2027 à minuit, heure de Paris, sans nouvelle mise en ligne ; à mettre en ligne avant le 1er janvier. L'an prochain : ajouter la table 2028 dans les deux fichiers.
+- **Un client qui a signé en 2026 garde les plafonds 2026** (`jourEngagement` dans `chantiers.ts` : « Devis signé le », sinon l'étiquette « Signé », sinon chantier déjà lancé ou dossier MaPrimeRénov' de 2026). Les autres passent aux plafonds 2027. Corrigé au passage : la colonne « Profil aides » ne comptait pas les personnes au-delà de 5, contrairement à la page Barème.
+- Chiffres : arrêté du 17/12/2026 (JO du 27/12), devis signés à partir du 1er janvier 2027. Lus sur deux sites qui donnent exactement les mêmes 36 montants (France Épargne, Les Tutos de l'Immo) ; texte officiel non lisible d'ici.
+- Vérifié : tsc 0 erreur, build OK, 92 tests (2 nouveaux, `plafonds.test.js`, ajouté avant le déploiement) ; horloge au 31/12 à 23 h 58 puis au 1/1 à 0 h 02 : simulateur /pac (Gironde, Paris) et page Barème (ordinateur, téléphone) ; 7 cas de clients ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : branche `claude/plafonds-2027`, en attente du go de Jonas.
+
+### 2026-12-29 — Dossier RGE : dossier Qualit'EnR payé, demande de code APE reçue par l'INSEE
+
+- Lu dans contact@ (lecture seule) : Qualit'EnR a envoyé la facture acquittée des frais d'instruction, la décision viendra plus tard ; l'INSEE a accusé réception de la demande de changement de code APE (jusqu'à 20 jours). Aucune pièce à déposer dans Pac Pac.
