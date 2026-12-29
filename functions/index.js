@@ -3213,6 +3213,16 @@ Object.assign(
   }),
 );
 
+// ── Alerte « une page du CRM est en panne » (demande de Jonas du 29/12) : voir functions/pannes.js ──
+Object.assign(
+  exports,
+  require("./pannes")({
+    db, logger, onCall, HttpsError, isCrmMember, google, buildRawMessage,
+    FieldValue: require("firebase-admin/firestore").FieldValue,
+    secrets: { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_SENDER_EMAIL },
+  }),
+);
+
 // ── 🤖 Appels robot (demande de Jonas du 8/12) : voir functions/appelsRobot.js ──
 Object.assign(exports, require("./automatismes")({ db, onCall, HttpsError, isCrmMember, FieldValue: require("firebase-admin/firestore").FieldValue }));
 Object.assign(exports, require("./appelsRobot")({ db, logger, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, google }));

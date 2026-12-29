@@ -10,6 +10,7 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  signalee?: boolean;
 }
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -24,6 +25,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("ErrorBoundary caught an error:", error, errorInfo);
+    // CRM : Jonas est prévenu tout seul (lib/pannes.ts).
+    if (window.location.pathname.startsWith("/admin"))
+      import("@/lib/pannes").then((m) => this.setState({ signalee: m.signalerPanne(error, errorInfo.componentStack ?? "") })).catch(() => {});
   }
 
   private handleReset = () => {
@@ -43,6 +47,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div data-page-en-panne="" className="mx-auto mt-10 max-w-md rounded-xl border border-[#e6eaf2] bg-white p-6 text-center">
             <h2 className="text-base font-bold text-gray-900">Cette page a un problème</h2>
             <p className="mt-1 text-sm text-gray-500">Le reste du CRM marche toujours : vous pouvez ouvrir une autre page dans le menu.</p>
+            {this.state.signalee && <p className="mt-2 text-sm font-semibold text-[#15883e]">Le problème est signalé, vous n'avez rien à faire.</p>}
             <button onClick={() => this.setState({ hasError: false, error: null })} className="mt-4 rounded-lg bg-[#1f4b7f] px-4 py-2 text-sm font-bold text-white hover:bg-[#173a5e]">
               Réessayer
             </button>
