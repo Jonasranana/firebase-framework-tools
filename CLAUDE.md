@@ -1721,3 +1721,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Menu tout en haut à gauche** (`components/appli/Tiroir.tsx`, nouveau), en plus de l'onglet « Menu » du bas : glisse depuis la gauche, une ligne par page, rangées par rubrique (écrans, Dossiers, Chantiers, Chiffres, Entreprise, Réglages). Il se ferme en touchant à côté, avec la croix, en le poussant ou avec le retour du téléphone. Contenu commun avec l'onglet Menu : `useMenu` dans `Menu.tsx`. Un nouvel écran qui utilise `PagesTel` ou le haut simple a le bouton tout seul.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 82 tests ; chaque ligne du menu ouverte, retours, fiche ouverte depuis Planning et Clients, à 390 px clair et sombre, 360 px et iPad, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : en attente du go de Jonas.
+
+### 2026-12-29 — Apple : lire où en est la vérification
+
+- `ios-crm/scripts/statut-apple.mjs` et `.github/workflows/ios-statut.yml` (nouveaux) : changer la date dans `ios-crm/statut.json` lit chez Apple l'état de la version et des envois. Lecture seule, avec la validation de Jonas dans GitHub (environnement « apple »). Les messages d'Apple ne sont pas lisibles par cette voie. Rien ne change dans le CRM ni dans l'appli.
