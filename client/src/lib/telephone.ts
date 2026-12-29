@@ -56,15 +56,15 @@ type Etat = {
   planning: string;
   /** Jour demandé au planning (notification « Demain : 2 poses »). */
   jour: string;
-  /** Combien d'écrans avant celui-ci : la flèche « retour » s'affiche dès qu'il y en a un. */
-  recul: number;
+  /** Menu ouvert par le bouton tout en haut à gauche (components/appli/Tiroir.tsx). */
+  tiroir: boolean;
   feuille: FeuilleTel | null;
   /** « Appeler à la suite » : on choisit le groupe, puis l'écran des appels. */
   serie: "" | "choisir" | "ouverte";
   /** Petit message en bas de l'écran, avec « Annuler » si on peut revenir en arrière. */
   message: { t: string; annuler?: () => void } | null;
 };
-let etat: Etat = { onglet: "liste", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", recul: 0, serie: "", feuille: null, message: null };
+let etat: Etat = { onglet: "liste", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", tiroir: false, serie: "", feuille: null, message: null };
 const abonnes = new Set<() => void>();
 export const majTel = (p: Partial<Etat>) => {
   if ((Object.keys(p) as (keyof Etat)[]).every((k) => etat[k] === p[k])) return;
@@ -84,8 +84,6 @@ export const ouvrirFeuille = (k: FeuilleTel["k"], id: string, bouton?: Element, 
   majTel({ feuille: { k, id, ou, ancre: r && { left: r.left, top: r.top, bottom: r.bottom, width: r.width } }, message: null });
 };
 export const dire = (t: string, annuler?: () => void) => majTel({ message: { t, annuler } });
-/** La flèche « retour » : l'écran d'où l'on vient, comme le bouton retour du téléphone (écouté par AppliTelephone). */
-export const reculer = () => window.dispatchEvent(new Event("tel-reculer"));
 /** Petite vibration au toucher (Android ; sans effet sur iPhone). */
 export const vibrer = (n = 8) => {
   try {
