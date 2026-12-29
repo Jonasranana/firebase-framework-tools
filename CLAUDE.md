@@ -1782,7 +1782,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Statut : « Mets en ligne et range » de Jonas du 29/12, PR 615, version `92f2e67`, déploiement n° 734 réussi (85 tests, `nrpDescendre` créée), contrôlé sur le vrai site avec l'accès démo. Règle essayée avec une fausse base : 7 cas sur 7.
 - Rangement fait par un script ponctuel, retiré : groupe « 👍 Intéressés » créé, règle active, 4 intéressés et 8 NRP rangés, relu 12 sur 12, étiquettes inchangées. Sauvegarde `crm_rangement/2026-12-29-groupes`.
 
-### 2026-12-29 — Appli : « Appeler à la suite » (préparé, pas en ligne)
+### 2026-12-29 — Appli : « Appeler à la suite » (en ligne)
 
 - Idée d'Alexis, demandée par Jonas : enchaîner les appels d'un groupe sans choisir ses clients, à commencer par les anciens clients LED. « + » → « Appeler à la suite » → le groupe → 10, 20, 30 ou 50 appels. Téléphone et tablette seulement.
 - `client/src/lib/serieAppels.ts` (qui appeler, série gardée 12 h sur l'appareil) et `client/src/components/appli/Serie.tsx` : l'appel part après 4 secondes, avec « Pause » et « Passer » ; ensuite « Alors ? » (mêmes réponses et mêmes enregistrements qu'après un appel normal), une note si besoin, puis le client suivant ; bilan à la fin ; série reprise où on l'a laissée.
@@ -1790,4 +1790,4 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Pendant une série, « Pourquoi ce client est perdu ? » attend la fin (`LeadsCRM.tsx`).
 - Limite : le téléphone demande toujours un geste pour lancer l'appel (bouton vert sur Android, « Appeler » sur iPhone).
 - Vérifié (fiches fictives) : tsc 0 erreur, 85 tests ; série complète de 10 appels, pause, passer, rappel, note, fiche par-dessus, retour, reprise après rechargement ; 412 px, 360 px sombre, 390 px grand texte ; gestes ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone, les vrais appels.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Mets les appels en ligne » de Jonas du 29/12, PR 616, version `f075c15`, déploiement n° 735 réussi (85 tests), contrôlé sur le vrai site avec l'accès démo.
