@@ -1847,3 +1847,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Chiffres : arrêté du 17/12/2026 (JO du 27/12), devis signés à partir du 1er janvier 2027. Lus sur deux sites qui donnent exactement les mêmes 36 montants (France Épargne, Les Tutos de l'Immo) ; texte officiel non lisible d'ici.
 - Vérifié : tsc 0 erreur, build OK, 92 tests (2 nouveaux, `plafonds.test.js`, ajouté avant le déploiement) ; horloge au 31/12 à 23 h 58 puis au 1/1 à 0 h 02 : simulateur /pac (Gironde, Paris) et page Barème (ordinateur, téléphone) ; 7 cas de clients ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
 - Statut : branche `claude/plafonds-2027`, en attente du go de Jonas.
+
+### 2026-12-29 — Appli : note du lead dans la fiche client
+
+- Demande de Jonas (exception au gel du design) : le cercle des mails, qui se remplit selon la note, dans la fiche. `client/src/components/appli/Fiche.tsx` (`Note`) et `crm-telephone.css` : au-dessus des cases Contact, Maison, Revenus, Chantier ; note, « Bon profil / À vérifier / Profil faible » et les raisons. Même calcul (`noteLead`) et mêmes seuils (70 et 45) que les mails et la colonne « Note » ; rien ne s'affiche sans réponse au formulaire. Le mot du profil quitte la ligne « Suivi ».
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; trois couleurs et fiche sans note à 390 px clair et sombre, 360 px et iPad, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
+- Même jour, défaut signalé par Jonas : sur iPhone, `/admin` ajouté à l'écran d'accueil depuis Safari ouvrait le site. Safari lit le manifeste à l'arrivée sur la page, or c'était celui du site, remplacé trop tard par le CRM (`OutilDevis.tsx`). `scripts/generate-og-pages.mjs` écrit maintenant `/admin/index.html` avec le manifeste, les icônes et le nom du CRM. Une icône déjà ajoutée est à supprimer puis à remettre. Non vérifié : un vrai iPhone.
+- Statut : branche `claude/note-fiche`, en attente du go de Jonas.

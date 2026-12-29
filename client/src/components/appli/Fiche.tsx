@@ -28,12 +28,35 @@ import { patchLead } from "@/pages/LeadsCRM";
 // corriger ; les commentaires entre nous (les derniers, la conversation entière s'ouvre dessus, Fil.tsx) ; le suivi. Affichée par components/ClientHote.tsx.
 // ─────────────────────────────────────────────────────────────────────────
 
-// Qualité du lead en un mot (mêmes seuils que la colonne « Note »).
-const profilDe = (l: Lead) => {
-  const x = noteLead(l);
+// Qualité du lead : le même cercle qui se remplit que dans les mails (scripts/icones-mail.cjs), mêmes seuils que la colonne « Note ».
+const TOUR = 2 * Math.PI * 20.5;
+function Note({ lead }: { lead: Lead }) {
+  const x = noteLead(lead);
   if (!x) return null;
-  return { mot: x.n >= 70 ? "Bon profil" : x.n >= 45 ? "À vérifier" : "Profil faible", couleur: x.n >= 70 ? "var(--t-vert)" : x.n >= 45 ? "var(--t-orange)" : "var(--t-gris)" };
-};
+  const [mot, ton, a, b] = x.n >= 70 ? ["Bon profil", "vert", "#3ddc84", "#128a43"] : x.n >= 45 ? ["À vérifier", "orange", "#ffd057", "#ea9a12"] : ["Profil faible", "rouge", "#ff8a80", "#d92d20"];
+  const pourquoi = x.raisons.map((r) => r.replace(/^[+-]\d+ /, "")).join(", ");
+  return (
+    <div className="tel-carte" data-note={ton} role="img" aria-label={`${mot}, ${x.n} % : ${pourquoi}`}>
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="note-lead" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={a} />
+            <stop offset="1" stopColor={b} />
+          </linearGradient>
+        </defs>
+        <circle cx="24" cy="24" r="20.5" />
+        <circle className="plein" cx="24" cy="24" r="20.5" stroke="url(#note-lead)" strokeDasharray={`${(TOUR * x.n) / 100} ${TOUR}`} transform="rotate(-90 24 24)" />
+        <text x="24" y="28.4" textAnchor="middle">
+          {x.n}%
+        </text>
+      </svg>
+      <span>
+        {mot}
+        <small>{pourquoi && pourquoi[0].toUpperCase() + pourquoi.slice(1)}</small>
+      </span>
+    </div>
+  );
+}
 
 /** Un geste : son logo en couleur, son nom dessous. */
 const Geste = ({ nom, nombre = 0, onClick, children }: { nom: string; nombre?: number; onClick: () => void; children: ReactNode }) => (
@@ -146,7 +169,6 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
   const a = quandAppeler(lead);
   const s = statusInfo(lead.status);
   const tel = telHref(lead.phone);
-  const profil = profilDe(lead);
   const messages = messagesDe(lead);
   const avance = avancementDe(lead);
   const corriger = (ou?: string) => ouvrirFeuille("dossier", lead.id, undefined, ou);
@@ -236,6 +258,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                 <em>Changer</em>
               </button>
             )}
+            <Note lead={lead} />
             <div className="tel-quatre">
               <Case nom="Contact" icone={<Phone />} infos={contact} onClick={() => corriger("Contact")} />
               <Case nom="Maison" icone={<House />} infos={maison} onClick={() => corriger("Maison")} />
@@ -293,7 +316,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
               <UserRound size={21} strokeWidth={2.1} />
               <span>
                 Suivi
-                <small>{[suiviPar ? `Par ${suiviPar}` : "Personne ne suit", profil?.mot].filter(Boolean).join(" · ")}</small>
+                <small>{suiviPar ? `Par ${suiviPar}` : "Personne ne suit"}</small>
               </span>
               <ChevronRight size={19} strokeWidth={2.2} />
             </button>
