@@ -15,15 +15,16 @@ const sans = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 export function reponseDe(text: string): ReponseAppel | "" {
   const t = sans(text);
   if (/^\S*\s*appel : /.test(t)) return /pas de reponse/.test(t) ? "pasrep" : /a rappeler/.test(t) ? "rappeler" : /client joint/.test(t) ? "oui" : /client rappele/.test(t) ? "autre" : "";
-  // « Groupe : … → … », « Ville : … → … » : pas une étiquette.
+  if (/rappel fait/.test(t)) return "autre";
+  // « Groupe : … → … », « Ville : … → … », et les changements en masse (« Groupe → … », « Statut → … ») : pas un appel.
   const i = t.indexOf(" → ");
-  if (i < 0 || t.slice(0, i).includes(" : ")) return "";
+  if (i < 0 || t.slice(0, i).includes(" : ") || /^(groupe|statut)$/.test(t.slice(0, i).trim())) return "";
   const e = t.slice(i + 3);
   // Remis dans la file sans appel.
   if (/a rappeler \(nrp\)|^a appeler/.test(e)) return "";
   if (/pas interess|mauvais numero|pas eligible|pas bon|perdu|plus interesse/.test(e)) return "non";
   if (/\bnrp\b|pas de reponse|sans reponse/.test(e)) return "pasrep";
-  if (/rappel/.test(e)) return "rappeler";
+  if (/rapp?el/.test(e)) return "rappeler";
   return /interess|client qualifi/.test(e) ? "oui" : "";
 }
 

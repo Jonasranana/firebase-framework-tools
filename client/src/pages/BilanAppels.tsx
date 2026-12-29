@@ -32,7 +32,8 @@ const heure = (t: number) => {
   return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`;
 };
 const jourDe = (ymd: string, long = false) => new Date(`${ymd}T12:00:00`).toLocaleDateString("fr-FR", long ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "short", day: "numeric" });
-const nomDe = (e: string) => memberName(e, e.split("@")[0]).split(" ")[0];
+// Le compte contact@ sert à plusieurs personnes : on le dit au lieu d'inventer un prénom.
+const nomDe = (e: string) => (e.startsWith("contact@") ? "Compte contact@" : memberName(e, e.split("@")[0].replace(/^./, (x) => x.toUpperCase())).split(" ")[0]);
 const pct = (n: number, sur: number) => (sur ? `${Math.round((n / sur) * 100)} %` : "0 %");
 
 export default function BilanAppels() {
@@ -54,7 +55,7 @@ export default function BilanAppels() {
   const personnes = useMemo(() => {
     const t = new Map<string, Appel[]>();
     for (const a of appels) t.set(a.par, [...(t.get(a.par) ?? []), a]);
-    return [...t].sort((a, b) => b[1].length - a[1].length);
+    return Array.from(t).sort((a, b) => b[1].length - a[1].length);
   }, [appels]);
   const interesses = useMemo(() => {
     const vus = new Set<string>();
