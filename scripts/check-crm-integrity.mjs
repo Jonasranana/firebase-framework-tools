@@ -66,8 +66,8 @@ const report = {
   ok: missing.length === 0,
 };
 console.log(report);
-if (missing.length) console.log("FICHIERS MANQUANTS (extrait) :", JSON.stringify(missing.slice(0, 20), null, 1));
-if (orphans.length) console.log("Fichiers non indexés (extrait) :", orphans.slice(0, 10).map((f) => f.name));
-if (noOwner.length) console.log("Documents sans fiche (extrait) :", JSON.stringify(noOwner.slice(0, 10)));
+if (missing.length) console.log("FICHIERS MANQUANTS :", missing.length);
+if (orphans.length) console.log("Fichiers non indexés :", orphans.length);
+if (noOwner.length) console.log("Documents sans fiche :", noOwner.length);
 if (!DRY_RUN) await db.doc("crm_boards/integrity").set({ ...report, missingSample: missing.slice(0, 20), orphanSample: orphans.slice(0, 20).map((f) => f.name) });
 process.exit(missing.length ? 2 : 0);
