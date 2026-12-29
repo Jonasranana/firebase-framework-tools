@@ -1747,8 +1747,15 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 83 tests ; 360 clair et sombre, 412 px, iPad ; gestes, 18 pages, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur ; messages relus un par un, aucun envoyé. Non vérifié : un vrai téléphone, les notifications activées pour de vrai, les modèles de mail ajoutés à la main par l'équipe.
 - Statut : « Oui » de Jonas du 28/12, PR 611, version `dd161ec`, déploiement n° 730 réussi, contrôlé sur le vrai site avec l'accès démo (Paramètres et Équipe ; Automatismes n'y est pas visible).
 
-### 2026-12-29 — Appli : une image par type de notification (préparé, pas en ligne)
+### 2026-12-29 — Appli : une image par type de notification (en ligne)
 
 - Demande de Jonas (« une vraie petite image à droite, style les notifs de Meta »), maquette « N2 » choisie. Page Notifications de l'appli : maison (nouveau lead), bulles (commentaire), arobase (pour vous), réveil (rappel), calendrier (planning), cloche (info), à droite de chaque carte et en petit dans « Déjà vu ». Images dessinées par nous dans `client/src/assets/notifs/` (environ 1 Ko chacune). « Rappelé » passe sous le texte. `Notifs.tsx`, `Morceaux.tsx` (`image` de `LigneTel`), `crm-telephone.css`. Téléphone et tablette seulement ; les notifications reçues sur l'écran du téléphone ne changent pas.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 83 tests ; 412 px, 360 px sombre et iPad ; « Rappelé » ; gestes, 18 pages, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « Oui » de Jonas du 29/12, PR 612, version `d242826`, déploiement n° 731 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-29 — Notifications de l'écran du téléphone : la même image par type (préparé, pas en ligne)
+
+- « Oui » de Jonas. `client/public/crm-sw.js` : l'image du type à droite de la notification (Android et ordinateur), à la place du logo ; l'émoji du début du titre est retiré quand il y a une image. Type inconnu ou ancien envoi : logo comme avant. `functions/crmPush.js` : le type (`kind`) part avec chaque notification, bloc `apns` inchangé. Images `client/public/notifs/*.png`, faites depuis les dessins de l'appli par `scripts/images-notifs.cjs` (à relancer si un dessin change).
+- iPhone : pas d'image à droite. Dans l'appli Apple, il faudrait changer l'appli elle-même (dossier `ios-crm/`, autre Claude, nouvel envoi à Apple).
+- Vérifié : réception simulée dans Chrome pour les 5 types, le test, un ancien envoi et un type inconnu ; contenu envoyé par le serveur avec une fausse base ; tsc 0 erreur, build OK, 83 tests. Aucune page du CRM modifiée (Pac Pac vérifié le même jour avant la PR 612). Non vérifié : un vrai téléphone.
 - Statut : branche seulement, en attente du go de Jonas.
