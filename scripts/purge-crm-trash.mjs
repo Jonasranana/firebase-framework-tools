@@ -22,11 +22,11 @@ console.log(`${snap.size} fiche(s) à la corbeille depuis plus de ${DAYS} jours.
 for (const d of snap.docs) {
   const docs = await db.collection("crm_documents").where("ownerId", "==", d.id).get();
   // Les documents rattachés à une autre fiche (après fusion) ne sont jamais touchés : on filtre sur ownerId.
-  console.log(`- ${d.get("name") || d.id} : ${docs.size} document(s)`);
+  console.log(`- fiche : ${docs.size} document(s)`);
   if (DRY_RUN) continue;
   for (const x of docs.docs) {
     const path = x.get("path");
-    if (path) await bucket.file(path).delete({ ignoreNotFound: true }).catch((e) => console.error("Storage :", e.message));
+    if (path) await bucket.file(path).delete({ ignoreNotFound: true }).catch((e) => console.error("Storage : erreur", e.code ?? ""));
     await x.ref.delete();
   }
   await d.ref.delete();
@@ -35,10 +35,9 @@ for (const d of snap.docs) {
 const dsnap = await db.collection("crm_documents").where("deletedAt", "<", cutoff).get();
 console.log(`${dsnap.size} document(s) à la corbeille depuis plus de ${DAYS} jours.`);
 for (const x of dsnap.docs) {
-  console.log(`- document ${x.get("name") || x.id}`);
   if (DRY_RUN) continue;
   const path = x.get("path");
-  if (path) await bucket.file(path).delete({ ignoreNotFound: true }).catch((e) => console.error("Storage :", e.message));
+  if (path) await bucket.file(path).delete({ ignoreNotFound: true }).catch((e) => console.error("Storage : erreur", e.code ?? ""));
   await x.ref.delete();
 }
 console.log(DRY_RUN ? "Essai à blanc : rien supprimé." : "Corbeille vidée.");

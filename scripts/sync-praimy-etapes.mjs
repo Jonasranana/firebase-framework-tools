@@ -87,9 +87,8 @@ for (const d of dossiers) {
 const LABELS = Object.fromEntries((col.options ?? []).map((o) => [o.key, o.label]));
 const lbl = (k) => ETAPES[k] ?? LABELS[k] ?? (k ? k : "vide");
 console.log(`déjà à jour : ${same.length} · à modifier : ${changes.length} · douteux : ${doubtful.length} · sans fiche PRAIMY dans le CRM : ${unmatched.length}`);
-for (const c of changes) console.log(` • ${c.name} (dossier « ${c.dossier} », réf ${c.reference}) : ${lbl(c.from)} → ${lbl(c.to)}`);
-if (doubtful.length) console.log("douteux (non modifiés) :", doubtful.join(" | "));
-if (unmatched.length) console.log("dossiers Praimy sans fiche PRAIMY correspondante :", unmatched.join(" | "));
+// Dépôt public : jamais de nom ni de référence de client dans le journal.
+for (const c of changes) console.log(` • ${lbl(c.from)} → ${lbl(c.to)}`);
 
 if (!DRY && changes.length) {
   for (const c of changes) {
