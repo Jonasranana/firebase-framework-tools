@@ -2,7 +2,7 @@ import { aParis, CRM_LEADS_COLLECTION, LEAD_STATUSES, statusInfo, type Lead, typ
 import { crmFirestore } from "@/lib/crmDb";
 import { markRappelsVus } from "@/lib/crmNotifs";
 import { estEngage, rappelDu } from "@/lib/fileAppel";
-import { nomCourt } from "@/lib/etiquetteTel";
+import { nomEtiquette } from "@/lib/etiquetteTel";
 import type { Mot } from "@/lib/motsWhatsApp";
 import { RAPPEL_HEURE_KEY, ymdOf } from "@/lib/rappel";
 import { dire, vibrer } from "@/lib/telephone";
@@ -71,7 +71,7 @@ export async function poserEtiquette(l: Lead, status: string, email: string) {
   if (status === l.status) return;
   vibrer();
   try {
-    direAnnulable(`Étiquette : ${nomCourt(statusInfo(status).label) || "aucune"}`, await enregistrer(l, { status }, email), email);
+    direAnnulable(`Étiquette : ${nomEtiquette(statusInfo(status).label) || "aucune"}`, await enregistrer(l, { status }, email), email);
   } catch {
     rate();
   }
@@ -123,8 +123,8 @@ export async function noterResultat(l: Lead, r: Resultat, email: string): Promis
   try {
     const retour = await enregistrer(l, { status, rappel, note: status ? "" : `📞 Appel : ${r === "pasrep" ? "pas de réponse" : r === "rappeler" ? "à rappeler" : "client joint"}` }, email);
     if (r !== "rappeler") markRappelsVus(l.id);
-    if (r === "pasrep") direAnnulable(rappel?.d ? `Rappel ${phraseMoment(rappel)}` : `${nomCourt(statusInfo(status).label)} : il reviendra dans la liste`, retour, email);
-    else if (r === "non") direAnnulable(`Étiquette : ${nomCourt(statusInfo(status).label)}`, retour, email);
+    if (r === "pasrep") direAnnulable(rappel?.d ? `Rappel ${phraseMoment(rappel)}` : `${nomEtiquette(statusInfo(status).label)} : il reviendra dans la liste`, retour, email);
+    else if (r === "non") direAnnulable(`Étiquette : ${nomEtiquette(statusInfo(status).label)}`, retour, email);
     return retour;
   } catch {
     rate();

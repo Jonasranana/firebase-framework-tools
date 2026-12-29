@@ -1,9 +1,10 @@
-import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { AlarmClock, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronRight, FileCheck, FileText, Hand, MessagesSquare, PhoneMissed, Star, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
 import { LogoGoogle } from "@/components/AvisGoogle";
 import { PlanningChantiers } from "@/pages/pagesAPart";
 import { WhatsAppPlein } from "@/components/appli/Morceaux";
+import { LogoWhatsApp } from "@/components/appli/Logos";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
 import { ChoixAppel } from "@/components/AppelTel";
 import LienSuivi from "@/components/LienSuivi";
@@ -12,7 +13,7 @@ import { telValide } from "@/components/NouveauLeadDialog";
 import { aParis, LEADS_BOARD_ID, LEAD_STATUSES, formatPhone, statusInfo, type Lead } from "@/lib/crm";
 import { ATTRIBUE_KEY, LEAD_COLUMNS, prenomAuto } from "@/lib/crmColumns";
 import { useLeads } from "@/lib/crmStore";
-import { couleurTel, nomCourt, teinte } from "@/lib/etiquetteTel";
+import { couleurTel, etiquettesUtiles, nomCourt, nomEtiquette, teinte } from "@/lib/etiquetteTel";
 import { equipe } from "@/lib/fileAppel";
 import { groupesDe, ouvrirClient } from "@/lib/ficheClient";
 import { aWhatsApp, lienMot, motsPour, type CleMot, type Mot } from "@/lib/motsWhatsApp";
@@ -40,20 +41,27 @@ export const prenomDe = (l: Lead) => {
   return p ? p[0].toUpperCase() + p.slice(1).toLowerCase() : nom;
 };
 
-// ── Étiquette : une petite liste juste sous le bouton touché, de la même largeur, qu'on fait défiler, avec les
-// couleurs de l'ordinateur (Jonas, 28/12). ──
-const RANG = 46;
+// ── Étiquette : une petite liste juste sous le bouton touché, avec les couleurs de l'ordinateur (Jonas, 28/12). D'abord
+// les plus utiles, en mots simples avec ce qu'elles veulent dire (Jonas, 29/12) ; « Toutes les étiquettes » montre le reste. ──
 function MenuEtiquette({ lead, email, ancre, onFermer }: { lead: Lead; email: string; ancre: NonNullable<FeuilleTel["ancre"]>; onFermer: () => void }) {
   useRetour(true, onFermer);
-  const liste = LEAD_STATUSES.filter((s) => s.label && (!(s as { off?: boolean }).off || s.key === lead.status));
+  const [tout, setTout] = useState(false);
   const boite = useRef<HTMLDivElement>(null);
+  const toutes = LEAD_STATUSES.filter((s) => s.label && (!(s as { off?: boolean }).off || s.key === lead.status));
+  const utiles = etiquettesUtiles<(typeof LEAD_STATUSES)[number]>(LEAD_STATUSES, lead.status);
+  const liste: { s: (typeof toutes)[number]; aide?: string }[] = tout ? toutes.map((s) => ({ s })) : utiles;
+  const plus = !tout && toutes.length > utiles.length;
+  const grand = document.documentElement.classList.contains("crm-grand") ? 1.13 : 1;
+  const rang = Math.round((tout ? 46 : 56) * grand);
+  const pied = plus ? Math.round(50 * grand) : 0;
   const H = window.innerHeight;
   const dessous = H - ancre.bottom - 16;
   const dessus = ancre.top - 16;
-  const enBas = dessous >= RANG * 5.5 || dessous >= dessus;
-  // Un nombre et demi d'étiquettes : la dernière est coupée, on voit qu'il y en a d'autres.
-  const place = enBas ? dessous : dessus;
-  const haut = Math.min(liste.length * RANG, (Math.max(2, Math.min(7, Math.floor(place / RANG - 0.5))) + 0.5) * RANG);
+  const enBas = dessous >= rang * 5 + pied || dessous >= dessus;
+  const place = (enBas ? dessous : dessus) - pied;
+  // Tout ne rentre pas : la dernière est coupée, on voit qu'il y en a d'autres.
+  const entier = liste.length * rang;
+  const haut = entier <= place && (!tout || liste.length < 8) ? entier : (Math.max(2, Math.min(tout ? 7 : 9, Math.floor(place / rang - 0.5))) + 0.5) * rang;
   // Un voile en haut ou en bas tant qu'il reste des étiquettes de ce côté.
   const [reste, setReste] = useState({ h: false, b: false });
   const voir = useCallback(() => {
@@ -62,26 +70,35 @@ function MenuEtiquette({ lead, email, ancre, onFermer }: { lead: Lead; email: st
     const h = e.scrollTop > 4, b = e.scrollTop + e.clientHeight < e.scrollHeight - 4;
     setReste((x) => (x.h === h && x.b === b ? x : { h, b }));
   }, []);
-  const large = Math.min(Math.max(ancre.width, 208), 340, window.innerWidth - 24);
-  const gauche = Math.min(ancre.left, window.innerWidth - large - 12);
+  const large = Math.min(Math.max(ancre.width, Math.round((tout ? 224 : 268) * grand)), 340, window.innerWidth - 24);
+  const gauche = Math.max(12, Math.min(ancre.left, window.innerWidth - large - 12));
   useLayoutEffect(() => {
     const e = boite.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     // L'étiquette actuelle au milieu : on descend ou on remonte pour choisir.
-    if (boite.current && e) boite.current.scrollTop = e.offsetTop - (boite.current.clientHeight - RANG) / 2;
+    if (boite.current && e) boite.current.scrollTop = e.offsetTop - (boite.current.clientHeight - rang) / 2;
     voir();
-  }, [voir]);
+  }, [voir, tout, rang]);
   return createPortal(
     <>
       <button type="button" aria-label="Fermer" className="tel-dehors" onClick={onFermer} />
-      <div dir="ltr" className={`tel-deroule ${enBas ? "" : "dessus"} ${reste.h ? "encore-haut" : ""} ${reste.b ? "encore-bas" : ""}`} style={{ left: gauche, width: large, height: haut, ...(enBas ? { top: ancre.bottom + 4 } : { bottom: H - ancre.top + 4 }) }}>
-        <div ref={boite} onScroll={voir} data-menu-etiquette="" role="menu" aria-label={`Étiquette de ${prenomDe(lead)}`}>
-        {liste.map((s) => (
-          <button key={s.key} type="button" data-etiquette={s.key} aria-pressed={s.key === lead.status} onClick={() => (onFermer(), void poserEtiquette(lead, s.key, email))} style={teinte(couleurTel(s))}>
-            <span>{nomCourt(s.label)}</span>
-            {s.key === lead.status && <Check size={17} strokeWidth={3} />}
+      <div dir="ltr" className={`tel-deroule ${enBas ? "" : "dessus"} ${reste.h ? "encore-haut" : ""} ${reste.b ? "encore-bas" : ""}`} style={{ left: gauche, width: large, height: haut + pied, ...({ "--pied": `${pied}px` } as CSSProperties), ...(enBas ? { top: ancre.bottom + 4 } : { bottom: H - ancre.top + 4 }) }}>
+        <div ref={boite} onScroll={voir} data-menu-etiquette="" role="menu" aria-label={`Étiquette de ${prenomDe(lead)}`} style={{ height: haut }}>
+          {liste.map(({ s, aide }) => (
+            <button key={s.key} type="button" data-etiquette={s.key} aria-pressed={s.key === lead.status} onClick={() => (onFermer(), void poserEtiquette(lead, s.key, email))} style={{ ...teinte(couleurTel(s)), height: rang }}>
+              <span>
+                {nomEtiquette(s.label)}
+                {aide && <small>{aide}</small>}
+              </span>
+              {s.key === lead.status && <Check size={17} strokeWidth={3} />}
+            </button>
+          ))}
+        </div>
+        {plus && (
+          <button type="button" data-toutes="" className="pied" style={{ height: pied }} onClick={() => setTout(true)}>
+            <span>Toutes les étiquettes</span>
+            <ChevronRight size={18} strokeWidth={2.4} />
           </button>
-        ))}
-      </div>
+        )}
       </div>
     </>,
     document.body,
@@ -366,12 +383,22 @@ const REVENUS = [
   { k: "Supérieur (rose)", t: "Rose, élevés" },
 ];
 
-/** Ses papiers : la même boîte que sur l'ordinateur, sans rien autour. */
-const Papiers = ({ lead, email }: { lead: Lead; email: string }) => (
-  <div className="tel-papiers">
-    <DocumentsPanel ownerType="lead" ownerId={lead.id} ownerName={lead.name} email={email} stored={{ docCount: lead.docCount, docCats: lead.docCats }} onSummary={(x) => void patchLead(lead.id, email, x).catch(console.error)} />
-  </div>
-);
+/** Ses papiers : ce qui manque, une photo en un geste, et la demande par WhatsApp (Jonas, 29/12). */
+const Papiers = ({ lead, email }: { lead: Lead; email: string }) => {
+  const mot = aWhatsApp(lead.phone) ? motsPour(lead).find((m) => m.k === "documents") : undefined;
+  return (
+    <DocumentsPanel
+      demander={
+        mot && (
+          <a href={lienMot(lead, mot)} target="_blank" rel="noreferrer" data-mot="documents" onClick={() => void noterMot(lead, mot, email)} className="tel-gros whatsapp">
+            <LogoWhatsApp taille={24} /> Demander ce qui manque
+          </a>
+        )
+      }
+      ownerType="lead" ownerId={lead.id} ownerName={lead.name} email={email} stored={{ docCount: lead.docCount, docCats: lead.docCats }} onSummary={(x) => void patchLead(lead.id, email, x).catch(console.error)}
+    />
+  );
+};
 
 function Dossier({ lead, email, ou }: { lead: Lead; email: string; /** La partie touchée dans la fiche : la feuille s'ouvre dessus. */ ou?: string }) {
   const boite = useRef<HTMLDivElement>(null);

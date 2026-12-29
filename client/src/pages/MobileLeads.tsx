@@ -4,6 +4,7 @@ import { Ecran } from "@/components/appli/Ecran";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import Planning from "@/components/appli/Planning";
 import { LigneClient, ListeTel, Rien } from "@/components/appli/Morceaux";
+import ChoisirGroupe from "@/components/appli/Groupes";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import { raisonARanger } from "@/lib/aRanger";
 import { ATTRIBUE_KEY } from "@/lib/crmColumns";
@@ -245,7 +246,15 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
     ...suite.filter(estTest).map(pageGroupe),
   ];
 
+  const [choix, setChoix] = useState(false);
+  const allerGroupe = (k: string) => {
+    setLu(null);
+    setPage(k);
+    document.querySelector(`[data-ecran="${CSS.escape(titre ?? "Clients")}"] [data-page="${CSS.escape(k)}"]`)?.scrollTo({ top: 0 });
+  };
+
   return (
+    <>
     <PagesTel
       nom={titre ?? "Clients"}
       titre={titre}
@@ -253,8 +262,11 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
       page={pageVue}
       onPage={setPage}
       onLire={lire}
+      onTitre={pages.length > 2 ? () => setChoix(true) : undefined}
       montrer={pacpac ? "Glissez pour changer de groupe" : undefined}
       droite={<BoutonChercher email={email} />}
     />
+    {choix && <ChoisirGroupe groupes={pages.filter((p) => p.k !== "recherche").map((p) => ({ id: p.k, titre: p.t, n: p.n ?? 0 }))} actuel={pageVue} onChoisir={allerGroupe} onFermer={() => setChoix(false)} />}
+    </>
   );
 });

@@ -95,3 +95,63 @@ export function couleurTel(s: { label: string; hex: string }): string {
   }
   return c;
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Étiquettes en mots simples dans l'appli (Jonas, 29/12) : « NRP » devient « Pas répondu ». Seul l'affichage de l'appli
+// change : l'étiquette enregistrée et l'ordinateur gardent leur nom. Une étiquette pas citée ici garde le sien.
+// ─────────────────────────────────────────────────────────────────────────
+const MOTS: [RegExp, string][] = [
+  [/^(lead )?nrp$|^pas de reponse$/, "Pas répondu"],
+  [/^nrp ?2$/, "Pas répondu, 2 fois"],
+  [/^client qualif\w* nrp$/, "Qualifié, pas répondu"],
+  [/^a rappeler \(nrp\)$/, "À retenter"],
+  [/^rappel demande$/, "À rappeler"],
+  [/^me rap+el+e$/, "Il nous rappelle"],
+  [/^a relancer$/, "À relancer"],
+  [/^attente docs?$/, "Attend documents"],
+  [/^docs? recus?$/, "Documents reçus"],
+  [/^propal envoyee?r?$|^proposition envoye[er]$|^proposition envoyee$/, "Devis envoyé"],
+  [/^propal recu$/, "Devis reçu"],
+  [/^prospe pas bon$/, "Prospect pas bon"],
+  [/^pas bon$/, "Pas bon"],
+  [/^client perdu$/, "Pas intéressé"],
+];
+export const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const simples = new Map<string, string>();
+/** Le nom d'une étiquette de client, tel qu'on le lit dans l'appli. */
+export function nomEtiquette(label: string): string {
+  let t = simples.get(label);
+  if (t === undefined) {
+    const n = nomCourt(label);
+    simples.set(label, (t = MOTS.find(([r]) => r.test(sansAccent(n)))?.[1] ?? n));
+  }
+  return t;
+}
+
+type Statut = { readonly key: string; readonly label: string; readonly off?: boolean };
+/** Les étiquettes les plus utiles, dans l'ordre d'un dossier, avec ce qu'elles veulent dire. */
+const UTILES: { trouve: (s: Statut) => boolean; aide: string; /** Montrée même si elle est cachée dans la liste de l'ordinateur. */ toujours?: boolean }[] = [
+  { trouve: (s) => s.key === "nouveau_lead", aide: "Jamais appelé" },
+  { trouve: (s) => s.key === "nrp", aide: "On réessaiera" },
+  { trouve: (s) => s.key === "rappel_demande", aide: "Il a demandé un rappel" },
+  { trouve: (s) => s.key === "interesse", aide: "On continue avec lui" },
+  { trouve: (s) => s.key === "attente_docs" || /^attente docs?$/.test(sansAccent(nomCourt(s.label))), aide: "On lui a demandé ses papiers", toujours: true },
+  // « Signé en octobre » décide du barème des aides (lib/chantiers.ts) : seulement « Signé », ou le mois où l'on est.
+  { trouve: (s) => new RegExp(`^signe( en ${sansAccent(new Date().toLocaleDateString("fr-FR", { month: "long", timeZone: "Europe/Paris" }))})?$`).test(sansAccent(nomCourt(s.label))), aide: "Le devis est signé" },
+  // Le même choix que « Pas intéressé » au retour d'un appel (components/appli/actions.ts, etiquetteApres).
+  { trouve: (s) => s.key === "pas_interesse", aide: "On arrête là" },
+];
+const PERDUE = /perdu|pas interesse|pas eligible|pas bon/;
+export function etiquettesUtiles<T extends Statut>(toutes: readonly T[], actuelle: string): { s: T; aide: string }[] {
+  const la = toutes.filter((s) => s.label && !s.off);
+  const l = UTILES.flatMap(({ trouve, aide, toujours }, i) => {
+    const s = (toujours ? toutes : la).find(trouve) ?? (i === UTILES.length - 1 ? la.find((x) => PERDUE.test(sansAccent(x.label))) : undefined);
+    return s ? [{ s, aide }] : [];
+  });
+  // Déjà un appel sans réponse : le deuxième se note aussi d'un geste.
+  const deux = /^nrp2?$/.test(actuelle) && la.find((s) => s.key === "nrp2");
+  if (deux) l.splice(l.findIndex((x) => x.s.key === "nrp") + 1, 0, { s: deux, aide: "Toujours pas de réponse" });
+  // L'étiquette actuelle est toujours dans la liste, en premier.
+  const a = toutes.find((s) => s.key === actuelle && s.label);
+  return a && !l.some((x) => x.s.key === a.key) ? [{ s: a, aide: "Étiquette actuelle" }, ...l] : l;
+}

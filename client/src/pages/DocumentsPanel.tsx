@@ -1,6 +1,6 @@
 import { Charge } from "@/components/appli/Ecran";
 import { chargerFichiers } from "@/lib/demo";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   CheckCircle2,
@@ -33,6 +33,7 @@ import {
   type OwnerType,
 } from "@/lib/crmDocs";
 import { formatShortDate } from "@/lib/crm";
+import PapiersAppli from "@/components/appli/Papiers";
 
 // Icône et couleur selon le type de fichier (PDF rouge, tableur vert, photo violette, archive ambre).
 function iconeFichier(name: string) {
@@ -55,14 +56,7 @@ type Upload = { key: string; name: string; progress: number; error?: string };
 
 const safeName = (n: string) => n.replace(/[^\w.\- ()àâäçéèêëîïôöùûüÿ]/gi, "_").slice(0, 120);
 
-export default function DocumentsPanel({
-  ownerType,
-  ownerId,
-  ownerName,
-  email,
-  stored,
-  onSummary,
-}: {
+export default function DocumentsPanel(props: {
   ownerType: OwnerType;
   ownerId: string;
   ownerName: string;
@@ -70,7 +64,10 @@ export default function DocumentsPanel({
   // Valeurs actuellement enregistrées sur la fiche : sert à les resynchroniser.
   stored: { docCount: number; docCats: string[] };
   onSummary: (summary: { docCount: number; docCats: string[] }) => void;
+  /** Appli : présentation simple (ce qui manque, photo) ; ce bouton demande les papiers au client. */
+  demander?: ReactNode;
 }) {
+  const { ownerType, ownerId, ownerName, email, stored, onSummary, demander } = props;
   const appli = useIsMobile();
   const [docs, setDocs] = useState<CrmDocument[] | null>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -128,14 +125,15 @@ export default function DocumentsPanel({
 
   const required = ownerType === "lead" ? REQUIRED_LEAD_DOCS : REQUIRED_ARTISAN_DOCS;
 
-  const uploadOne = async (original: File) => {
+  const uploadOne = async (original: File, categorie?: DocCategory) => {
     const key = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     setUploads((u) => [...u, { key, name: original.name, progress: 0 }]);
     const fail = (msg: string) =>
       setUploads((u) => u.map((x) => (x.key === key ? { ...x, error: msg } : x)));
     try {
       if (original.size > 50 * 1024 * 1024) return fail("Plus de 50 Mo");
-      const file = original; // jamais de compression : le document reste exactement tel qu'envoyé
+      // Une photo du téléphone s'appelle « image.jpg » : elle prend le nom du document choisi.
+      const file = categorie && /^(image|img|photo|\d)/i.test(original.name) ? new File([original], `${categorie.split(" / ")[0]}${original.name.match(/\.\w+$/)?.[0] ?? ".jpg"}`, { type: original.type }) : original; // jamais de compression : le document reste exactement tel qu'envoyé
       const app = await getEspaceProApp();
       const st = await chargerFichiers();
       const { m, db } = await crmFirestore();
@@ -163,7 +161,7 @@ export default function DocumentsPanel({
         ownerId,
         ownerName,
         name: file.name,
-        category: guessCategory(file.name),
+        category: categorie ?? guessCategory(file.name),
         size: file.size,
         contentType: file.type,
         path,
@@ -192,13 +190,13 @@ export default function DocumentsPanel({
     }
   };
 
-  const uploadMany = (files: FileList | File[] | null) => {
+  const uploadMany = (files: FileList | File[] | null, categorie?: DocCategory) => {
     if (!files) return;
     setError("");
     // 3 envois en parallèle : plus rapide sans saturer la connexion.
     const queue = Array.from(files);
     const worker = async () => {
-      for (let f = queue.shift(); f; f = queue.shift()) await uploadOne(f);
+      for (let f = queue.shift(); f; f = queue.shift()) await uploadOne(f, categorie);
     };
     for (let i = 0; i < Math.min(3, queue.length); i++) worker();
   };
@@ -224,6 +222,22 @@ export default function DocumentsPanel({
       setError("Échec : le document n'a pas été déplacé.");
     }
   };
+
+  if (appli && "demander" in props)
+    return (
+      <PapiersAppli
+        docs={docs}
+        manque={required.filter((c) => !cats.includes(c))}
+        requis={required}
+        envois={uploads}
+        erreur={error}
+        demander={demander}
+        onAjouter={uploadMany}
+        onCategorie={setCategory}
+        onRetirer={remove}
+        onOublier={(key) => setUploads((x) => x.filter((y) => y.key !== key))}
+      />
+    );
 
   return (
     <div
