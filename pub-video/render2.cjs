@@ -10,7 +10,7 @@ const path = require('path'); const fs = require('fs');
   await Promise.all([...Array(WORKERS)].map(async (_, w) => {
     const p = await b.newPage({ viewport: { width: 1080, height: H }, deviceScaleFactor: 1 });
     p.on('pageerror', e => { errs++; console.error(e.message); });
-    await p.goto('file://' + path.join(__dirname, 'index2.html') + '?f=' + f + '&ver=' + process.env.VER);
+    await p.goto('file://' + path.join(__dirname, (process.env.PAGE||'index2.html')) + '?f=' + f + '&ver=' + process.env.VER);
     await p.evaluate(() => window.ready);
     for (let i = w; i < NF; i += WORKERS) {
       await p.evaluate(t => window.seek(t), i / FPS);

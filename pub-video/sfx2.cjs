@@ -28,7 +28,7 @@ const check = t0 => { tick(t0, 1760, 0.08); tick(t0 + 0.07, 2637, 0.07); };
 const thud = (t0, g = 0.5) => add(sfx, t0, 0.5, t => (Math.sin(2 * Math.PI * (40 * t + 50 * (1 - Math.exp(-t * 18)) / 18)) * Math.exp(-t * 7) + noise() * Math.exp(-t * 60) * 0.4) * g);
 const sweepUp = (t0, d = 1.3, g = 0.05) => add(sfx, t0, d, t => { const p = t / d; return Math.sin(2 * Math.PI * (400 * t + 250 * t * t / d)) * Math.sin(Math.PI * p) * g; });
 const chime = (t0, g = 0.08) => [1046.5, 1318.5, 1568, 2093].forEach((f, i) => add(sfx, t0 + i * 0.07, 1.0, t => Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 4) * Math.min(1, t / 0.003) * g));
-const PLAN = (VER === 'presse' || VER === 'cee')
+const PLAN = (VER === 'presse' || ['cee', 'a27'].includes(VER))
   ? { P: 0, B: 5.4, C: 8.8, D: 12.1, E: 15.5, F: 18.3, G: 21.5 }
   : VER === 'dec'
   ? { A: 0, B: 3.5, C: 7.5, D: 11.0, E: 15.5, F: 18.5, G: 21.5 }
@@ -37,6 +37,13 @@ const P = PLAN;
 // déclic d'appareil photo très discret (flashs de la scène presse)
 const shutter = (t0, g = 0.035) => { let p = 0; add(sfx, t0, 0.05, t => { const n = noise(); const h = n - p; p = n; return h * Math.exp(-t * 120) * g; }); add(sfx, t0 + 0.035, 0.04, t => { const n = noise(); const h = n - p; p = n; return h * Math.exp(-t * 150) * g * 0.7; }); };
 
+if (VER === 'a27') { // pub 2027 (index27.html) : papier posé, coup de surligneur, puis seulement les moments clés
+  const papier = (t0, d = 0.16, g = 0.10) => { let lp = 0; add(sfx, t0, d, t => { const p = t / d; lp += 0.35 * (noise() - lp); return lp * Math.pow(Math.sin(Math.PI * Math.min(1, p * 1.02)), 1.5) * g; }); };
+  thud(0.02, 0.10); thud(1.12, 0.10); papier(0.4, 0.4, 0.07); papier(1.62, 0.4, 0.07); papier(2.65, 0.5, 0.12);
+  chime(3.6, 0.035); chime(5.4 + 1.8, 0.03); ding(9.425 + 1.0, 1318.5, 0.09);
+  [0.55, 1.05, 1.55].forEach(t => tick(13.45 + t + 0.42, 2093, 0.025));
+  tick(17.475 + 1.32, 1200, 0.045); tick(17.475 + 2.3, 1200, 0.045); chime(17.475 + 2.8, 0.035);
+} else {
 // bruitages discrets : seulement aux moments clés
 { const b = P.B; chime(b + 2.0, 0.035); }
 { const c = P.C; ding(c + 1.9, 1318.5, 0.10); }
@@ -44,6 +51,7 @@ const shutter = (t0, g = 0.035) => { let p = 0; add(sfx, t0, 0.05, t => { const 
 if ('E' in P) { const e = P.E; tick(e + 0.9, 900, 0.04); chime(e + 1.2, 0.035); }
 { const f = P.F; tick(f + 1.0, 1200, 0.045); tick(f + 1.85, 1200, 0.045); chime(f + 2.4, 0.035); }
 
+}
 // ---------- écriture WAV ----------
 function writeWav(path, buf, peak = 0.89) {
   let m = 0; for (const ch of buf) for (const v of ch) m = Math.max(m, Math.abs(v));

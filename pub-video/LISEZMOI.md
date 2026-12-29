@@ -46,6 +46,11 @@ La pub « Facture » (`y27`, 24 s) commence par « Chauffé au fioul ou au gaz ?
 
 Remplace « Presse » depuis que MaPrimeRénov' ne prend plus de dossier pour une pompe à chaleur seule. Même déroulé et mêmes citations, puis « Il reste une aide : la prime CEE renforcée* », « prime CEE déduite de votre devis* » (plus de « 100 % »), bouton « J'estime ma prime CEE », 06 95 92 04 09, sans décor de Noël. `build_cee.sh` refait seulement cette pub.
 
+## Pub « 2027 » (`index27.html`, 25 s, 29/12/2026)
+
+Demandée par Jonas d'après une vidéo modèle, « en mieux ». Page à part, au style du site : ciel clair, bleu nuit, orange, maison en 3D du simulateur et vrais écrans de /pac (`img/ecran-*.jpg`). `build_a27.sh` fait tout (vertical, carré, avec et sans musique) ; `PAGE=index27.html VER=a27` pour `shots2.cjs`.
+0 s : deux coupures de presse surlignées (Sud Radio, Moneyvox, 9/12/2026) ; 2,75 s : « Et pourtant… La prime CEE est toujours là en 2027* » ; 5,4 s : « Vous êtes propriétaire ? », la pompe à chaleur s'allume ; 9,4 s : « Prime CEE déduite de votre devis* » ; 13,5 s : « On s'occupe de tout » ; 17,5 s : le simulateur ; 21,5 s : bouton, 06 de Carole. Ni « 100 % » ni MaPrimeRénov'.
+
 ## Règles à respecter (Meta et décisions de Jonas)
 
 - « *Sous conditions de ressources et d'éligibilité » chaque fois qu'on parle de 100 % ou d'aides.

@@ -9,7 +9,7 @@ const path = require('path');
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('file://' + path.join(__dirname, 'index2.html') + '?f=' + f + '&ver=' + process.env.VER);
+  await p.goto('file://' + path.join(__dirname, (process.env.PAGE||'index2.html')) + '?f=' + f + '&ver=' + process.env.VER);
   await p.evaluate(() => window.ready);
   const fam = await p.evaluate(() => [...document.fonts].filter(x => x.status === 'loaded').map(x => x.weight).join(','));
   console.log('polices chargées :', fam);
