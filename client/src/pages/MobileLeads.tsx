@@ -266,7 +266,7 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
       montrer={pacpac ? "Glissez pour changer de groupe" : undefined}
       droite={<BoutonChercher email={email} />}
     />
-    {choix && <ChoisirGroupe groupes={pages.filter((p) => p.k !== "recherche").map((p) => ({ id: p.k, titre: p.t, n: p.n ?? 0 }))} actuel={pageVue} onChoisir={allerGroupe} onFermer={() => setChoix(false)} />}
+    {choix && <ChoisirGroupe personnes={pacpac} groupes={pages.filter((p) => p.k !== "recherche").map((p) => ({ id: p.k, titre: p.t, n: p.n ?? 0 }))} actuel={pageVue} onChoisir={allerGroupe} onFermer={() => setChoix(false)} />}
     </>
   );
 });

@@ -1,21 +1,21 @@
 import { useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { ChevronRight, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
 import { ReglagesPacPac } from "@/components/ClientHote";
-import { EtiquetteTel, LigneTel, BoutonAppel } from "@/components/appli/Morceaux";
+import { EtiquetteTel, LigneTel, ListeTel, BoutonAppel } from "@/components/appli/Morceaux";
 import { chercherClients } from "@/lib/chercherClients";
-import { ATTRIBUE_KEY } from "@/lib/crmColumns";
 import { LEADS_BOARD_ID, formatPhone, statusInfo, type Lead } from "@/lib/crm";
 import { useLeads } from "@/lib/crmStore";
-import { couleurTel, nomCourt } from "@/lib/etiquetteTel";
-import { equipe, quandAppeler } from "@/lib/fileAppel";
-import { allerPage, clientsRecents, groupesPacPac, ouvrirClient, tableauAffiche } from "@/lib/ficheClient";
-import { majTel, ouvrirFeuille, useTel } from "@/lib/telephone";
+import { couleurTel } from "@/lib/etiquetteTel";
+import { quandAppeler } from "@/lib/fileAppel";
+import { clientsRecents, ouEst, ouvrirClient, tableauAffiche } from "@/lib/ficheClient";
+import { ouvrirFeuille } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Chercher un client, depuis tous les écrans de l'appli : son nom, 4 chiffres de son numéro ou sa ville.
-// Avant d'écrire : les derniers clients ouverts, et les groupes de Pac Pac.
+// Toujours dans tous les groupes et tous les tableaux ; le groupe est écrit au-dessus de chaque nom (Jonas, 29/12).
+// Avant d'écrire : les derniers clients ouverts. Pour aller à un groupe : toucher son nom en haut de Clients.
 // ─────────────────────────────────────────────────────────────────────────
 
 /** Ce que la page ouverte a de plus que Pac Pac (dossiers PRAIMY…) : trouvé en premier. */
@@ -51,13 +51,12 @@ export function BoutonChercher({ email, ici }: { email: string; ici?: RechercheI
 const DANS = new Set(["leads", ""]);
 export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écrite au-dessus de la case, toujours visible : « Rappeler quel client ? ». */ question?: string; email: string; ici?: RechercheIci; champ?: RefObject<HTMLInputElement>; /** On cherche un client pour lui faire quelque chose (rappel, commentaire) : pas d'appel ni de groupes. */ onChoisir?: (l: Lead) => void }) {
   const { data, partiel } = useLeads();
-  const clientsDe = useTel((e) => e.clientsDe);
   const fermer = useFermerFeuille();
   const [q, setQ] = useState("");
   const [, setPretes] = useState(0);
   const [sansTableau] = useState(() => tableauAffiche() === null);
   const texte = q.trim();
-  const trouves = useMemo(() => (texte && data ? chercherClients(texte, onChoisir ? data.filter((l) => DANS.has(l.board)) : data, 1, 25) : []), [texte, data, onChoisir]);
+  const trouves = useMemo(() => (texte && data ? chercherClients(texte, onChoisir ? data.filter((l) => DANS.has(l.board)) : data, 1, 300) : []), [texte, data, onChoisir]);
   const recents = useMemo(() => {
     const parId = new Map((data ?? []).map((l) => [l.id, l]));
     return clientsRecents()
@@ -66,18 +65,6 @@ export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écr
       .slice(0, onChoisir ? 8 : 4);
   }, [data, onChoisir]);
   const dossiers = texte && ici ? ici.trouver(texte) : [];
-  const groupes = groupesPacPac();
-  const comptes = useMemo(() => {
-    const m = new Map<string, number>();
-    const connus = new Set(groupes.map((g) => g.id));
-    for (const l of data ?? []) {
-      if (!DANS.has(l.board) || (clientsDe && l.fields[ATTRIBUE_KEY] !== clientsDe)) continue;
-      const g = connus.has(l.group) ? l.group : groupes[0]?.id;
-      m.set(g, (m.get(g) ?? 0) + 1);
-    }
-    return m;
-  }, [data, clientsDe]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const ligne = (l: Lead) => {
     const s = statusInfo(l.status);
     const pac = (l.board || LEADS_BOARD_ID) === LEADS_BOARD_ID;
@@ -85,6 +72,7 @@ export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écr
       <LigneTel
         key={l.id}
         data-resultat={l.id}
+        lieu={ouEst(l)}
         nom={l.name || "Sans nom"}
         etiquette={pac && s.label ? <EtiquetteTel texte={s.label} hex={couleurTel(s)} de={l.name} fleche={!onChoisir} onClick={onChoisir ? undefined : (b) => ouvrirFeuille("etiquette", l.id, b)} /> : undefined}
         infos={l.city || (l.phone ? formatPhone(l.phone) : "Pas de numéro")}
@@ -98,12 +86,6 @@ export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écr
       />
     );
   };
-  const allerGroupe = (id: string) => {
-    fermer();
-    majTel({ onglet: "liste", groupe: id });
-    allerPage("leads");
-  };
-
   return (
     <>
       {sansTableau && <ReglagesPacPac email={email} onPretes={setPretes} />}
@@ -126,7 +108,16 @@ export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écr
               {trouves.length > 0 && <h3 className="tel-section">Clients</h3>}
             </>
           )}
-          {trouves.length > 0 && <ul className="tel-lignes">{trouves.map(ligne)}</ul>}
+          {trouves.length > 0 && (
+            <>
+              {!dossiers.length && (
+                <h3 className="tel-section" data-trouves="">
+                  {trouves.length} client{trouves.length > 1 ? "s" : ""} trouvé{trouves.length > 1 ? "s" : ""}
+                </h3>
+              )}
+              <ListeTel key={texte} liste={trouves} ligne={ligne} />
+            </>
+          )}
           {!trouves.length && !dossiers.length && <p className="tel-rien">{!data || partiel ? "Recherche en cours…" : "Personne à ce nom."}</p>}
         </>
       ) : (
@@ -137,30 +128,7 @@ export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écr
               <ul className="tel-lignes">{recents.map(ligne)}</ul>
             </>
           )}
-          {!onChoisir && (
-            <>
-              <h3 className="tel-section">Groupes</h3>
-              <div className="tel-choix quatre">
-                {[{ key: "", label: "Tous" }, ...equipe()].map((p) => (
-                  <button key={p.key} type="button" aria-pressed={clientsDe === p.key} onClick={() => majTel({ clientsDe: p.key })} className="tel-case ronde">
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              <div style={{ marginTop: 6 }}>
-                {groupes
-                  .filter((g) => comptes.get(g.id))
-                  .map((g) => (
-                    <button key={g.id} type="button" data-groupe={g.id} onClick={() => allerGroupe(g.id)} className="tel-rang">
-                      <span>{nomCourt(g.title)}</span>
-                      <small>{comptes.get(g.id)}</small>
-                      <ChevronRight size={19} strokeWidth={2.2} />
-                    </button>
-                  ))}
-              </div>
-            </>
-          )}
-          {onChoisir && !recents.length && <p className="tel-rien">Tapez les premières lettres du nom.</p>}
+          <p className="tel-rien court">{onChoisir ? "Tapez les premières lettres du nom." : "Tapez un nom, un numéro ou une ville : la recherche se fait dans tous les groupes à la fois."}</p>
         </>
       )}
     </>

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { nomCourt } from "@/lib/etiquetteTel";
 import { DEFAULT_LEAD_GROUPS, NEWS_VIEWERS, STATS_VIEWERS, type Lead, type LeadGroup } from "@/lib/crm";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -88,6 +89,22 @@ export const groupesDe = (board: string): LeadGroup[] => {
   return board === "leads" ? DEFAULT_LEAD_GROUPS : [];
 };
 export const groupesPacPac = () => groupesDe("leads");
+
+/** Le groupe où se trouve ce client ; pour un tableau ajouté, son nom d'abord (« Appels robot · Bons »). */
+export const ouEst = (l: Lead): { nom: string; couleur: string } => {
+  const board = l.board || "leads";
+  const gs = groupesDe(board);
+  const g = gs.find((x) => x.id === l.group) ?? (board === "leads" ? gs[0] : undefined);
+  if (board === "leads") return { nom: nomCourt(g?.title ?? ""), couleur: g?.color ?? "#94a3b8" };
+  let tableau = "";
+  try {
+    const c = JSON.parse(localStorage.getItem("crm-menu") ?? "null") as { folders?: { items?: { board?: string; title?: string }[] }[] } | null;
+    tableau = c?.folders?.flatMap((f) => f.items ?? []).find((i) => i.board === board)?.title ?? "";
+  } catch {
+    /* pas de copie du menu */
+  }
+  return { nom: [nomCourt(tableau) || "Autre tableau", g && nomCourt(g.title)].filter(Boolean).join(" · "), couleur: g?.color ?? "#94a3b8" };
+};
 
 export const STATUTS_BETS = ["en_cours_bets", "vt_faite_bets", "installer_bets"];
 export const estBets = (l: Lead) =>
