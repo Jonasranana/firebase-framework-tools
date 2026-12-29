@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { Mail, Monitor, Moon, Palette, RefreshCw, ShieldCheck, Sun, Users, Zap } from "lucide-react";
+import { ALargeSmall, Mail, Monitor, Moon, Palette, RefreshCw, ShieldCheck, Sun, Users, Zap } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
 import { ReglageAppel } from "@/components/AppelTel";
-import { BlocReglages, ChoixReglage, LigneReglage } from "@/components/appli/Reglages";
+import { BlocReglages, ChoixReglage, Inter, LigneReglage } from "@/components/appli/Reglages";
 import Avatar from "@/components/Avatar";
 import VerrouIphone from "@/components/VerrouIphone";
 import ReglagesNotifs, { AssistantIA } from "@/components/ReglagesNotifs";
+import { useGrandTexte } from "@/lib/crmTheme";
 import { DEMO } from "@/lib/demo";
 import Automatismes from "@/pages/Automatismes";
 import ProfileDialog from "@/pages/ProfileDialog";
@@ -108,6 +109,7 @@ export default function Parametres({ email, tools, onNavigate }: { email: string
 
 // Appli : tous les réglages sur un seul écran, comme les réglages d'un téléphone. Équipe et Automatismes s'ouvrent dans leur page.
 function ParametresTel({ email, tools, onNavigate }: { email: string; tools: PageTools; onNavigate: (it: SideItem) => void }) {
+  const [grand, basculerGrand] = useGrandTexte();
   const equipe = useTeam();
   const moi = equipe?.find((m) => m.email === email.toLowerCase());
   const [edite, setEdite] = useState(false);
@@ -148,6 +150,7 @@ function ParametresTel({ email, tools, onNavigate }: { email: string; tools: Pag
             />
           }
         />
+        <LigneReglage repere="grand-texte" icone={<ALargeSmall />} titre="Grand texte" aide="Tout est écrit plus gros" droite={<Inter nom="Grand texte" actif={grand} onChange={basculerGrand} />} />
         <LigneReglage repere="ordinateur" icone={<Monitor />} titre="Version ordinateur" aide="La page complète, en plus petit" onClick={() => changerVersion(true)} />
       </BlocReglages>
       <VerrouIphone />

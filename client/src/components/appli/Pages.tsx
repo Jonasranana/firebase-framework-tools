@@ -1,6 +1,6 @@
 import { startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { EcranVisible } from "@/components/appli/Ecran";
 import MontreGlisser, { aGlisse } from "@/components/appli/Glisser";
 import { lireTel, majTel, reculer, useTel } from "@/lib/telephone";
@@ -44,11 +44,13 @@ type Props = {
    * ligne lue dans ce groupe. `null` : retour au début d'un onglet.
    */
   onLire?: (k: string, rang: number | null) => void;
+  /** Clients : toucher le nom du groupe ouvert montre tous les groupes. */
+  onTitre?: () => void;
 };
 
 const doux = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") as ScrollBehavior;
 
-export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous, aCote, couche, montrer, onLire }: Props) {
+export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous, aCote, couche, montrer, onLire, onTitre }: Props) {
   const cadre = useRef<HTMLDivElement>(null);
   const bande = useRef<HTMLDivElement>(null);
   const i = Math.max(0, pages.findIndex((p) => p.k === page));
@@ -199,7 +201,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
   const cible = useRef("");
   const main = useRef(false); // le doigt est sur la page : c'est la personne qui glisse, pas l'appli
   const choisir = (k: string, n: number) => {
-    if (n === i) return remonter();
+    if (n === i) return onTitre && Math.abs((cadre.current?.scrollLeft ?? 0) - n * (cadre.current?.clientWidth ?? 0)) < 2 ? onTitre() : remonter();
     cible.current = k;
     onPage(k);
     versPage(n);
@@ -241,6 +243,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
                 <button key={p.k} role="tab" data-onglet-page={p.k} aria-selected={n === i} onClick={() => choisir(p.k, n)}>
                   {p.t}
                   {!!p.n && <sup>{p.n}</sup>}
+                  {onTitre && <ChevronDown size={17} strokeWidth={2.6} aria-hidden />}
                 </button>
               ))}
             </div>

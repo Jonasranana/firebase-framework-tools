@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, ChevronLeft, ChevronRight, Headphones, House, Phone, UserRound, Wallet, Wrench } from "lucide-react";
+import { ArrowUp, Check, ChevronLeft, ChevronRight, Headphones, House, Phone, UserRound, Wallet, Wrench } from "lucide-react";
 import AvisGoogle from "@/components/AvisGoogle";
 import Fil, { auteurDe, couleurDe, extraitDe, messagesDe } from "@/components/appli/Fil";
 import { LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } from "@/components/appli/Logos";
@@ -10,9 +10,10 @@ import { chauffageDe, logementDe, surfaceDe } from "@/lib/essentielClient";
 import { pasAvant } from "@/lib/rappel";
 import { couleurTel } from "@/lib/etiquetteTel";
 import { ouvrirClient, type DemandeClient } from "@/lib/ficheClient";
+import { ETAPES_CLIENT, avancementDe, type Avancement } from "@/lib/avancement";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
 import { noterMot } from "@/components/appli/actions";
-import { aAccueillir, aWhatsApp, lienMot, motsPour } from "@/lib/motsWhatsApp";
+import { aWhatsApp, lienMot, motsPour } from "@/lib/motsWhatsApp";
 import { noteLead, reponsesFacebook } from "@/lib/noteLead";
 import { useSortie } from "@/lib/sortie";
 import { ouvrirFeuille, useRetour } from "@/lib/telephone";
@@ -62,6 +63,44 @@ const Case = ({ nom, icone, infos, onClick }: { nom: string; icone: ReactNode; i
 );
 const quandChantier = (ymd?: string, heure?: string) => (/^\d{4}-\d\d-\d\d/.test(ymd ?? "") ? `${jourLong(ymd!.slice(0, 10))}${heure ? ` à ${heure}` : ""}` : "");
 
+/** Où en est ce client, en cinq étapes, et la prochaine chose à faire (Jonas, 29/12 ; règles dans lib/avancement.ts). */
+function Parcours({ lead, email, avance: { faites, suite } }: { lead: Lead; email: string; avance: Avancement }) {
+  const mot = suite?.mot && motsPour(lead).find((m) => m.k === suite.mot);
+  // Les dates du chantier : comme la case « Chantier », la feuille n'est ouverte qu'à ceux qui gèrent le planning.
+  const ouvrir = () => (suite?.feuille === "chantier" && !NEWS_VIEWERS.includes(email.toLowerCase()) ? ouvrirClient(lead.id, { complete: true }) : suite?.feuille && ouvrirFeuille(suite.feuille, lead.id));
+  return (
+    <section className="tel-bloc" data-parcours={faites} aria-label={`Avancement : ${faites} étapes sur ${ETAPES_CLIENT.length}`}>
+      <ol>
+        {ETAPES_CLIENT.map((t, k) => (
+          <li key={t} className={k < faites ? "fait" : k === faites ? "ici" : ""} aria-current={k === faites ? "step" : undefined}>
+            <i>{k < faites ? <Check size={15} strokeWidth={3.2} /> : k + 1}</i>
+            {t}
+          </li>
+        ))}
+      </ol>
+      {suite && (
+        <div data-suite={suite.mot ?? suite.feuille ?? ""}>
+          <p>
+            <small>À faire maintenant</small>
+            {suite.t}
+          </p>
+          {mot ? (
+            <a href={lienMot(lead, mot)} target="_blank" rel="noreferrer" onClick={() => void noterMot(lead, mot, email)} {...(mot.k === "bienvenue" ? { "data-bienvenue": "" } : {})}>
+              <LogoWhatsApp taille={21} /> {suite.bouton}
+            </a>
+          ) : (
+            suite.feuille && (
+              <button type="button" onClick={ouvrir}>
+                {suite.bouton}
+              </button>
+            )
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** Toute la conversation, par-dessus la fiche. « Retour » y ramène. */
 function Conversation({ lead, email, ecrire, onFermer }: { lead: Lead; email: string; ecrire: boolean; onFermer: () => void }) {
   const { part, fermer } = useSortie(onFermer, 210);
@@ -109,7 +148,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
   const tel = telHref(lead.phone);
   const profil = profilDe(lead);
   const messages = messagesDe(lead);
-  const accueil = aAccueillir(lead) ? motsPour(lead).find((m) => m.k === "bienvenue") : undefined;
+  const avance = avancementDe(lead);
   const corriger = (ou?: string) => ouvrirFeuille("dossier", lead.id, undefined, ou);
   const contact: Info[] = [
     { t: lead.phone && formatPhone(lead.phone), manque: "Numéro à demander" },
@@ -157,6 +196,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
         </header>
         <div className="tel-corps">
           <div className="tel-blanc fiche">
+            {avance && <Parcours lead={lead} email={email} avance={avance} />}
             <div className="tel-bloc" data-gestes="">
               {tel ? (
                 <a href={tel} data-client={lead.id} className="tel-go appel">
@@ -193,15 +233,6 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                 </span>
                 <em>Changer</em>
               </button>
-            )}
-            {accueil && (
-              <a href={lienMot(lead, accueil)} target="_blank" rel="noreferrer" data-bienvenue="" onClick={() => void noterMot(lead, accueil, email)} className="tel-carte accueil">
-                <LogoWhatsApp taille={27} />
-                <span>
-                  Message de bienvenue
-                </span>
-                <em>Envoyer</em>
-              </a>
             )}
             <div className="tel-quatre">
               <Case nom="Contact" icone={<Phone />} infos={contact} onClick={() => corriger("Contact")} />

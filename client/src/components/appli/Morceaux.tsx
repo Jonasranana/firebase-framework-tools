@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { CalendarClock, Check, ChevronDown, ChevronRight, Clock } from "lucide-react";
 import { aParis, ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
-import { couleurTel, nomCourt, teinte } from "@/lib/etiquetteTel";
+import { couleurTel, nomEtiquette, teinte } from "@/lib/etiquetteTel";
 import { rappelFait } from "@/components/appli/actions";
 import { aRappelerLa, estPerdu, quandAppeler, rappelDu, type Appel } from "@/lib/fileAppel";
 import { enBref } from "@/lib/essentielClient";
@@ -31,7 +31,7 @@ export const WhatsAppPlein = ({ taille = 27 }: { taille?: number }) => (
 );
 
 export const EtiquetteTel = ({ texte, hex, onClick, fleche, de }: { texte: string; hex?: string; onClick?: (bouton: Element) => void; /** Montre qu'on peut la changer (fiche). */ fleche?: boolean; de?: string }) => {
-  const t = nomCourt(texte) || "Étiquette";
+  const t = nomEtiquette(texte) || "Étiquette";
   return onClick ? (
     <button type="button" data-etiquette-client="" onClick={(e) => onClick(e.currentTarget)} aria-label={`Étiquette${de ? ` de ${de}` : ""} : ${texte || "aucune"}`} className="tel-et" style={teinte(texte ? hex : undefined)}>
       <span>{t}</span>

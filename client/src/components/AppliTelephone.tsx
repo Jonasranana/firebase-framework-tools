@@ -15,7 +15,7 @@ import type { AdminPage } from "@/pages/AdminShell";
 import { aParis, type Lead } from "@/lib/crm";
 import { openNotifTarget, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 import { estPacPac, type SideConfig, type SideItem } from "@/lib/crmSidebar";
-import type { Theme } from "@/lib/crmTheme";
+import { poserGrandTexte, type Theme } from "@/lib/crmTheme";
 import { useApresAppel } from "@/lib/apresAppel";
 import { teinte } from "@/lib/etiquetteTel";
 import { ouvrirClient } from "@/lib/ficheClient";
@@ -74,6 +74,7 @@ export default function AppliTelephone({
   // Posé avant l'affichage : les écrans enfants en ont besoin dès leur ouverture.
   useState(() => {
     document.documentElement.classList.add("crm-appli");
+    poserGrandTexte();
     poserEcran("appli");
   });
   useEffect(() => {
@@ -83,7 +84,7 @@ export default function AppliTelephone({
     const avant = meta?.getAttribute("content") ?? "";
     meta?.setAttribute("content", "#173a5e");
     return () => {
-      document.documentElement.classList.remove("crm-appli");
+      document.documentElement.classList.remove("crm-appli", "crm-grand");
       meta?.setAttribute("content", avant);
     };
   }, []);
