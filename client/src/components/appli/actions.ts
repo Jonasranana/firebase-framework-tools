@@ -2,7 +2,8 @@ import { aParis, CRM_LEADS_COLLECTION, LEAD_STATUSES, statusInfo, type Lead, typ
 import { crmFirestore } from "@/lib/crmDb";
 import { markRappelsVus } from "@/lib/crmNotifs";
 import { estEngage, rappelDu } from "@/lib/fileAppel";
-import { nomEtiquette } from "@/lib/etiquetteTel";
+import { groupesDe } from "@/lib/ficheClient";
+import { nomCourt, nomEtiquette } from "@/lib/etiquetteTel";
 import type { Mot } from "@/lib/motsWhatsApp";
 import { RAPPEL_HEURE_KEY, ymdOf } from "@/lib/rappel";
 import { dire, vibrer } from "@/lib/telephone";
@@ -18,7 +19,7 @@ export type Retour = { avant: Lead; notes: LeadNote[] };
 
 export const heureDuRappel = (l: Lead) => l.fields[RAPPEL_HEURE_KEY] ?? "";
 
-async function enregistrer(l: Lead, c: { status?: string; rappel?: Moment; note?: string }, email: string, suite?: Retour): Promise<Retour> {
+async function enregistrer(l: Lead, c: { status?: string; group?: string; rappel?: Moment; note?: string }, email: string, suite?: Retour): Promise<Retour> {
   const { m } = await crmFirestore();
   const patch: Record<string, unknown> = {};
   const notes: LeadNote[] = [];
@@ -27,6 +28,12 @@ async function enregistrer(l: Lead, c: { status?: string; rappel?: Moment; note?
   if (c.status) {
     patch.status = c.status;
     ligne(`${statusInfo(l.status).label} → ${statusInfo(c.status).label}`);
+  }
+  if (c.group) {
+    const g = groupesDe(l.board || "leads");
+    const titre = (id: string) => (g.find((x) => x.id === id) ?? g[0])?.title ?? id;
+    patch.group = c.group;
+    ligne(`Groupe : ${titre(l.group)} → ${titre(c.group)}`);
   }
   if (c.rappel && (c.rappel.d !== l.rappelLe || c.rappel.h !== heureDuRappel(l))) {
     patch.rappelLe = c.rappel.d;
@@ -72,6 +79,18 @@ export async function poserEtiquette(l: Lead, status: string, email: string) {
   vibrer();
   try {
     direAnnulable(`Étiquette : ${nomEtiquette(statusInfo(status).label) || "aucune"}`, await enregistrer(l, { status }, email), email);
+  } catch {
+    rate();
+  }
+}
+
+/** Range le client dans un autre groupe. L'étiquette ne change pas. */
+export async function poserGroupe(l: Lead, group: string, email: string) {
+  if (group === l.group) return;
+  vibrer();
+  try {
+    const titre = groupesDe(l.board || "leads").find((g) => g.id === group)?.title ?? "";
+    direAnnulable(`Rangé dans ${nomCourt(titre)}`, await enregistrer(l, { group }, email), email);
   } catch {
     rate();
   }

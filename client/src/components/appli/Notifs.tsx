@@ -5,38 +5,37 @@ import imgPlanning from "@/assets/notifs/planning.svg";
 import imgRappels from "@/assets/notifs/rappels.svg";
 import imgTags from "@/assets/notifs/tags.svg";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { AlarmClock, AtSign, Bell, CalendarDays, ChevronRight, MessageCircle, Reply, Settings2, UserPlus, type LucideIcon } from "lucide-react";
+import { Bell, ChevronRight, Settings2 } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { Attente } from "@/components/appli/Ecran";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
-import { BoutonRappele, Combine, EtiquetteDe, LigneTel, ListeTel, PasAvant, Section, jourCourt } from "@/components/appli/Morceaux";
-import { aParis, telHref, type Lead } from "@/lib/crm";
+import { ListeTel, PasAvant, Section, jourCourt } from "@/components/appli/Morceaux";
+import { aParis, type Lead } from "@/lib/crm";
 import { markAllNotifsRead, markNotifRead, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 import { pushStatus, pushSupport } from "@/lib/crmPush";
 import { useLeads } from "@/lib/crmStore";
 import { teinte } from "@/lib/etiquetteTel";
 import { aRappelerLa } from "@/lib/fileAppel";
-import { ouvrirClient } from "@/lib/ficheClient";
 import { pasAvant, ymdOf } from "@/lib/rappel";
 
-// Notifications de l'appli (maquette « N-A » choisie par Jonas le 28/12) : ce qu'il reste à voir, avec la même carte que
-// dans Clients et le bouton qui sert (appeler, répondre), puis « Déjà vu », sur une ligne.
+// Notifications de l'appli : ce qu'il reste à voir, puis « Déjà vu ». Des cartes toutes de la même taille, sans bouton
+// (Jonas, 29/12 : « c'est juste une notification ») ; on touche, le client s'ouvre.
 // Une image en relief et une couleur par type (maquette « N2 », 29/12) : les images sont dans assets/notifs.
-const TYPES: Record<string, { nom: string; onglet: string; hex: string; I: LucideIcon; img: string }> = {
-  leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#4a63d3", I: UserPlus, img: imgLeads },
-  messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5", I: MessageCircle, img: imgMessages },
-  tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed", I: AtSign, img: imgTags },
-  rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309", I: AlarmClock, img: imgRappels },
-  planning: { nom: "Planning", onglet: "Planning", hex: "#0e7490", I: CalendarDays, img: imgPlanning },
+const TYPES: Record<string, { nom: string; onglet: string; hex: string; img: string }> = {
+  leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#4a63d3", img: imgLeads },
+  messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5", img: imgMessages },
+  tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed", img: imgTags },
+  rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309", img: imgRappels },
+  planning: { nom: "Planning", onglet: "Planning", hex: "#0e7490", img: imgPlanning },
 };
-const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", I: Bell, img: imgInfo };
+const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", img: imgInfo };
 const EMOJI = new RegExp("^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D]*)+\\s*", "u");
 const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
 const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
-/** Déjà vu : l'heure si c'est aujourd'hui, sinon le jour. */
-const quandVu = (iso: string) => {
+/** L'heure si c'est aujourd'hui, sinon le jour. */
+const quand = (iso: string) => {
   const j = jourCourt(ymdOf(aParis(iso)));
   return j === "Auj." ? heure(iso) : j;
 };
@@ -65,69 +64,24 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
   const vu = (n: CrmNotif) => {
     if (!n.read) void markNotifRead(n.id);
   };
-  const grande = (n: CrmNotif) => {
+  /** Une notification : toujours la même taille, rien à y faire que la toucher pour ouvrir le client (Jonas, 29/12). */
+  const ligne = (n: CrmNotif) => {
     const l = parId.get(n.leadId);
     const t = TYPES[n.kind] ?? INFO;
     const { nom, texte } = lire(n, l);
-    const tel = l && telHref(l.phone);
-    const ecrit = n.kind === "messages" || n.kind === "tags";
-    const ouvrir = () => (vu(n), onOuvrir(n));
-    const rappel = n.kind === "rappels" && l;
     return (
-      <LigneTel
-        key={n.id}
-        data-notif={n.kind}
-        data-lumiere={rappel && aRappelerLa(l) ? "" : undefined}
-        nom={nom}
-        image={t.img}
-        type={
-          <small className="type" style={teinte(t.hex) as CSSProperties}>
-            <t.I size={15} strokeWidth={2.3} /> <strong>{t.nom}</strong> {heure(n.at)}
-          </small>
-        }
-        texte={l && !ecrit && pasAvant(l) ? <PasAvant l={l} /> : texte || undefined}
-        etiquette={l && !ecrit ? <EtiquetteDe l={l} /> : undefined}
-        fait={rappel ? <BoutonRappele l={l} onFait={() => vu(n)} /> : undefined}
-        milieu={
-          !n.leadId ? null : ecrit || !l ? (
-            <button type="button" className="tel-quand info" onClick={() => (vu(n), ouvrirClient(n.leadId))}>
-              Fiche
-            </button>
-          ) : undefined
-        }
-        droite={
-          !n.leadId ? (
-            <button type="button" className="tel-quand info" onClick={ouvrir}>
-              {n.kind === "planning" ? "Voir le planning" : "Voir"}
-            </button>
-          ) : ecrit ? (
-            <button type="button" className="tel-quand info" onClick={() => (vu(n), ouvrirClient(n.leadId, { bulle: true, ecrire: true }))}>
-              <Reply size={17} strokeWidth={2.3} /> Répondre
-            </button>
-          ) : (
-            tel && (
-              <a href={tel} data-client={n.leadId} className={`tel-quand appel ${l && pasAvant(l) ? "attendre" : ""}`} onClick={() => !rappel && vu(n)} aria-label={`Appeler ${nom}`}>
-                <Combine taille={16} /> Appeler
-              </a>
-            )
-          )
-        }
-        onOuvrir={ouvrir}
-      />
-    );
-  };
-  const petite = (n: CrmNotif) => {
-    const { nom, texte } = lire(n, parId.get(n.leadId));
-    return (
-      <li key={n.id}>
-        <button type="button" data-notif={n.kind} onClick={() => onOuvrir(n)}>
-          <img className="tel-image petite" src={(TYPES[n.kind] ?? INFO).img} alt="" />
-          <span>
+      <li key={n.id} className="tel-l tel-notif" data-notif={n.kind} data-lumiere={!n.read && n.kind === "rappels" && l && aRappelerLa(l) ? "" : undefined}>
+        <button type="button" className="ouvre" onClick={() => (vu(n), onOuvrir(n))} aria-label={`Ouvrir ${nom}`} />
+        <div className="qui">
+          <div>
+            <small className="type" style={teinte(t.hex) as CSSProperties}>
+              <strong>{t.nom}</strong> {quand(n.at)}
+            </small>
             <b>{nom}</b>
-            <small>{texte}</small>
-          </span>
-          <time>{quandVu(n.at)}</time>
-        </button>
+            <span className="txt">{l && n.kind !== "messages" && n.kind !== "tags" && pasAvant(l) ? <PasAvant l={l} /> : texte}</span>
+          </div>
+          <img className="tel-image" src={t.img} alt="" />
+        </div>
       </li>
     );
   };
@@ -160,13 +114,13 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
             >
               À voir
             </Section>
-            <ListeTel liste={aVoir} ligne={grande} />
+            <ListeTel liste={aVoir} ligne={ligne} />
           </>
         )}
         {vus.length > 0 && (
           <>
             <Section>Déjà vu</Section>
-            <ul className="tel-petites">{vus.map(petite)}</ul>
+            <ListeTel liste={vus} ligne={ligne} />
           </>
         )}
         {support !== "unsupported" && (

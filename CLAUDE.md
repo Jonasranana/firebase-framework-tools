@@ -1760,7 +1760,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié : réception simulée dans Chrome pour les 5 types, le test, un ancien envoi et un type inconnu ; contenu envoyé par le serveur avec une fausse base ; tsc 0 erreur, build OK, 83 tests. Aucune page du CRM modifiée (Pac Pac vérifié le même jour avant la PR 612). Non vérifié : un vrai téléphone.
 - Statut : « Mets les images en ligne » de Jonas du 29/12, PR 613, version `1e457fa`, déploiement n° 732 réussi ; images et `crm-sw.js` relus sur le vrai site. Confirmé par Jonas sur son téléphone.
 
-### 2026-12-29 — Appli : plus simple pour tout le monde, six changements (préparé, pas en ligne)
+### 2026-12-29 — Appli : plus simple pour tout le monde, six changements (en ligne)
 
 - « Fait tout » de Jonas après les six maquettes. Téléphone et tablette seulement ; rien ne change à l'ordinateur ni dans les étiquettes enregistrées.
 - **Fiche** (`Parcours` dans `components/appli/Fiche.tsx`, règles dans `client/src/lib/avancement.ts`) : cinq étapes (appel, documents, devis, signé, posé) et la prochaine chose à faire avec son bouton. Rien n'est écrit : tout est lu dans l'étiquette, les papiers, le suivi PRAIMY et les dates. Pas de parcours pour un client perdu, BETS ou un ancien client LED pas encore intéressé. Le message de bienvenue est maintenant là.
@@ -1769,4 +1769,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Groupes** (`components/appli/Groupes.tsx`) : toucher le nom ouvert montre tous les groupes, rangés en trois parties ; glisser marche toujours. **Menu** : PRAIMY, Poseurs, Formulaires et Publicité en grand (`EN_GRAND`), le reste plié.
 - **Grand texte** : réglage par appareil (`crm-grand-texte`, Menu et Paramètres). Dans `crm-telephone.css`, écrire toute taille de texte `calc(15px * var(--g, 1))`.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 83 tests ; 20 cas d'avancement ; gestes, photo et fichiers (mode démo), 390 px, 390 px grand texte, 360 px sombre, iPad, 18 pages normales et en grand texte, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone, l'appareil photo réel, les vraies étiquettes.
-- Statut : branche seulement, en attente du go de Jonas (Apple vérifie l'appli : mise en ligne conseillée après sa réponse).
+- Statut : « Mets l'appli en ligne » de Jonas du 29/12, PR 614, version `3e0d1e8`, déploiement n° 733 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-29 — Groupes rangés tout seuls, groupe à choisir dans la fiche, notifications toutes de la même taille (préparé, pas en ligne)
+
+- Demandes de Jonas. Lecture seule d'abord (workflow ponctuel retiré, nombres seulement) : 18 NRP dans « Nouveaux leads » dont 8 arrivés depuis plus de 2 semaines ; 6 « Intéressé », dans 5 groupes différents.
+- **NRP** (`functions/nrpDescendre.js`, + test lancé avant chaque déploiement) : un nouveau lead en NRP reste 2 semaines dans « Nouveaux leads » (depuis son arrivée, ou depuis qu'on l'y a remis à la main), puis descend dans « NRP », chaque matin à 8 h 40. Pas s'il a un rappel prévu. Les autres groupes ne sont pas touchés. Interrupteur dans ⚡ Automatismes.
+- **« Intéressé »** : règle de `crm_automations` à créer à la mise en ligne, vers un nouveau groupe « Intéressés » (`interesses`, juste après « Nouveaux leads »). `functions/crmAutomations.js` : `trigger.sauf`, groupes que la règle ne touche pas (dossiers déjà avancés : `docs_demandes`, `docs_recus`, `previsite`, `installation`).
+- **Appli, fiche** : ligne « Groupe » (`Fiche.tsx`), qui ouvre la liste des groupes (`ListeGroupes` dans `Groupes.tsx`, `poserGroupe` dans `actions.ts`) ; annulable, étiquette inchangée.
+- **Notifs** (`Notifs.tsx`, `.tel-notif`) : cartes toutes de la même hauteur, à voir comme déjà vues : type, heure, nom, une ligne, image. Plus de boutons ni d'étiquette ; toucher ouvre le client. « Rappelé » reste dans Clients et Planning. Téléphone et tablette seulement.
+- Vérifié (fiches fictives) : tsc 0 erreur, 85 tests ; hauteurs mesurées à 412 px, 360 px sombre, 390 px grand texte et iPad ; groupe changé puis annulé ; gestes ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone, le chargement complet des fonctions serveur.
+- Statut : branche seulement, en attente du go de Jonas (fusion, déploiement, nouveau groupe, règle, premier rangement).

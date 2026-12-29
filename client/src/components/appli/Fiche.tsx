@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, Check, ChevronLeft, ChevronRight, Headphones, House, Phone, UserRound, Wallet, Wrench } from "lucide-react";
+import { ArrowUp, Check, ChevronLeft, ChevronRight, FolderOpen, Headphones, House, Phone, UserRound, Wallet, Wrench } from "lucide-react";
 import AvisGoogle from "@/components/AvisGoogle";
 import Fil, { auteurDe, couleurDe, extraitDe, messagesDe } from "@/components/appli/Fil";
 import { LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } from "@/components/appli/Logos";
@@ -8,8 +8,8 @@ import { Combine, EtiquetteTel, ilya, jourLong } from "@/components/appli/Morcea
 import { NEWS_VIEWERS, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { chauffageDe, logementDe, surfaceDe } from "@/lib/essentielClient";
 import { pasAvant } from "@/lib/rappel";
-import { couleurTel } from "@/lib/etiquetteTel";
-import { ouvrirClient, type DemandeClient } from "@/lib/ficheClient";
+import { couleurTel, nomCourt } from "@/lib/etiquetteTel";
+import { groupesDe, ouvrirClient, type DemandeClient } from "@/lib/ficheClient";
 import { ETAPES_CLIENT, avancementDe, type Avancement } from "@/lib/avancement";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
 import { noterMot } from "@/components/appli/actions";
@@ -179,6 +179,8 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
   const jourDe = (nom: string, t: string): Info => ({ t: `${nom} : ${t ? t[0].toLowerCase() + t.slice(1) : "pas prévue"}`, gris: !t });
   const chantier: Info[] = [jourDe("Pré-visite", quandChantier(f.dateVt, f.heureVt)), jourDe("Pose", f.pipeline === "Installé" && !f.datePose ? "faite" : quandChantier(f.datePose, f.heurePose))];
   const suiviPar = attribueA(lead);
+  const groupes = groupesDe(lead.board || "leads");
+  const groupe = groupes.find((g) => g.id === lead.group) ?? groupes[0];
   return (
     <>
       <div data-plein-ecran="" data-fiche-tel="" role="dialog" aria-label={lead.name || "Client"} className={`tel-couche ${part ? "part" : ""}`} dir="ltr">
@@ -276,7 +278,17 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
               </button>
             </section>
             <AvisGoogle lead={lead} email={email} appli />
-            {/* Qui le suit ; la feuille donne aussi son groupe, son étape et la fiche complète. */}
+            {groupes.length > 1 && (
+              <button type="button" data-ranger="" onClick={() => ouvrirFeuille("groupe", lead.id)} className="tel-carte suivi">
+                <FolderOpen size={21} strokeWidth={2.1} />
+                <span>
+                  Groupe
+                  <small>{nomCourt(groupe.title)}</small>
+                </span>
+                <ChevronRight size={19} strokeWidth={2.2} />
+              </button>
+            )}
+            {/* Qui le suit ; la feuille donne aussi son étape et la fiche complète. */}
             <button type="button" data-theme-info="Suivi" onClick={() => corriger("Suivi")} className="tel-carte suivi">
               <UserRound size={21} strokeWidth={2.1} />
               <span>

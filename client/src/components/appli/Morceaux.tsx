@@ -132,7 +132,7 @@ const insecable = (t: ReactNode) => (typeof t === "string" ? t.replace(/ ([?!:;�
  * La carte d'un client, la même dans tous les tableaux. `quand` : en haut à droite ; `fait` : le geste à côté du nom
  * (« Rappelé ») ; `aller` : ce que dit la case qui ouvre ; `milieu` la remplace (null : pas de case).
  */
-export const LigneTel = ({ nom, type, etiquette, infos, texte, rouge, gauche, droite, quand, fait, image, aller = "Fiche", milieu, onOuvrir, ...reste }: { nom: string; /** Une petite ligne au-dessus du nom (Notifs). */ type?: ReactNode; etiquette?: ReactElement<{ onClick?: (b: Element) => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; quand?: ReactNode; fait?: ReactNode; /** Une image à droite (Notifs) : « Rappelé » passe alors sous le texte. */ image?: string; aller?: string; milieu?: ReactNode; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
+export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, quand, fait, aller = "Fiche", milieu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactElement<{ onClick?: (b: Element) => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; quand?: ReactNode; fait?: ReactNode; aller?: string; milieu?: ReactNode; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
   // Une bande de boutons seulement s'il y a quelque chose à y toucher ; sinon l'étiquette reste sous le nom.
   const bande = !!droite || !!milieu || !!etiquette?.props.onClick;
   return (
@@ -141,7 +141,6 @@ export const LigneTel = ({ nom, type, etiquette, infos, texte, rouge, gauche, dr
       <div className="qui">
         {gauche}
         <div>
-          {type}
           <b>{nom}</b>
           {((!bande && etiquette) || infos) && (
             <p>
@@ -150,10 +149,8 @@ export const LigneTel = ({ nom, type, etiquette, infos, texte, rouge, gauche, dr
             </p>
           )}
           {texte && <span className={`txt ${rouge ? "rouge" : ""}`}>{insecable(texte)}</span>}
-          {image && fait}
         </div>
-        {image && <img className="tel-image" src={image} alt="" />}
-        {(quand || (fait && !image)) && (
+        {(quand || fait) && (
           <span className="cote">
             {quand}
             {fait}
