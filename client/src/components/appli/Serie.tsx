@@ -3,7 +3,7 @@ import { ChevronLeft, FileText, Pause, Play, SkipForward } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
 import { extraitDe, messagesDe } from "@/components/appli/Fil";
 import { ListeGroupes } from "@/components/appli/Groupes";
-import { QuandRappeler, REPONSES } from "@/components/appli/Feuilles";
+import { LigneMot, QuandRappeler, REPONSES } from "@/components/appli/Feuilles";
 import { Combine } from "@/components/appli/Morceaux";
 import { ajouterNote, noterResultat, poserRappel, type Resultat, type Retour } from "@/components/appli/actions";
 import { formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
@@ -13,6 +13,7 @@ import { nomCourt, nomEtiquette, teinte } from "@/lib/etiquetteTel";
 import { groupesPacPac, ouvrirClient } from "@/lib/ficheClient";
 import { moiDans } from "@/lib/fileAppel";
 import { aAppelerDans, appelable, garderSerie, lireSerie, type Reponse, type Serie } from "@/lib/serieAppels";
+import { aWhatsApp, motsPour } from "@/lib/motsWhatsApp";
 import { useSortie } from "@/lib/sortie";
 import { majTel, useRetour, useTel } from "@/lib/telephone";
 
@@ -137,6 +138,15 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
   };
   const apresQuand = () => avancer(dernier.current);
 
+  const mot = lead && aWhatsApp(lead.phone) ? motsPour(lead).find((m) => m.k === "injoignable") : undefined;
+  // Il écrit dans WhatsApp : le client suivant est prêt, mais l'appel attend son retour.
+  const ecrire = () => {
+    if (!lead) return;
+    if (note.trim()) void ajouterNote(lead, note.trim(), email);
+    void noterResultat(lead, "pasrep", email);
+    // Après le toucher : le lien WhatsApp doit encore être là quand le téléphone l'ouvre.
+    setTimeout(() => avancer("pasrep", true), 0);
+  };
   const n = serie?.ids.length ?? 0;
   const faits = Object.values(serie?.rep ?? {});
   const combien = (r: Reponse) => faits.filter((x) => x === r).length;
@@ -217,6 +227,12 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
                       </button>
                     ))}
                   </div>
+                  {/* Pas répondu et un mot sur WhatsApp, en un seul geste, comme après un appel normal. */}
+                  {mot && (
+                    <div className="tel-serie-mot">
+                      <LigneMot lead={lead} email={email} mot={{ ...mot, titre: "Pas répondu, je lui écris", aide: "WhatsApp : « Quand pouvons-nous vous rappeler ? »" }} onClick={ecrire} />
+                    </div>
+                  )}
                   <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Une note, si besoin" aria-label="Une note, si besoin" />
                 </section>
               ) : null}

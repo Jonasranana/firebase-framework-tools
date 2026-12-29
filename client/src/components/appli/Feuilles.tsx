@@ -259,7 +259,7 @@ const ICONES: Record<CleMot, [LucideIcon, string]> = {
   visite: [CalendarCheck, "#0284c7"],
   appel: [AlarmClock, "#ea580c"],
 };
-const LigneMot = ({ lead, email, mot, onClick }: { lead: Lead; email: string; mot: Mot; onClick?: () => void }) => {
+export const LigneMot = ({ lead, email, mot, onClick }: { lead: Lead; email: string; mot: Mot; onClick?: () => void }) => {
   const fermer = useFermerFeuille();
   const [I, hex] = ICONES[mot.k];
   return (
