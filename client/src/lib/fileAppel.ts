@@ -98,11 +98,12 @@ export const rappelDu = (l: Lead, now = Date.now()) => /^(auj|retard)$/.test(qua
 
 // Depuis combien de temps l'étiquette est posée.
 const depuis = (l: Lead, now: number) => now - (ms(l.statusChangedAt) || ms(l.updatedAt) || ms(l.createdAt));
-const stop = (l: Lead) => STOP.test(sans((l.notes ?? []).filter((n) => n.kind === "note").map((n) => n.text).join(" \n ")));
+/** Une note de l'équipe dit de ne plus l'appeler. */
+export const neVeutPlus = (l: Lead) => STOP.test(sans((l.notes ?? []).filter((n) => n.kind === "note").map((n) => n.text).join(" \n ")));
 
 /** Demande que personne n'a encore appelée. */
 const pasAppele = (l: Lead) => l.status === "nouveau_lead" || (l.group === "nouveaux" && (l.status === "a_appeler" || l.status === "vide"));
-const estNouveau = (l: Lead, now: number) => pasAppele(l) && now - ms(l.createdAt) < 21 * J && !stop(l);
+const estNouveau = (l: Lead, now: number) => pasAppele(l) && now - ms(l.createdAt) < 21 * J && !neVeutPlus(l);
 
 /**
  * Les nouveaux leads, dans l'ordre où les appeler : l'heure choisie par le client vient de sonner, puis les plus
@@ -112,7 +113,7 @@ export function nouveauxLeads(tous: Lead[], now: number): Appel[] {
   const rang = (a: Appel) => (a.quand === "retard" ? 0 : a.quand === "libre" ? 1 : 2);
   return tous
     // Dans « Nouveaux leads », même après 21 jours : personne ne l'a appelé.
-    .filter((l) => !l.deletedAt && !estPerdu(l) && (l.group === "nouveaux" ? pasAppele(l) && !stop(l) : estNouveau(l, now)))
+    .filter((l) => !l.deletedAt && !estPerdu(l) && (l.group === "nouveaux" ? pasAppele(l) && !neVeutPlus(l) : estNouveau(l, now)))
     .map((l) => ({ ...quandAppeler(l, now), neuf: true }))
     .sort((a, b) => rang(a) - rang(b) || (rang(a) === 1 ? b.l.createdAt.localeCompare(a.l.createdAt) : (a.ymd + (a.heure || "99")).localeCompare(b.ymd + (b.heure || "99"))));
 }
@@ -150,7 +151,7 @@ export function fileAppel(tous: Lead[], now: number, qui = ""): FileAppel {
     else if (PROPAL.test(t) && !/praimy|faire/.test(t)) rang = d > 3 * J && d < 30 * J ? 2 : 0;
     else if (DEMANDE.test(t)) rang = 1;
     else if (neuf || l.status === "a_appeler") rang = 3;
-    if (rang && l.phone && !stop(l)) ensuite.push({ ...a, rang, note: noteLead(l)?.n ?? 0 });
+    if (rang && l.phone && !neVeutPlus(l)) ensuite.push({ ...a, rang, note: noteLead(l)?.n ?? 0 });
   }
   const heure = (a: Appel) => a.ymd + (a.heure || "99:99");
   maintenant.sort((a, b) => a.rang - b.rang || (a.rang === 1 || a.rang === 3 ? b.l.createdAt.localeCompare(a.l.createdAt) : a.rang === 2 ? heure(b).localeCompare(heure(a)) : heure(a).localeCompare(heure(b))));

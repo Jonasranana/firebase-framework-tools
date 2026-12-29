@@ -59,10 +59,12 @@ type Etat = {
   /** Combien d'écrans avant celui-ci : la flèche « retour » s'affiche dès qu'il y en a un. */
   recul: number;
   feuille: FeuilleTel | null;
+  /** « Appeler à la suite » : on choisit le groupe, puis l'écran des appels. */
+  serie: "" | "choisir" | "ouverte";
   /** Petit message en bas de l'écran, avec « Annuler » si on peut revenir en arrière. */
   message: { t: string; annuler?: () => void } | null;
 };
-let etat: Etat = { onglet: "liste", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", recul: 0, feuille: null, message: null };
+let etat: Etat = { onglet: "liste", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", recul: 0, serie: "", feuille: null, message: null };
 const abonnes = new Set<() => void>();
 export const majTel = (p: Partial<Etat>) => {
   if ((Object.keys(p) as (keyof Etat)[]).every((k) => etat[k] === p[k])) return;

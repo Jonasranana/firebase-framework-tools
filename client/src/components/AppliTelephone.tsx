@@ -1,12 +1,14 @@
 import { tableauxEnFiches } from "@/lib/tableauxTel";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AlarmClock, ChevronLeft, ClipboardCheck, MessageSquarePlus, UserPlus } from "lucide-react";
+import { AlarmClock, ChevronLeft, ClipboardCheck, MessageSquarePlus, PhoneForwarded, UserPlus } from "lucide-react";
 import "@/crm-telephone.css";
 import AppelTel from "@/components/AppelTel";
+import { lireSerie } from "@/lib/serieAppels";
 import BarreTel, { type EcranTel } from "@/components/appli/Barre";
 import { PlaceBarre } from "@/components/BarrePage";
 import FeuilleBas from "@/components/FeuilleBas";
 import FeuillesTel from "@/components/appli/Feuilles";
+import SerieTel, { ouvrirSerie } from "@/components/appli/Serie";
 import { Attente, Ecran } from "@/components/appli/Ecran";
 import MenuTel from "@/components/appli/Menu";
 import NotifsTel from "@/components/appli/Notifs";
@@ -254,6 +256,7 @@ export default function AppliTelephone({
             onCommentaire={() => setAction("commentaire")}
             onRappel={() => setAction("rappel")}
             onFormulaire={() => (setAction(""), aller("terrain"))}
+            onSerie={() => (setAction(""), ouvrirSerie())}
           />
         </FeuilleBas>
       )}
@@ -266,14 +269,17 @@ export default function AppliTelephone({
         <RetourTel key={i} />
       ))}
       <FeuillesTel email={email} />
+      <SerieTel email={email} />
       <AppelTel onMessage={dire} />
       <MessageTel />
     </div>
   );
 }
 
-function Ajouts({ onClient, onCommentaire, onRappel, onFormulaire }: { onClient: () => void; onCommentaire: () => void; onRappel: () => void; onFormulaire: () => void }) {
+function Ajouts({ onClient, onCommentaire, onRappel, onFormulaire, onSerie }: { onClient: () => void; onCommentaire: () => void; onRappel: () => void; onFormulaire: () => void; onSerie: () => void }) {
+  const enCours = lireSerie();
   return (
+    <>
     <div className="tel-choix">
       {(
         [
@@ -291,6 +297,10 @@ function Ajouts({ onClient, onCommentaire, onRappel, onFormulaire }: { onClient:
         </button>
       ))}
     </div>
+    <button type="button" data-serie-ouvrir="" onClick={onSerie} className="tel-gros vert" style={{ marginTop: 12 }}>
+      <PhoneForwarded size={21} strokeWidth={2.3} /> {enCours ? `Reprendre les appels (${enCours.i + 1} sur ${enCours.ids.length})` : "Appeler à la suite"}
+    </button>
+    </>
   );
 }
 
