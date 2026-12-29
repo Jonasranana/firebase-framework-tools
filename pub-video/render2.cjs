@@ -13,6 +13,7 @@ const path = require('path'); const fs = require('fs');
     await p.goto('file://' + path.join(__dirname, (process.env.PAGE||'index2.html')) + '?f=' + f + '&ver=' + process.env.VER);
     await p.evaluate(() => window.ready);
     for (let i = w; i < NF; i += WORKERS) {
+      if (i < (process.env.DE || 0) || i > (process.env.A || 1e9)) continue; // DE et A : refaire seulement ces images
       await p.evaluate(t => window.seek(t), i / FPS);
       await p.screenshot({ path: `${out}/${String(i).padStart(4, '0')}.png` });
     }
