@@ -1817,3 +1817,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Limite : seulement les pages qui ne s'affichent plus, pas un bouton qui ne répond pas ni une appli iPhone qui se ferme.
 - Vérifié : tsc 0 erreur, 90 tests, build OK ; page plantée exprès sur téléphone et ordinateur (alerte partie une seule fois, gardée si le serveur ne répond pas puis envoyée) ; mail à 320 et 390 px ; gestes ; Pac Pac Tableau (vert 5) et Liste (vert 10) à 1440 et 1920 px, aucune erreur. Non vérifié : le vrai envoi du mail, le chargement complet des fonctions serveur.
 - Statut : « Mets l'alerte en ligne » de Jonas du 29/12, PR 619, version `cd681c3`, déploiement n° 738 réussi (90 tests, `signalerPanne` créée), site contrôlé avec l'accès démo. Reste à voir en vrai : la première alerte par mail (serveur injoignable depuis la session).
+
+### 2026-12-29 — Poses terminées marquées « Installé » (go de Jonas)
+
+- Praimy donne 7 poses réalisées (novembre et décembre 2026), les mêmes que le Suivi des poses. Script ponctuel retiré, nombres seulement. **6 fiches de Pac Pac marquées « Installé »** (`pipeline`, vraie `datePose` lue chez Praimy, `suiviPraimy` + « installe »), étiquette et groupe inchangés, relu 6 sur 6. Sauvegarde `crm_rangement/2026-12-29-poses`. **La 7e n'a pas de fiche dans Pac Pac** : rien créé, à voir avec Jonas.
+- Demande d'avis Google automatique : aucune ne part pour ces 6 fiches en l'état (5 poses d'avant le 28/11, la 6e sans e-mail).
+- Défaut trouvé, corrigé sur la branche, pas en ligne : le code ne connaissait pas le mot de Praimy pour une pose faite (`installe` / `pose_realisee`). Le bouton « Mettre à jour » de la page PRAIMY remettrait ces fiches à « PRAIMY », et la colonne Étape n'avançait pas. Corrigé dans la synchro Praimy du serveur (`mapToPipeline`) et `scripts/sync-praimy-etapes.mjs`.
+- Vérifié : 90 tests (la synchro Praimy n'a pas de test à elle). Client non modifié. Statut : correction en attente du go de Jonas.
