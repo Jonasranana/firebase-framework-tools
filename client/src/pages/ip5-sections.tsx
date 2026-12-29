@@ -1,4 +1,5 @@
 import { ANNEE_AIDES } from "@/lib/anneeAides";
+import { IDF_DEPTS, seuils } from "@/lib/plafonds";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pubOrigine } from "@/lib/pubOrigine";
 import { accordPub, signalerMeta } from "@/lib/accordPub";
@@ -363,31 +364,8 @@ const AnimatedEuros = ({ value }: { value: number }) => {
   return <>{shown.toLocaleString("fr-FR")} € / an</>;
 };
 
-// Barème MaPrimeRénov' — plafonds de ressources 2026 (revenu fiscal de
-// référence, avis d'imposition). Plafonds "très modeste (bleu)" /
-// "modeste (jaune)" / "intermédiaire (violet)" par taille de foyer (1 à 5
-// personnes) ; au-delà du dernier plafond : profil aisé (rose).
-// Pour "5+" on applique la ligne 5 (prudent : le barème officiel ajoute
-// +7 116/+8 663/+12 257 € par personne supplémentaire en IdF, et
-// +5 151/+6 598/+9 357 € hors IdF — confirmé lors de l'appel).
-const MPR_PLAFONDS = {
-  idf: [
-    [24031, 29253, 40851],
-    [35270, 42933, 60051],
-    [42357, 51564, 71846],
-    [49455, 60208, 84562],
-    [56580, 68877, 96817],
-  ],
-  province: [
-    [17363, 22259, 31185],
-    [25393, 32553, 45842],
-    [30540, 39148, 55196],
-    [35676, 45735, 64550],
-    [40835, 52348, 73907],
-  ],
-};
-
-const IDF_PREFIXES = ["75", "77", "78", "91", "92", "93", "94", "95"];
+// Plafonds de revenus des profils bleu, jaune et violet : lib/plafonds.ts (ils changent seuls au 1er janvier).
+// Pour « 5+ », la ligne 5 personnes (prudent : le barème officiel ajoute un montant par personne en plus).
 
 // Zones climatiques officielles (H1 par défaut) : servent au barème du
 // résultat de simulation ci-dessous.
@@ -604,9 +582,8 @@ const euros = (n: number) => `${n.toLocaleString("fr-FR")} €`;
 // Les 4 profils MaPrimeRénov', avec les tranches adaptées au département
 // (Île-de-France ou province) et à la taille du foyer déjà renseignés.
 function getIncomeBrackets(department: string, householdSize: string) {
-  const isIdf = IDF_PREFIXES.includes(department.slice(0, 2));
-  const sizeIndex = Math.min(parseInt(householdSize, 10) || 1, 5) - 1;
-  const [t1, t2, t3] = MPR_PLAFONDS[isIdf ? "idf" : "province"][sizeIndex];
+  const foyer = Math.min(parseInt(householdSize, 10) || 1, 5);
+  const [t1, t2, t3] = seuils(IDF_DEPTS.includes(department.slice(0, 2)) ? "idf" : "hors", foyer);
   return [
     { value: "Très modeste (bleu)", profile: "Bleu", dot: "bg-blue-600", range: `Moins de ${euros(t1)}` },
     { value: "Modeste (jaune)", profile: "Jaune", dot: "bg-yellow-400", range: `De ${euros(t1)} à ${euros(t2)}` },

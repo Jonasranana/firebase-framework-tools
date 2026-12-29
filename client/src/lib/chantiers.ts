@@ -49,6 +49,18 @@ export function baremeOf(l: Lead): Bareme {
   else if (!l.fields.datePose && !/^(Installé|Pose programmée)$/.test(String(l.fields.pipeline ?? "")) && !/propal_signee|installe/.test(String(l.fields.suiviPraimy ?? ""))) return "2027";
   return baremeALaDate(jourParis(l.createdAt));
 }
+// Jour où le client s'est engagé (AAAA-MM-JJ), qui fixe ses plafonds de revenus ; vide s'il n'a pas encore signé.
+export function jourEngagement(l: Lead): string {
+  if (l.fields.dateSignature) return String(l.fields.dateSignature).slice(0, 10);
+  if (l.fields.mprRecue === "oui" || l.fields.dateDepotMpr || /mpr_completee/.test(String(l.fields.suiviPraimy ?? ""))) return "2026-12-31"; // dossier MaPrimeRénov' de 2026
+  if (isSigne(l)) {
+    // Étiquettes « Signé en août… décembre » : toutes de 2026 ; sinon, le jour où l'étiquette a été posée.
+    if (/^(ao[uû]t|septembre|octobre|novembre|d[ée]cembre)/i.test(moisSigne(l))) return "2026-12-31";
+    if (l.statusChangedAt) return jourParis(l.statusChangedAt);
+  }
+  const lance = l.fields.datePose || /^(Installé|Pose programmée)$/.test(String(l.fields.pipeline ?? "")) || /propal_signee|installe/.test(String(l.fields.suiviPraimy ?? ""));
+  return isSigne(l) || lance ? jourParis(l.createdAt) : "";
+}
 const PROFIL_SIMU: Record<string, Profil> = { bleu: "Bleu", jaune: "Jaune", classique: "Violet", violet: "Violet", rose: "Rose" };
 function cee2027(l: Lead): number | null {
   const reel = num(l.fields.primeCee);

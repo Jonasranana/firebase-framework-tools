@@ -24,12 +24,13 @@ const JETON_OK = /^[A-Za-z0-9]{24}$/;
 const MAX_OCTETS = 8 * 1024 * 1024;
 const TYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "image/webp": "webp" };
 
-// Plafonds de ressources MaPrimeRénov' / Anah 2026 (revenu fiscal de référence) :
-// [Bleu, Jaune, Violet] pour 1 à 5 personnes ; au-delà de 5, + par personne.
-// Même table que client/src/lib/crmColumns.ts et le simulateur du site.
-const SEUILS = {
-  idf: { base: [[24031, 29253, 40851], [35270, 42933, 60051], [42357, 51564, 71846], [49455, 60208, 84562], [56580, 68877, 96817]], plus: [7116, 8663, 12257] },
-  prov: { base: [[17363, 22259, 31185], [25393, 32553, 45842], [30540, 39148, 55196], [35676, 45735, 64550], [40835, 52348, 73907]], plus: [5151, 6598, 9357] },
+// Plafonds de revenus (revenu fiscal de référence) : [Bleu, Jaune, Violet] pour 1 à 5 personnes ; au-delà de 5, + par
+// personne. Une table par année, copie exacte de client/src/lib/plafonds.json ; elle change seule au 1er janvier (Paris).
+const PLAFONDS = require("./plafonds.json");
+const seuilsDe = (quand) => {
+  const annee = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", year: "numeric" }).format(quand);
+  const annees = Object.keys(PLAFONDS).sort();
+  return PLAFONDS[annees.filter((a) => a <= annee).pop() ?? annees[0]];
 };
 const IDF = ["75", "77", "78", "91", "92", "93", "94", "95"];
 const PROFILS = {
@@ -45,11 +46,11 @@ const departementDe = (cp) => {
   return /^\d{2}/.test(s) ? s.slice(0, 2) : "";
 };
 
-function profilDe({ rfr, foyer, departement }) {
+function profilDe({ rfr, foyer, departement }, quand = new Date()) {
   const r = Number(rfr);
   const n = Math.round(Number(foyer));
   if (!(r >= 0) || !(n >= 1) || !departement) return null;
-  const t = SEUILS[IDF.includes(departement) ? "idf" : "prov"];
+  const t = seuilsDe(quand)[IDF.includes(departement) ? "idf" : "hors"];
   const ligne = t.base[Math.min(n, 5) - 1].map((v, i) => v + Math.max(0, n - 5) * t.plus[i]);
   const cle = r <= ligne[0] ? "bleu" : r <= ligne[1] ? "jaune" : r <= ligne[2] ? "violet" : "rose";
   return { cle, ...PROFILS[cle] };
