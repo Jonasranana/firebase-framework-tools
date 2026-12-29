@@ -1800,3 +1800,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Rangement** : deux règles actives dans `crm_automations` : « Attente docs » → « Docs demandés » (sauf dossiers plus avancés), « Propal envoyée » → « Propal Envoyé » (sauf installation). 5 + 4 fiches rangées le 29/12 par un script ponctuel, retiré, relu 9 sur 9, étiquettes inchangées, sauvegarde `crm_rangement/2026-12-29-dossiers` ; les 2 de « Pas éligibles » restent ; règles essayées avec une fausse base : 9 cas sur 9.
 - Vérifié (fiches fictives) : tsc 0 erreur, 85 tests, build OK ; après-appel et série sur 412, 390 et 360 px, page Gmail, documents, gestes ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Mets en ligne et range les 9 dossiers » de Jonas du 29/12, PR 617, version `930f71d`, déploiement n° 736 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-29 — Page « Appels » : le bilan des appels (préparé, pas en ligne)
+
+- Demande de Jonas. Nouvelle page `appels` (`client/src/pages/BilanAppels.tsx`), rubrique « Chiffres », ordinateur et appli, réservée à la direction (`STATS_VIEWERS`, comme « Équipe & leads ») ; cachée dans la démo. Aujourd'hui, hier, 7 et 30 jours : appels, combien ont répondu, intéressés ; une carte par personne ; appels par jour ; liste des intéressés (un clic ouvre la fiche).
+- Calcul : `client/src/lib/bilanAppels.ts`, lecture seule dans l'historique des fiches. **Un appel = une réponse notée** (étiquette changée par une personne, ou ligne « 📞 Appel »). Pas comptés : changements en masse (« Groupe → », « Statut → »), automatismes, groupe Test, corbeille ; deux réponses à moins de 10 minutes pour le même client = un appel, la dernière compte.
+- Comptage en lecture seule sur les vraies fiches (script ponctuel retiré, nombres seulement) : 93 appels notés en 30 jours, dont 52 par le compte contact@, partagé : affiché « Compte contact@ », on ne sait pas qui appelle.
+- Vérifié (fiches fictives) : tsc 0 erreur, 85 tests, 20 cas de calcul ; page à 412, 360 sombre, 390 grand texte, 820, 1440 et 1920 px, fermée pour Mebarek ; gestes, 18 pages sans débordement ; Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.

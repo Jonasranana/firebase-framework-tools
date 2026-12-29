@@ -148,7 +148,9 @@ export default function BilanAppels() {
               <ul className="mt-1 divide-y divide-gray-100" data-bilan-interesses="">
                 {interesses.slice(0, 30).map((a) => (
                   <li key={a.lead.id} className="flex items-center justify-between gap-3 py-2">
-                    <NomClient id={a.lead.id} nom={a.lead.name} className="text-[14.5px] font-semibold text-gray-900" bulle={false} />
+                    <div className="min-w-0">
+                      <NomClient id={a.lead.id} nom={a.lead.name} className="text-[14.5px] font-semibold text-gray-900" bulle={false} />
+                    </div>
                     <span className="shrink-0 text-[12.5px] text-gray-500">
                       {nomDe(a.par)}, {jours.length > 1 ? `${jourDe(a.jour)} à ` : ""}
                       {heure(a.at)}
