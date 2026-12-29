@@ -15,7 +15,12 @@ export type PageAPart<P> = ComponentType<P> & { preparer: () => Promise<Module<u
 export function pageAPart<P = Record<string, never>>(charger: () => Promise<Module<ComponentType<P>>>): PageAPart<P> {
   type M = Module<ComponentType<P>>;
   let module: M | undefined;
-  const preparer = async () => (module ??= await charger());
+  const preparer = async () => {
+    module ??= await charger();
+    // Nouvelle version en ligne : la page se recharge (main.tsx), on garde l'écran d'attente jusque-là.
+    if (!module && preparation.recharge) await new Promise(() => {});
+    return module;
+  };
   // Déjà chargée : la réponse est immédiate, React l'affiche sans passer par l'écran d'attente.
   // Échec (réseau coupé) : « Réessayer » repart d'une page neuve, React garde sinon l'échec en mémoire.
   const creer = () =>

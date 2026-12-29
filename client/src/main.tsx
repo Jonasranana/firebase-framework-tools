@@ -24,6 +24,7 @@ window.addEventListener("vite:preloadError", (event) => {
   } catch {
     /* stockage indisponible : on recharge quand même */
   }
+  preparation.recharge = true;
   event.preventDefault();
   window.location.reload();
 });

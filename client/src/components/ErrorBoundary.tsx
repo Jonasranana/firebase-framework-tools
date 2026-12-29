@@ -1,4 +1,5 @@
 import React, { Component, type ErrorInfo, type ReactNode } from "react";
+import { preparation } from "@/lib/preparation";
 
 interface Props {
   children: ReactNode;
@@ -24,6 +25,8 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    // Nouvelle version en ligne : la page est en train de se recharger, il n'y a pas de panne.
+    if (preparation.recharge) return;
     console.error("ErrorBoundary caught an error:", error, errorInfo);
     // CRM : Jonas est prévenu tout seul (lib/pannes.ts).
     if (window.location.pathname.startsWith("/admin"))
@@ -41,6 +44,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
+      if (preparation.recharge) return null;
       if (this.props.fallback) return this.props.fallback;
       if (this.props.page)
         return (

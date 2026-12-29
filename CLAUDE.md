@@ -8,6 +8,8 @@
 - **Mise en page : tout l'écran, sans surcharge** (demande de Jonas du 15/12, pour le CRM et le site) : sur ordinateur, chaque page utilise toute la largeur de l'écran (pas de colonne étroite `max-w-3xl … mx-auto` pour une page entière), avec seulement l'essentiel à l'écran : retirer ce qui ne sert pas. Sur téléphone, mise en page pensée pour le mobile. Vérifier les deux (ordinateur 1440 et 1920 px, iPhone) avant chaque mise en ligne.
 - **Couleurs du CRM** (demande de Jonas du 11/12, pour tout le CRM) : le CRM reste surtout en bleu (`#1f4b7f`). Les boutons importants, qui doivent se voir (ajouter, ouvrir, action principale demandée par Jonas), sont en **orange** : `bg-[#f97316] hover:bg-[#ea580c] text-white`. Pas d'orange pour le reste. **Exception (27/12) : l'appli du téléphone et de la tablette est toute en bleu**, `client/src/crm-telephone.css` y passe ces boutons en bleu tout seul.
 
+- **Rappels** (demande de Jonas du 29/12) : il les donne à Muse, son assistant dans WhatsApp. Quand il y a quelque chose à ne pas oublier, lui écrire un texte prêt à copier pour Muse (date, heure, quoi faire). Claude peut garder ses propres rappels en plus.
+
 ## Journal de reprise Codex et Claude
 
 À chaque mise à jour, ajouter une entrée datée ici avec les fichiers modifiés, les vérifications et le statut de mise en ligne.
@@ -1825,13 +1827,20 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Défaut trouvé et corrigé : le code ne connaissait pas le mot de Praimy pour une pose faite (`installe` / `pose_realisee`). Le bouton « Mettre à jour » de la page PRAIMY aurait remis ces fiches à « PRAIMY », et la colonne Étape n'avançait pas. Corrigé dans la synchro Praimy du serveur (`mapToPipeline`) et `scripts/sync-praimy-etapes.mjs`.
 - Vérifié : 90 tests (la synchro Praimy n'a pas de test à elle). Client non modifié. Statut : « Mets la correction » de Jonas du 29/12, PR 620, version `5b2282c`, déploiement n° 739 réussi, site contrôlé avec l'accès démo ; la synchro elle-même n'a pas été rejouée.
 - Tâches programmées (`sync-praimy-etapes`, `purge-crm-trash`, `check-crm-integrity`) : leurs journaux n'écrivent plus que des nombres, **règle pour tout nouveau script**. Go de Jonas du 29/12, PR 621, version `b9c6521`, déploiement n° 740 réussi, site contrôlé avec l'accès démo. Anciens journaux concernés effacés avec son accord, relus un par un.
-- Même changement pour `scripts/copie-fichiers-drive.mjs` et `scripts/import-monday-archive.mjs` : branche seulement, en attente du go de Jonas.
+- Même changement pour `scripts/copie-fichiers-drive.mjs` et `scripts/import-monday-archive.mjs` : en ligne avec la PR 622 (go de Jonas du 29/12).
 
 ### 2026-12-29 — Appli : la loupe cherche dans tous les groupes et dit où est le client
 
 - Demande de Jonas. `components/appli/Chercher.tsx` : tous les clients trouvés (300 au plus, avant 25), leur nombre, et **le groupe écrit au-dessus de chaque nom** (`lieu` de `LigneTel`, `ouEst` dans `lib/ficheClient.ts` ; tableau ajouté : « Appels robot · Bons »). La liste des groupes, qui faisait croire à une recherche par groupe, est retirée de la loupe : elle s'ouvre en touchant le nom du groupe en haut de Clients, avec le choix Tous / Mebarek / Carole / Alexis (`Groupes.tsx`). Téléphone et tablette seulement ; la recherche de l'ordinateur montrait déjà le groupe.
 - Vérifié (fiches fictives) : tsc 0 erreur, 90 tests ; 412, 360 sombre, 390 grand texte et iPad, rien ne déborde ; gestes de l'appli ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Mets les deux en ligne » de Jonas du 29/12, PR 622, version `dac7926`, déploiement n° 741 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-29 — Le projet travaille maintenant dans le dépôt privé `ip5-energie`
+
+- « Bascule maintenant » de Jonas. **Tout se fait dans `Jonasranana/ip5-energie`** : branches, fusions, mises en ligne, tâches programmées (sauvegarde, étapes Praimy, corbeille, copies Drive), Dossier RGE et chiffres Meta. Une fusion dans l'ancien dépôt `firebase-framework-tools` ne met plus rien en ligne.
+- Arrêtés dans l'ancien dépôt (désactivés, rien d'effacé) : `deploy-hosting`, `sauvegarde-crm`, `sync-praimy-etapes`, `purge-crm-trash`, `copie-drive`, `copie-fichiers-drive`. **Y restent pour l'instant** : l'application iPhone (`ios-crm.yml`, à ne pas lancer dans le dépôt privé : trop cher) et l'actualité du jour (`publier-actu.yml`).
+- Minutes GitHub limitées dans le dépôt privé (environ 2 000 par mois) : pas de workflow programmé inutile.
+- Vérifié : mise en ligne lancée depuis le dépôt privé (90 tests, réussie), site et CRM contrôlés avec l'accès démo ; essais à blanc réussis pour la sauvegarde, Praimy et la corbeille. À vérifier : le premier passage de nuit, dont les copies Drive.
 
 ### 2026-12-29 — Appli : menu en haut à gauche, flèche « retour » seulement dans ce qu'on ouvre (préparé, pas en ligne)
 
@@ -1847,6 +1856,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Chiffres : arrêté du 17/12/2026 (JO du 27/12), devis signés à partir du 1er janvier 2027. Lus sur deux sites qui donnent exactement les mêmes 36 montants (France Épargne, Les Tutos de l'Immo) ; texte officiel non lisible d'ici.
 - Vérifié : tsc 0 erreur, build OK, 92 tests (2 nouveaux, `plafonds.test.js`, ajouté avant le déploiement) ; horloge au 31/12 à 23 h 58 puis au 1/1 à 0 h 02 : simulateur /pac (Gironde, Paris) et page Barème (ordinateur, téléphone) ; 7 cas de clients ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
 - Statut : branche `claude/plafonds-2027`, en attente du go de Jonas.
+
+### 2026-12-29 — Dossier RGE : dossier Qualit'EnR payé, demande de code APE reçue par l'INSEE
+
+- Lu dans contact@ (lecture seule) : Qualit'EnR a envoyé la facture acquittée des frais d'instruction, la décision viendra plus tard ; l'INSEE a accusé réception de la demande de changement de code APE (jusqu'à 20 jours). Aucune pièce à déposer dans Pac Pac.
 
 ### 2026-12-29 — Appli : note du lead dans la fiche client
 
@@ -1868,3 +1881,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Aussi : couleurs des étiquettes des Archives comme ailleurs (`couleurTel`), flèche des onglets de BETS qui passait à la ligne.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; Clients, Planning (3 onglets), recherche, PRAIMY, BETS, Parrainage, Archives à 390 px, une partie aussi en sombre 360 px, grand texte et iPad ; étiquette, appel, fiche et retours ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone, Poses avec des dossiers dedans (même carte).
 - Statut : branche `claude/carte-compacte`, en attente du go de Jonas.
+
+### 2026-12-29 — CRM : fausse alerte « page en panne » pendant une mise en ligne (préparé, pas en ligne)
+
+- Première vraie alerte par mail (page Clients, compte contact@, téléphone, 16 h) : la page était ouverte depuis avant les mises en ligne de l'après-midi. Un morceau de code avait changé de nom, `main.tsx` rechargeait bien la page, mais React affichait la panne en attendant.
+- `preparation.recharge` (`lib/preparation.ts`), posé par `main.tsx` : pendant ce rechargement, `pageAPart.ts` garde l'écran d'attente, et `ErrorBoundary.tsx` n'affiche ni ne signale rien. Les vraies pannes sont toujours signalées.
+- Vérifié : panne reproduite avec l'ancienne version (réseau lent simulé), disparue avec la correction, page rouverte toute seule dans les deux cas ; tsc 0 erreur, build OK, 90 tests. Pac Pac à vérifier avant la mise en ligne.
+- Statut : branche seulement, en attente du go de Jonas.
