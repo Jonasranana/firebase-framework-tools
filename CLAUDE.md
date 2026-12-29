@@ -8,6 +8,8 @@
 - **Mise en page : tout l'écran, sans surcharge** (demande de Jonas du 15/12, pour le CRM et le site) : sur ordinateur, chaque page utilise toute la largeur de l'écran (pas de colonne étroite `max-w-3xl … mx-auto` pour une page entière), avec seulement l'essentiel à l'écran : retirer ce qui ne sert pas. Sur téléphone, mise en page pensée pour le mobile. Vérifier les deux (ordinateur 1440 et 1920 px, iPhone) avant chaque mise en ligne.
 - **Couleurs du CRM** (demande de Jonas du 11/12, pour tout le CRM) : le CRM reste surtout en bleu (`#1f4b7f`). Les boutons importants, qui doivent se voir (ajouter, ouvrir, action principale demandée par Jonas), sont en **orange** : `bg-[#f97316] hover:bg-[#ea580c] text-white`. Pas d'orange pour le reste. **Exception (27/12) : l'appli du téléphone et de la tablette est toute en bleu**, `client/src/crm-telephone.css` y passe ces boutons en bleu tout seul.
 
+- **Rappels** (demande de Jonas du 29/12) : il les donne à Muse, son assistant dans WhatsApp. Quand il y a quelque chose à ne pas oublier, lui écrire un texte prêt à copier pour Muse (date, heure, quoi faire). Claude peut garder ses propres rappels en plus.
+
 ## Journal de reprise Codex et Claude
 
 À chaque mise à jour, ajouter une entrée datée ici avec les fichiers modifiés, les vérifications et le statut de mise en ligne.
