@@ -84,7 +84,7 @@ export default function PapiersAppli({ docs, manque, requis, envois, erreur, dem
       })}
 
       {envois.map((u) => (
-        <div key={u.key} className="tel-envoi" role="status">
+        <div key={u.key} className="tel-transfert" role="status">
           <span>{u.name}</span>
           {u.error ? (
             <button type="button" onClick={() => onOublier(u.key)}>

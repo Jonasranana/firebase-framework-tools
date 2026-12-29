@@ -8,7 +8,7 @@ import { useRetour } from "@/lib/telephone";
 const Fermer = createContext<() => void>(() => {});
 export const useFermerFeuille = () => useContext(Fermer);
 
-export default function FeuilleBas({ titre, sousTitre, sansTitre, haute, onFermer, children }: { titre: string; sousTitre?: string; /** Titre lu par les lecteurs d'écran seulement. */ sansTitre?: boolean; haute?: boolean; onFermer: () => void; children: ReactNode }) {
+export default function FeuilleBas({ titre, logo, sousTitre, sansTitre, haute, onFermer, children }: { titre: string; /** Logo devant le titre (WhatsApp). */ logo?: ReactNode; sousTitre?: string; /** Titre lu par les lecteurs d'écran seulement. */ sansTitre?: boolean; haute?: boolean; onFermer: () => void; children: ReactNode }) {
   const { part, fermer } = useSortie(onFermer);
   useRetour(true, fermer);
   const feuille = useRef<HTMLDivElement>(null);
@@ -46,7 +46,7 @@ export default function FeuilleBas({ titre, sousTitre, sansTitre, haute, onFerme
         onTouchCancel={() => bouge(0)}
       >
         <span aria-hidden className="tel-poignee" />
-        {!sansTitre && <h2>{titre}</h2>}
+        {!sansTitre && <h2 className={logo ? "logo" : undefined}>{logo}{titre}</h2>}
         {sousTitre && <p>{sousTitre}</p>}
         {children}
       </div>

@@ -1099,8 +1099,8 @@ function RaisonPerteFenetre({ leads, email }: { leads: Lead[]; email: string }) 
   const [autre, setAutre] = useState("");
   const [saisieAutre, setSaisieAutre] = useState(false);
   const file = useMemo(() => aExpliquer(leads, email).filter((l) => !plusTard.includes(l.id)), [leads, email, plusTard]);
-  // Pendant des appels à la suite, on ne coupe pas : la question vient après.
-  const enSerie = useTel((e) => e.serie !== "");
+  // Pendant des appels à la suite, ou un message à écrire après l'appel, on ne coupe pas : la question vient après.
+  const enSerie = useTel((e) => e.serie !== "" || !!e.feuille);
   const l = file[0];
   if (!l || enSerie) return null;
   const choisir = async (label: string) => {

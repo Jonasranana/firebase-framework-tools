@@ -4,7 +4,7 @@ import { AlarmClock, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronRi
 import { LogoGoogle } from "@/components/AvisGoogle";
 import { PlanningChantiers } from "@/pages/pagesAPart";
 import { WhatsAppPlein } from "@/components/appli/Morceaux";
-import { LogoWhatsApp } from "@/components/appli/Logos";
+import { LogoGmail, LogoWhatsApp } from "@/components/appli/Logos";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
 import { ChoixAppel } from "@/components/AppelTel";
 import LienSuivi from "@/components/LienSuivi";
@@ -22,7 +22,7 @@ import { chauffageDe } from "@/lib/essentielClient";
 import { reponsesFacebook } from "@/lib/noteLead";
 import { ymdOf } from "@/lib/rappel";
 import { trancheInfo } from "@/lib/tranche";
-import { dire, majTel, useRetour, useTel, type FeuilleTel } from "@/lib/telephone";
+import { dire, majTel, ouvrirFeuille, useRetour, useTel, type FeuilleTel } from "@/lib/telephone";
 import { etapeOptions, findEtapeColumn } from "@/pages/DossiersBoard";
 import DocumentsPanel from "@/pages/DocumentsPanel";
 import { changerEtape, changerGroupe, modifierClient, patchLead } from "@/pages/LeadsCRM";
@@ -207,13 +207,17 @@ export const REPONSES: { r: Resultat; t: string; I: typeof ThumbsUp; hex: string
   { r: "rappeler", t: "À rappeler", I: CalendarClock, hex: "#7c3aed" },
   { r: "non", t: "Pas intéressé", I: ThumbsDown, hex: "#be123c" },
 ];
-function ApresAppel({ lead, email, onQuand }: { lead: Lead; email: string; onQuand: () => void }) {
-  const fermer = useFermerFeuille();
+function ApresAppel({ lead, email, onQuand, onEcrire }: { lead: Lead; email: string; onQuand: () => void; onEcrire: () => void }) {
+  const [fait, setFait] = useState<Resultat | null>(null);
   const [retour, setRetour] = useState<Retour | null>(null);
   const [attend, setAttend] = useState(false);
+  const choisi = useRef<Resultat>("oui");
+  // À la fin de chaque appel, on propose d'écrire au client (Jonas, 29/12).
+  const ecrire = (r: Resultat) => (setFait(r), onEcrire());
   const repondre = async (r: Resultat) => {
     if (attend) return;
-    if (r === "pasrep" || r === "non") return fermer(), void noterResultat(lead, r, email);
+    if (r === "pasrep" || r === "non") return void noterResultat(lead, r, email), ecrire(r);
+    choisi.current = r;
     setAttend(true);
     const x = await noterResultat(lead, r, email);
     setAttend(false);
@@ -221,10 +225,9 @@ function ApresAppel({ lead, email, onQuand }: { lead: Lead; email: string; onQua
     setRetour(x);
     onQuand();
   };
-  if (retour) return <QuandRappeler lead={lead} onChoisir={(m) => (fermer(), void poserRappel(lead, m, email, retour))} onSans={() => fermer()} />;
-  const mot = aWhatsApp(lead.phone) ? motsPour(lead).find((m) => m.k === "injoignable") : undefined;
+  if (fait) return <ApresMots lead={lead} r={fait} email={email} />;
+  if (retour) return <QuandRappeler lead={lead} onChoisir={(m) => (void poserRappel(lead, m, email, retour), ecrire(choisi.current))} onSans={() => ecrire(choisi.current)} />;
   return (
-    <>
     <div className="tel-choix">
       {REPONSES.map(({ r, t, I, hex }) => {
         const s = etiquetteApres(lead, r);
@@ -238,13 +241,6 @@ function ApresAppel({ lead, email, onQuand }: { lead: Lead; email: string; onQua
         );
       })}
     </div>
-    {/* Pas répondu et un mot sur WhatsApp, en un seul geste. */}
-    {mot && (
-      <div style={{ marginTop: 8 }}>
-        <LigneMot lead={lead} email={email} mot={{ ...mot, titre: "Pas répondu, je lui écris", aide: "WhatsApp : « Quand puis-je vous rappeler ? »" }} onClick={() => void noterResultat(lead, "pasrep", email)} />
-      </div>
-    )}
-    </>
   );
 }
 
@@ -259,12 +255,14 @@ const ICONES: Record<CleMot, [LucideIcon, string]> = {
   visite: [CalendarCheck, "#0284c7"],
   appel: [AlarmClock, "#ea580c"],
 };
-const LigneMot = ({ lead, email, mot, onClick }: { lead: Lead; email: string; mot: Mot; onClick?: () => void }) => {
+const LigneMot = ({ lead, email, mot, logo, onClick }: { lead: Lead; email: string; mot: Mot; /** Le logo WhatsApp au lieu de l'icône du message. */ logo?: boolean; onClick?: () => void }) => {
   const fermer = useFermerFeuille();
   const [I, hex] = ICONES[mot.k];
   return (
     <a href={lienMot(lead, mot)} target="_blank" rel="noreferrer" data-mot={mot.k} onClick={() => (onClick?.(), fermer(), void noterMot(lead, mot, email))} className="tel-rang option">
-      {mot.k === "avis" ? (
+      {logo ? (
+        <LogoWhatsApp />
+      ) : mot.k === "avis" ? (
         <i className="tel-pastille google">
           <LogoGoogle />
         </i>
@@ -281,6 +279,39 @@ const LigneMot = ({ lead, email, mot, onClick }: { lead: Lead; email: string; mo
     </a>
   );
 };
+/** À la fin d'un appel : le mot WhatsApp qui va avec la réponse, déjà écrit, ou un mail. Rien ne part tout seul. */
+export function ApresMots({ lead, r, email, onOuvrir }: { lead: Lead; r: Resultat; email: string; onOuvrir?: () => void }) {
+  const fermer = useFermerFeuille();
+  const mots = motsPour(lead);
+  const cle: CleMot[] = r === "pasrep" ? ["injoignable"] : r === "rappeler" ? ["appel"] : r === "oui" ? ["appel", "documents"] : [];
+  const mot = cle.map((k) => mots.find((m) => m.k === k)).find(Boolean);
+  const suite = (f: () => void) => () => (onOuvrir?.(), fermer(), f());
+  return (
+    <div data-apres-mots={r}>
+      {aWhatsApp(lead.phone) &&
+        (mot ? (
+          <LigneMot logo lead={lead} email={email} mot={{ ...mot, aide: "WhatsApp, déjà écrit" }} onClick={onOuvrir} />
+        ) : (
+          <button type="button" data-apres="whatsapp" onClick={suite(() => setTimeout(() => ouvrirFeuille("ecrire", lead.id), 260))} className="tel-rang option">
+            <LogoWhatsApp />
+            <span>
+              Un message WhatsApp
+              <small className="dessous">Choisir le message</small>
+            </span>
+            <ChevronRight size={19} strokeWidth={2.2} />
+          </button>
+        ))}
+      <button type="button" data-apres="mail" onClick={suite(() => ouvrirClient(lead.id, { bulle: true, mail: true }))} className="tel-rang option">
+        <LogoGmail />
+        <span>
+          Un mail
+          <small className="dessous">{lead.email ? "Avec un modèle ou votre texte" : "Son adresse est à demander"}</small>
+        </span>
+        <ChevronRight size={19} strokeWidth={2.2} />
+      </button>
+    </div>
+  );
+}
 // Le vrai fichier PDF, par le partage du téléphone (un lien WhatsApp ne peut pas joindre de fichier) : on choisit
 // WhatsApp, puis le client. Chargé d'avance : le téléphone refuse le partage s'il faut attendre après le toucher.
 // La ligne est là dès l'ouverture (elle arrivait une seconde après et poussait tout, Jonas, 28/12).
@@ -473,17 +504,17 @@ const TITRES = { etiquette: "", rappel: "Quand rappeler", dossier: "Les infos de
 export default function FeuillesTel({ email }: { email: string }) {
   const feuille = useTel((e) => e.feuille);
   const { data } = useLeads();
-  const [quand, setQuand] = useState(false);
+  const [quand, setQuand] = useState<"" | "quand" | "mots">("");
   useEffect(() => poserMoi(email), [email]);
-  useEffect(() => setQuand(false), [feuille]);
+  useEffect(() => setQuand(""), [feuille]);
   // La fiche peut quitter la liste pendant qu'on répond (corbeille, autre tableau) : on garde la dernière lue.
   const [garde, setGarde] = useState<Lead | null>(null);
   const lue = feuille ? data?.find((l) => l.id === feuille.id) ?? null : null;
   useEffect(() => setGarde(lue), [lue]);
   const lead = lue ?? (garde && garde.id === feuille?.id ? garde : null);
   if (!feuille || !lead) return null;
-  const k = feuille.k === "apres" && quand ? "rappel" : feuille.k;
-  const titre = `${TITRES[k]} ${prenomDe(lead)}${k === "groupe" ? " dans quel groupe ?" : ""}${k === "rappel" || k === "apres" ? " ?" : ""}`;
+  const k = feuille.k === "apres" && quand ? (quand === "mots" ? "ecrire" : "rappel") : feuille.k;
+  const titre = `${TITRES[k]} ${prenomDe(lead)}${k === "groupe" ? " dans quel groupe ?" : ""}${k === "rappel" || k === "apres" || quand === "mots" ? " ?" : ""}`;
   const props = { lead, email };
   if (feuille.k === "etiquette") return feuille.ancre ? <MenuEtiquette {...props} ancre={feuille.ancre} onFermer={() => majTel({ feuille: null })} /> : null;
   // Pré-visite et pose : la même feuille que dans Planning.
@@ -494,9 +525,9 @@ export default function FeuillesTel({ email }: { email: string }) {
       </Suspense>
     );
   return (
-    <FeuilleBas key={`${feuille.k}-${feuille.id}`} titre={titre} sousTitre={feuille.k === "ecrire" ? "WhatsApp s'ouvre, le mot est déjà écrit." : undefined} onFermer={() => majTel({ feuille: null })}>
+    <FeuilleBas key={`${feuille.k}-${feuille.id}`} titre={titre} logo={feuille.k === "ecrire" ? <LogoWhatsApp /> : undefined} sousTitre={feuille.k === "ecrire" ? "WhatsApp s'ouvre, le mot est déjà écrit." : undefined} onFermer={() => majTel({ feuille: null })}>
       {feuille.k === "rappel" && <Rappel {...props} />}
-      {feuille.k === "apres" && <ApresAppel {...props} onQuand={() => setQuand(true)} />}
+      {feuille.k === "apres" && <ApresAppel {...props} onQuand={() => setQuand("quand")} onEcrire={() => setQuand("mots")} />}
       {feuille.k === "dossier" && <Dossier {...props} ou={feuille.ou} />}
       {feuille.k === "documents" && <Papiers {...props} />}
       {feuille.k === "groupe" && <Ranger {...props} />}

@@ -145,7 +145,8 @@ export function motsPour(l: Lead): Mot[] {
   if ((quand === "auj" || quand === "plus") && h) dates.push(mot("appel", "Confirmer l'appel", `${jour(rappel)}${heure(h)}`, `Nous vous appelons comme convenu ${jour(rappel)}${heure(h)}.\n\nÀ bientôt,`));
 
   const premier = estInstalle(l) || led ? avis : /nrp|pas de reponse|sans reponse/.test(t) ? injoignable : /propal|proposition|devis/.test(t) ? proposition : /attente|docs?\b|papiers|manque/.test(t) ? documents : null;
-  const reste = led ? [avis, injoignable] : isSigne(l) || estInstalle(l) ? [avis, documents, injoignable] : estAccueil(l) ? [injoignable, documents, avis] : [injoignable, documents, proposition, avis];
+  // Un ancien client LED intéressé par une pompe à chaleur : ses papiers se demandent comme aux autres.
+  const reste = led ? (/^(?!.*pas ).*interess/.test(t) ? [documents, avis, injoignable] : [avis, injoignable]) : isSigne(l) || estInstalle(l) ? [avis, documents, injoignable] : estAccueil(l) ? [injoignable, documents, avis] : [injoignable, documents, proposition, avis];
   const accueil = estAccueil(l) ? [bienvenue] : [];
   if (accueil.length && !bienvenueEnvoyee(l)) dates.unshift(bienvenue);
   return [...dates, ...(premier ? [premier] : []), ...reste, ...accueil].filter((m, i, tous) => tous.findIndex((x) => x.k === m.k) === i);

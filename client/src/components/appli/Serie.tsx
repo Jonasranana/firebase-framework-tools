@@ -3,7 +3,7 @@ import { ChevronLeft, FileText, Pause, Play, SkipForward } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
 import { extraitDe, messagesDe } from "@/components/appli/Fil";
 import { ListeGroupes } from "@/components/appli/Groupes";
-import { QuandRappeler, REPONSES } from "@/components/appli/Feuilles";
+import { ApresMots, QuandRappeler, REPONSES } from "@/components/appli/Feuilles";
 import { Combine } from "@/components/appli/Morceaux";
 import { ajouterNote, noterResultat, poserRappel, type Resultat, type Retour } from "@/components/appli/actions";
 import { formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
@@ -23,6 +23,8 @@ import { majTel, useRetour, useTel } from "@/lib/telephone";
 // « Appeler ? ». Aucun site ni appli de ce type ne peut lancer l'appel sans ce geste.
 // ─────────────────────────────────────────────────────────────────────────
 const SECONDES = 4;
+/** Après un appel : le temps de voir les messages proposés. */
+const SECONDES_MOTS = 8;
 
 /** Posé une fois dans l'appli (AppliTelephone). */
 export default function SerieTel({ email }: { email: string }) {
@@ -75,6 +77,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
   const [serie, setSerie] = useState<Serie | null>(lireSerie);
   const [phase, setPhase] = useState<"compte" | "pause" | "appel" | "quand">("pause");
   const [reste, setReste] = useState(SECONDES);
+  const [avant, setAvant] = useState<{ id: string; r: Resultat } | null>(null);
   const [note, setNote] = useState("");
   const [retour, setRetour] = useState<Retour | null>(null);
   const [attend, setAttend] = useState(false);
@@ -89,7 +92,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
     if (serie && serie.i === 0 && Date.now() - serie.le < 3000) compter();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const compter = () => (setReste(SECONDES), setPhase("compte"));
+  const compter = (s = SECONDES) => (setReste(s), setPhase("compte"));
   const appeler = () => (lien.current?.click(), setPhase("appel"));
   const lancer = useRef(appeler);
   lancer.current = appeler;
@@ -120,9 +123,10 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
     garderSerie(i < s.ids.length ? s : null);
     setSerie(s);
     setNote("");
+    setAvant(r === "passe" ? null : { id: serie.ids[serie.i], r });
     setRetour(null);
     if (i >= s.ids.length || seul) return setPhase("pause");
-    compter();
+    compter(r === "passe" ? SECONDES : SECONDES_MOTS);
   };
   const repondre = async (r: Resultat) => {
     if (!lead || attend) return;
@@ -141,6 +145,14 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
   const faits = Object.values(serie?.rep ?? {});
   const combien = (r: Reponse) => faits.filter((x) => x === r).length;
   const message = lead && messagesDe(lead).at(-1);
+  const dAvant = avant && phase !== "appel" && phase !== "quand" ? parId.get(avant.id) : undefined;
+  // « Écrire à… ? » : proposé après chaque appel (Jonas, 29/12). Le toucher met la série en pause.
+  const mots = dAvant && (
+    <section className="tel-bloc" data-serie-mots="">
+      <h2>Écrire à {dAvant.name || "ce client"} ?</h2>
+      <ApresMots lead={dAvant} r={avant!.r} email={email} onOuvrir={() => setPhase("pause")} />
+    </section>
+  );
   return (
     <div data-serie={fini ? "fin" : phase} role="dialog" aria-label="Appels à la suite" className={`tel-couche ${part ? "part" : ""}`} dir="ltr">
       <header className="tel-haut">
@@ -177,6 +189,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
                   <p>Ce client n'est plus dans la liste.</p>
                 )}
               </section>
+              {mots}
               <button type="button" className="tel-gros" onClick={() => (fini ? majTel({ serie: "choisir" }) : avancer("passe", true))}>
                 {fini ? "Une autre série" : "Client suivant"}
               </button>
@@ -233,6 +246,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
                   </button>
                 </div>
               )}
+              {mots}
             </>
           )}
         </div>
