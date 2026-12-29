@@ -1832,3 +1832,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas. `components/appli/Chercher.tsx` : tous les clients trouvés (300 au plus, avant 25), leur nombre, et **le groupe écrit au-dessus de chaque nom** (`lieu` de `LigneTel`, `ouEst` dans `lib/ficheClient.ts` ; tableau ajouté : « Appels robot · Bons »). La liste des groupes, qui faisait croire à une recherche par groupe, est retirée de la loupe : elle s'ouvre en touchant le nom du groupe en haut de Clients, avec le choix Tous / Mebarek / Carole / Alexis (`Groupes.tsx`). Téléphone et tablette seulement ; la recherche de l'ordinateur montrait déjà le groupe.
 - Vérifié (fiches fictives) : tsc 0 erreur, 90 tests ; 412, 360 sombre, 390 grand texte et iPad, rien ne déborde ; gestes de l'appli ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Mets les deux en ligne » de Jonas du 29/12, PR 622, version `dac7926`, déploiement n° 741 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-29 — Le projet travaille maintenant dans le dépôt privé `ip5-energie`
+
+- « Bascule maintenant » de Jonas. **Tout se fait dans `Jonasranana/ip5-energie`** : branches, fusions, mises en ligne, tâches programmées (sauvegarde, étapes Praimy, corbeille, copies Drive), Dossier RGE et chiffres Meta. Une fusion dans l'ancien dépôt `firebase-framework-tools` ne met plus rien en ligne.
+- Arrêtés dans l'ancien dépôt (désactivés, rien d'effacé) : `deploy-hosting`, `sauvegarde-crm`, `sync-praimy-etapes`, `purge-crm-trash`, `copie-drive`, `copie-fichiers-drive`. **Y restent pour l'instant** : l'application iPhone (`ios-crm.yml`, à ne pas lancer dans le dépôt privé : trop cher) et l'actualité du jour (`publier-actu.yml`).
+- Minutes GitHub limitées dans le dépôt privé (environ 2 000 par mois) : pas de workflow programmé inutile.
+- Vérifié : mise en ligne lancée depuis le dépôt privé (90 tests, réussie), site et CRM contrôlés avec l'accès démo ; essais à blanc réussis pour la sauvegarde, Praimy et la corbeille. À vérifier : le premier passage de nuit, dont les copies Drive.
