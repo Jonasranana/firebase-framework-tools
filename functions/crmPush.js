@@ -79,7 +79,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
       const res = await getMessaging().sendEach(
         docs.map((d) => ({
           token: d.get("token"),
-          data: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000), url, tag: tag || kind },
+          data: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000), url, tag: tag || kind, kind },
           webpush: { headers: { Urgency: "high", TTL: "86400" } },
           apns: alerteApple(title, body, tag || kind, nonLues[String(d.get("email")).toLowerCase()]),
         })),
@@ -124,7 +124,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
       if (!s.exists) throw new HttpsError("failed-precondition", "Notifications non activées sur cet appareil.");
       await getMessaging().send({
         token,
-        data: { title: "🔔 Notifications activées", body: "Le CRM IP5 vous préviendra ici.", url: "/admin", tag: "test" },
+        data: { title: "🔔 Notifications activées", body: "Le CRM IP5 vous préviendra ici.", url: "/admin", tag: "test", kind: "info" },
         webpush: { headers: { Urgency: "high" } },
         apns: alerteApple("🔔 Notifications activées", "Le CRM IP5 vous préviendra ici.", "test"),
       });

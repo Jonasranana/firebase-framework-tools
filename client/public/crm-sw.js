@@ -4,6 +4,9 @@
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
+// Une image par type, à droite de la notification sur Android (mêmes dessins que la page Notifs de l'appli).
+const IMAGES = ["leads", "rappels", "messages", "tags", "planning", "info"];
+
 self.addEventListener("push", (event) => {
   let p = {};
   try {
@@ -12,13 +15,15 @@ self.addEventListener("push", (event) => {
     p = { data: { title: "CRM IP5", body: event.data ? event.data.text() : "" } };
   }
   const d = p.data || p.notification || {};
-  const title = d.title || "CRM IP5";
+  const image = IMAGES.includes(d.kind) ? `/notifs/${d.kind}.png` : "";
+  // L'image dit déjà de quoi il s'agit : l'émoji du début du titre est retiré.
+  const title = (image ? String(d.title || "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "") : d.title) || "CRM IP5";
   // Prévient les pages ouvertes du CRM (la liste « 🔔 Notifs » se met à jour tout de suite).
   self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => list.forEach((c) => c.postMessage({ type: "crm-push" })));
   event.waitUntil(
     self.registration.showNotification(title, {
       body: d.body || "",
-      icon: "/crm-app-192.png",
+      icon: image || "/crm-app-192.png",
       badge: "/crm-badge-96.png",
       tag: d.tag || undefined,
       renotify: !!d.tag,
