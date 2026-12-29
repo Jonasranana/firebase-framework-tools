@@ -292,7 +292,13 @@ function htmlAlarme({ raison, sujet, heures, dernier }) {
         <p style="margin:0; font-size:14px; line-height:20px; color:#334155;">${esc(d)}</p></td>`))}${boutonBas("https://adsmanager.facebook.com/", "Ouvrir Meta")}`,
   });
 }
+function htmlPanne({ page, prenom, appareil, heure, n, message }) {
+  return coque({
+    type: "alarme", etiquette: "Page en panne", apercu: `${page} : ${prenom}, ${heure}`,
+    corps: `${bloc(deuxLignes(`<span style="color:${ROUGE};">${esc(page)}</span>`, `Chez ${esc(prenom)}, sur ${esc(appareil)}, à ${esc(heure)}${n > 1 ? ` · ${n} fois en tout` : ""}`), "", { fond: "#fef1f0", bord: ROUGE })}${paragraphe("Cette page ne s'est pas affichée. Le reste du CRM marche toujours.")}${paragraphe("<b>Quoi faire :</b> envoie ce mail à Claude, il a ce qu'il faut pour réparer.")}${paragraphe(`Message technique : ${esc(message)}`, true)}`,
+  });
+}
 const htmlReprise = ({ dernier }) =>
   coque({ type: "lead", etiquette: "Pub : c'est reparti", apercu: "Un lead de la pub est arrivé.", corps: `${bloc(deuxLignes("Les leads reviennent", `Dernier lead : ${esc(dernier)}`))}${paragraphe("L'alarme est retirée de Pac Pac.")}` });
 
-module.exports = { htmlBrief, htmlSemaine, htmlAlarme, htmlReprise, htmlJournal, htmlRappel, htmlNrp, blocBulle, COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };
+module.exports = { htmlPanne, htmlBrief, htmlSemaine, htmlAlarme, htmlReprise, htmlJournal, htmlRappel, htmlNrp, blocBulle, COULEURS, coque, bouton, htmlLead, htmlCreneauApres, htmlDoublon, esc, LIGNE, GRIS };

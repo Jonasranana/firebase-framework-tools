@@ -241,6 +241,7 @@ export default function OutilDevis() {
           // tableaux s'affichent sans attendre, et ce que chaque page a lu la dernière fois.
           import("@/lib/crmDb").then((m) => m.crmFirestore()).catch(() => {});
           relireGarde(user.uid);
+          import("@/lib/pannes").then((m) => m.envoyerPannes()).catch(() => {}); // panne notée sans réseau
           import("@/lib/activite").then(({ demarrerActivite }) => demarrerActivite(mail)).catch(() => {});
           import("@/lib/chrono").then(({ chrono }) => {
             chrono.utilisateur(mail);

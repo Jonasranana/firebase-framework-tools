@@ -1801,10 +1801,19 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, 85 tests, build OK ; après-appel et série sur 412, 390 et 360 px, page Gmail, documents, gestes ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Mets en ligne et range les 9 dossiers » de Jonas du 29/12, PR 617, version `930f71d`, déploiement n° 736 réussi, contrôlé sur le vrai site avec l'accès démo.
 
-### 2026-12-29 — Page « Appels » : le bilan des appels (préparé, pas en ligne)
+### 2026-12-29 — Page « Appels » : le bilan des appels (en ligne)
 
 - Demande de Jonas. Nouvelle page `appels` (`client/src/pages/BilanAppels.tsx`), rubrique « Chiffres », ordinateur et appli, réservée à la direction (`STATS_VIEWERS`, comme « Équipe & leads ») ; cachée dans la démo. Aujourd'hui, hier, 7 et 30 jours : appels, combien ont répondu, intéressés ; une carte par personne ; appels par jour ; liste des intéressés (un clic ouvre la fiche).
 - Calcul : `client/src/lib/bilanAppels.ts`, lecture seule dans l'historique des fiches. **Un appel = une réponse notée** (étiquette changée par une personne, ou ligne « 📞 Appel »). Pas comptés : changements en masse (« Groupe → », « Statut → »), automatismes, groupe Test, corbeille ; deux réponses à moins de 10 minutes pour le même client = un appel, la dernière compte.
 - Comptage en lecture seule sur les vraies fiches (script ponctuel retiré, nombres seulement) : 93 appels notés en 30 jours, dont 52 par le compte contact@, partagé : affiché « Compte contact@ », on ne sait pas qui appelle.
 - Vérifié (fiches fictives) : tsc 0 erreur, 85 tests, 20 cas de calcul ; page à 412, 360 sombre, 390 grand texte, 820, 1440 et 1920 px, fermée pour Mebarek ; gestes, 18 pages sans débordement ; Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « Mets le bilan en ligne » de Jonas du 29/12, PR 618, version `20c8bd4`, déploiement n° 737 réussi. Sur le vrai site : page publiée et refusée au compte démo ; pas ouverte avec un vrai compte.
+
+### 2026-12-29 — Alerte « page en panne » (préparé, pas en ligne)
+
+- Demande de Jonas. Quand une page du CRM plante chez quelqu'un, le CRM le signale tout seul et Jonas reçoit un mail : page, personne, appareil, heure, message technique. Un mail par jour au plus pour la même panne, 5 par jour en tout. Interrupteur dans ⚡ Automatismes (`alertePannes`).
+- `client/src/lib/pannes.ts` (appelé par `ErrorBoundary.tsx`, chargé seulement sur `/admin`) : ne signale ni une coupure de réseau ni une page d'avant une mise en ligne ; sans réseau, la panne attend sur l'appareil et part à l'ouverture suivante. Rien pour le site public ni la démo. À l'écran : « Le problème est signalé, vous n'avez rien à faire. »
+- `functions/pannes.js` (+ `pannes.test.js`, lancé avant chaque déploiement) : fonction `signalerPanne`, équipe seulement ; une fiche par panne dans `crm_pannes` (serveur seulement), sans mail, numéro ni lien. Modèle `htmlPanne` dans `mailEquipe.js`.
+- Limite : seulement les pages qui ne s'affichent plus, pas un bouton qui ne répond pas ni une appli iPhone qui se ferme.
+- Vérifié : tsc 0 erreur, 90 tests, build OK ; page plantée exprès sur téléphone et ordinateur (alerte partie une seule fois, gardée si le serveur ne répond pas puis envoyée) ; mail à 320 et 390 px ; gestes ; Pac Pac Tableau (vert 5) et Liste (vert 10) à 1440 et 1920 px, aucune erreur. Non vérifié : le vrai envoi du mail, le chargement complet des fonctions serveur.
 - Statut : branche seulement, en attente du go de Jonas.
