@@ -1,6 +1,8 @@
 import { Check, ChevronRight } from "lucide-react";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
 import { nomCourt, sansAccent } from "@/lib/etiquetteTel";
+import { equipe } from "@/lib/fileAppel";
+import { majTel, useTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // « Choisir un groupe » (Jonas, 29/12) : on touche le nom du groupe en haut de Clients, tous les groupes s'ouvrent, rangés
@@ -40,9 +42,23 @@ export function ListeGroupes({ groupes, actuel, onChoisir }: { groupes: GroupeTe
   );
 }
 
-export default function ChoisirGroupe({ onFermer, ...liste }: { groupes: GroupeTel[]; actuel: string; onChoisir: (id: string) => void; onFermer: () => void }) {
+const ClientsDe = () => {
+  const clientsDe = useTel((e) => e.clientsDe);
+  return (
+    <div className="tel-choix quatre">
+      {[{ key: "", label: "Tous" }, ...equipe()].map((p) => (
+        <button key={p.key} type="button" aria-pressed={clientsDe === p.key} onClick={() => majTel({ clientsDe: p.key })} className="tel-case ronde">
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+export default function ChoisirGroupe({ onFermer, personnes, ...liste }: { /** Pac Pac : on peut ne voir que les clients d'une personne. */ personnes?: boolean; groupes: GroupeTel[]; actuel: string; onChoisir: (id: string) => void; onFermer: () => void }) {
   return (
     <FeuilleBas titre="Choisir un groupe" haute onFermer={onFermer}>
+      {personnes && <ClientsDe />}
       <ListeGroupes {...liste} />
     </FeuilleBas>
   );

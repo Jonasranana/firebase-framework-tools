@@ -132,7 +132,7 @@ const insecable = (t: ReactNode) => (typeof t === "string" ? t.replace(/ ([?!:;�
  * La carte d'un client, la même dans tous les tableaux. `quand` : en haut à droite ; `fait` : le geste à côté du nom
  * (« Rappelé ») ; `aller` : ce que dit la case qui ouvre ; `milieu` la remplace (null : pas de case).
  */
-export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, quand, fait, aller = "Fiche", milieu, onOuvrir, ...reste }: { nom: string; etiquette?: ReactElement<{ onClick?: (b: Element) => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; quand?: ReactNode; fait?: ReactNode; aller?: string; milieu?: ReactNode; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
+export const LigneTel = ({ nom, lieu, etiquette, infos, texte, rouge, gauche, droite, quand, fait, aller = "Fiche", milieu, onOuvrir, ...reste }: { nom: string; /** Où est ce client, écrit au-dessus de son nom (recherche). */ lieu?: { nom: string; couleur: string }; etiquette?: ReactElement<{ onClick?: (b: Element) => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; quand?: ReactNode; fait?: ReactNode; aller?: string; milieu?: ReactNode; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
   // Une bande de boutons seulement s'il y a quelque chose à y toucher ; sinon l'étiquette reste sous le nom.
   const bande = !!droite || !!milieu || !!etiquette?.props.onClick;
   return (
@@ -141,6 +141,12 @@ export const LigneTel = ({ nom, etiquette, infos, texte, rouge, gauche, droite, 
       <div className="qui">
         {gauche}
         <div>
+          {lieu && (
+            <span className="lieu" data-lieu="">
+              <i style={{ background: lieu.couleur }} />
+              {lieu.nom}
+            </span>
+          )}
           <b>{nom}</b>
           {((!bande && etiquette) || infos) && (
             <p>

@@ -292,6 +292,8 @@ html.crm-appli { --t-or: #ffab0f; --t-or-pale: #ffd36b59; } html.crm-sombre.crm-
 .tel-l[data-lumiere]::before { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(105deg, #0000 38%, var(--t-or-pale) 50%, #0000 62%); transform: translateX(-100%); animation: tel-reflet 3.4s ease-in-out infinite; } @keyframes tel-reflet { 45%, to { transform: translateX(100%); } }
 [data-lumiere] .qui > div > b::before { content: ""; display: inline-block; width: 11px; height: 11px; margin: 0 8px 0 3px; border-radius: 50%; background: var(--t-or); box-shadow: 0 0 9px 2px var(--t-or); vertical-align: 1px; animation: tel-brille .65s ease-in-out infinite alternate; } @keyframes tel-brille { from { opacity: .4; transform: scale(.72); } }
 /* « Pas avant demain à 10h » : l'heure choisie par le client. Le bouton d'appel s'éteint jusque-là. */
+/* Recherche : le groupe du client, au-dessus de son nom. */
+.tel-l .lieu { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; font-size: calc(13.5px * var(--g, 1)); font-weight: 650; line-height: 1.35; color: var(--t-bleu); } .tel-l .lieu i { flex: none; width: 9px; height: 9px; border-radius: 3px; }
 .tel-pasavant { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin-top: 5px; padding: 4px 10px 4px 8px; border-radius: 9px; background: var(--t-rouge-fond); color: var(--t-rouge); font-size: calc(13.5px * var(--g, 1)); font-weight: 650; line-height: 1.3; letter-spacing: -.01em; } .tel-pasavant svg { flex: none; }
 .tel-quand.appel.attendre { background: none !important; color: var(--t-gris); }
 /* « Rappelé » : un geste, le rappel est terminé. */

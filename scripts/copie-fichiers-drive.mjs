@@ -73,13 +73,13 @@ for (const f of mine) {
       const res = await drive.files.create({ requestBody: { name: target, parents: [fid] }, media: { mimeType: meta.contentType || "application/octet-stream", body: Readable.from(buf) }, fields: "id,size", supportsAllDrives: true });
       if (Number(res.data.size) !== buf.length) throw new Error(`taille différente (${res.data.size} / ${buf.length})`);
       copied++; bytes += buf.length; ok = true;
-      console.log(`copié : ${client} / ${target} (${Math.round(buf.length / 1024)} ko)`);
+      console.log(`copié : 1 fichier (${Math.round(buf.length / 1024)} ko)`); // dépôt public : jamais de nom
     } catch (e) {
-      console.error(`essai ${essai}/4 raté : ${target} : ${e.message}`);
+      console.error(`essai ${essai}/4 raté (${e.code ?? "erreur"})`);
       if (essai < 4) await new Promise((r) => setTimeout(r, 4000 * essai));
     }
   }
-  if (!ok) { failed++; console.error(`ÉCHEC : ${target}`); }
+  if (!ok) { failed++; console.error("ÉCHEC : 1 fichier"); }
 }
 console.log(`Terminé : ${copied} copiés (${Math.round(bytes / 1024)} ko), ${skipped} déjà là ou en corbeille, ${failed} échecs.`);
 if (failed) process.exit(1);
