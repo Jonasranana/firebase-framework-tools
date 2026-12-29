@@ -353,7 +353,7 @@ async function doBoard(b) {
             return { ...(await copyFile(b.id, item.id, a)), col: colOfAsset[String(a.id)] ?? "" };
           } catch (e) {
             stats.erreurs++;
-            console.error(`ÉCHEC fichier ${item.name} / ${a.name}: ${e.message}`);
+            console.error(`ÉCHEC fichier (ligne ${item.id})`);
             return { id: String(a.id), name: a.name ?? "", size: Number(a.file_size ?? 0), col: colOfAsset[String(a.id)] ?? "", error: e.message };
           }
         });
