@@ -29,6 +29,7 @@ import {
   ExternalLink,
   BadgeCheck,
   Zap,
+  PhoneCall,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MENU_VERSION, nom, rangementMenu } from "@/lib/menuCrm";
@@ -62,6 +63,7 @@ export const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
   loan: Truck,
   pacarchive: Archive,
   activite: Activity,
+  appels: PhoneCall,
   parrainage: Handshake,
   rge: BadgeCheck,
   terrain: ClipboardCheck,

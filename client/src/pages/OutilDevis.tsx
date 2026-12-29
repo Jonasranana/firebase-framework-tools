@@ -24,7 +24,7 @@ import AdminShell, { initialPage, rememberPage, type AdminPage, type PageTools }
 import type { SideItem } from "@/lib/crmSidebar";
 
 // Les pages secondaires sont chargées à part (démarrage plus rapide), puis préparées quand l'appareil se repose.
-import { ActiviteEquipe, ActusCRM, Archives, ArtisansCRM, Automatismes, BaremeCRM, Chantiers, ClientsCRM, DocumentsPage, DossierRGE, DossiersBets, GonflageCRM, Parametres, ParrainageCRM, PraimyCRM, RentaMeta, SimulateurMarge, StatsCRM, TeamPage, Terrain, aPreparer } from "./pagesAPart";
+import { ActiviteEquipe, ActusCRM, Archives, ArtisansCRM, Automatismes, BaremeCRM, BilanAppels, Chantiers, ClientsCRM, DocumentsPage, DossierRGE, DossiersBets, GonflageCRM, Parametres, ParrainageCRM, PraimyCRM, RentaMeta, SimulateurMarge, StatsCRM, TeamPage, Terrain, aPreparer } from "./pagesAPart";
 import Nouveautes from "@/components/Nouveautes";
 import ClientHote from "@/components/ClientHote";
 import { ouvrirClient } from "@/lib/ficheClient";
@@ -361,6 +361,8 @@ export default function OutilDevis() {
           <Archives email={email} depart={p === "corbeille" ? "corbeille" : p === "archives" ? "monday" : p === "pacarchive" ? "colonnes" : undefined} />
         )}
         {p === "bareme" && <BaremeCRM />}
+        {p === "appels" &&
+          (STATS_VIEWERS.includes(email.toLowerCase()) ? <BilanAppels /> : <p className="text-sm text-gray-500 py-10 text-center">Cette page est réservée à la direction.</p>)}
         {p === "stats" &&
           (STATS_VIEWERS.includes(email.toLowerCase()) ? (
             <StatsCRM email={email} />
