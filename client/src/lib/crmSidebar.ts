@@ -12,6 +12,7 @@ import type { LeadFilter, LeadSort } from "@/lib/crmFilters";
 export type AdminPageKey =
   | "leads"
   | "artisans"
+  | "appels"
   | "stats"
   | "documents"
   | "corbeille"
@@ -105,7 +106,7 @@ export const DEFAULT_SIDEBAR: SideConfig = {
       id: "f_crm",
       title: "CRM IP5",
       color: "#fb275d",
-      items: [item("planning"), item("bets"), item("loan"), item("renta"), item("actus"), item("documents"), item("stats"), item("bareme"), item("corbeille"), item("rge"), item("terrain")],
+      items: [item("planning"), item("bets"), item("loan"), item("renta"), item("appels"), item("actus"), item("documents"), item("stats"), item("bareme"), item("corbeille"), item("rge"), item("terrain")],
     },
     { id: "f_pac", title: "PRAIMY", color: "#fdab3d", items: [item("marges"), item("praimy")] },
     { id: "f_autres", title: "Autres métiers", color: "#9d50dd", items: [item("gonflage")] },

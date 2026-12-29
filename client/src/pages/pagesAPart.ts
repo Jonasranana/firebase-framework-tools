@@ -21,6 +21,7 @@ export const BaremeCRM = pageAPart(() => import("./BaremeCRM"));
 export const DossierRGE = pageAPart(() => import("./DossierRGE"));
 export const DocumentsPage = pageAPart(() => import("./DocumentsPage"));
 export const ActusCRM = pageAPart(() => import("./ActusCRM"));
+export const BilanAppels = pageAPart(() => import("./BilanAppels"));
 export const ActiviteEquipe = pageAPart(() => import("./ActiviteEquipe"));
 export const Automatismes = pageAPart(() => import("./Automatismes"));
 export const Parametres = pageAPart(() => import("./Parametres"));
@@ -40,6 +41,7 @@ const A_PREPARER: [string, ...PageAPart<any>[]][] = [
   ["bets", DossiersBets],
   ["parrainage", ParrainageCRM],
   ["renta", RentaMeta, StatsCRM],
+  ["appels", BilanAppels],
   ["automatismes", Automatismes],
   ["parametres", Parametres],
   ["archivage", Archives],

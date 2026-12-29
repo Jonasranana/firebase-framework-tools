@@ -15,6 +15,7 @@ export const PAGE_TITLES: Record<AdminPageKey, string> = {
   loan: "Poseurs",
   terrain: "Formulaires",
   renta: "Publicité",
+  appels: "Appels",
   stats: "Statistiques",
   marges: "Marges",
   bareme: "Barème",
@@ -44,6 +45,7 @@ export const PAGE_KINDS: Record<AdminPageKey, string> = {
   loan: "Qui pose, et où",
   terrain: "À remplir",
   renta: "Pubs Meta",
+  appels: "Qui a appelé",
   stats: "Équipe et leads",
   marges: "Le bénéfice",
   bareme: "Les plafonds",
@@ -66,7 +68,7 @@ export const PAGE_KINDS: Record<AdminPageKey, string> = {
 export const GROUPES: { id: string; titre: string; couleur: string; pages: AdminPageKey[] }[] = [
   { id: "g_clients", titre: "Clients", couleur: "#1f4b7f", pages: ["leads", "praimy", "bets", "parrainage"] },
   { id: "g_chantiers", titre: "Chantiers", couleur: "#0891b2", pages: ["planning", "loan", "terrain"] },
-  { id: "g_chiffres", titre: "Chiffres", couleur: "#db2777", pages: ["renta", "stats", "marges", "bareme"] },
+  { id: "g_chiffres", titre: "Chiffres", couleur: "#db2777", pages: ["appels", "renta", "stats", "marges", "bareme"] },
   { id: "g_entreprise", titre: "Entreprise", couleur: "#6366f1", pages: ["rge", "documents", "actus", "activite"] },
   // Tableaux ajoutés par l'équipe (ex. activité LED).
   { id: "g_autres", titre: "Autres tableaux", couleur: "#64748b", pages: [] },

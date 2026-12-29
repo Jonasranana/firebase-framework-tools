@@ -60,6 +60,7 @@ import { allItems, estPacPac, useSidebar, type SideConfig, type SideItem } from 
 export type AdminPage =
   | "leads"
   | "artisans"
+  | "appels"
   | "stats"
   | "documents"
   | "corbeille"

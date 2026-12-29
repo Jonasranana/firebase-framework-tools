@@ -8,7 +8,7 @@ export const estJonas = (email: string) => ROOT_ADMINS[email.toLowerCase()] === 
 
 // Menu allégé pour les personnes qui ne sont pas de la direction (ex. Mebarek, premiers appels) :
 // ces pages ne leur servent pas au quotidien. Demande de Jonas du 5/12.
-const PAGES_DIRECTION: AdminPageKey[] = ["praimy", "bets"];
+const PAGES_DIRECTION: AdminPageKey[] = ["praimy", "bets", "appels"];
 // Pages que personne d'autre n'a ouvertes en 30 jours (audit du 14/12) : visibles pour Jonas seulement.
 // « Archives Monday » : tout l'historique Monday copié dans le CRM (Jonas n'a plus accès à Monday, 15/12).
 const PAGES_JONAS: AdminPageKey[] = ["stats", "actus", "documents", "pacarchive", "archives", "activite"];
@@ -18,7 +18,7 @@ const PAGES_RETIREES: AdminPageKey[] = ["clients", "gonflage", "artisans"];
 // Démonstration : seulement ce qui sert à suivre un client (clients, planning, terrain, parrainage).
 const PAGES_DEMO_CACHEES: AdminPageKey[] = [
   "artisans", "stats", "documents", "bareme", "marges", "gonflage", "clients", "praimy", "archives", "actus", "renta",
-  "bets", "loan", "pacarchive", "activite", "rge", "automatismes", "archivage", "corbeille",
+  "bets", "loan", "pacarchive", "appels", "activite", "rge", "automatismes", "archivage", "corbeille",
 ];
 
 export function pagesCachees(email: string): AdminPageKey[] {
