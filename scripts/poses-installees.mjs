@@ -1,8 +1,8 @@
-// Ponctuel : poses terminées chez Praimy → « Installé » dans Pac Pac. Nombres seulement dans le journal. ECRIRE = false : lecture seule.
+// Ponctuel : poses terminées chez Praimy → « Installé » dans Pac Pac. Nombres seulement dans le journal.
 import { createRequire } from "node:module";
 const require = createRequire(new URL("../functions/package.json", import.meta.url));
 const { initializeApp } = require("firebase-admin/app");
-const { getFirestore } = require("firebase-admin/firestore");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 initializeApp();
 const db = getFirestore();
 const KEY = String(process.env.PRAIMY_API_KEY ?? "").replace(/\s/g, "");
@@ -18,15 +18,6 @@ for (let page = 1; page < 30; page++) {
 const compte = (xs) => JSON.stringify(xs.reduce((o, x) => ({ ...o, [x]: (o[x] ?? 0) + 1 }), {}));
 console.log("STATUTS", compte(dossiers.map((d) => `${d.statut}/${d.global_status}`)));
 const finis = dossiers.filter((d) => d.statut === "installe" && d.global_status === "pose_realisee");
-// Noms des champs de date seulement, et combien sont remplis
-const dates = {};
-for (const d of finis) {
-  let x = d;
-  try { const r = await fetch(`https://portail.praimy.fr/api/v1/dossiers/${d.id}`, H); if (r.ok) x = { ...d, ...(await r.json()) }; } catch { /* liste seulement */ }
-  const voir = (o, c, p) => { for (const [k, v] of Object.entries(o ?? {})) { if (typeof v === "string" && /^20\d\d-\d\d-\d\d/.test(v)) dates[c + k] = [...(dates[c + k] ?? []), v.slice(0, 7)]; else if (v && typeof v === "object" && p < 2) voir(v, `${c}${/^\d+$/.test(k) ? "#" : k}.`, p + 1); } };
-  voir(x, "", 0);
-}
-for (const [k, v] of Object.entries(dates)) console.log("DATE", k, v.join(" "));
 const suivi = Object.values((await db.doc("crm_boards/suivi_pac").get()).data()?.dossiers ?? {}).flat().filter((d) => d && typeof d === "object");
 const ref = (v) => String(v ?? "").replace(/[#\s]/g, "").toUpperCase();
 const installes = suivi.filter((d) => d.etape === "installe");
@@ -34,22 +25,35 @@ console.log("SUIVI installes", installes.length, "| communs avec Praimy fini", i
 const leads = (await db.collection("crm_leads").get()).docs.map((d) => ({ ...d.data(), id: d.id })).filter((l) => !l.deletedAt);
 const mots = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2 && !["mme", "monsieur", "madame"].includes(w));
 const refs = [...new Set([...finis.map((d) => ref(d.reference)), ...installes.map((d) => ref(d.ref))])];
-let i = 0;
-for (const r of refs) {
-  i++;
-  const p = finis.find((d) => ref(d.reference) === r), s = installes.find((d) => ref(d.ref) === r);
-  const f = leads.filter((l) => ref(l.fields?.refPraimy) === r);
-  const l = f[0];
-  const note = l ? (l.notes ?? []).some((n) => /avis google/i.test(String(n.text ?? ""))) : false;
-  const mail = l && /@/.test(String(l.email ?? ""));
-  console.log(`#${i} praimy=${p ? `${p.statut}/${p.global_status}` : "-"} suivi=${s ? "installe" : suivi.find((d) => ref(d.ref) === r)?.etape ?? "-"} fiches=${f.length}`, l ? `tableau=${l.board || "leads"} etiquette=${l.status} groupe=${l.group} pipeline=${l.fields?.pipeline || "vide"} datePose=${l.fields?.datePose ? String(l.fields.datePose).slice(0, 10) : "vide"} suiviInstalle=${String(l.fields?.suiviPraimy ?? "").includes("installe")} mail=${!!mail} avisDeja=${note || (await db.doc(`avis_demande/${l.id}`).get()).exists} statutChange=${(l.statusChangedAt?.toDate?.()?.toISOString?.() ?? String(l.statusChangedAt ?? "vide")).slice(0, 10)} etape=${l.fields?.c_sxgefs || "vide"} nomPareil=${mots(l.name).some((w) => mots(p?.client_nom ?? s?.nom).includes(w))}` : "");
-  if (!l) {
-    const m = mots(p?.client_nom ?? s?.nom);
-    const c = leads.filter((x) => m.filter((w) => mots(x.name).includes(w)).length >= Math.min(2, m.length));
-    const un = leads.filter((x) => m.some((w) => w.length > 3 && mots(x.name).includes(w)));
-    const d0 = (v) => String(v ?? "").replace(/[^A-Za-z0-9]/g, "").toLowerCase();
-    console.log(`   sans fiche : mots=${m.length} fiches au meme nom=${c.length} a un mot pres=${un.length}`, [...new Set([...c, ...un])].slice(0, 6).map((x) => `[${x.board || "leads"} ${x.status} ${x.group} pipeline=${x.fields?.pipeline || "vide"} ref=${x.fields?.refPraimy ? "autre" : "vide"} memeVille=${!!(p?.client_ville ?? s?.ville) && d0(x.city) === d0(p?.client_ville ?? s?.ville)} memeCp=${!!s?.cp && String(x.postalCode ?? "") === String(s.cp)}]`).join(" "));
-  }
+if (finis.length !== 7 || installes.length !== 7 || refs.length !== 7) { console.log("STOP nombre inattendu"); process.exit(1); }
+const auj = new Date().toISOString().slice(0, 10);
+const plan = [];
+for (const d of finis) {
+  const f = leads.filter((l) => (l.board || "leads") === "leads" && ref(l.fields?.refPraimy) === ref(d.reference));
+  const r = await fetch(`https://portail.praimy.fr/api/v1/dossiers/${d.id}`, H);
+  const pose = String((r.ok ? (await r.json()).date_installation : d.date_installation) ?? "").slice(0, 10);
+  if (f.length !== 1 || !mots(f[0].name).some((w) => mots(d.client_nom).includes(w))) continue;
+  if (!/^2026-1[12]-\d\d$/.test(pose) || pose > auj) { console.log("STOP date de pose inattendue"); process.exit(1); }
+  plan.push({ l: f[0], pose });
 }
-console.log("AVIS auto actif:", (await db.doc("crm_automatismes/etat").get()).data()?.demandeAvisApresPose ?? "defaut (oui)");
+if (plan.length !== 6) { console.log("STOP fiches", plan.length); process.exit(1); }
+const vise = plan.filter(({ l, pose }) => /@/.test(String(l.email ?? "")) && pose >= "2026-11-28");
+const sauve = db.collection("crm_rangement").doc("2026-12-29-poses");
+const batch = db.batch(), at = new Date().toISOString();
+batch.set(sauve, { le: at, avisRetenus: vise.map(({ l }) => l.id) });
+// Aucun mail au client sans accord : le repère de la demande d'avis est posé d'avance (l'effacer pour l'autoriser).
+for (const { l } of vise) batch.create(db.doc(`avis_demande/${l.id}`), { at, retenu: true });
+for (const { l, pose } of plan) {
+  const v = l.fields ?? {};
+  batch.set(sauve.collection("fiches").doc(l.id), { pipeline: v.pipeline ?? null, datePose: v.datePose ?? null, suiviPraimy: v.suiviPraimy ?? null });
+  const suiviAvant = String(v.suiviPraimy ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  batch.update(db.doc(`crm_leads/${l.id}`), {
+    "fields.pipeline": "Installé", "fields.datePose": pose, "fields.suiviPraimy": [...new Set([...suiviAvant, "installe"])].join(","),
+    notes: FieldValue.arrayUnion({ id: Math.random().toString(36).slice(2, 12), text: `🧹 Rangement : pose du ${pose.split("-").reverse().join("/")} notée (« Installé »), d'après Praimy.`, by: "automation", at }),
+    updatedAt: FieldValue.serverTimestamp(), updatedBy: "automation",
+  });
+}
+await batch.commit();
+const relu = await Promise.all(plan.map(async ({ l, pose }) => { const x = (await db.doc(`crm_leads/${l.id}`).get()).data(); return x.fields.pipeline === "Installé" && x.fields.datePose === pose && x.fields.suiviPraimy.includes("installe") && x.status === l.status && x.group === l.group; }));
+console.log("ECRIT", plan.length, "RELU", relu.filter(Boolean).length, "| avec e-mail", plan.filter(({ l }) => /@/.test(String(l.email ?? ""))).length, "| avis Google retenus", vise.length, "| poses depuis le 28/11", plan.filter((x) => x.pose >= "2026-11-28").length);
 process.exit(0);
