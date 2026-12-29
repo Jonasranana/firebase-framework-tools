@@ -1,3 +1,9 @@
+import imgInfo from "@/assets/notifs/info.svg";
+import imgLeads from "@/assets/notifs/leads.svg";
+import imgMessages from "@/assets/notifs/messages.svg";
+import imgPlanning from "@/assets/notifs/planning.svg";
+import imgRappels from "@/assets/notifs/rappels.svg";
+import imgTags from "@/assets/notifs/tags.svg";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { AlarmClock, AtSign, Bell, CalendarDays, ChevronRight, MessageCircle, Reply, Settings2, UserPlus, type LucideIcon } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
@@ -16,15 +22,16 @@ import { ouvrirClient } from "@/lib/ficheClient";
 import { pasAvant, ymdOf } from "@/lib/rappel";
 
 // Notifications de l'appli (maquette « N-A » choisie par Jonas le 28/12) : ce qu'il reste à voir, avec la même carte que
-// dans Clients et le bouton qui sert (appeler, répondre), puis « Déjà vu », sur une ligne. Une icône et une couleur par type.
-const TYPES: Record<string, { nom: string; onglet: string; hex: string; I: LucideIcon }> = {
-  leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#4a63d3", I: UserPlus },
-  messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5", I: MessageCircle },
-  tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed", I: AtSign },
-  rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309", I: AlarmClock },
-  planning: { nom: "Planning", onglet: "Planning", hex: "#0e7490", I: CalendarDays },
+// dans Clients et le bouton qui sert (appeler, répondre), puis « Déjà vu », sur une ligne.
+// Une image en relief et une couleur par type (maquette « N2 », 29/12) : les images sont dans assets/notifs.
+const TYPES: Record<string, { nom: string; onglet: string; hex: string; I: LucideIcon; img: string }> = {
+  leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#4a63d3", I: UserPlus, img: imgLeads },
+  messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5", I: MessageCircle, img: imgMessages },
+  tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed", I: AtSign, img: imgTags },
+  rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309", I: AlarmClock, img: imgRappels },
+  planning: { nom: "Planning", onglet: "Planning", hex: "#0e7490", I: CalendarDays, img: imgPlanning },
 };
-const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", I: Bell };
+const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", I: Bell, img: imgInfo };
 const EMOJI = new RegExp("^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D]*)+\\s*", "u");
 const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
 const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
@@ -41,14 +48,6 @@ const lire = (n: CrmNotif, l?: Lead) => {
   if (n.kind === "messages") return { nom: l.name, texte: `${titre.split(" : ")[0]} : ${n.body}` };
   if (n.kind === "tags") return { nom: l.name, texte: `${titre} : ${n.body}` };
   return { nom: l.name, texte: n.body };
-};
-const Icone = ({ kind }: { kind: string }) => {
-  const t = TYPES[kind] ?? INFO;
-  return (
-    <i className="tel-icone" style={teinte(t.hex) as CSSProperties}>
-      <t.I size={19} strokeWidth={2.1} />
-    </i>
-  );
 };
 
 export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir: (n: CrmNotif) => void }) {
@@ -80,6 +79,7 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
         data-notif={n.kind}
         data-lumiere={rappel && aRappelerLa(l) ? "" : undefined}
         nom={nom}
+        image={t.img}
         type={
           <small className="type" style={teinte(t.hex) as CSSProperties}>
             <t.I size={15} strokeWidth={2.3} /> <strong>{t.nom}</strong> {heure(n.at)}
@@ -121,7 +121,7 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
     return (
       <li key={n.id}>
         <button type="button" data-notif={n.kind} onClick={() => onOuvrir(n)}>
-          <Icone kind={n.kind} />
+          <img className="tel-image petite" src={(TYPES[n.kind] ?? INFO).img} alt="" />
           <span>
             <b>{nom}</b>
             <small>{texte}</small>
