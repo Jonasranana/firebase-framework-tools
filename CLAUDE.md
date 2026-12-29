@@ -1882,9 +1882,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; Clients, Planning (3 onglets), recherche, PRAIMY, BETS, Parrainage, Archives à 390 px, une partie aussi en sombre 360 px, grand texte et iPad ; étiquette, appel, fiche et retours ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone, Poses avec des dossiers dedans (même carte).
 - Statut : branche `claude/carte-compacte`, en attente du go de Jonas.
 
-### 2026-12-29 — CRM : fausse alerte « page en panne » pendant une mise en ligne (préparé, pas en ligne)
+### 2026-12-29 — CRM : fausse alerte « page en panne » pendant une mise en ligne (en ligne)
 
 - Première vraie alerte par mail (page Clients, compte contact@, téléphone, 16 h) : la page était ouverte depuis avant les mises en ligne de l'après-midi. Un morceau de code avait changé de nom, `main.tsx` rechargeait bien la page, mais React affichait la panne en attendant.
 - `preparation.recharge` (`lib/preparation.ts`), posé par `main.tsx` : pendant ce rechargement, `pageAPart.ts` garde l'écran d'attente, et `ErrorBoundary.tsx` n'affiche ni ne signale rien. Les vraies pannes sont toujours signalées.
-- Vérifié : panne reproduite avec l'ancienne version (réseau lent simulé), disparue avec la correction, page rouverte toute seule dans les deux cas ; tsc 0 erreur, build OK, 90 tests. Pac Pac à vérifier avant la mise en ligne.
-- Statut : branche seulement, en attente du go de Jonas.
+- Vérifié : panne reproduite avec l'ancienne version (réseau lent simulé), disparue avec la correction, page rouverte toute seule dans les deux cas ; tsc 0 erreur, build OK, 90 tests ; Pac Pac Tableau (vert 5) et Liste (vert 10), pages et gestes de l'appli, aucune erreur.
+- Statut : « Mets la correction » de Jonas du 29/12, PR 6 du dépôt privé, version `bc80478`, déploiement réussi, contrôlé sur le vrai site avec l'accès démo.
