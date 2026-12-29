@@ -2,7 +2,7 @@
 // Sortie : music.wav et sfx.wav (stéréo 44,1 kHz, 23 s)
 const fs = require('fs');
 const VER = process.env.VER || 'dec';
-const SR = 44100, DUR = 25.0, N = Math.round(SR * DUR);
+const SR = 44100, DUR = VER === 'a15' ? 15.0 : 25.0, N = Math.round(SR * DUR);
 const music = [new Float32Array(N), new Float32Array(N)];
 const sfx = [new Float32Array(N), new Float32Array(N)];
 let seed = 12345; const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
@@ -37,7 +37,12 @@ const P = PLAN;
 // déclic d'appareil photo très discret (flashs de la scène presse)
 const shutter = (t0, g = 0.035) => { let p = 0; add(sfx, t0, 0.05, t => { const n = noise(); const h = n - p; p = n; return h * Math.exp(-t * 120) * g; }); add(sfx, t0 + 0.035, 0.04, t => { const n = noise(); const h = n - p; p = n; return h * Math.exp(-t * 150) * g * 0.7; }); };
 
-if (VER === 'a27') { // pub 2027 (index27.html) : papier posé, coup de surligneur, puis seulement les moments clés
+if (VER === 'a15') { // la même en 15 s
+  const papier = (t0, d, g) => { let lp = 0; add(sfx, t0, d, t => { const p = t / d; lp += 0.35 * (noise() - lp); return lp * Math.pow(Math.sin(Math.PI * Math.min(1, p * 1.02)), 1.5) * g; }); };
+  thud(0.02, 0.10); thud(0.84, 0.10); papier(0.34, 0.32, 0.07); papier(1.08, 0.32, 0.07); papier(2.0, 0.45, 0.12);
+  chime(2.55, 0.035); chime(4 + 1.15, 0.03); ding(6.344 + 0.72, 1318.5, 0.09);
+  tick(8.688 + 1.32 / 1.43, 1200, 0.045); tick(8.688 + 2.3 / 1.43, 1200, 0.045); chime(8.688 + 2.8 / 1.43, 0.035);
+} else if (VER === 'a27') { // pub 2027 (index27.html) : papier posé, coup de surligneur, puis seulement les moments clés
   const papier = (t0, d = 0.16, g = 0.10) => { let lp = 0; add(sfx, t0, d, t => { const p = t / d; lp += 0.35 * (noise() - lp); return lp * Math.pow(Math.sin(Math.PI * Math.min(1, p * 1.02)), 1.5) * g; }); };
   thud(0.02, 0.10); thud(1.12, 0.10); papier(0.4, 0.4, 0.07); papier(1.62, 0.4, 0.07); papier(2.65, 0.5, 0.12);
   chime(3.6, 0.035); chime(5.4 + 1.8, 0.03); ding(9.425 + 1.0, 1318.5, 0.09);

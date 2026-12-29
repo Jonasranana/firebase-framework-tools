@@ -50,6 +50,7 @@ Remplace « Presse » depuis que MaPrimeRénov' ne prend plus de dossier pour un
 
 Demandée par Jonas d'après une vidéo modèle, « en mieux ». Page à part, au style du site : ciel clair, bleu nuit, orange, maison en 3D du simulateur et vrais écrans de /pac (`img/ecran-*.jpg`). `build_a27.sh` fait tout (vertical, carré, avec et sans musique) ; `PAGE=index27.html VER=a27` pour `shots2.cjs`.
 0 s : deux coupures de presse surlignées (Sud Radio, Moneyvox, 9/12/2026) ; 2,75 s : « Et pourtant… La prime CEE est toujours là en 2027* » ; 5,4 s : « Vous êtes propriétaire ? », la pompe à chaleur s'allume ; 9,4 s : « Prime CEE déduite de votre devis* » ; 13,5 s : « On s'occupe de tout » ; 17,5 s : le simulateur ; 21,5 s : bouton, 06 de Carole. Ni « 100 % » ni MaPrimeRénov'.
+Version courte de 15 s : `bash build_a27.sh a15` (`VER=a15`), sans « On s'occupe de tout », fichiers `IP5_2027_15s_*`.
 
 ## Règles à respecter (Meta et décisions de Jonas)
 

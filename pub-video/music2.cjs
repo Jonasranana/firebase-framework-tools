@@ -2,7 +2,7 @@
 // 120 BPM. Intro dramatique (la une) → groove dès 3,5 s → refrain → montée → final sur la scène 5.
 const fs = require('fs');
 const VER = process.env.VER || 'dec'; const REF = VER === 'y27' || (VER === 'presse' || ['cee', 'a27'].includes(VER)) ? 3 : 4;
-const SR = 44100, DUR = 25.0, N = Math.round(SR * DUR);
+const SR = 44100, DUR = VER === 'a15' ? 15.0 : 25.0, N = Math.round(SR * DUR);
 const dry = [new Float32Array(N), new Float32Array(N)];
 const wet = [new Float32Array(N), new Float32Array(N)]; // envoi vers la réverbération
 let seed = 98765; const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
@@ -18,7 +18,7 @@ function add(t0, len, fn, { pan = 0, gain = 1, send = 0 } = {}) {
     if (send) { wet[0][k] += v * gl * send; wet[1][k] += v * gr * send; }
   }
 }
-const G0 = (VER === 'presse' || ['cee', 'a27'].includes(VER)) ? 5.4 : VER === 'y27' ? 4.2 : 3.5, BAR = (VER === 'presse' || ['cee', 'a27'].includes(VER)) ? (21.5 - 5.4) / 8 : VER === 'y27' ? (21.5 - 4.2) / 8 : 2.0, B = BAR / 4; // temps, mesure, début du groove
+const G0 = VER === 'a15' ? 4.0 : (VER === 'presse' || ['cee', 'a27'].includes(VER)) ? 5.4 : VER === 'y27' ? 4.2 : 3.5, BAR = VER === 'a15' ? 1.875 : (VER === 'presse' || ['cee', 'a27'].includes(VER)) ? (21.5 - 5.4) / 8 : VER === 'y27' ? (21.5 - 4.2) / 8 : 2.0, B = BAR / 4; // temps, mesure, début du groove
 const at = (bar, beat) => G0 + bar * BAR + beat * B;
 
 // ---------- instruments ----------
@@ -88,7 +88,12 @@ function sleigh(t0, vel = 1, long = false) {
 }
 // ---------- intro : la une (0 → 3,5 s) ----------
 // La♭ (coup de la une) → Si♭ (tampon) → Sol (montée) → Do (le groove démarre)
-if ((VER === 'presse' || ['cee', 'a27'].includes(VER))) {
+if (VER === 'a15') { // version de 15 s : deux titres graves, « Et pourtant… », puis le groove à 4 s
+  [[0.03, [57, 60, 64], 33], [0.72, [53, 57, 60], 29], [1.4, [52, 56, 59], 28]].forEach(([t, ch, r], i) => { timpani(t, 0.42 + i * 0.05); chordPiano(t, [r + 12, ...ch.map(x => x - 12)], 0.6, 0.7); bass(t, r, 0.6, 0.9); });
+  chordPiano(2.2, [48, 60, 64, 67], 0.8, 0.75); bass(2.2, 36, 0.8, 0.8); glock(2.3, 84, 0.6); glock(2.45, 88, 0.6);
+  chordPiano(3.06, [43, 55, 59, 62], 0.85, 0.7); bass(3.06, 31, 0.85, 0.8); riser(2.9, 1.1);
+  for (let i = 0; i < 8; i++) snare(3.4 + i * 0.075, 0.15 + 0.35 * i / 7);
+} else if ((VER === 'presse' || ['cee', 'a27'].includes(VER))) {
   // ouverture grave : accords mineurs graves, sans cuivres, à chaque titre
   const hits = [[0.15, [57, 60, 64], 33], [0.8, [53, 57, 60], 29], [1.45, [50, 53, 57], 26], [2.1, [52, 56, 59], 28]];
   hits.forEach(([t, ch, r], i) => { timpani(t, 0.4 + i * 0.05); chordPiano(t, [r + 12, ...ch.map(x => x - 12)], 0.6, 0.7); bass(t, r, 0.6, 0.9); });
@@ -116,11 +121,12 @@ brass(3.0, [55, 59, 62, 67], 0.45, 0.8);
 // ---------- groove (3,5 → 25 s) ----------
 // Do – La m – Fa – Sol ; puis Fa – Sol – Mi m – La m ; montée Fa/Sol ; final Do
 const A_ = [[36, [52, 55, 60, 64]], [33, [52, 57, 60, 64]], [29, [53, 57, 60, 65]], [31, [50, 55, 59, 62]]];
-const prog = [...A_, ...A_.slice(0, REF), [29, [53, 57, 60, 65]], [36, [52, 55, 60, 64]]];
+const COURT = VER === 'a15'; // 3 mesures, la montée, le final
+const prog = COURT ? [A_[0], A_[1], A_[2], [29, [53, 57, 60, 65]], A_[0]] : [...A_, ...A_.slice(0, REF), [29, [53, 57, 60, 65]], [36, [52, 55, 60, 64]]];
 const nBars = prog.length; // 3,5 → 23,5 s, puis le final résonne jusqu'à 25 s
 for (let b = 0; b < nBars; b++) {
   const [root, ch] = prog[b];
-  const refrain = b >= 4 && b < 4 + REF, build = b === 4 + REF, fin = b === 5 + REF;
+  const refrain = COURT ? b === 2 : b >= 4 && b < 4 + REF, build = b === (COURT ? 3 : 4 + REF), fin = b === (COURT ? 4 : 5 + REF);
   if (fin) {
     // final : grand accord + cuivres + cymbale, puis rappel au bouton (23 s)
     crash(at(b, 0), 1); kick(at(b, 0)); brass(at(b, 0), [60, 64, 67, 72], 1.2, 1.1);
@@ -179,9 +185,9 @@ const hook = [
   [2, 0, 77, 0.45], [2, 0.5, 81, 0.45], [2, 1, 84, 0.9], [2, 2, 81, 0.45], [2, 2.5, 79, 1.4],
   [3, 0, 77, 0.45], [3, 0.5, 76, 0.45], [3, 1, 74, 0.9], [3, 2, 79, 0.45], [3, 2.5, 81, 0.45], [3, 3, 83, 0.9],
 ];
-hook.forEach(([bar, beat, m, len]) => { lead(at(bar, beat), m, len, 0.95); if (NOEL) glock(at(bar, beat), m + 12, 0.45); });
+hook.forEach(([bar, beat, m, len]) => { if (COURT && bar > 2) return; lead(at(bar, beat), m, len, 0.95); if (NOEL) glock(at(bar, beat), m + 12, 0.45); });
 hook.forEach(([bar, beat, m, len], i) => {
-  if (bar >= REF) return;
+  if (COURT || bar >= REF) return;
   const mm = (bar === 3 && i === hook.length - 1) ? 84 : m;
   lead(at(bar + 4, beat), mm, len, 1.0); lead(at(bar + 4, beat), mm - 12, len, 0.45); glock(at(bar + 4, beat), mm + 12, 0.8);
 });
