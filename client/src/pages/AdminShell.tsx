@@ -545,7 +545,7 @@ export default function AdminShell({
         <div className="flex-1 min-h-0">{body(compact)}</div>
       </aside>
 
-      {/* Menu tiroir (téléphone) */}
+      {/* Menu de la version ordinateur sur téléphone */}
       <Sheet open={drawer} onOpenChange={setDrawer}>
         <SheetContent side="left" className="w-72 p-0" dir="ltr">
           <SheetTitle className="sr-only">Menu</SheetTitle>
