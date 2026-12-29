@@ -106,7 +106,8 @@ module.exports = function buildCrmAutomations({
         if (t.type === "column_changes" && !created) {
           const was = valueOf(before, t.col);
           const now = valueOf(after, t.col);
-          return was !== now && (!t.value || t.value === now);
+          // `sauf` : groupes que la règle ne touche pas (un dossier déjà avancé ne revient pas en arrière).
+          return was !== now && (!t.value || t.value === now) && !(t.sauf ?? []).includes(String(after.group ?? ""));
         }
         return false;
       });

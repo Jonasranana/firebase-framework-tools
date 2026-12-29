@@ -1770,3 +1770,13 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Grand texte** : réglage par appareil (`crm-grand-texte`, Menu et Paramètres). Dans `crm-telephone.css`, écrire toute taille de texte `calc(15px * var(--g, 1))`.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 83 tests ; 20 cas d'avancement ; gestes, photo et fichiers (mode démo), 390 px, 390 px grand texte, 360 px sombre, iPad, 18 pages normales et en grand texte, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone, l'appareil photo réel, les vraies étiquettes.
 - Statut : « Mets l'appli en ligne » de Jonas du 29/12, PR 614, version `3e0d1e8`, déploiement n° 733 réussi, contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-29 — Groupes rangés tout seuls, groupe à choisir dans la fiche, notifications toutes de la même taille (préparé, pas en ligne)
+
+- Demandes de Jonas. Lecture seule d'abord (workflow ponctuel retiré, nombres seulement) : 18 NRP dans « Nouveaux leads » dont 8 arrivés depuis plus de 2 semaines ; 6 « Intéressé », dans 5 groupes différents.
+- **NRP** (`functions/nrpDescendre.js`, + test lancé avant chaque déploiement) : un nouveau lead en NRP reste 2 semaines dans « Nouveaux leads » (depuis son arrivée, ou depuis qu'on l'y a remis à la main), puis descend dans « NRP », chaque matin à 8 h 40. Pas s'il a un rappel prévu. Les autres groupes ne sont pas touchés. Interrupteur dans ⚡ Automatismes.
+- **« Intéressé »** : règle de `crm_automations` à créer à la mise en ligne, vers un nouveau groupe « Intéressés » (`interesses`, juste après « Nouveaux leads »). `functions/crmAutomations.js` : `trigger.sauf`, groupes que la règle ne touche pas (dossiers déjà avancés : `docs_demandes`, `docs_recus`, `previsite`, `installation`).
+- **Appli, fiche** : ligne « Groupe » (`Fiche.tsx`), qui ouvre la liste des groupes (`ListeGroupes` dans `Groupes.tsx`, `poserGroupe` dans `actions.ts`) ; annulable, étiquette inchangée.
+- **Notifs** (`Notifs.tsx`, `.tel-notif`) : cartes toutes de la même hauteur, à voir comme déjà vues : type, heure, nom, une ligne, image. Plus de boutons ni d'étiquette ; toucher ouvre le client. « Rappelé » reste dans Clients et Planning. Téléphone et tablette seulement.
+- Vérifié (fiches fictives) : tsc 0 erreur, 85 tests ; hauteurs mesurées à 412 px, 360 px sombre, 390 px grand texte et iPad ; groupe changé puis annulé ; gestes ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone, le chargement complet des fonctions serveur.
+- Statut : branche seulement, en attente du go de Jonas (fusion, déploiement, nouveau groupe, règle, premier rangement).

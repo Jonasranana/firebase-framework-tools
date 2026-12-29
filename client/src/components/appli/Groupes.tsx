@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
 import { nomCourt, sansAccent } from "@/lib/etiquetteTel";
 
@@ -15,7 +15,7 @@ const partieDe = (g: GroupeTel) => {
   return DE_COTE.test(t) ? 2 : DOSSIERS.test(t) ? 1 : 0;
 };
 
-function Liste({ groupes, actuel, onChoisir }: { groupes: GroupeTel[]; actuel: string; onChoisir: (id: string) => void }) {
+export function ListeGroupes({ groupes, actuel, onChoisir }: { groupes: GroupeTel[]; actuel: string; onChoisir: (id: string) => void }) {
   const fermer = useFermerFeuille();
   return (
     <>
@@ -29,7 +29,7 @@ function Liste({ groupes, actuel, onChoisir }: { groupes: GroupeTel[]; actuel: s
                 <button key={g.id} type="button" data-groupe={g.id} aria-current={g.id === actuel ? "true" : undefined} onClick={() => (fermer(), onChoisir(g.id))} className="tel-rang">
                   <span>{nomCourt(g.titre)}</span>
                   <small>{g.n}</small>
-                  <ChevronRight size={19} strokeWidth={2.2} />
+                  {g.id === actuel ? <Check size={19} strokeWidth={2.6} /> : <ChevronRight size={19} strokeWidth={2.2} />}
                 </button>
               ))}
             </section>
@@ -43,7 +43,7 @@ function Liste({ groupes, actuel, onChoisir }: { groupes: GroupeTel[]; actuel: s
 export default function ChoisirGroupe({ onFermer, ...liste }: { groupes: GroupeTel[]; actuel: string; onChoisir: (id: string) => void; onFermer: () => void }) {
   return (
     <FeuilleBas titre="Choisir un groupe" haute onFermer={onFermer}>
-      <Liste {...liste} />
+      <ListeGroupes {...liste} />
     </FeuilleBas>
   );
 }

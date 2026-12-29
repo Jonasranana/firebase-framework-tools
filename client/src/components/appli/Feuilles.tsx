@@ -8,7 +8,8 @@ import { LogoWhatsApp } from "@/components/appli/Logos";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
 import { ChoixAppel } from "@/components/AppelTel";
 import LienSuivi from "@/components/LienSuivi";
-import { etiquetteApres, heureDuRappel, noterMot, noterResultat, phraseMoment, poserEtiquette, poserMoi, poserRappel, type Moment, type Resultat, type Retour } from "@/components/appli/actions";
+import { etiquetteApres, heureDuRappel, noterMot, noterResultat, phraseMoment, poserEtiquette, poserGroupe, poserMoi, poserRappel, type Moment, type Resultat, type Retour } from "@/components/appli/actions";
+import { ListeGroupes } from "@/components/appli/Groupes";
 import { telValide } from "@/components/NouveauLeadDialog";
 import { aParis, LEADS_BOARD_ID, LEAD_STATUSES, formatPhone, statusInfo, type Lead } from "@/lib/crm";
 import { ATTRIBUE_KEY, LEAD_COLUMNS, prenomAuto } from "@/lib/crmColumns";
@@ -457,7 +458,16 @@ function Dossier({ lead, email, ou }: { lead: Lead; email: string; /** La partie
   );
 }
 
-const TITRES = { etiquette: "", rappel: "Quand rappeler", dossier: "Les infos de", chantier: "", documents: "Documents de", ecrire: "Écrire à", apres: "Alors, avec" };
+/** « Dans quel groupe ? » (Jonas, 29/12) : les mêmes groupes, dans le même ordre, que sous le nom en haut de Clients. */
+function Ranger({ lead, email }: { lead: Lead; email: string }) {
+  const { data } = useLeads();
+  const board = lead.board || LEADS_BOARD_ID;
+  const groupes = groupesDe(board);
+  const n = (id: string) => (data ?? []).filter((l) => !l.deletedAt && (l.board || LEADS_BOARD_ID) === board && l.group === id).length;
+  return <ListeGroupes groupes={groupes.map((g) => ({ id: g.id, titre: g.title, n: n(g.id) }))} actuel={(groupes.find((g) => g.id === lead.group) ?? groupes[0])?.id ?? ""} onChoisir={(id) => void poserGroupe(lead, id, email)} />;
+}
+
+const TITRES = { etiquette: "", rappel: "Quand rappeler", dossier: "Les infos de", chantier: "", documents: "Documents de", groupe: "Ranger", ecrire: "Écrire à", apres: "Alors, avec" };
 
 /** Posé une fois dans l'appli (AppliTelephone). */
 export default function FeuillesTel({ email }: { email: string }) {
@@ -473,7 +483,7 @@ export default function FeuillesTel({ email }: { email: string }) {
   const lead = lue ?? (garde && garde.id === feuille?.id ? garde : null);
   if (!feuille || !lead) return null;
   const k = feuille.k === "apres" && quand ? "rappel" : feuille.k;
-  const titre = `${TITRES[k]} ${prenomDe(lead)}${k === "rappel" || k === "apres" ? " ?" : ""}`;
+  const titre = `${TITRES[k]} ${prenomDe(lead)}${k === "groupe" ? " dans quel groupe ?" : ""}${k === "rappel" || k === "apres" ? " ?" : ""}`;
   const props = { lead, email };
   if (feuille.k === "etiquette") return feuille.ancre ? <MenuEtiquette {...props} ancre={feuille.ancre} onFermer={() => majTel({ feuille: null })} /> : null;
   // Pré-visite et pose : la même feuille que dans Planning.
@@ -489,6 +499,7 @@ export default function FeuillesTel({ email }: { email: string }) {
       {feuille.k === "apres" && <ApresAppel {...props} onQuand={() => setQuand(true)} />}
       {feuille.k === "dossier" && <Dossier {...props} ou={feuille.ou} />}
       {feuille.k === "documents" && <Papiers {...props} />}
+      {feuille.k === "groupe" && <Ranger {...props} />}
       {feuille.k === "ecrire" && <Ecrire {...props} />}
     </FeuilleBas>
   );
