@@ -484,3 +484,4 @@ html.crm-grand .tel-gestes button { height: 92px; } html.crm-grand [data-parcour
 .tel-serie textarea { width: 100%; margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: var(--t-fond); font-size: max(16px, calc(16px * var(--g, 1))); resize: none; }
 [data-bilan] li { display: flex; align-items: center; gap: 13px; min-height: 54px; font-size: calc(17px * var(--g, 1)); font-weight: 560; } [data-bilan] li + li { border-top: 1px solid var(--t-trait); } [data-bilan] b { margin-left: auto; font-size: calc(20px * var(--g, 1)); }
 .tel-serie [data-serie-mots] { margin-top: 14px; }
+.tel-feuille h2.logo { display: flex; align-items: center; gap: 11px; } .tel-feuille h2.logo svg { flex: none; }

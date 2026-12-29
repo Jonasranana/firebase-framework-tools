@@ -525,7 +525,7 @@ export default function FeuillesTel({ email }: { email: string }) {
       </Suspense>
     );
   return (
-    <FeuilleBas key={`${feuille.k}-${feuille.id}`} titre={titre} sousTitre={feuille.k === "ecrire" ? "WhatsApp s'ouvre, le mot est déjà écrit." : undefined} onFermer={() => majTel({ feuille: null })}>
+    <FeuilleBas key={`${feuille.k}-${feuille.id}`} titre={titre} logo={feuille.k === "ecrire" ? <LogoWhatsApp /> : undefined} sousTitre={feuille.k === "ecrire" ? "WhatsApp s'ouvre, le mot est déjà écrit." : undefined} onFermer={() => majTel({ feuille: null })}>
       {feuille.k === "rappel" && <Rappel {...props} />}
       {feuille.k === "apres" && <ApresAppel {...props} onQuand={() => setQuand("quand")} onEcrire={() => setQuand("mots")} />}
       {feuille.k === "dossier" && <Dossier {...props} ou={feuille.ou} />}
