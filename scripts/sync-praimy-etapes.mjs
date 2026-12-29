@@ -24,7 +24,7 @@ function etapeOf(d) {
   const g = String(d.global_status ?? "").toLowerCase();
   if (s === "abandonne" || g === "abandonne") return "bloque";
   if (d.is_blocked || g === "bloque") return "bloque";
-  if (s === "termine") return "termine";
+  if (s === "termine" || s === "installe" || g === "pose_realisee") return "termine";
   if (s === "pose") return "e_pose";
   if (g === "mandat_mpr_a_signer") return "e_mandat";
   if (g === "en_audit_pre_installation" || s === "audit") return "e_audit_cours";

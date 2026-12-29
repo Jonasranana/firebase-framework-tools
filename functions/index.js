@@ -3750,7 +3750,8 @@ async function runPraimySync(key, full) {
     const g = (d.global_status || "").toLowerCase();
     const s = (d.statut || "").toLowerCase();
     if (s === "abandonne" || g === "abandonne") return "Pas bon";
-    if (s === "pose" || s === "termine") return "Installé";
+    // Praimy écrit « installe » / « pose_realisee » une fois la pompe à chaleur posée (vu le 29/12/2026).
+    if (s === "installe" || g === "pose_realisee" || s === "pose" || s === "termine") return "Installé";
     if (g === "mandat_mpr_a_signer") return "Mandat MPR à signer";
     if (g === "en_signature_commerciale" || s === "signature") return "Devis en signature";
     if (g === "en_audit_pre_installation" || s === "signe") return "Audit / Validé";
