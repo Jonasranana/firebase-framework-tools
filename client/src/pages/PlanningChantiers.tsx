@@ -281,7 +281,6 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, depar
                           texte={manque || undefined}
                           rouge
                           droite={<BoutonAppel a={{ ...quandAppeler(l), quand: "libre" }} />}
-                          aller="Voir"
                           onOuvrir={() => setOuvert(l.id)}
                         />
                       );
@@ -306,12 +305,11 @@ export default function PlanningChantiers({ email, onOpenLead, prevusLoan, depar
                         nom={l.name || "Sans nom"}
                         etiquette={<EtiquetteTel texte="Installé" hex="#0f8a5f" />}
                         infos={l.city}
-                        droite={
+                        action={
                           <a href={lienMot(l, mot)} target="_blank" rel="noreferrer" data-avis-google="" onClick={() => void noterMot(l, mot, email)} className="tel-quand google">
                             <LogoGoogle taille={19} /> Demander
                           </a>
                         }
-                        aller="Voir"
                         onOuvrir={() => setOuvert(l.id)}
                       />
                     );

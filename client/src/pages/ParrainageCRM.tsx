@@ -203,7 +203,7 @@ export default function ParrainageCRM({ email }: { email: string }) {
                 texte={erreurs[l.id] || undefined}
                 rouge={!!erreurs[l.id]}
                 onOuvrir={() => ouvrirClient(l.id)}
-                droite={
+                action={
                   !portable(l.phone) ? (
                     <small>pas de portable</small>
                   ) : envoyes.has(l.id) ? (

@@ -1861,3 +1861,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Barre du bas** (`crm-telephone.css`) : plus de forme claire derrière l'onglet choisi ; l'icône se remplit en blanc, la petite animation au toucher reste.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; 390 px clair, 360 px sombre et iPad : les 4 onglets, une page du menu, retour du téléphone, fiche, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : branche `claude/sans-menu-haut`, en attente du go de Jonas.
+
+### 2026-12-29 — Appli : carte client « Compacte » dans tous les tableaux (préparée, pas en ligne)
+
+- Demande de Jonas (exception au gel du design), maquette 1 choisie parmi 4. **La même carte partout** (`LigneTel` dans `components/appli/Morceaux.tsx`, à réutiliser pour tout nouveau tableau) : nom, ville, étiquette dans un rectangle de sa couleur, ancienneté en court (« 5 j ») ; à droite, un rond pour la fiche et un rond vert pour appeler. Plus de mots « Fiche », « Dossier », « Voir », « Appeler ». Planning : « Y aller » devient un rond bleu. Les boutons qui ont besoin d'un mot (Remettre, Envoyer le SMS, Demander un avis) sont sous le nom.
+- Aussi : couleurs des étiquettes des Archives comme ailleurs (`couleurTel`), flèche des onglets de BETS qui passait à la ligne.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; Clients, Planning (3 onglets), recherche, PRAIMY, BETS, Parrainage, Archives à 390 px, une partie aussi en sombre 360 px, grand texte et iPad ; étiquette, appel, fiche et retours ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone, Poses avec des dossiers dedans (même carte).
+- Statut : branche `claude/carte-compacte`, en attente du go de Jonas.
