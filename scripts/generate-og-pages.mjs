@@ -152,4 +152,18 @@ for (const [route, p] of Object.entries(pages)) {
   writeFileSync(file, doc);
   count++;
 }
+// CRM (/admin) : sa propre page, avec son manifeste et ses icônes dès la lecture du HTML. L'iPhone lit le manifeste à
+// l'arrivée sur la page : avec celui du site, « Ajouter à l'écran d'accueil » ouvrait ip5energie.fr au lieu du CRM (29/12).
+const remplace = (doc, avant, apres) => {
+  if (!doc.includes(avant)) throw new Error(`Page du CRM : « ${avant} » absent de index.html`);
+  return doc.replace(avant, apres);
+};
+let crm = html.replace(/<title>[^<]*<\/title>/, "<title>CRM IP5</title>").replace(/\s*<link rel="canonical"[^>]*>/, "");
+crm = remplace(crm, 'href="/site.webmanifest"', 'href="/crm.webmanifest"');
+crm = remplace(crm, 'href="/site-app-apple-180.png"', 'href="/crm-app-apple-180.png"');
+crm = remplace(crm, 'href="/favicon.png"', 'href="/crm-app-onglet-96.png"');
+crm = setMeta(crm, "name", "apple-mobile-web-app-title", "CRM IP5");
+crm = setMeta(crm, "name", "robots", "noindex, nofollow");
+mkdirSync(`${DIST}/admin`, { recursive: true });
+writeFileSync(`${DIST}/admin/index.html`, crm);
 console.log(`Aperçus de liens : ${count} pages écrites.`);

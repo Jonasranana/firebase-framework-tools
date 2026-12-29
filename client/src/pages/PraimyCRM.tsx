@@ -514,7 +514,6 @@ function DossiersPraimy({ email, entete }: { email: string; entete: ReactNode })
           texte={d.awaiting_me ? d.next_action_label : undefined}
           rouge
           droite={lead ? <BoutonAppel a={quandAppeler(lead)} /> : undefined}
-          aller="Dossier"
           onOuvrir={() => setOuvertId(d.id)}
         />
       );

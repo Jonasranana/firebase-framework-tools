@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { CalendarClock, Check, ChevronDown, ChevronRight, Clock } from "lucide-react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
+import { CalendarClock, Check, ChevronDown, ChevronRight, Clock, FileText } from "lucide-react";
 import { aParis, ageLevel, dateEtiquette, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { couleurTel, nomEtiquette, teinte } from "@/lib/etiquetteTel";
 import { rappelFait } from "@/components/appli/actions";
@@ -10,10 +10,10 @@ import { ouvrirClient } from "@/lib/ficheClient";
 import { ouvrirFeuille } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Les morceaux communs à tous les écrans de l'appli. Une carte par client (maquette « C1-B » choisie par Jonas le 28/12) :
-// en haut son nom, et à droite quand l'appeler ; puis un trait, et trois cases séparées : son étiquette (un point et un
-// mot de sa couleur, on la touche pour la changer), « Fiche » et « Appeler ». Le nom ouvre aussi la fiche.
-// La même carte sert dans Clients, Planning, Notifs et tous les tableaux.
+// Les morceaux communs à tous les écrans de l'appli. Une carte par client (maquette « Compacte » choisie par Jonas le 29/12) :
+// son nom, sa ville, puis son étiquette dans un rectangle de sa couleur (on la touche pour la changer) et depuis quand ;
+// à droite, deux ronds : la fiche (un papier) et l'appel (un téléphone vert). Partout ailleurs sur la carte, on ouvre la fiche.
+// La même carte sert dans Clients, Planning, la recherche et tous les tableaux.
 // ─────────────────────────────────────────────────────────────────────────
 
 /** Combiné plein (Appeler). */
@@ -75,7 +75,7 @@ export const ilya = (iso: string, now: number) => {
   const j = Math.floor(min / 1440);
   return j === 1 ? "hier" : j < 60 ? `il y a ${j} jours` : `il y a ${Math.round(j / 30)} mois`;
 };
-/** Le moment du rappel en deux mots, en haut à droite : « Demain à 10:00 », « En retard ». */
+/** Le moment du rappel en deux mots, sous l'étiquette : « Demain à 10:00 », « En retard ». */
 const Moment = ({ a }: { a: Appel }) => (
   <em className={a.quand === "retard" ? "rouge" : a.quand === "auj" ? "vert" : ""}>{a.quand === "retard" ? "En retard" : `${a.quand === "auj" ? "Aujourd'hui" : jourCourt(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}`}</em>
 );
@@ -91,12 +91,12 @@ export const PasAvant = ({ l }: { l: Lead }) => {
   ) : null;
 };
 
-/** La case verte d'une carte : elle appelle, et ne fait que ça. */
+/** Le rond vert d'une carte : il appelle, et ne fait que ça. */
 export const BoutonAppel = ({ a, nom }: { a: Appel; nom?: string }) => {
   const tel = telHref(a.l.phone);
   return tel ? (
-    <a href={tel} data-client={a.l.id} className={`tel-quand appel ${pasAvant(a.l) ? "attendre" : ""}`} aria-label={`Appeler ${nom || a.l.name || "ce client"}`}>
-      <Combine taille={16} /> Appeler
+    <a href={tel} data-client={a.l.id} className={`tel-rondc appel ${pasAvant(a.l) ? "attendre" : ""}`} aria-label={`Appeler ${nom || a.l.name || "ce client"}`}>
+      <Combine taille={20} />
     </a>
   ) : null;
 };
@@ -129,65 +129,68 @@ export const Heure = ({ heure, jour, couleur }: { heure: string; jour?: string; 
 const insecable = (t: ReactNode) => (typeof t === "string" ? t.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : t);
 
 /**
- * La carte d'un client, la même dans tous les tableaux. `quand` : en haut à droite ; `fait` : le geste à côté du nom
- * (« Rappelé ») ; `aller` : ce que dit la case qui ouvre ; `milieu` la remplace (null : pas de case).
+ * La carte d'un client, la même dans tous les tableaux. `depuis` : à côté de l'étiquette ; `quand` et `fait` (« Rappelé ») :
+ * la ligne du rappel ; `action` : un bouton avec un mot, sous l'étiquette ; `droite` : le rond après celui de la fiche ;
+ * `aller="Choisir"` remplace la fiche par un mot ; `fiche` : ce que fait le rond de la fiche si ce n'est pas la même chose que la carte.
  */
-export const LigneTel = ({ nom, lieu, etiquette, infos, texte, rouge, gauche, droite, quand, fait, aller = "Fiche", milieu, onOuvrir, ...reste }: { nom: string; /** Où est ce client, écrit au-dessus de son nom (recherche). */ lieu?: { nom: string; couleur: string }; etiquette?: ReactElement<{ onClick?: (b: Element) => void }>; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; quand?: ReactNode; fait?: ReactNode; aller?: string; milieu?: ReactNode; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => {
-  // Une bande de boutons seulement s'il y a quelque chose à y toucher ; sinon l'étiquette reste sous le nom.
-  const bande = !!droite || !!milieu || !!etiquette?.props.onClick;
-  return (
-    <li className="tel-l" {...reste}>
-      {onOuvrir && <button type="button" className="ouvre" onClick={onOuvrir} aria-label={`Ouvrir ${nom}`} />}
-      <div className="qui">
-        {gauche}
-        <div>
-          {lieu && (
-            <span className="lieu" data-lieu="">
-              <i style={{ background: lieu.couleur }} />
-              {lieu.nom}
-            </span>
-          )}
-          <b>{nom}</b>
-          {((!bande && etiquette) || infos) && (
-            <p>
-              {!bande && etiquette}
-              {infos && (typeof infos === "string" ? <span>{infos}</span> : infos)}
-            </p>
-          )}
-          {texte && <span className={`txt ${rouge ? "rouge" : ""}`}>{insecable(texte)}</span>}
-        </div>
-        {(quand || fait) && (
-          <span className="cote">
+export const LigneTel = ({ nom, lieu, etiquette, infos, texte, rouge, gauche, droite, depuis, quand, fait, action, aller, fiche, onOuvrir, ...reste }: { nom: string; /** Où est ce client, écrit au-dessus de son nom (recherche). */ lieu?: { nom: string; couleur: string }; etiquette?: ReactNode; infos?: ReactNode; texte?: ReactNode; rouge?: boolean; gauche?: ReactNode; droite?: ReactNode; depuis?: ReactNode; quand?: ReactNode; fait?: ReactNode; action?: ReactNode; aller?: "Choisir"; fiche?: () => void; onOuvrir?: () => void } & Record<`data-${string}`, string | undefined>) => (
+  <li className="tel-l" {...reste}>
+    {onOuvrir && <button type="button" className="ouvre" onClick={onOuvrir} aria-label={`Ouvrir ${nom}`} />}
+    <div className="qui">
+      {gauche}
+      <div>
+        {lieu && (
+          <span className="lieu" data-lieu="">
+            <i style={{ background: lieu.couleur }} />
+            {lieu.nom}
+          </span>
+        )}
+        <b>{nom}</b>
+        {infos && <p>{typeof infos === "string" ? <span>{infos}</span> : infos}</p>}
+        {texte && <span className={`txt ${rouge ? "rouge" : ""}`}>{insecable(texte)}</span>}
+        {(etiquette || depuis) && (
+          <div className="bas">
+            {etiquette}
+            {depuis}
+          </div>
+        )}
+        {(quand || fait || action) && (
+          <div className="bas">
             {quand}
             {fait}
-          </span>
-        )}
-        {!bande && onOuvrir && (
-          <span aria-hidden className="tel-aller">
-            {aller} <ChevronRight size={15} strokeWidth={2.4} />
-          </span>
+            {action}
+          </div>
         )}
       </div>
-      {bande && (
-        <div className="bande">
-          {etiquette}
-          {/* Le toucher passe au travers, jusqu'au bouton qui couvre toute la carte. */}
-          {milieu !== undefined ? milieu : onOuvrir && <span aria-hidden className="tel-quand info">{aller}</span>}
-          {droite}
-        </div>
+      {aller && onOuvrir ? (
+        <span aria-hidden className="tel-aller">
+          {aller} <ChevronRight size={15} strokeWidth={2.4} />
+        </span>
+      ) : fiche ? (
+        <button type="button" className="tel-rondc" onClick={fiche} aria-label={`Fiche de ${nom}`}>
+          <FileText size={21} strokeWidth={2} />
+        </button>
+      ) : (
+        // Le toucher passe au travers, jusqu'au bouton qui couvre toute la carte.
+        onOuvrir && (
+          <span aria-hidden className="tel-rondc">
+            <FileText size={21} strokeWidth={2} />
+          </span>
+        )
       )}
-    </li>
-  );
-};
+      {droite}
+    </div>
+  </li>
+);
 
 /** Depuis quand l'étiquette n'a pas bougé : orange à 6 jours, rouge à 15 (même règle que le tableau de l'ordinateur). */
 const Depuis = ({ l }: { l: Lead }) => {
-  if (l.status === "nouveau_lead") return <em>{ilya(l.createdAt, Date.now())}</em>;
+  if (l.status === "nouveau_lead") return <em>{ilya(l.createdAt, Date.now()).replace("il y a ", "").replace(" jours", " j")}</em>;
   const t = dateEtiquette(l);
   const j = Number.isFinite(t) ? Math.floor((Date.now() - t) / DAY) : 0;
   if (j < 1) return null;
   const n = ageLevel(l);
-  return <em className={n === "rouge" ? "rouge" : n === "orange" ? "orange" : ""}>depuis {j} j</em>;
+  return <em className={n === "rouge" ? "rouge" : n === "orange" ? "orange" : ""}>{j} j</em>;
 };
 
 /** Un client de Pac Pac. Redessiné seulement si sa fiche change : la liste reste fluide. */
@@ -202,7 +205,8 @@ export const LigneClient = memo(function LigneClient({ l, infos, texte, minute: 
       etiquette={<EtiquetteDe l={l} />}
       infos={[enBref(l), infos].filter(Boolean).join(" · ")}
       texte={avant ? <PasAvant l={l} /> : texte}
-      quand={avant || a.quand === "libre" ? <Depuis l={l} /> : <Moment a={a} />}
+      depuis={avant || a.quand === "libre" ? <Depuis l={l} /> : undefined}
+      quand={avant || a.quand === "libre" ? undefined : <Moment a={a} />}
       fait={rappelDu(l) && !estPerdu(l) && !avant ? <BoutonRappele l={l} /> : undefined}
       droite={estPerdu(l) && a.quand === "libre" ? null : <BoutonAppel a={a} />}
       onOuvrir={() => ouvrirClient(l.id)}

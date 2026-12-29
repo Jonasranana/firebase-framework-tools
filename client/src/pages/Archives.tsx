@@ -6,7 +6,7 @@ import BrandLoader from "@/components/BrandLoader";
 import NomClient from "@/components/NomClient";
 import { EtiquetteTel, LigneTel, ListeTel } from "@/components/appli/Morceaux";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { nomCourt } from "@/lib/etiquetteTel";
+import { couleurTel, nomCourt } from "@/lib/etiquetteTel";
 import { newId, patchLead } from "@/pages/LeadsCRM";
 import PacPacArchive from "@/pages/PacPacArchive";
 import ArchivesMonday from "@/pages/ArchivesMonday";
@@ -165,10 +165,10 @@ function AnciensClients({ email }: { email: string }) {
                   key={l.id}
                   data-ancien={l.id}
                   nom={l.name || "Sans nom"}
-                  etiquette={st?.label ? <EtiquetteTel texte={st.label} hex={st.hex} /> : undefined}
+                  etiquette={st?.label ? <EtiquetteTel texte={st.label} hex={couleurTel(st)} /> : undefined}
                   infos={l.city}
                   onOuvrir={() => ouvrirClient(l.id)}
-                  droite={
+                  depuis={
                     <label className="tel-quand info">
                       Remettre
                       <select value="" disabled={enCours === l.id} onChange={(e) => e.target.value && remettre(l, e.target.value)} aria-label={`Remettre ${l.name} dans Pac Pac`}>

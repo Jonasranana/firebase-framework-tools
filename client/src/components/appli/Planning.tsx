@@ -125,15 +125,11 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
           texte={"alerte" in x && x.alerte ? "MaPrimeRénov' pas reçue" : undefined}
           rouge
           etiquette={"prevu" in x ? <EtiquetteTel texte="Pose à fixer" hex="#7c3aed" /> : <EtiquetteTel texte={x.nom} hex={x.hex} />}
-          milieu={
-            <button type="button" className="tel-quand info" onClick={() => (l ? ouvrirClient(l.id) : setFeuille({ prevu: p }))}>
-              {l ? "Fiche" : "Voir"}
-            </button>
-          }
+          fiche={() => (l ? ouvrirClient(l.id) : setFeuille({ prevu: p }))}
           droite={
             lieu ? (
-              <a href={lienAller(lieu)} target="_blank" rel="noreferrer" className="tel-quand ici" aria-label={`Y aller : ${lieu}`}>
-                <MapPin size={17} strokeWidth={2.2} /> Y aller
+              <a href={lienAller(lieu)} target="_blank" rel="noreferrer" className="tel-rondc ici" aria-label={`Y aller : ${lieu}`}>
+                <MapPin size={21} strokeWidth={2.1} />
               </a>
             ) : undefined
           }

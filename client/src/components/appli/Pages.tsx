@@ -1,7 +1,6 @@
 import { startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { BoutonMenu } from "@/components/appli/Tiroir";
 import { EcranVisible } from "@/components/appli/Ecran";
 import MontreGlisser, { aGlisse } from "@/components/appli/Glisser";
 import { lireTel, majTel, useTel } from "@/lib/telephone";
@@ -224,7 +223,6 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
       <header className="tel-haut">
         {titre !== undefined && (
           <div className="tel-titre">
-            <BoutonMenu />
             {typeof titre === "string" ? <h1>{titre}</h1> : <div>{titre}</div>}
             {aCote}
             {droite}
@@ -232,7 +230,6 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
         )}
         {(titre === undefined || pages.length > 1) && (
           <div className="tel-rangee">
-            {grand && <BoutonMenu />}
             <div ref={bande} role="tablist" aria-label={nom} className={`tel-onglets ${grand ? "grand" : pages.length < 4 ? "egal" : ""}`}>
               {pages.map((p, n) => (
                 <button key={p.k} role="tab" data-onglet-page={p.k} aria-selected={n === i} onClick={() => choisir(p.k, n)}>

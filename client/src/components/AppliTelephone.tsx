@@ -12,7 +12,6 @@ import SerieTel, { ouvrirSerie } from "@/components/appli/Serie";
 import { Attente, Ecran } from "@/components/appli/Ecran";
 import MenuTel from "@/components/appli/Menu";
 import NotifsTel from "@/components/appli/Notifs";
-import TiroirTel, { BoutonMenu } from "@/components/appli/Tiroir";
 import { BoutonChercher, Recherche } from "@/components/appli/Chercher";
 import type { AdminPage } from "@/pages/AdminShell";
 import { aParis, type Lead } from "@/lib/crm";
@@ -32,7 +31,7 @@ import { changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, useCl
 //  - Clients et Planning restent prêts derrière les autres pages : on y revient d'un coup, à la même hauteur ;
 //  - écrans à onglets (Clients, Planning, PRAIMY…) : ils dessinent leur propre haut (components/appli/Pages.tsx) ;
 //  - autres pages : le haut simple d'ici, avec le nom de la page ;
-//  - le bouton du menu est tout en haut à gauche de chaque écran (components/appli/Tiroir.tsx) ;
+//  - le menu est seulement en bas à droite (Jonas, 29/12 : pas de menu en haut à gauche) ;
 //  - Notifs et Menu : par-dessus la page, qui reste à sa place derrière.
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -92,7 +91,6 @@ export default function AppliTelephone({
 
   const onglet = useTel((e) => e.onglet);
   const sansHaut = useTel((e) => e.pages === 0);
-  const tiroir = useTel((e) => e.tiroir);
   const { unread } = useNotifs();
   const [place, setPlace] = useState<HTMLElement | null>(null);
   const [action, setAction] = useState<"" | "ajouter" | "commentaire" | "rappel">("");
@@ -185,7 +183,6 @@ export default function AppliTelephone({
       {sansHaut && (
         <header className="tel-haut tel-haut-page">
           <div className="tel-titre">
-            <BoutonMenu />
             <h1>{surListe ? "Clients" : surPlanning ? "Planning" : title}</h1>
             <BoutonChercher email={email} />
           </div>
@@ -224,9 +221,6 @@ export default function AppliTelephone({
         <FeuilleBas haute sansTitre titre={action === "rappel" ? "Rappeler quel client ?" : "Écrire à propos de qui ?"} onFermer={() => setAction("")}>
           <Recherche email={email} question={action === "rappel" ? "Rappeler quel client ?" : "Écrire à propos de qui ?"} onChoisir={(l: Lead) => (action === "rappel" ? ouvrirFeuille("rappel", l.id) : ouvrirClient(l.id, { bulle: true, ecrire: true }))} />
         </FeuilleBas>
-      )}
-      {tiroir && (
-        <TiroirTel email={email} userName={userName} config={config} theme={theme} basculerTheme={basculerTheme} aller={aller} onSignOut={onSignOut} actif={couche || (surPlanning ? "planning" : surListe ? "clients" : activeItem?.id ?? page)} nonLues={unread} onEcran={choisir} />
       )}
       <FeuillesTel email={email} />
       <SerieTel email={email} />

@@ -19,10 +19,9 @@ const EN_GRAND: AdminPage[] = ["praimy", "loan", "terrain", "renta"];
 
 // Le menu de l'appli (maquette « M-A » choisie par Jonas le 28/12) : les mêmes rubriques et les mêmes noms que le menu de
 // l'ordinateur (lib/menuCrm.ts), chaque page avec son explication, puis les réglages en bas. Pac Pac et Planning sont déjà dans la barre du bas.
-// Le même contenu sert à l'onglet « Menu » de la barre du bas et au menu du haut à gauche (Tiroir.tsx).
 export type MenuProps = { email: string; userName: string; config: SideConfig; theme: Theme; basculerTheme: () => void; aller: (p: AdminPage, item?: SideItem) => void; onSignOut: () => void; actif: string };
-export type ReglageMenu = { k: string; t: string; sous: string; icone: ReactNode; f: () => void; rouge?: boolean; on?: boolean };
-export function useMenu({ email, userName, config, theme, basculerTheme, aller, onSignOut }: Omit<MenuProps, "actif">) {
+type ReglageMenu = { k: string; t: string; sous: string; icone: ReactNode; f: () => void; rouge?: boolean; on?: boolean };
+function useMenu({ email, userName, config, theme, basculerTheme, aller, onSignOut }: Omit<MenuProps, "actif">) {
   const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
   const [feuille, setFeuille] = useState<"" | "appel" | "sortir">("");
   const rubriques = rangementMenu(config, pagesCachees(email))
@@ -60,8 +59,8 @@ export function useMenu({ email, userName, config, theme, basculerTheme, aller, 
   return { rubriques, reglages, feuilles, prenom: prenom.includes("@") ? "" : prenom };
 }
 
-/** L'explication d'une page, la même dans les deux menus. */
-export const sousDe = (it: SideItem) => (it.board === "appels_robot" ? "Les leads du robot" : sousNom(it));
+/** L'explication d'une page. */
+const sousDe = (it: SideItem) => (it.board === "appels_robot" ? "Les leads du robot" : sousNom(it));
 
 export default function MenuTel(props: MenuProps) {
   const { email, actif, aller } = props;

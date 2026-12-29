@@ -1860,3 +1860,31 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 ### 2026-12-29 — Dossier RGE : dossier Qualit'EnR payé, demande de code APE reçue par l'INSEE
 
 - Lu dans contact@ (lecture seule) : Qualit'EnR a envoyé la facture acquittée des frais d'instruction, la décision viendra plus tard ; l'INSEE a accusé réception de la demande de changement de code APE (jusqu'à 20 jours). Aucune pièce à déposer dans Pac Pac.
+
+### 2026-12-29 — Appli : note du lead dans la fiche client
+
+- Demande de Jonas (exception au gel du design) : le cercle des mails, qui se remplit selon la note, dans la fiche. `client/src/components/appli/Fiche.tsx` (`Note`) et `crm-telephone.css` : au-dessus des cases Contact, Maison, Revenus, Chantier ; note, « Bon profil / À vérifier / Profil faible » et les raisons. Même calcul (`noteLead`) et mêmes seuils (70 et 45) que les mails et la colonne « Note » ; rien ne s'affiche sans réponse au formulaire. Le mot du profil quitte la ligne « Suivi ».
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; trois couleurs et fiche sans note à 390 px clair et sombre, 360 px et iPad, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
+- Même jour, défaut signalé par Jonas : sur iPhone, `/admin` ajouté à l'écran d'accueil depuis Safari ouvrait le site. Safari lit le manifeste à l'arrivée sur la page, or c'était celui du site, remplacé trop tard par le CRM (`OutilDevis.tsx`). `scripts/generate-og-pages.mjs` écrit maintenant `/admin/index.html` avec le manifeste, les icônes et le nom du CRM. Une icône déjà ajoutée est à supprimer puis à remettre. Non vérifié : un vrai iPhone.
+- Statut : branche `claude/note-fiche`, en attente du go de Jonas.
+
+### 2026-12-29 — Appli : plus de menu en haut à gauche, barre du bas sans ombre (préparé, pas en ligne)
+
+- Demande de Jonas (exception au gel du design). **Le menu est seulement en bas à droite** : bouton du haut et menu qui glissait depuis la gauche retirés (`Tiroir.tsx` supprimé, `Pages.tsx`, `AppliTelephone.tsx`, `Menu.tsx`, `telephone.ts`) ; ne pas les remettre. La flèche « retour » reste seulement dans ce qu'on ouvre (fiche, commentaires, mail).
+- **Barre du bas** (`crm-telephone.css`) : plus de forme claire derrière l'onglet choisi ; l'icône se remplit en blanc, la petite animation au toucher reste.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; 390 px clair, 360 px sombre et iPad : les 4 onglets, une page du menu, retour du téléphone, fiche, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche `claude/sans-menu-haut`, en attente du go de Jonas.
+
+### 2026-12-29 — Appli : carte client « Compacte » dans tous les tableaux (préparée, pas en ligne)
+
+- Demande de Jonas (exception au gel du design), maquette 1 choisie parmi 4. **La même carte partout** (`LigneTel` dans `components/appli/Morceaux.tsx`, à réutiliser pour tout nouveau tableau) : nom, ville, étiquette dans un rectangle de sa couleur, ancienneté en court (« 5 j ») ; à droite, un rond pour la fiche et un rond vert pour appeler. Plus de mots « Fiche », « Dossier », « Voir », « Appeler ». Planning : « Y aller » devient un rond bleu. Les boutons qui ont besoin d'un mot (Remettre, Envoyer le SMS, Demander un avis) sont sous le nom.
+- Aussi : couleurs des étiquettes des Archives comme ailleurs (`couleurTel`), flèche des onglets de BETS qui passait à la ligne.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; Clients, Planning (3 onglets), recherche, PRAIMY, BETS, Parrainage, Archives à 390 px, une partie aussi en sombre 360 px, grand texte et iPad ; étiquette, appel, fiche et retours ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone, Poses avec des dossiers dedans (même carte).
+- Statut : branche `claude/carte-compacte`, en attente du go de Jonas.
+
+### 2026-12-29 — CRM : fausse alerte « page en panne » pendant une mise en ligne (préparé, pas en ligne)
+
+- Première vraie alerte par mail (page Clients, compte contact@, téléphone, 16 h) : la page était ouverte depuis avant les mises en ligne de l'après-midi. Un morceau de code avait changé de nom, `main.tsx` rechargeait bien la page, mais React affichait la panne en attendant.
+- `preparation.recharge` (`lib/preparation.ts`), posé par `main.tsx` : pendant ce rechargement, `pageAPart.ts` garde l'écran d'attente, et `ErrorBoundary.tsx` n'affiche ni ne signale rien. Les vraies pannes sont toujours signalées.
+- Vérifié : panne reproduite avec l'ancienne version (réseau lent simulé), disparue avec la correction, page rouverte toute seule dans les deux cas ; tsc 0 erreur, build OK, 90 tests. Pac Pac à vérifier avant la mise en ligne.
+- Statut : branche seulement, en attente du go de Jonas.
