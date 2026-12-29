@@ -3,7 +3,7 @@ import { ChevronLeft, FileText, Pause, Play, SkipForward } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
 import { extraitDe, messagesDe } from "@/components/appli/Fil";
 import { ListeGroupes } from "@/components/appli/Groupes";
-import { LigneMot, QuandRappeler, REPONSES } from "@/components/appli/Feuilles";
+import { ApresMots, QuandRappeler, REPONSES } from "@/components/appli/Feuilles";
 import { Combine } from "@/components/appli/Morceaux";
 import { ajouterNote, noterResultat, poserRappel, type Resultat, type Retour } from "@/components/appli/actions";
 import { formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
@@ -13,7 +13,6 @@ import { nomCourt, nomEtiquette, teinte } from "@/lib/etiquetteTel";
 import { groupesPacPac, ouvrirClient } from "@/lib/ficheClient";
 import { moiDans } from "@/lib/fileAppel";
 import { aAppelerDans, appelable, garderSerie, lireSerie, type Reponse, type Serie } from "@/lib/serieAppels";
-import { aWhatsApp, motsPour } from "@/lib/motsWhatsApp";
 import { useSortie } from "@/lib/sortie";
 import { majTel, useRetour, useTel } from "@/lib/telephone";
 
@@ -24,6 +23,8 @@ import { majTel, useRetour, useTel } from "@/lib/telephone";
 // « Appeler ? ». Aucun site ni appli de ce type ne peut lancer l'appel sans ce geste.
 // ─────────────────────────────────────────────────────────────────────────
 const SECONDES = 4;
+/** Après un appel : le temps de voir les messages proposés. */
+const SECONDES_MOTS = 8;
 
 /** Posé une fois dans l'appli (AppliTelephone). */
 export default function SerieTel({ email }: { email: string }) {
@@ -76,6 +77,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
   const [serie, setSerie] = useState<Serie | null>(lireSerie);
   const [phase, setPhase] = useState<"compte" | "pause" | "appel" | "quand">("pause");
   const [reste, setReste] = useState(SECONDES);
+  const [avant, setAvant] = useState<{ id: string; r: Resultat } | null>(null);
   const [note, setNote] = useState("");
   const [retour, setRetour] = useState<Retour | null>(null);
   const [attend, setAttend] = useState(false);
@@ -90,7 +92,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
     if (serie && serie.i === 0 && Date.now() - serie.le < 3000) compter();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const compter = () => (setReste(SECONDES), setPhase("compte"));
+  const compter = (s = SECONDES) => (setReste(s), setPhase("compte"));
   const appeler = () => (lien.current?.click(), setPhase("appel"));
   const lancer = useRef(appeler);
   lancer.current = appeler;
@@ -121,9 +123,10 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
     garderSerie(i < s.ids.length ? s : null);
     setSerie(s);
     setNote("");
+    setAvant(r === "passe" ? null : { id: serie.ids[serie.i], r });
     setRetour(null);
     if (i >= s.ids.length || seul) return setPhase("pause");
-    compter();
+    compter(r === "passe" ? SECONDES : SECONDES_MOTS);
   };
   const repondre = async (r: Resultat) => {
     if (!lead || attend) return;
@@ -138,19 +141,18 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
   };
   const apresQuand = () => avancer(dernier.current);
 
-  const mot = lead && aWhatsApp(lead.phone) ? motsPour(lead).find((m) => m.k === "injoignable") : undefined;
-  // Il écrit dans WhatsApp : le client suivant est prêt, mais l'appel attend son retour.
-  const ecrire = () => {
-    if (!lead) return;
-    if (note.trim()) void ajouterNote(lead, note.trim(), email);
-    void noterResultat(lead, "pasrep", email);
-    // Après le toucher : le lien WhatsApp doit encore être là quand le téléphone l'ouvre.
-    setTimeout(() => avancer("pasrep", true), 0);
-  };
   const n = serie?.ids.length ?? 0;
   const faits = Object.values(serie?.rep ?? {});
   const combien = (r: Reponse) => faits.filter((x) => x === r).length;
   const message = lead && messagesDe(lead).at(-1);
+  const dAvant = avant && phase !== "appel" && phase !== "quand" ? parId.get(avant.id) : undefined;
+  // « Écrire à… ? » : proposé après chaque appel (Jonas, 29/12). Le toucher met la série en pause.
+  const mots = dAvant && (
+    <section className="tel-bloc" data-serie-mots="">
+      <h2>Écrire à {dAvant.name || "ce client"} ?</h2>
+      <ApresMots lead={dAvant} r={avant!.r} email={email} onOuvrir={() => setPhase("pause")} />
+    </section>
+  );
   return (
     <div data-serie={fini ? "fin" : phase} role="dialog" aria-label="Appels à la suite" className={`tel-couche ${part ? "part" : ""}`} dir="ltr">
       <header className="tel-haut">
@@ -187,6 +189,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
                   <p>Ce client n'est plus dans la liste.</p>
                 )}
               </section>
+              {mots}
               <button type="button" className="tel-gros" onClick={() => (fini ? majTel({ serie: "choisir" }) : avancer("passe", true))}>
                 {fini ? "Une autre série" : "Client suivant"}
               </button>
@@ -227,12 +230,6 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
                       </button>
                     ))}
                   </div>
-                  {/* Pas répondu et un mot sur WhatsApp, en un seul geste, comme après un appel normal. */}
-                  {mot && (
-                    <div className="tel-serie-mot">
-                      <LigneMot lead={lead} email={email} mot={{ ...mot, titre: "Pas répondu, je lui écris", aide: "WhatsApp : « Quand pouvons-nous vous rappeler ? »" }} onClick={ecrire} />
-                    </div>
-                  )}
                   <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Une note, si besoin" aria-label="Une note, si besoin" />
                 </section>
               ) : null}
@@ -249,6 +246,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
                   </button>
                 </div>
               )}
+              {mots}
             </>
           )}
         </div>
