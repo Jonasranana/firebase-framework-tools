@@ -151,6 +151,16 @@ export async function noterResultat(l: Lead, r: Resultat, email: string): Promis
   }
 }
 
+/** Un commentaire écrit pendant une série d'appels. */
+export async function ajouterNote(l: Lead, text: string, email: string) {
+  try {
+    const { m } = await crmFirestore();
+    await patchLead(l.id, email, { notes: m.arrayUnion({ id: newId(), text, by: email, at: new Date().toISOString(), kind: "note" } satisfies LeadNote) });
+  } catch {
+    rate();
+  }
+}
+
 /** Un mot WhatsApp vient d'être ouvert : une ligne dans la discussion (la demande d'avis ne part ainsi qu'une fois). */
 export async function noterMot(l: Lead, mot: Mot, email: string) {
   try {

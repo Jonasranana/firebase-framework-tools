@@ -129,7 +129,7 @@ const proposes = (): { t: string; m: Moment }[] => {
   return [...l.slice(0, 3), versLundi > 2 ? { t: "Lundi", m: { d: ymdOf(dansJours(versLundi)), h: "10:00" } } : { t: "Dans 7 jours", m: { d: ymdOf(dansJours(7)), h: "10:00" } }];
 };
 
-function QuandRappeler({ lead, onChoisir, onSans }: { lead: Lead; onChoisir: (m: Moment) => void; /** Lien du bas : pas de rappel, ou enlever celui qui existe. */ onSans?: () => void }) {
+export function QuandRappeler({ lead, onChoisir, onSans }: { lead: Lead; onChoisir: (m: Moment) => void; /** Lien du bas : pas de rappel, ou enlever celui qui existe. */ onSans?: () => void }) {
   const [precis, setPrecis] = useState(false);
   const [m, setM] = useState<Moment>(() => (lead.rappelLe >= ymdOf(aParis()) && lead.rappelLe ? { d: lead.rappelLe, h: heureDuRappel(lead) || "10:00" } : { d: ymdOf(dansJours(1)), h: "10:00" }));
   const jours = useMemo(() => Array.from({ length: 21 }, (_, i) => dansJours(i)), []);
@@ -201,7 +201,7 @@ function Rappel({ lead, email }: { lead: Lead; email: string }) {
 }
 
 // ── Au retour de l'appel ──
-const REPONSES: { r: Resultat; t: string; I: typeof ThumbsUp; hex: string }[] = [
+export const REPONSES: { r: Resultat; t: string; I: typeof ThumbsUp; hex: string }[] = [
   { r: "oui", t: "Intéressé", I: ThumbsUp, hex: "#037f4c" },
   { r: "pasrep", t: "Pas répondu", I: PhoneMissed, hex: "#ca8a04" },
   { r: "rappeler", t: "À rappeler", I: CalendarClock, hex: "#7c3aed" },
