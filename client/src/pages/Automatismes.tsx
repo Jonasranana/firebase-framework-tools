@@ -1,3 +1,4 @@
+import Repli from "@/components/appli/Repli";
 import { chargerFonctions } from "@/lib/demo";
 import { useEffect, useMemo, useState } from "react";
 import BrandLoader from "@/components/BrandLoader";
@@ -167,8 +168,13 @@ export default function Automatismes() {
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un automatisme" />
               </label>
             )}
-            {groupes(vues).map(([g, liste]) => (
-              <BlocReglages key={g} titre={g}>
+            {groupes(vues).map(([g, liste]) => {
+              const retard = liste.filter((x) => x.enRetard).length;
+              const on = liste.filter((x) => x.actif).length;
+              // En cherchant, ou dans « Coupés » : tout est ouvert.
+              return (
+              <Repli key={`${g}${q.trim() || onglet !== "tous"}`} cle="partie" ouvert={!!q.trim() || onglet !== "tous"} t={g} rouge={retard > 0} sous={retard ? `${retard} en retard` : on === liste.length ? (on > 1 ? `${on}, tous activés` : "Activé") : `${on} activé${on > 1 ? "s" : ""} sur ${liste.length}`}>
+              <BlocReglages>
                 {liste.map((x) => (
                   <LigneReglage
                     key={x.id}
@@ -181,7 +187,9 @@ export default function Automatismes() {
                   />
                 ))}
               </BlocReglages>
-            ))}
+              </Repli>
+              );
+            })}
             {!vues.length && <p className="tel-rien">{q.trim() ? "Aucun automatisme trouvé." : "Rien n'est coupé."}</p>}
           </>
         )}

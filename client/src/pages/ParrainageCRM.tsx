@@ -1,3 +1,4 @@
+import Repli from "@/components/appli/Repli";
 import { chargerFonctions } from "@/lib/demo";
 import NomClient from "@/components/NomClient";
 import { LigneTel } from "@/components/appli/Morceaux";
@@ -112,6 +113,19 @@ export default function ParrainageCRM({ email }: { email: string }) {
       </BarrePage>
       {msg && <p className="text-sm text-red-600">{msg}</p>}
 
+      <Repli
+        cle="chiffres"
+        t="Crédit SMS et filleuls"
+        rouge={dues.length > 0 || (!!solde && solde.montant <= 0)}
+        sous={
+          dues.length > 0
+            ? `${dues.length * PRIME_PARRAIN} € de primes à verser`
+            : solde && solde.montant <= 0
+              ? "Plus de crédit : les SMS ne partent pas"
+              : `${filleuls.length} proche${filleuls.length > 1 ? "s" : ""} envoyé${filleuls.length > 1 ? "s" : ""}${solde ? `, ${new Intl.NumberFormat("fr-FR", { style: "currency", currency: solde.devise }).format(solde.montant)} de crédit` : ""}`
+        }
+      >
+      <div className="space-y-4">
       {(() => {
         const vide = !!solde && solde.montant <= 0;
         const reste = solde && solde.prixSms ? Math.max(0, Math.floor(solde.montant / solde.prixSms / 2)) : null; // le SMS de parrainage compte pour 2
@@ -187,6 +201,9 @@ export default function ParrainageCRM({ email }: { email: string }) {
           </div>
         )}
       </div>
+
+      </div>
+      </Repli>
 
       {/* Parrains */}
       <div className={appli ? "" : "rounded-xl border border-[#e6eaf2] bg-white p-4"}>

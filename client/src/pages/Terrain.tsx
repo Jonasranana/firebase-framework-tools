@@ -6,6 +6,7 @@
 // derniers formulaires envoyés (PDF rangés dans les Documents). Autour : le mode
 // d'emploi du CRM et les 8 étapes du chantier (components/GuideTerrain.tsx).
 // ─────────────────────────────────────────────────────────────────────────
+import Repli from "@/components/appli/Repli";
 import { Charge } from "@/components/appli/Ecran";
 import { BarrePage, LibelleBarre, ongletClasse } from "@/components/BarrePage";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -192,7 +193,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
         ))}
       </BarrePage>}
 
-      {!ouvert && <div className="max-sm:order-1"><GestesCRM /></div>}
+      {!ouvert && <div className="max-sm:order-1"><Repli cle="gestes" t="Comment faire ?" sous="Quatre gestes"><GestesCRM /></Repli></div>}
 
       <div className="grid gap-4 lg:grid-cols-2 items-start">
       <section className="rounded-xl border border-[#e6eaf2] bg-white p-4 space-y-3">
@@ -314,7 +315,7 @@ export default function Terrain({ email, onOpenLead }: { email: string; onOpenLe
         )}
       </div>
 
-      {!ouvert && <div className="max-sm:order-2"><EtapesChantier onFormulaire={demarrer} /></div>}
+      {!ouvert && <div className="max-sm:order-2"><Repli cle="etapes" t="Le chantier, du début à la fin" sous="Huit étapes, dans l'ordre"><EtapesChantier onFormulaire={demarrer} /></Repli></div>}
     </div>
   );
 }

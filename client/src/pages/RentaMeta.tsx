@@ -1,3 +1,4 @@
+import Repli from "@/components/appli/Repli";
 import NomClient from "@/components/NomClient";
 import { useEffect, useMemo, useState } from "react";
 import { useGarde } from "@/lib/garde";
@@ -669,6 +670,7 @@ export default function RentaMeta({ email }: { email: string }) {
       </BarrePage>
 
       {/* Les chiffres qui comptent : l'argent, puis l'efficacité de la pub */}
+      <Repli cle="argent" t="L'argent" sous={`${eur(tot.depense)} de pub, ${tot.signes} client${tot.signes > 1 ? "s" : ""} signé${tot.signes > 1 ? "s" : ""}`}>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="rounded-xl border border-[#e6eaf2] bg-white px-5 py-4">
           <p className="text-sm font-semibold text-gray-500">Pub dépensée</p>
@@ -694,6 +696,7 @@ export default function RentaMeta({ email }: { email: string }) {
         <Kpi label="Taux de signature" value={tot.leads ? `${((tot.signes / tot.leads) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "—"} hint="clients signés / leads" />
         <Kpi label="Coût par client signé" value={tot.signes ? eur(tot.depense / tot.signes) : "—"} hint="pub dépensée / clients signés" />
       </div>
+      </Repli>
       {tot.aCompleter > 0 && (
         <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">
           <AlertTriangle size={15} className="mr-1 inline -mt-0.5" />{tot.aCompleter} signé{tot.aCompleter > 1 ? "s" : ""} sans montant : pas compté{tot.aCompleter > 1 ? "s" : ""}. Remplis « 🔗 Réf Praimy » ou « 💵 Marge nette » sur la fiche.
@@ -748,6 +751,7 @@ export default function RentaMeta({ email }: { email: string }) {
       </div>
 
       {/* 2. Jour par jour */}
+      <Repli cle="jours" t="Jour par jour" sous="Sur 30 jours">
       <div className={carte}>
         <h2 className="text-lg font-black text-gray-900">Jour par jour, sur 30 jours</h2>
         <p className="mb-3 text-sm text-gray-600">En haut ce qu'on dépense, en bas les prospects que Meta compte. Passez la souris sur un jour pour le détail.</p>
@@ -785,7 +789,10 @@ export default function RentaMeta({ email }: { email: string }) {
         })()}
       </div>
 
+      </Repli>
+
       {/* 3. Formulaire ou site */}
+      <Repli cle="canaux" t="Formulaire ou site" sous="Ce que chacun coûte et rapporte">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {([["formulaire", "Formulaire Facebook", "Le client remplit ses infos sans quitter Facebook.", bord.form, fb], ["site", "Site ip5energie.fr/pac", "Le client clique et remplit le simulateur sur le site.", bord.site, site]] as const).map(([k, nom, expl, c, crm]) => {
           const cpl = c.leads ? c.dep / c.leads : null;
@@ -812,8 +819,11 @@ export default function RentaMeta({ email }: { email: string }) {
         })}
       </div>
 
+      </Repli>
+
       {/* 4. Campagnes */}
       {parCampagne.length > 0 && (
+        <Repli cle="campagnes" t="Les campagnes" sous={`${bord.actives.length} en route`}>
         <div className={carte}>
           <h2 className="text-lg font-black text-gray-900">Les campagnes</h2>
           <p className="mb-3 text-sm text-gray-600">Sur la période choisie. « En route » = elle a dépensé le dernier jour reçu de Meta.</p>
@@ -835,11 +845,13 @@ export default function RentaMeta({ email }: { email: string }) {
             })}
           </div>
         </div>
+        </Repli>
       )}
       </>
       )}
 
       {/* 5. Semaine par semaine */}
+      <Repli cle="semaines" t="Semaine par semaine" rouge={!!alerte} sous={alerte ? "Le coût par prospect a explosé" : "Meta, Pac Pac et les signés"}>
       <div className={carte}>
         <h2 className="text-lg font-black text-gray-900">Semaine par semaine</h2>
         <p className="mb-3 text-sm text-gray-600">Ce que Meta compte, à côté de ce qui arrive vraiment dans Pac Pac et de ce qui signe.</p>
@@ -880,6 +892,7 @@ export default function RentaMeta({ email }: { email: string }) {
           </div>
         )}
       </div>
+      </Repli>
       </>
       )}
 
@@ -931,6 +944,7 @@ export default function RentaMeta({ email }: { email: string }) {
 
       {onglet === "pubs" && (
       <>
+      <Repli cle="annonces" t="Quelle pub amène des clients ?" sous="Annonce par annonce">
       <div className="rounded-2xl border border-[#e6eaf2] bg-white p-4 md:p-5 shadow-sm">
         <h2 className="text-lg font-black text-gray-900">Quelle pub amène des clients ?</h2>
         <p className="text-sm text-gray-600 mb-3">Les demandes du site sur la période, rangées par annonce Meta : combien de leads, combien avancent, combien signent.</p>
@@ -977,7 +991,10 @@ export default function RentaMeta({ email }: { email: string }) {
         </p>
       </div>
 
+      </Repli>
+
       {/* D'où viennent les chiffres + import à la main, en bas */}
+      <Repli cle="sources" t="D'où viennent ces chiffres" sous={dernierJour ? `Dernier jour reçu : ${jourFr(dernierJour).replace(/\.$/, "")}` : undefined}>
       <div className="rounded-2xl border border-dashed border-[#d5dce8] bg-[#f8fafc] p-4 md:p-5">
         <h2 className="text-base font-black text-gray-900">D'où viennent ces chiffres</h2>
         <p className="mt-1 text-sm text-gray-600">
@@ -999,6 +1016,7 @@ export default function RentaMeta({ email }: { email: string }) {
         </div>
         {importMsg && <p className="mt-2 rounded-lg bg-[#edf2f8] px-3 py-2 text-sm font-semibold text-[#1f4b7f]">{importMsg}</p>}
       </div>
+      </Repli>
       </>
       )}
 

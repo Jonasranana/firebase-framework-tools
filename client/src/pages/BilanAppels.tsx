@@ -1,3 +1,4 @@
+import Repli from "@/components/appli/Repli";
 import { useMemo, useState } from "react";
 import { CalendarClock, Phone, PhoneMissed, ThumbsDown, ThumbsUp } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TexteBarre, TitreSection } from "@/components/BarrePage";
@@ -98,7 +99,8 @@ export default function BilanAppels() {
             {personnes.map(([mail, l]) => {
               const p = compter(l);
               return (
-                <section key={mail} data-bilan-personne={nomDe(mail)} className={`${CARTE} px-4 py-3`}>
+                <Repli key={mail} cle="personne" t={nomDe(mail)} sous={`${p.total} appel${p.total > 1 ? "s" : ""}, ${p.oui} intéressé${p.oui > 1 ? "s" : ""}`}>
+                <section data-bilan-personne={nomDe(mail)} className={`${CARTE} px-4 py-3`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="truncate text-[17px] font-bold text-gray-900">{nomDe(mail)}</h2>
                     <p className="shrink-0 text-[15px] font-bold text-gray-900">
@@ -121,11 +123,13 @@ export default function BilanAppels() {
                     ))}
                   </ul>
                 </section>
+                </Repli>
               );
             })}
           </div>
 
           {jours.length > 1 && (
+            <Repli cle="jours" t="Appels par jour" sous={`Le plus : ${max} dans la journée`}>
             <section className={`${CARTE} px-4 py-3`}>
               <TitreSection>Appels par jour</TitreSection>
               <div className="mt-3 flex h-36 items-stretch gap-[3px] sm:gap-2" data-bilan-jours="">
@@ -140,6 +144,7 @@ export default function BilanAppels() {
                 ))}
               </div>
             </section>
+            </Repli>
           )}
 
           {interesses.length > 0 && (

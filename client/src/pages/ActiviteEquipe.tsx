@@ -1,3 +1,5 @@
+import Repli from "@/components/appli/Repli";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { PAGE_TITLES } from "@/lib/menuCrm";
 import { useEffect, useMemo, useState } from "react";
 import { useGarde } from "@/lib/garde";
@@ -37,6 +39,7 @@ export default function ActiviteEquipe() {
   const [erreur, setErreur] = useState("");
   const { data: leads } = useLeads();
   const equipe = useTeam();
+  const appli = useIsMobile();
 
   useEffect(() => {
     let unsub: (() => void) | undefined;
@@ -115,6 +118,35 @@ export default function ActiviteEquipe() {
         </div>
       </div>
 
+      {appli ? (
+        personnes.map((p) => {
+          const actif = p.minutes > 0 || p.connexions > 0;
+          const pages = (Object.entries(p.pages) as [string, number][]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+          return (
+            <Repli key={p.email} cle="personne" t={memberName(p.email, p.email.split("@")[0])} sous={[p.minutes > 0 && duree(p.minutes), p.actions > 0 && `${p.actions} action${p.actions > 1 ? "s" : ""}`].filter(Boolean).join(", ") || "Rien sur cette période"}>
+              <dl className="tel-bloc tel-infos detail">
+                {(
+                  [
+                    ["Dernière visite", actif ? ilYa(p.derniere) : p.actions ? "" : "aucune sur cette période"],
+                    ["Actions sur les fiches", p.actions],
+                    ["Connexions", p.connexions],
+                    ["Jours actifs", p.jours.size],
+                    ["Appareil", [p.tel > 0 && "téléphone", p.ordi > 0 && "ordinateur"].filter(Boolean).join(" et ")],
+                    ["Pages", pages.map(([pg]) => NOMS_PAGES[pg] ?? pg).join(", ")],
+                  ] as [string, string | number][]
+                )
+                  .filter(([, v]) => v)
+                  .map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+              </dl>
+            </Repli>
+          );
+        })
+      ) : (
       <div className="bg-white border border-[#e6eaf2] rounded-2xl shadow-sm overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -174,8 +206,10 @@ export default function ActiviteEquipe() {
           </tbody>
         </table>
       </div>
+      )}
 
       {nbJours > 1 && (
+        <Repli cle="jours" t="Temps passé jour par jour">
         <div className="bg-white border border-[#e6eaf2] rounded-2xl shadow-sm overflow-x-auto">
           <p className="px-4 pt-3 text-sm font-extrabold text-gray-900">Temps passé jour par jour</p>
           <table className="w-full text-sm mt-1">
@@ -205,8 +239,9 @@ export default function ActiviteEquipe() {
             </tbody>
           </table>
         </div>
+        </Repli>
       )}
-      <p className="text-[11px] text-gray-400">
+      <p className={appli ? "hidden" : "text-[11px] text-gray-400"}>
         Le temps compte les minutes où le CRM est ouvert et visible à l'écran. Les connexions et le temps sont suivis à partir de cette mise à jour ; les actions
         sur les fiches (notes, statuts, messages) remontent plus loin.
       </p>

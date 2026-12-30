@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlarmClock, AtSign, Bell, CalendarDays, MessageCircle, Send, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
+import { ListChecks, AlarmClock, AtSign, Bell, CalendarDays, MessageCircle, Send, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
 import { BlocReglages, Inter, LigneReglage } from "@/components/appli/Reglages";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { canUseIa, setIaFiches, useIaFiches } from "@/components/RelanceIA";
@@ -35,6 +35,7 @@ export function AssistantIA({ email }: { email: string }) {
 // Réglages des notifications de cet appareil : les mêmes dans la cloche et dans la page « Paramètres ».
 export default function ReglagesNotifs({ email = "", onChange }: { email?: string; onChange?: (actives: boolean) => void }) {
   const appli = useIsMobile();
+  const [liste, setListe] = useState(false); // le choix par type, fermé au départ
   const iaFiches = useIaFiches();
   const [iaBusy, setIaBusy] = useState(false);
   const support = pushSupport();
@@ -109,8 +110,11 @@ export default function ReglagesNotifs({ email = "", onChange }: { email?: strin
           aide={busy || (support === "ok" && !lu) ? "Un instant…" : support !== "ok" ? "Pas disponibles ici" : enabled ? "Activées sur ce téléphone" : "Coupées sur ce téléphone"}
           droite={support === "ok" && <Inter nom="Notifications" actif={enabled} busy={busy || !lu} onChange={(v) => void (v ? activer() : couper())} />}
         />
-        {support === "ok" && (
-          <div className={`rg-suite ${enabled ? "" : "eteint"}`}>
+        {support === "ok" && enabled && (
+          <LigneReglage repere="lesquelles" icone={<ListChecks />} titre="Choisir lesquelles" aide={`${PUSH_KINDS.filter((k) => prefs[k.key]).length} sur ${PUSH_KINDS.length}`} onClick={() => setListe((x) => !x)} />
+        )}
+        {support === "ok" && enabled && liste && (
+          <div className="rg-suite">
             {PUSH_KINDS.map((k) => {
               const I = ICONES[k.key] ?? Bell;
               return <LigneReglage key={k.key} repere={k.key} icone={<I />} titre={sansEmoji(k.label)} aide={k.hint} droite={<Inter nom={sansEmoji(k.label)} actif={prefs[k.key]} busy={!enabled} onChange={() => void changer(k.key)} />} />;

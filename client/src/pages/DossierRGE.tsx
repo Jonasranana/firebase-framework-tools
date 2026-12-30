@@ -1,8 +1,9 @@
+import { useIsMobile } from "@/hooks/use-mobile";
 import { chargerFichiers } from "@/lib/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { aGarde, garder, useGarde } from "@/lib/garde";
 import { BarrePage } from "@/components/BarrePage";
-import { Paperclip, CheckCircle2, AlertTriangle } from "lucide-react";
+import { ChevronDown, Paperclip, CheckCircle2, AlertTriangle } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
 import { getEspaceProApp } from "@/lib/espacePro";
 
@@ -100,6 +101,8 @@ export default function DossierRGE({ email }: { email: string }) {
   const [fichiers, setFichiers] = useGarde<Record<string, Fichier[]>>("rge-fichiers", {});
   const [verifs, setVerifs] = useGarde<Record<string, Verif>>("rge-verifs", {});
   const [envoi, setEnvoi] = useState("");
+  const appli = useIsMobile();
+  const [vue, setVue] = useState(""); // appli : la seule étape ouverte
   const [etat, setEtat] = useState(aGarde("rge-etapes") ? "" : "Chargement…");
   useEffect(() => {
     let stop: (() => void) | undefined;
@@ -208,6 +211,7 @@ export default function DossierRGE({ email }: { email: string }) {
     const vf = verifs[e.id];
     const input = useRef<HTMLInputElement>(null);
     const fini = v.fait && fs.length > 0;
+    const plie = appli && vue !== e.id;
     return (
       <div className={`grid grid-cols-[28px_minmax(0,1fr)] md:grid-cols-[28px_minmax(0,1fr)_minmax(0,300px)_150px] gap-x-3 gap-y-2 px-4 py-3 items-start border-b border-[#d9e0ec] last:border-b-0 ${v.fait ? "bg-[#f3faf5]" : "bg-white"} hover:bg-[#f8faff]`}>
         <button
@@ -219,12 +223,17 @@ export default function DossierRGE({ email }: { email: string }) {
         >
           {v.fait ? "✓" : ""}
         </button>
-        <div className="min-w-0">
-          <p className={`text-[14px] font-semibold leading-snug ${v.fait ? "text-gray-500" : "text-gray-900"}`}>
+        <div className="relative min-w-0" data-etape-rge={e.id}>
+          {appli && (
+            <button type="button" aria-expanded={!plie} aria-label={`${plie ? "Ouvrir" : "Fermer"} : ${e.titre}`} onClick={() => setVue(plie ? e.id : "")} className="rge-ouvre">
+              <ChevronDown size={19} strokeWidth={2.3} className={plie ? "" : "haut"} />
+            </button>
+          )}
+          <p className={`text-[14px] font-semibold leading-snug ${appli ? "pr-8" : ""} ${v.fait ? "text-gray-500" : "text-gray-900"}`}>
             {e.titre}
             {e.prioritaire && !v.fait && <span className="ml-2 align-[1px] text-[10px] font-bold uppercase tracking-wide text-[#c2410c] bg-orange-50 border border-orange-200 rounded px-1.5 py-px">urgent</span>}
           </p>
-          {v.fait ? (
+          {plie ? null : v.fait ? (
             <p className="text-[12px] text-emerald-700 mt-0.5">Fait le {v.quand}{v.par ? ` · ${nomCourt(v.par)}` : ""}</p>
           ) : (
             <>
@@ -234,7 +243,7 @@ export default function DossierRGE({ email }: { email: string }) {
           )}
         </div>
         <div className="col-start-2 md:col-start-auto min-w-0 space-y-1">
-          {fs.map((f) => (
+          {!plie && fs.map((f) => (
             <div key={f.id} className="flex items-center gap-1.5 rounded-md bg-emerald-50 border border-emerald-200 pl-1.5 pr-1 py-1 text-[12.5px] min-w-0">
               <span className="shrink-0 text-emerald-600 font-bold">✓</span>
               <span className={`shrink-0 rounded px-1 text-[9px] font-black text-white ${/\.pdf$/i.test(f.name) ? "bg-[#e2445c]" : "bg-[#579bfc]"}`}>{/\.pdf$/i.test(f.name) ? "PDF" : "IMG"}</span>
@@ -248,12 +257,12 @@ export default function DossierRGE({ email }: { email: string }) {
             const p = prochainPassage();
             return <p className="text-[12px] text-amber-700">⏳ Claude vérifie dans <b>{p.delai}</b> ({p.heure})</p>;
           })()}
-          {vf?.statut === "ok" && <p className="flex items-start gap-1 text-[12px] text-emerald-700"><CheckCircle2 size={13} className="mt-0.5 shrink-0" />Vérifié par Claude{vf.message ? ` : ${vf.message}` : ""}</p>}
+          {!plie && vf?.statut === "ok" && <p className="flex items-start gap-1 text-[12px] text-emerald-700"><CheckCircle2 size={13} className="mt-0.5 shrink-0" />Vérifié par Claude{vf.message ? ` : ${vf.message}` : ""}</p>}
           {vf?.statut === "probleme" && <p className="flex items-start gap-1 text-[12px] font-medium text-[#b4321f]"><AlertTriangle size={13} className="mt-0.5 shrink-0" />Claude : {vf.message || "à corriger"}</p>}
           {fs.length === 0 && !v.fait && !e.sansFichier && <p className="hidden md:block text-[12px] text-gray-400">Aucun fichier</p>}
         </div>
         <div className="col-start-2 md:col-start-auto flex md:flex-col md:items-end gap-1.5">
-          {!fini && !e.sansFichier && (
+          {!plie && !fini && !e.sansFichier && (
             <>
               <input ref={input} type="file" multiple className="hidden" onChange={(ev) => { ajouter(e, ev.currentTarget.files); ev.currentTarget.value = ""; }} />
               <button
