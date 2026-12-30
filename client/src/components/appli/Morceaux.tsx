@@ -7,7 +7,7 @@ import { aRappelerLa, estPerdu, quandAppeler, rappelDu, type Appel } from "@/lib
 import { enBref } from "@/lib/essentielClient";
 import { dateOfYmd, pasAvant, ymdOf } from "@/lib/rappel";
 import { ouvrirClient } from "@/lib/ficheClient";
-import { allerAccueil, ouvrirFeuille } from "@/lib/telephone";
+import { ouvrirFeuille, reculer, useTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Les morceaux communs à tous les écrans de l'appli. Une carte par client (maquette « Compacte » choisie par Jonas le 29/12) :
@@ -17,14 +17,18 @@ import { allerAccueil, ouvrirFeuille } from "@/lib/telephone";
 // ─────────────────────────────────────────────────────────────────────────
 
 /**
- * La flèche « retour » en haut à gauche. Règle de Jonas (30/12) : elle est partout, sauf sur l'accueil, et y ramène.
- * Dans ce qu'on ouvre par-dessus (fiche, commentaires, mail), la flèche ramène à l'écran d'où l'on vient.
+ * La flèche « retour » en haut à gauche. Règle de Jonas (30/12) : elle ramène à l'écran d'avant, tout simplement (une page
+ * du menu ramène au menu). Pas de flèche sur les quatre pages de la barre du bas : Accueil, Clients, Notifs, Menu.
  */
-export const RetourAccueil = () => (
-  <button type="button" onClick={allerAccueil} aria-label="Retour à l'accueil" className="tel-retour" data-retour-accueil="">
-    <ChevronLeft size={28} strokeWidth={2.2} />
-  </button>
-);
+export function FlecheRetour() {
+  const recul = useTel((e) => e.recul);
+  if (!recul) return null;
+  return (
+    <button type="button" onClick={reculer} aria-label="Retour" className="tel-retour" data-retour-page="">
+      <ChevronLeft size={28} strokeWidth={2.2} />
+    </button>
+  );
+}
 
 /** Combiné plein (Appeler). */
 export const Combine = ({ taille = 17 }: { taille?: number }) => (

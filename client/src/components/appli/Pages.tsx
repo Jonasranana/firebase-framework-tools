@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { EcranVisible } from "@/components/appli/Ecran";
 import MontreGlisser, { aGlisse } from "@/components/appli/Glisser";
 import { lireTel, majTel, useTel } from "@/lib/telephone";
-import { RetourAccueil } from "@/components/appli/Morceaux";
+import { FlecheRetour } from "@/components/appli/Morceaux";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Écran à onglets de l'appli (modèle « P1 », Jonas, 28/12) : le nom de l'écran, puis ses onglets en boutons ; on glisse
@@ -27,7 +27,7 @@ type Props = {
   pages: PageTel[];
   page: string;
   onPage: (k: string) => void;
-  /** Le nom de l'écran. Le bouton du menu se met devant tout seul. */
+  /** Le nom de l'écran. La flèche « retour » se met devant toute seule. */
   titre?: ReactNode;
   /** Bouton à droite (la loupe). */
   droite?: ReactNode;
@@ -161,7 +161,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
       <header className="tel-haut">
         {titre !== undefined && (
           <div className="tel-titre">
-            <RetourAccueil />
+            {!couche && <FlecheRetour />}
             {typeof titre === "string" ? <h1>{titre}</h1> : <div>{titre}</div>}
             {aCote}
             {droite}
@@ -169,7 +169,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
         )}
         {(titre === undefined || pages.length > 1) && (
           <div className="tel-rangee">
-            {titre === undefined && <RetourAccueil />}
+            {titre === undefined && <FlecheRetour />}
             <div ref={bande} role="tablist" aria-label={nom} className={`tel-onglets ${grand ? "grand" : pages.length < 4 ? "egal" : ""}`}>
               {pages.map((p, n) => (
                 <button key={p.k} role="tab" data-onglet-page={p.k} aria-selected={n === i} onClick={() => choisir(p.k, n)}>

@@ -2010,12 +2010,21 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Statut : « oui » de Jonas du 30/12, PR 20 du dépôt privé, version `7aa66ab`, déploiement n° 22 réussi (102 tests), contrôlé sur le vrai site avec l'accès démo.
 - Même jour, demande de Jonas : l'onglet « Ma journée » s'appelle **« Accueil »**, avec une petite maison à la place du soleil (`appli/Barre.tsx`). Vérifié : tsc 0 erreur, build OK, gestes de l'accueil et du menu, sombre, grand texte, iPad, ordinateur 1440 px, aucune erreur. Statut : « Mets Accueil en ligne » de Jonas, PR 21, version `dd04c25`, déploiement n° 23 réussi, contrôlé sur le vrai site.
 
-### 2026-12-30 — Appli : mêmes dessins partout, journal plein écran, retour partout, notif Gmail (préparé, pas en ligne)
+### 2026-12-30 — Appli : mêmes dessins partout, journal plein écran, retour partout, notif Gmail (en ligne)
 
 - Demandes de Jonas. **Un seul dessin par chose dans tout le CRM** : `client/src/components/appli/Dessins.tsx` (`DESSINS`, `DESSIN_PAGE`, `DESSIN_RUBRIQUE`, `DESSIN_NOTIF`), utilisé à l'accueil, dans le menu, sous le « + », dans les notifs, la fiche, le menu et la cloche de l'ordinateur, et sur l'écran du téléphone (`scripts/images-notifs.cjs`). **Nouvelle page ou nouveau type : ajouter son dessin là, jamais une autre icône.** `LogoClaudio` et `assets/notifs` retirés.
 - **Le bloc** (`appli/Bloc.tsx`, grille `tel-acc`) : le même à l'accueil, dans le menu et sous le « + ».
 - **Accueil** : nombres « à appeler / à avancer / faits » retirés. Il change selon l'heure : « Appels à la suite » de 9 h à 20 h du lundi au samedi ; le petit journal monte quand il sort, reste jusqu'à 9 h du matin, heure d'Israël (demande de Jonas), puis s'en va (toujours dans le menu).
 - **Petit journal** (`appli/Journal.tsx`, téléphone et tablette) : une page de journal sur tout l'écran ; l'écriture suit deux doigts, ou les deux A ; taille gardée sur l'appareil.
-- **Règle : flèche « retour » en haut à gauche partout, sauf sur l'accueil, et elle ramène à l'accueil** (remplace celle du 28/12). Dans ce qu'on ouvre par-dessus (fiche, commentaires, mail), elle ramène à l'écran d'où l'on vient.
+- **Règle (changée le même jour, voir l'entrée suivante) : flèche « retour » en haut à gauche partout, sauf sur l'accueil, et elle ramène à l'accueil** (remplace celle du 28/12). Dans ce qu'on ouvre par-dessus (fiche, commentaires, mail), elle ramène à l'écran d'où l'on vient.
 - **Notification « mail reçu »** (type `mails`, logo Gmail) : `functions/crmMail.js` (`notifMail`, + test lancé avant chaque déploiement). Seulement si l'adresse est dans une fiche client, et pour un mail de moins de 24 h. Réglage dans les notifications.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 103 tests ; retour contrôlé sur 21 écrans ; deux doigts simulés ; chaque texte à au moins 9 px du bord, de 320 à 430 px et en grand texte ; accueil à 10 h, 20 h 30, 23 h 30 et le dimanche ; fiche, menu ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone, un vrai mail reçu, les vraies notifications.
+- Statut : « Mets tout en ligne » de Jonas du 30/12, PR 22 du dépôt privé, version `fde368b`, déploiement n° 24 réussi (103 tests), contrôlé sur le vrai site avec l'accès démo. Reste à voir en vrai : un mail reçu d'un client.
+
+### 2026-12-30 — Appli : retour = l'écran d'avant, « Fermer », accueil que chacun range (préparé, pas en ligne)
+
+- Demandes de Jonas. **Règle du retour : la flèche et le bouton du téléphone ramènent à l'écran d'avant, tout simplement** (une page du menu ramène au menu). **Pas de flèche sur les quatre pages de la barre du bas** : Accueil, Clients, Notifs, Menu. `FlecheRetour` (`Morceaux.tsx`) s'affiche toute seule (`recul`) ; les écrans par où on est passé sont dans `pile` (`AppliTelephone.tsx`).
+- **Accueil** : ce qu'on ouvre a un bouton « Fermer » qui reste en vue (`Ouvert` dans `Bloc.tsx`) ; toucher de nouveau le bloc ou le retour du téléphone ferme aussi.
+- **Ranger l'accueil** (`appli/Disposition.tsx`) : appui long sur un bloc, comme sur un iPhone ; glisser pour déplacer, « − » pour retirer, l'autre bouton pour ligne ou carré, « Terminer ». Blocs retirés à remettre en bas, « Comme au début ». Gardé sur l'appareil (`crm-accueil-rangement`). « Appeler maintenant » ne se retire pas.
+- Vérifié (fiches fictives, vrais gestes tactiles simulés) : tsc 0 erreur, 103 tests ; rangement à 412 px, 360 px sombre grand texte et iPad ; retours (17 pages du menu, deux pages de suite), accueil, fiche, menu ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : branche seulement, en attente du go de Jonas.

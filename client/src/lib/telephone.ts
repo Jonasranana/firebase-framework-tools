@@ -46,6 +46,8 @@ type Etat = {
   nouveau: number;
   /** Écran à onglets affiché : il a son propre haut (components/appli/Pages.tsx). */
   pages: number;
+  /** L'écran affiché n'est pas une des quatre pages de la barre du bas : il a la flèche « retour ». */
+  recul: boolean;
   /** On touche l'onglet déjà ouvert dans la barre du bas : l'écran remonte en haut. */
   haut: number;
   /** Groupe demandé depuis la recherche : l'écran des clients s'y place. */
@@ -64,7 +66,7 @@ type Etat = {
   /** Petit message en bas de l'écran, avec « Annuler » si on peut revenir en arrière. */
   message: { t: string; annuler?: () => void } | null;
 };
-let etat: Etat = { onglet: "jour", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", serie: "", urgents: 0, feuille: null, message: null };
+let etat: Etat = { onglet: "jour", nouveau: 0, pages: 0, recul: false, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", serie: "", urgents: 0, feuille: null, message: null };
 const abonnes = new Set<() => void>();
 export const majTel = (p: Partial<Etat>) => {
   if ((Object.keys(p) as (keyof Etat)[]).every((k) => etat[k] === p[k])) return;
@@ -152,11 +154,11 @@ function installer() {
     accorder();
   });
 }
-/** La flèche en haut à gauche de chaque écran ramène à l'accueil (Jonas, 30/12) : écouté par AppliTelephone. */
-export const ACCUEIL = "crm-accueil";
-export const allerAccueil = () => {
+/** La flèche en haut à gauche ramène à l'écran d'avant (Jonas, 30/12) : écouté par AppliTelephone. */
+export const RECULER = "crm-reculer";
+export const reculer = () => {
   vibrer();
-  window.dispatchEvent(new Event(ACCUEIL));
+  window.dispatchEvent(new Event(RECULER));
 };
 
 export function useRetour(actif: boolean, fermer: () => void) {

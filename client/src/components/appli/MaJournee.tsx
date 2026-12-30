@@ -3,7 +3,8 @@ import { AlarmClock, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronRight,
 import Ciel from "@/components/appli/Ciel";
 import FeuilleBas from "@/components/FeuilleBas";
 import { BoutonChercher, Recherche } from "@/components/appli/Chercher";
-import Bloc from "@/components/appli/Bloc";
+import Bloc, { Ouvert } from "@/components/appli/Bloc";
+import GrilleAccueil, { type BlocAccueil } from "@/components/appli/Disposition";
 import { Dessin } from "@/components/appli/Dessins";
 import { ouvrirSerie } from "@/components/appli/Serie";
 import { lireSerie } from "@/lib/serieAppels";
@@ -123,7 +124,7 @@ const enMots = (u: Urgent, now: number) =>
   u.dans === undefined
     ? { gros: "Nouveau", petit: ilYa(Date.parse(u.l.createdAt) || now, now) }
     : { gros: u.heure.replace(/^0/, ""), petit: u.dans > 0 ? `dans ${u.dans} min` : u.dans === 0 ? "c'est l'heure" : `il y a ${-u.dans} min` };
-function Maintenant({ urgents, now, moi, email }: { urgents: Urgent[]; now: number; moi: string; email: string }) {
+function Maintenant({ ligne, urgents, now, moi, email }: { ligne: boolean; urgents: Urgent[]; now: number; moi: string; email: string }) {
   const [ouvert, setOuvert] = useState(false);
   // La nuit, un nouveau lead reste là, sans insister ; un rappel à une heure donnée, lui, insiste toujours.
   const calme = !heuresDAppel(now) && urgents.every((u) => u.dans === undefined);
@@ -136,7 +137,7 @@ function Maintenant({ urgents, now, moi, email }: { urgents: Urgent[]; now: numb
     <>
       <Bloc
         cle="urgent"
-        ligne
+        ligne={ligne}
         or={!calme}
         ouvert={ouvert}
         onClick={() => setOuvert((x) => !x)}
@@ -154,6 +155,7 @@ function Maintenant({ urgents, now, moi, email }: { urgents: Urgent[]; now: numb
         }
       />
       {ouvert && (
+        <Ouvert cle="urgent" onFermer={() => setOuvert(false)}>
         <section className={`tel-urgent ${calme ? "calme" : ""}`} data-urgent={urgents.length} aria-label="À appeler maintenant">
           <ul>
             {urgents.map((u) => {
@@ -184,6 +186,7 @@ function Maintenant({ urgents, now, moi, email }: { urgents: Urgent[]; now: numb
             })}
           </ul>
         </section>
+        </Ouvert>
       )}
     </>
   );
@@ -267,7 +270,7 @@ function Direction({ all, now, visible, ligne }: { all: Lead[]; now: number; vis
   return (
     <>
       <Bloc cle="entreprise" ligne={ligne} dessin="entreprise" t="L'entreprise" sous={`${lignes.appels} appel${s(lignes.appels)}, ${lignes.semaine} lead${s(lignes.semaine)} en 7 j`} ouvert={ouvert} onClick={() => setOuvert((x) => !x)} />
-      {ouvert && <div className="tel-replie">
+      {ouvert && <Ouvert cle="entreprise" onFermer={() => setOuvert(false)}><div className="tel-replie">
       <section className="tel-carres" data-jour-entreprise="">
         {attente > 0 && <Tuile cle="attend" I={AlarmClock} hex="#be123c" n={lignes.attend.length} t="Pas appelés" onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} />}
         <Tuile cle="appels" I={PhoneCall} hex="#0f8a5f" n={lignes.appels} t="Appels" onClick={() => allerPage("appels")} />
@@ -286,7 +289,7 @@ function Direction({ all, now, visible, ligne }: { all: Lead[]; now: number; vis
           </section>
         </>
       )}
-      </div>}
+      </div></Ouvert>}
     </>
   );
 }
@@ -368,9 +371,9 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   // toute la largeur. « Appels à la suite » : aux heures d'appel, du lundi au samedi, ou s'il en reste à finir. ──
   const serie = lireSerie();
   const appelsALaSuite = !!serie || (heuresDAppel(now) && aParis(now).getDay() !== 0);
-  const carres: ((ligne: boolean) => ReactNode)[] = [];
-  if (appelsALaSuite) carres.push((ligne) => <Bloc key="serie" cle="serie" ligne={ligne} dessin="robot" t="Appels à la suite" sous={serie ? `Reprendre, ${serie.i + 1} sur ${serie.ids.length}` : "10, 20 ou 30 clients"} onClick={ouvrirSerie} />);
-  carres.push((ligne) => (
+  const carres: Omit<BlocAccueil, "ligne">[] = [];
+  if (appelsALaSuite) carres.push({ cle: "serie", nom: "Appels à la suite", rendu: (ligne) => <Bloc key="serie" cle="serie" ligne={ligne} dessin="robot" t="Appels à la suite" sous={serie ? `Reprendre, ${serie.i + 1} sur ${serie.ids.length}` : "10, 20 ou 30 clients"} onClick={ouvrirSerie} /> });
+  carres.push({ cle: "planning", nom: "Planning", rendu: (ligne) => (
     <Bloc
       key="planning"
       cle="planning"
@@ -380,14 +383,15 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
       sous={prochain ? `${prochain.h.replace(/^0/, "")}, ${prochain.t}` : rendezVous ? "Tout est passé" : "Rien aujourd'hui"}
       onClick={() => majTel({ onglet: "agenda", planning: "rappels", jour: "" })}
     />
-  ));
-  carres.push((ligne) => <Bloc key="claudio" cle="claudio" ligne={ligne} dessin="claudio" t={ASSISTANT} sous={questions.length ? `${questions.length} question${questions.length > 1 ? "s" : ""} en attente` : "Poser une question"} onClick={() => setDemander(true)} />);
-  if (jonas) carres.push((ligne) => <Direction key="entreprise" ligne={ligne} all={all} now={now} visible={visible} />);
+  ) });
+  carres.push({ cle: "claudio", nom: ASSISTANT, rendu: (ligne) => <Bloc key="claudio" cle="claudio" ligne={ligne} dessin="claudio" t={ASSISTANT} sous={questions.length ? `${questions.length} question${questions.length > 1 ? "s" : ""} en attente` : "Poser une question"} onClick={() => setDemander(true)} /> });
+  if (jonas) carres.push({ cle: "entreprise", nom: "L'entreprise", rendu: (ligne) => <Direction key="entreprise" ligne={ligne} all={all} now={now} visible={visible} /> });
   if (conseil)
-    carres.push((ligne) => (
+    carres.push({ cle: "conseil", nom: "Un conseil", rendu: (ligne) => (
       <Fragment key="conseil">
         <Bloc cle="conseil" ligne={ligne} dessin="conseil" t="Un conseil" sous={conseil.titre} ouvert={conseilOuvert} onClick={() => setConseilOuvert((x) => !x)} />
         {conseilOuvert && (
+          <Ouvert cle="conseil" onFermer={() => setConseilOuvert(false)}>
           <section className="tel-bloc tel-acc-conseil" data-conseil="">
             <b>{conseil.titre}</b>
             <p>{conseil.texte}</p>
@@ -397,31 +401,44 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
               </button>
             )}
           </section>
+          </Ouvert>
         )}
       </Fragment>
-    ));
+    ) });
 
-  const date = aParis(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
-
-  return (
-    <div className="tel-cadre jour" dir="ltr" data-ecran="Accueil" ref={page}>
-      <Ciel now={now} prenom={prenom} date={date} faits={faits} reste={taches.length + urgents.length} droite={<BoutonChercher email={email} />} />
-      <div className="tel-jourpage tel-acc">
-        {urgents.length > 0 && <Maintenant urgents={urgents} now={now} moi={moi} email={email} />}
-        {journal && <Bloc cle="journal" ligne dessin="journal" t="Le petit journal" sous={journal.titre} onClick={() => allerPage("actus")} />}
-        {carres.slice(0, 2).map((f) => f(false))}
+  // L'ordre d'origine : deux carrés avant « Ensuite », les autres après. Chacun peut le changer (appui long, Disposition.tsx).
+  const blocs: BlocAccueil[] = [
+    ...(urgents.length ? [{ cle: "urgent", nom: "Appeler maintenant", ligne: true, fixe: true, rendu: (ligne: boolean) => <Maintenant ligne={ligne} urgents={urgents} now={now} moi={moi} email={email} /> }] : []),
+    ...(journal ? [{ cle: "journal", nom: "Le petit journal", ligne: true, rendu: (ligne: boolean) => <Bloc cle="journal" ligne={ligne} dessin="journal" t="Le petit journal" sous={journal.titre} onClick={() => allerPage("actus")} /> }] : []),
+    ...carres.slice(0, 2).map((b) => ({ ...b, ligne: false })),
+    {
+      cle: "suite",
+      nom: "Ensuite",
+      ligne: true,
+      rendu: (ligne) => (
+        <>
         <Bloc
           cle="suite"
-          ligne
+          ligne={ligne}
           dessin="liste"
           t={!carte ? "Tout est fait" : aide ? "Pour aider l'équipe" : urgents.length ? "Ensuite" : "Le prochain client"}
           sous={carte ? carte.l.name || "Un client" : "Les prochains clients arriveront ici tout seuls."}
           ouvert={carte ? suite : undefined}
           onClick={carte ? () => setSuite((x) => !x) : undefined}
         />
-        {carte && suite && <Carte key={`${carte.type}-${carte.l.id}`} t={carte} email={email} aQui={moi && !aide ? "" : quiAppelle(carte.l, now)} onPasser={passer} />}
-        {carres.slice(2).map((f) => f(carres.length === 3))}
-      </div>
+        {carte && suite && <Ouvert cle="suite" onFermer={() => setSuite(false)}><Carte key={`${carte.type}-${carte.l.id}`} t={carte} email={email} aQui={moi && !aide ? "" : quiAppelle(carte.l, now)} onPasser={passer} /></Ouvert>}
+        </>
+      ),
+    },
+    ...carres.slice(2).map((b) => ({ ...b, ligne: false })),
+  ];
+
+  const date = aParis(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
+
+  return (
+    <div className="tel-cadre jour" dir="ltr" data-ecran="Accueil" ref={page}>
+      <Ciel now={now} prenom={prenom} date={date} faits={faits} reste={taches.length + urgents.length} droite={<BoutonChercher email={email} />} />
+      <GrilleAccueil blocs={blocs} visible={visible} />
       {demander && (
         <FeuilleBas haute sansTitre titre={`Une question sur quel client ?`} onFermer={() => setDemander(false)}>
           <Recherche

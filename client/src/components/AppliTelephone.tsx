@@ -1,5 +1,5 @@
 import { tableauxEnFiches } from "@/lib/tableauxTel";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "@/crm-telephone.css";
 import AppelTel from "@/components/AppelTel";
 import { lireSerie } from "@/lib/serieAppels";
@@ -22,8 +22,8 @@ import { useApresAppel } from "@/lib/apresAppel";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { dateOfYmd, ymdOf } from "@/lib/rappel";
 import { repos } from "@/lib/pageAPart";
-import { RetourAccueil } from "@/components/appli/Morceaux";
-import { ACCUEIL, changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
+import { FlecheRetour } from "@/components/appli/Morceaux";
+import { RECULER, changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Le CRM sur téléphone et tablette, comme une vraie appli. Une barre en bas, la même partout : Clients, Planning,
@@ -134,19 +134,35 @@ export default function AppliTelephone({
     aller("leads");
   };
 
-  // ── La flèche en haut à gauche est sur tous les écrans, sauf l'accueil, et y ramène (Jonas, 30/12 ; remplace la règle
-  // du 28/12). Le bouton retour du téléphone fait pareil ; depuis une page du menu, il repasse d'abord par le menu. ──
-  const depuis = useRef<{ onglet: OngletTel; couche: "" | "notifs" | "menu" }>({ onglet: "jour", couche: "" });
+  // ── « Retour » (la flèche en haut à gauche et le bouton du téléphone) : l'écran d'avant, tout simplement (Jonas, 30/12).
+  // Les quatre pages de la barre du bas n'ont pas de flèche ; de Clients, Notifs et Menu, le téléphone ramène à l'accueil.
+  // `pile` : les écrans par où on est passé depuis la dernière de ces quatre pages. ──
+  const base = couche || (surJour ? "jour" : surListe ? "clients" : "");
+  const cle = surPlanning && !couche ? "planning" : `${surClients ? `leads|${onglet}` : dessous}|${couche}`;
+  const ecran: Vu = { cle, base, page: surPlanning ? "leads" : page, item: activeItem ?? undefined, onglet: surPlanning ? "agenda" : onglet, couche };
+  const [pile, setPile] = useState<Vu[]>([]);
+  const vu = useRef(ecran);
+  const enArriere = useRef(false);
   useEffect(() => {
-    if (surClients) depuis.current = { onglet, couche };
-  }, [surClients, onglet, couche]);
-  useRetour(!surClients && page !== "planning", () => {
-    const d = depuis.current;
-    majTel({ onglet: d.onglet });
-    onNavigate("leads");
-    setPose({ k: d.couche, sur: "leads|" });
-  });
-  useRetour(surClients && (onglet !== "jour" || !!couche), () => clients("jour"));
+    const avant = vu.current;
+    vu.current = ecran;
+    if (avant.cle === cle) return;
+    if (base) setPile([]);
+    else if (enArriere.current) setPile((p) => p.slice(0, -1));
+    else setPile((p) => [...p, avant].slice(-20));
+    enArriere.current = false;
+  }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => majTel({ recul: !base }), [base]);
+  const enArriereDUn = () => {
+    const e = base ? undefined : pile[pile.length - 1];
+    if (!e) return clients("jour");
+    enArriere.current = true;
+    majTel({ onglet: e.onglet });
+    onNavigate(e.page, e.item);
+    setPose({ k: e.couche, sur: `${e.page}|${e.item?.id ?? ""}` });
+  };
+  // Un niveau d'historique par écran à remonter, posé au moment où on touche : « retour » ne quitte jamais l'appli trop tôt.
+  const profondeur = base ? (base === "jour" ? 0 : 1) : Math.max(1, pile.length + (pile.length && pile[0].base !== "jour" ? 1 : 0));
   // Revenu après dix minutes : l'appli se rouvre sur « Ma journée » (Jonas, 30/12), sauf si on était en train de faire
   // quelque chose (une fiche, un message ou un formulaire de chantier ouvert).
   const libre = useRef(false);
@@ -166,11 +182,12 @@ export default function AppliTelephone({
     return () => document.removeEventListener("visibilitychange", f);
   }, []);
 
-  // Dans une feuille ou une page posée par-dessus, elle se ferme d'abord toute seule : l'accueil prend sa place.
+  const reculerRef = useRef(enArriereDUn);
+  reculerRef.current = enArriereDUn;
   useEffect(() => {
-    const f = () => rouvrir.current();
-    window.addEventListener(ACCUEIL, f);
-    return () => window.removeEventListener(ACCUEIL, f);
+    const f = () => reculerRef.current();
+    window.addEventListener(RECULER, f);
+    return () => window.removeEventListener(RECULER, f);
   }, []);
 
   const actif: EcranTel = couche || (surPlanning || surJour ? "jour" : surListe ? "clients" : "menu");
@@ -192,10 +209,13 @@ export default function AppliTelephone({
 
   return (
     <div data-appli="" className="relative flex min-h-[100dvh] flex-col" dir="ltr">
+      {Array.from({ length: profondeur }, (_, n) => (
+        <NiveauRetour key={n} fermer={enArriereDUn} />
+      ))}
       {sansHaut && (
         <header className="tel-haut tel-haut-page">
           <div className="tel-titre">
-            <RetourAccueil />
+            <FlecheRetour />
             <h1>{surListe ? "Clients" : surPlanning ? "Planning" : title}</h1>
             <BoutonChercher email={email} />
           </div>
@@ -241,6 +261,13 @@ export default function AppliTelephone({
       <MessageTel />
     </div>
   );
+}
+
+/** Un écran par où on est passé. */
+type Vu = { cle: string; base: string; page: AdminPage; item?: SideItem; onglet: OngletTel; couche: "" | "notifs" | "menu" };
+function NiveauRetour({ fermer }: { fermer: () => void }) {
+  useRetour(true, fermer);
+  return null;
 }
 
 function Ajouts({ onClient, onCommentaire, onRappel, onFormulaire, onSerie }: { onClient: () => void; onCommentaire: () => void; onRappel: () => void; onFormulaire: () => void; onSerie: () => void }) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Dessin } from "@/components/appli/Dessins";
 import { Attente } from "@/components/appli/Ecran";
-import { RetourAccueil } from "@/components/appli/Morceaux";
+import { FlecheRetour } from "@/components/appli/Morceaux";
 import { aParis } from "@/lib/crm";
 import { ymdOf } from "@/lib/rappel";
 import { vibrer } from "@/lib/telephone";
@@ -142,7 +142,7 @@ export default function JournalTel({ jours, erreur }: { jours: NewsDay[] | null;
   return (
     <div className="tel-journal" data-journal="" dir="ltr">
       <header>
-        <RetourAccueil />
+        <FlecheRetour />
         <span />
         <button type="button" className="lettre" onClick={() => pas(-0.15)} aria-label="Réduire l'écriture">
           A
