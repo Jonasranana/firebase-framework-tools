@@ -313,7 +313,7 @@ export function IaBubble({ lead, note, email, etapeCol }: { lead: Lead; note: Le
               {copied ? "✓ Message copié" : "📋 Copier le message"}
             </button>
             {wa && (
-              <a href={`${wa}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" className="text-[11px] font-bold rounded-full px-2.5 py-1 bg-[#25D366] text-white">
+              <a href={`${wa}?text=${encodeURIComponent(msg)}`} data-wa-client={lead.id} target="_blank" rel="noreferrer" className="text-[11px] font-bold rounded-full px-2.5 py-1 bg-[#25D366] text-white">
                 WhatsApp
               </a>
             )}

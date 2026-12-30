@@ -63,7 +63,7 @@ export default function LienSuivi({ lead, appli }: { lead: Lead; email?: string;
               </a>
             )}
             {wa && (
-              <a href={`${wa}?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" className="tel-case ronde">
+              <a href={`${wa}?text=${encodeURIComponent(texte)}`} data-wa-client={lead.id} data-wa-titre="Lien de suivi du dossier" target="_blank" rel="noreferrer" className="tel-case ronde">
                 Par WhatsApp
               </a>
             )}
@@ -100,7 +100,7 @@ export default function LienSuivi({ lead, appli }: { lead: Lead; email?: string;
           </a>
         )}
         {wa && (
-          <a href={`${wa}?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" className={`${btn} bg-green-500 text-white`}>
+          <a href={`${wa}?text=${encodeURIComponent(texte)}`} data-wa-client={lead.id} data-wa-titre="Lien de suivi du dossier" target="_blank" rel="noreferrer" className={`${btn} bg-green-500 text-white`}>
             WhatsApp
           </a>
         )}

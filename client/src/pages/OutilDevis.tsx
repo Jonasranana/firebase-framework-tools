@@ -27,6 +27,7 @@ import type { SideItem } from "@/lib/crmSidebar";
 import { ActiviteEquipe, ActusCRM, Archives, ArtisansCRM, Automatismes, BaremeCRM, BilanAppels, Chantiers, ClientsCRM, DocumentsPage, DossierRGE, DossiersBets, GonflageCRM, Parametres, ParrainageCRM, PraimyCRM, RentaMeta, SimulateurMarge, StatsCRM, TeamPage, Terrain, aPreparer } from "./pagesAPart";
 import Nouveautes from "@/components/Nouveautes";
 import ClientHote from "@/components/ClientHote";
+import SuiviWhatsApp from "@/components/SuiviWhatsApp";
 import { ouvrirClient } from "@/lib/ficheClient";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -430,6 +431,7 @@ export default function OutilDevis() {
         renderPage={renderPage}
       />
       <ClientHote email={email} />
+      <SuiviWhatsApp email={email} />
       </>
     );
   }

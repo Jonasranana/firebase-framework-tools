@@ -188,6 +188,8 @@ const derive = () => {
 };
 export const useLeads = () =>
   useSyncExternalStore(leadsStore.subscribe, () => (derive(), lastActive));
+/** Les fiches déjà chargées, sans s'abonner (au moment d'un clic). */
+export const fichesChargees = () => (derive(), lastActive.data ?? []);
 export const useTrashedLeads = () =>
   useSyncExternalStore(leadsStore.subscribe, () => (derive(), lastTrash));
 export const useArtisans = () => useSyncExternalStore(artisansStore.subscribe, artisansStore.getSnapshot);

@@ -57,12 +57,19 @@ export const ouvrirAvec = (url: string, v: "normal" | "business") => {
   window.location.href = lienAndroid(url, v);
 };
 
+// Un WhatsApp ouvert est noté dans la fiche du client (components/SuiviWhatsApp.tsx). Les messages déjà écrits se notent
+// eux-mêmes avec leur nom : ils le signalent ici, pour ne pas être notés deux fois.
+const notes = new Map<string, number>();
+export const signalerNote = (id: string) => void notes.set(id, Date.now());
+export const vientDEtreNote = (id: string) => Date.now() - (notes.get(id) ?? 0) < 3000;
+
 /** Pour un bouton qui ouvre WhatsApp par le code : passe par un vrai lien, donc par le même choix. */
 export const ouvrirWhatsApp = (url: string) => {
   const a = document.createElement("a");
   a.href = url;
   a.target = "_blank";
   a.rel = "noopener";
+  a.dataset.sansNote = ""; // appel par WhatsApp, ou message que l'écran note lui-même
   document.body.appendChild(a);
   a.click();
   a.remove();

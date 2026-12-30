@@ -24,6 +24,7 @@ const TYPES: Record<string, { nom: string; onglet: string; hex: string }> = {
   leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#4a63d3" },
   mails: { nom: "Mail reçu", onglet: "Mails", hex: "#c5221f" },
   messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5" },
+  whatsapp: { nom: "WhatsApp envoyé", onglet: "WhatsApp", hex: "#15883e" },
   tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed" },
   rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309" },
   claude: { nom: ASSISTANT, onglet: ASSISTANT, hex: "#a8481a" },
@@ -43,7 +44,8 @@ const quand = (iso: string) => {
 /** Le client d'abord, puis ce qui s'est passé : « Carole : Martine Leroy » → Martine Leroy, « Carole : … ». */
 const lire = (n: CrmNotif, l?: Lead) => {
   const titre = sansEmoji(n.title);
-  if (!l?.name) return { nom: titre, texte: n.body };
+  // « Carole a envoyé 5 WhatsApp » : la notification peut parler de plusieurs clients.
+  if (n.kind === "whatsapp" || !l?.name) return { nom: titre, texte: n.body };
   if (n.kind === "messages") return { nom: l.name, texte: `${titre.split(" : ")[0]} : ${n.body}` };
   if (n.kind === "tags") return { nom: l.name, texte: `${titre} : ${n.body}` };
   if (n.kind === "demande") return { nom: l.name, texte: n.body };

@@ -193,7 +193,7 @@ export default function LeadsListe({
             </a>
           )}
           {tel && (
-            <a href={whatsappHref(l.phone)} target="_blank" rel="noreferrer" title={`WhatsApp ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full border border-gray-200 bg-white text-green-600 hover:bg-green-50">
+            <a href={whatsappHref(l.phone)} data-wa-client={l.id} target="_blank" rel="noreferrer" title={`WhatsApp ${l.name}`} className="w-8 h-8 inline-flex items-center justify-center rounded-full border border-gray-200 bg-white text-green-600 hover:bg-green-50">
               <MessageCircle size={14} />
             </a>
           )}

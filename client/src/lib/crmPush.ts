@@ -10,8 +10,8 @@ import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
 // la fonction crmPushToken (functions/crmPush.js), avec les choix de
 // notifications. Le service worker /crm-sw.js les affiche.
 // ─────────────────────────────────────────────────────────────────────────
-export type PushPrefs = { leads: boolean; mails: boolean; rappels: boolean; messages: boolean; tags: boolean; planning: boolean; claude: boolean; demande: boolean };
-export const DEFAULT_PREFS: PushPrefs = { leads: true, mails: true, rappels: true, messages: true, tags: true, planning: true, claude: true, demande: true };
+export type PushPrefs = { leads: boolean; mails: boolean; rappels: boolean; messages: boolean; whatsapp: boolean; tags: boolean; planning: boolean; claude: boolean; demande: boolean };
+export const DEFAULT_PREFS: PushPrefs = { leads: true, mails: true, rappels: true, messages: true, whatsapp: true, tags: true, planning: true, claude: true, demande: true };
 type PushKind = { key: keyof PushPrefs; label: string; hint: string };
 /** Les réglages, rangés par groupe (Jonas, 30/12). `jonas` : groupe montré à Jonas seulement, le serveur n'envoie ces notifications qu'à lui. */
 export const PUSH_GROUPES: { titre: string; jonas?: boolean; kinds: PushKind[] }[] = [
@@ -27,6 +27,7 @@ export const PUSH_GROUPES: { titre: string; jonas?: boolean; kinds: PushKind[] }
     titre: "Équipe",
     kinds: [
       { key: "messages", label: "Commentaires", hint: "Chaque message sur une fiche" },
+      { key: "whatsapp", label: "WhatsApp envoyés", hint: "Quelqu'un a écrit à un client" },
       { key: "tags", label: "Quand on me cite", hint: "Avec @ dans une discussion" },
     ],
   },

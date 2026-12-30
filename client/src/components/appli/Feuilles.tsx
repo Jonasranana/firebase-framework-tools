@@ -381,7 +381,7 @@ function Ecrire({ lead, email }: { lead: Lead; email: string }) {
         </Fragment>
       ))}
       {!mots.some((m) => m.k === "bienvenue") && <JoindrePdf />}
-      <a href={lienMot(lead)} target="_blank" rel="noreferrer" data-mot="vide" onClick={() => fermer()} className="tel-rang option">
+      <a href={lienMot(lead)} target="_blank" rel="noreferrer" data-mot="vide" data-wa-client={lead.id} onClick={() => fermer()} className="tel-rang option">
         <i className="tel-pastille" style={teinte("#16a34a")}>
           <WhatsAppPlein taille={24} />
         </i>

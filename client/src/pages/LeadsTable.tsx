@@ -1091,7 +1091,7 @@ const LeadRow = memo(function LeadRow({
                 <a href={telHref(l.phone)} aria-label="Appeler" className="text-[#2b5a8f]">
                   <Phone size={14} />
                 </a>
-                <a href={whatsappHref(l.phone)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="text-green-600">
+                <a href={whatsappHref(l.phone)} data-wa-client={l.id} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="text-green-600">
                   <MessageCircle size={14} />
                 </a>
               </span>

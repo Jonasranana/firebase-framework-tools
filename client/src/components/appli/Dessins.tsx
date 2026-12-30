@@ -157,6 +157,12 @@ const FORMES = {
     </>
   ),
   // Le vrai logo de Gmail, comme dans la fiche (Logos.tsx).
+  whatsapp: (
+    <g transform="translate(3.2 3.2) scale(2.4)">
+      <circle cx="12" cy="12" r="9" fill="#fff" />
+      <path fill="#25a244" fillRule="evenodd" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2ZM8.6 7.3c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.200 3c.1.2 2 3.100 4.900 4.300 2.400.9 2.900.7 3.400.7.5 0 1.600-.7 1.900-1.300.2-.6.2-1.200.2-1.300-.1-.1-.3-.2-.6-.3l-1.900-.9c-.3-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.6.1-.3-.1-1.200-.5-2.300-1.400-.8-.8-1.400-1.700-1.500-2-.2-.3 0-.4.1-.6l.4-.5c.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-2Z" />
+    </g>
+  ),
   gmail: (
     <g transform="translate(-34.200 -19.400) scale(.69)">
       <path fill="#4285f4" d="M58 108h14V74L52 59v43c0 3.32 2.69 6 6 6" />
@@ -425,4 +431,4 @@ export const dessinDe = (it: Pick<SideItem, "kind" | "board" | "page">): NomDess
 /** Le dessin de chaque rubrique du menu (lib/menuCrm.ts). */
 export const DESSIN_RUBRIQUE: Record<string, NomDessin> = { g_clients: "clients", g_chantiers: "chantier", g_chiffres: "stats", g_entreprise: "entreprise", g_autres: "tableau", reglages: "reglages" };
 /** Le dessin de chaque type de notification. */
-export const DESSIN_NOTIF: Record<string, NomDessin> = { leads: "maison", mails: "gmail", messages: "bulle", tags: "pourVous", rappels: "reveil", claude: "claudio", demande: "claudio", planning: "planning", info: "cloche" };
+export const DESSIN_NOTIF: Record<string, NomDessin> = { leads: "maison", mails: "gmail", messages: "bulle", whatsapp: "whatsapp", tags: "pourVous", rappels: "reveil", claude: "claudio", demande: "claudio", planning: "planning", info: "cloche" };

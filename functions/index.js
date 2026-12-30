@@ -3350,6 +3350,8 @@ Object.assign(exports, require("./nrpDescendre")({ db, logger, FieldValue: requi
 
 // ── Nouveau lead que personne n'a pris : 2e notification au bout de 10 minutes : voir functions/relanceLead.js ──
 Object.assign(exports, require("./relanceLead")({ db, logger, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, sendPush: crmPush.sendPush, pasPour: require("./crmTeam").PAS_LEADS_FRAIS }));
+// ── WhatsApp ouvert depuis le CRM : l'équipe est prévenue : voir functions/whatsappNotif.js ──
+Object.assign(exports, require("./whatsappNotif")({ db, logger, onDocumentUpdated: require("firebase-functions/v2/firestore").onDocumentUpdated, sendPush: crmPush.sendPush }));
 // ── Étiquette oubliée : commentaire et notification à 18 h 30 pour un client encore en « Nouveau lead » : voir functions/etiquetteOubliee.js ──
 Object.assign(exports, require("./etiquetteOubliee")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, sendPush: crmPush.sendPush }));
 

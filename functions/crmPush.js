@@ -7,6 +7,7 @@ const { estActif } = require("./automatismes");
 //   leads    : 📥 nouveau lead (site, Facebook, rappel demandé…)
 //   rappels  : ⏰ rappel dans 20 min (personne qui doit rappeler)
 //   messages : 💬 chaque nouveau message dans la bulle d'une fiche (texte affiché en entier)
+//   whatsapp : 🟢 quelqu'un de l'équipe a écrit à un client par WhatsApp (whatsappNotif.js)
 //   tags     : 🏷️ tagué(e) avec @ dans une discussion
 //   planning : 🗓️ chaque soir, pré-visites et poses du lendemain
 //   claude   : ✨ Claudio a répondu sur une fiche (toute l'équipe)
@@ -18,12 +19,13 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 
-const KINDS = ["leads", "mails", "rappels", "messages", "tags", "planning", "claude", "demande"];
-const DEFAULT_PREFS = { leads: true, mails: true, rappels: true, messages: true, tags: true, planning: true, claude: true, demande: true };
+const KINDS = ["leads", "mails", "rappels", "messages", "whatsapp", "tags", "planning", "claude", "demande"];
+const DEFAULT_PREFS = { leads: true, mails: true, rappels: true, messages: true, whatsapp: true, tags: true, planning: true, claude: true, demande: true };
 // Appli Apple du CRM (ios-crm) : sans ce bloc, l'iPhone n'affiche rien. Ignoré par les autres appareils.
-const alerteApple = (title, body, fil, nonLues) => ({
-  headers: { "apns-priority": "10" },
-  payload: { aps: { alert: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000) }, sound: "default", ...(Number.isInteger(nonLues) ? { badge: nonLues } : {}), "thread-id": String(fil).slice(0, 60) } },
+// `silencieux` : remplace la notification déjà affichée (même `tag`), sans sonner.
+const alerteApple = (title, body, fil, nonLues, silencieux) => ({
+  headers: { "apns-priority": "10", "apns-collapse-id": String(fil).slice(0, 60) },
+  payload: { aps: { alert: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000) }, ...(silencieux ? {} : { sound: "default" }), ...(Number.isInteger(nonLues) ? { badge: nonLues } : {}), "thread-id": String(fil).slice(0, 60) } },
 });
 // Sources des demandes qui arrivent toutes seules (pas les imports ni les fiches saisies à la main).
 const AUTO_SOURCE = /landing|simulateur|site|formulaire-facebook|facebook|contact|rappel|whatsapp|espace-client/i;
@@ -38,7 +40,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
     const snap = await db.collection("crm_team").get();
     return Array.from(new Set([...CRM_ALLOWED_EMAILS, ...snap.docs.map((d) => d.id)].map((e) => String(e).toLowerCase())));
   }
-  async function saveFeed({ kind, emails, exclude, title, body, url, by, leadId }) {
+  async function saveFeed({ kind, emails, exclude, title, body, url, by, leadId, feedId }) {
     try {
       const skip = new Set((exclude ?? []).map((e) => String(e).toLowerCase()));
       const to = (emails ? emails.map((e) => String(e).toLowerCase()) : await teamEmails()).filter((e) => e && !skip.has(e));
@@ -46,7 +48,9 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
       const at = new Date().toISOString();
       const batch = db.batch();
       for (const email of Array.from(new Set(to))) {
-        batch.set(db.collection(`crm_notifs/${email}/items`).doc(), {
+        const items = db.collection(`crm_notifs/${email}/items`);
+        // `feedId` : la même ligne est mise à jour au lieu d'en ajouter une.
+        batch.set(feedId ? items.doc(feedId) : items.doc(), {
           kind, title: String(title).slice(0, 160), body: String(body ?? "").slice(0, 1000), url, by: by || "", leadId: leadId || "", at, read: false,
         });
       }
@@ -58,8 +62,8 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
 
   // Envoie une notification aux appareils qui l'ont choisie (option : seulement certaines adresses)
   // et l'ajoute à l'historique de chaque destinataire.
-  async function sendPush({ kind, emails, exclude, title, body, url = "/admin", tag, by, leadId }) {
-    await saveFeed({ kind, emails, exclude, title, body, url, by, leadId });
+  async function sendPush({ kind, emails, exclude, title, body, url = "/admin", tag, by, leadId, feedId, silencieux }) {
+    await saveFeed({ kind, emails, exclude, title, body, url, by, leadId, feedId });
     try {
       // Peu d'appareils : on lit tout et on filtre (un choix absent = activé, pour les nouveaux types).
       const snap = await db.collection("crm_push_tokens").get();
@@ -81,9 +85,9 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
       const res = await getMessaging().sendEach(
         docs.map((d) => ({
           token: d.get("token"),
-          data: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000), url, tag: tag || kind, kind },
+          data: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000), url, tag: tag || kind, kind, ...(silencieux ? { silencieux: "1" } : {}) },
           webpush: { headers: { Urgency: "high", TTL: "86400" } },
-          apns: alerteApple(title, body, tag || kind, nonLues[String(d.get("email")).toLowerCase()]),
+          apns: alerteApple(title, body, tag || kind, nonLues[String(d.get("email")).toLowerCase()], silencieux),
         })),
       );
       await Promise.all(

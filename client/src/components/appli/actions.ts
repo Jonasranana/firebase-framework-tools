@@ -1,3 +1,4 @@
+import { signalerNote } from "@/lib/whatsapp";
 import { aParis, CRM_LEADS_COLLECTION, LEAD_STATUSES, statusInfo, type Lead, type LeadNote, type LeadStatus } from "@/lib/crm";
 import { crmFirestore } from "@/lib/crmDb";
 import { markRappelsVus } from "@/lib/crmNotifs";
@@ -182,7 +183,8 @@ export async function ajouterNote(l: Lead, text: string, email: string) {
 }
 
 /** Un mot WhatsApp vient d'être ouvert : une ligne dans la discussion (la demande d'avis ne part ainsi qu'une fois). */
-export async function noterMot(l: Lead, mot: Mot, email: string) {
+export async function noterMot(l: Lead, mot: Pick<Mot, "trace">, email: string) {
+  signalerNote(l.id);
   try {
     const { m } = await crmFirestore();
     await patchLead(l.id, email, { notes: m.arrayUnion({ id: newId(), text: mot.trace, by: email, at: new Date().toISOString(), kind: "message" } satisfies LeadNote) });

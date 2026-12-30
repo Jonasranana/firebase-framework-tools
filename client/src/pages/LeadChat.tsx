@@ -177,7 +177,9 @@ let modelesGardes: Modele[] = (() => {
 let modelesAJour = false;
 let creditGarde: { balance: number; currency: string } | null = null;
 
-export const estMessage = (n: LeadNote) => isChat(n) || isMailReceived(n) || isIaNote(n);
+/** WhatsApp ouvert par quelqu'un de l'équipe : se lit avec les commentaires (Jonas, 30/12). */
+export const isWhatsApp = (n: LeadNote) => n.kind === "message" && n.by !== "automation" && /whatsapp/i.test(n.text);
+export const estMessage = (n: LeadNote) => isChat(n) || isWhatsApp(n) || isMailReceived(n) || isIaNote(n);
 const PAR_PAGE = 40;
 
 export type Bloc = { type: "jour"; id: string; label: string } | { type: "note"; id: string; note: LeadNote; suite: boolean } | { type: "plis"; id: string; notes: LeadNote[] };

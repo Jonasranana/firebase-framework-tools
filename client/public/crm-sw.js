@@ -5,7 +5,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 // Une image par type, à droite de la notification sur Android (mêmes dessins que la page Notifs de l'appli).
-const IMAGES = ["leads", "mails", "rappels", "messages", "tags", "planning", "claude", "info"];
+const IMAGES = ["leads", "mails", "rappels", "messages", "whatsapp", "tags", "planning", "claude", "info"];
 
 self.addEventListener("push", (event) => {
   let p = {};
@@ -27,7 +27,8 @@ self.addEventListener("push", (event) => {
       icon: image || "/crm-app-192.png",
       badge: "/crm-badge-96.png",
       tag: d.tag || undefined,
-      renotify: !!d.tag,
+      renotify: !!d.tag && !d.silencieux, // une notification seulement mise à jour ne resonne pas
+      silent: !!d.silencieux,
       // Nouveau lead : « Je m'en occupe » sur la notification (Android et ordinateur ; l'iPhone ne montre pas de bouton).
       ...(d.kind === "leads" && /[?&]lead=/.test(d.url || "") ? { actions: [{ action: "prendre", title: "Je m'en occupe" }] } : {}),
       data: { url: d.url || "/admin" },

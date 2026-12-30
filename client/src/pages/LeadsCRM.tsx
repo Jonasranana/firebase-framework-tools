@@ -321,6 +321,7 @@ const QuickActions = ({ lead }: { lead: Lead }) => {
       </a>
       <a
         href={wa}
+        data-wa-client={lead.id}
         target="_blank"
         rel="noreferrer"
         aria-label={`WhatsApp ${lead.name}`}
@@ -745,6 +746,7 @@ export const LeadSheet = ({
               {tel && !appli && (
                 <a
                   href={whatsappHref(lead.phone)}
+                  data-wa-client={lead.id}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-1.5 bg-[#25D366] text-white text-sm font-bold px-3 py-2.5 rounded-xl shadow-sm active:scale-95 transition"

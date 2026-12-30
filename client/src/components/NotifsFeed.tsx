@@ -13,6 +13,7 @@ const TYPES: Record<string, { nom: string; plur: string; c: string }> = {
   mails: { nom: "Mail reçu", plur: "Mails", c: "#c5221f" },
   rappels: { nom: "Rappel", plur: "Rappels", c: "#c2410c" },
   messages: { nom: "Commentaire", plur: "Commentaires", c: "#1f6fb5" },
+  whatsapp: { nom: "WhatsApp envoyé", plur: "WhatsApp", c: "#15883e" },
   tags: { nom: "On vous a tagué", plur: "Pour moi", c: "#7c3aed" },
   claude: { nom: ASSISTANT, plur: ASSISTANT, c: "#c2571f" },
   demande: { nom: `Question pour ${ASSISTANT}`, plur: "À répondre", c: "#c2571f" },

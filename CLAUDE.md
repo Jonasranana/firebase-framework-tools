@@ -2041,3 +2041,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas (remplace « la brochure seulement dans le message de bienvenue » du même jour). `client/src/lib/motsWhatsApp.ts` : même construction que le message de bienvenue, lien de la brochure (sa photo s'affiche dans la conversation), étude / pré-visite / dossier gratuits, puis « Quand pouvons-nous vous rappeler ? » et le numéro de Carole. La page `ip5energie.fr/rappel` reste en ligne pour les messages déjà envoyés. SMS automatique d'après le 2e NRP et mails de relance non touchés.
 - Vérifié : tsc 0 erreur, build OK, tests, message relu dans l'appli.
 - Statut : « oui mets le nouveau message en ligne » de Jonas du 30/12.
+
+
+### 2026-12-30 — WhatsApp ouvert depuis le CRM : noté dans les commentaires, équipe prévenue
+
+- Demande de Jonas. **Commentaire** : `client/src/components/SuiviWhatsApp.tsx`, posé une fois, téléphone et ordinateur. Toucher un lien `wa.me` vers un client écrit une ligne « WhatsApp » au nom de la personne, une seule fois : nom du message déjà écrit, début du texte libre, ou « conversation ouverte ». Un nouveau bouton WhatsApp n'a rien à faire de plus (`data-wa-client` = sa fiche, sinon retrouvée par le numéro). Ces lignes se lisent maintenant comme des commentaires (`isWhatsApp` dans `LeadChat.tsx`), les anciennes aussi. Pas noté : un appel par WhatsApp. On sait que WhatsApp s'est ouvert, pas que le message est parti.
+- **Notification** (type `whatsapp`) : `functions/whatsappNotif.js` (`pushWhatsApp`, + test lancé avant chaque déploiement), pour tous sauf celui qui écrit. Plusieurs WhatsApp à moins de 30 min d'écart : une seule notification, mise à jour sans sonner (`feedId` et `silencieux` dans `crmPush.js`). Réglage dans les notifications, interrupteur dans ⚡ Automatismes. Suite en cours dans `crm_notifs_suites` (serveur seulement).
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 106 tests, 77 fonctions chargées ; iPhone, Android et ordinateur : une seule ligne par appui ; page Notifs et cloche, la notification ouvre la fiche ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone, la vraie notification.
+- Statut : « oui mets les WhatsApp et la notif en ligne » de Jonas du 30/12.
