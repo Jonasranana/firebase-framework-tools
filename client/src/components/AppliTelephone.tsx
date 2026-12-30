@@ -121,6 +121,7 @@ export default function AppliTelephone({
     };
   }, [surClients, accueilPret]);
   const surListe = surClients && onglet === "liste";
+  const surJour = surClients && onglet === "jour";
   const surPlanning = (surClients && onglet === "agenda") || page === "planning";
   const aller = (p: AdminPage, item?: SideItem) => {
     setCouche("");
@@ -135,7 +136,7 @@ export default function AppliTelephone({
   // ── Clients, Planning, Notifs et Menu sont des écrans à part entière : pas de flèche, on y reste. La flèche « retour »
   // n'existe que dans ce qu'on ouvre (fiche, commentaires…). Une page du menu garde le bouton du menu ; le bouton retour
   // du téléphone, lui, ramène à l'écran d'où on l'a ouverte (Jonas, 28/12). ──
-  const depuis = useRef<{ onglet: OngletTel; couche: "" | "notifs" | "menu" }>({ onglet: "liste", couche: "" });
+  const depuis = useRef<{ onglet: OngletTel; couche: "" | "notifs" | "menu" }>({ onglet: "jour", couche: "" });
   useEffect(() => {
     if (surClients) depuis.current = { onglet, couche };
   }, [surClients, onglet, couche]);
@@ -145,7 +146,9 @@ export default function AppliTelephone({
     onNavigate("leads");
     setPose({ k: d.couche, sur: "leads|" });
   });
-  // Revenu après plus de deux heures : l'appli se rouvre sur les nouveaux leads, sauf si on était en train de faire quelque chose.
+  // Le planning s'ouvre depuis « Ma journée » : « retour » y ramène.
+  useRetour(surClients && onglet === "agenda", () => majTel({ onglet: "jour" }));
+  // Revenu après plus de deux heures : l'appli se rouvre sur « Ma journée », sauf si on était en train de faire quelque chose.
   const libre = useRef(false);
   libre.current = surClients && !couche && !action;
   useEffect(() => {
@@ -153,7 +156,7 @@ export default function AppliTelephone({
     const f = () => {
       if (document.visibilityState === "hidden") return void (parti = Date.now());
       if (parti && Date.now() - parti > 7200000 && libre.current && !document.querySelector(".tel-couche, .tel-feuille, [role=dialog]")) {
-        majTel({ onglet: "liste", groupe: "*" });
+        majTel({ onglet: "jour" });
       }
       parti = 0;
     };
@@ -161,11 +164,11 @@ export default function AppliTelephone({
     return () => document.removeEventListener("visibilitychange", f);
   }, []);
 
-  const actif: EcranTel = couche || (surPlanning ? "planning" : surListe ? "clients" : "menu");
+  const actif: EcranTel = couche || (surPlanning || surJour ? "jour" : surListe ? "clients" : "menu");
   const choisir = (e: EcranTel) => {
-    if (e === actif && (e === "clients" || e === "planning")) return majTel({ haut: lireTel().haut + 1 });
+    if (e === actif && (e === "clients" || (e === "jour" && surJour))) return majTel({ haut: lireTel().haut + 1 });
     if (e === "clients") return clients("liste");
-    if (e === "planning") return clients("agenda");
+    if (e === "jour") return clients("jour");
     setCouche(e);
   };
 

@@ -31,9 +31,10 @@ async function appeler(data: Record<string, unknown>): Promise<Donnees> {
   return r.data as Donnees;
 }
 
+export const lireListe = () => appeler({ action: "liste" });
 /** Lus d'avance la première fois. */
 export const avance = async () => {
-  if (!aGarde("automatismes")) garder("automatismes", await appeler({ action: "liste" }));
+  if (!aGarde("automatismes")) garder("automatismes", await lireListe());
 };
 
 // Les emojis des titres (données du serveur) ne sont pas affichés : la page reste sobre.

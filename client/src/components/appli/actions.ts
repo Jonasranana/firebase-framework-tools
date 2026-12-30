@@ -171,3 +171,13 @@ export async function noterMot(l: Lead, mot: Mot, email: string) {
   }
 }
 export const estStatut = (k: string): k is LeadStatus => LEAD_STATUSES.some((s) => s.key === k);
+
+/** « C'est fait » de Ma journée, quand ce n'est pas un appel (devis demandé, papiers demandés…) : une ligne dans l'historique. */
+export async function tacheFaite(l: Lead, note: string, email: string) {
+  vibrer(14);
+  try {
+    direAnnulable("C'est noté dans la fiche", await enregistrer(l, { note }, email), email);
+  } catch {
+    rate();
+  }
+}

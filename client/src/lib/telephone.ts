@@ -37,7 +37,7 @@ export const poserEcran = (largeur: "ordi" | "appli") => {
 };
 
 // ── Petit magasin commun à tous les écrans de l'appli ──
-export type OngletTel = "liste" | "agenda";
+export type OngletTel = "jour" | "liste" | "agenda";
 /** Feuille du bas ouverte pour un client : son étiquette, son rappel, son dossier, un mot WhatsApp, ou le résultat d'un appel. */
 export type FeuilleTel = { k: "etiquette" | "rappel" | "dossier" | "chantier" | "ecrire" | "apres" | "documents" | "groupe"; id: string; /** Dossier : la partie à montrer (« Maison », « Suivi »…). */ ou?: string; /** Étiquette : le bouton touché, pour ouvrir la petite liste juste dessous. */ ancre?: { left: number; top: number; bottom: number; width: number } };
 type Etat = {
@@ -62,7 +62,7 @@ type Etat = {
   /** Petit message en bas de l'écran, avec « Annuler » si on peut revenir en arrière. */
   message: { t: string; annuler?: () => void } | null;
 };
-let etat: Etat = { onglet: "liste", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", serie: "", feuille: null, message: null };
+let etat: Etat = { onglet: "jour", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", serie: "", feuille: null, message: null };
 const abonnes = new Set<() => void>();
 export const majTel = (p: Partial<Etat>) => {
   if ((Object.keys(p) as (keyof Etat)[]).every((k) => etat[k] === p[k])) return;

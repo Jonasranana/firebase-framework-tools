@@ -262,7 +262,7 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
   const aVenir = [...(appels.get(auj) ?? []).filter((a) => a.quand !== "retard"), ...file.plusTard];
   const ouvrir = useCallback((id: string) => void ouvrirClient(id), []);
   const pages: PageTel[] = [
-    { k: "rappels", t: "Ma journée", tete: semaine, contenu: contenuJour },
+    { k: "rappels", t: "Par jour", tete: semaine, contenu: contenuJour },
     {
       k: "relancer",
       t: "À relancer",

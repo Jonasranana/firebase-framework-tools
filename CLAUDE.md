@@ -1873,14 +1873,14 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas (exception au gel du design). **Le menu est seulement en bas à droite** : bouton du haut et menu qui glissait depuis la gauche retirés (`Tiroir.tsx` supprimé, `Pages.tsx`, `AppliTelephone.tsx`, `Menu.tsx`, `telephone.ts`) ; ne pas les remettre. La flèche « retour » reste seulement dans ce qu'on ouvre (fiche, commentaires, mail).
 - **Barre du bas** (`crm-telephone.css`) : plus de forme claire derrière l'onglet choisi ; l'icône se remplit en blanc, la petite animation au toucher reste.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; 390 px clair, 360 px sombre et iPad : les 4 onglets, une page du menu, retour du téléphone, fiche, rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : branche `claude/sans-menu-haut`, en attente du go de Jonas.
+- Statut : « oui mets les deux changements de l'appli en ligne » de Jonas du 29/12, PR 4 du dépôt privé, version `e73814a`, déploiement n° 6 réussi.
 
 ### 2026-12-29 — Appli : carte client « Compacte » dans tous les tableaux (préparée, pas en ligne)
 
 - Demande de Jonas (exception au gel du design), maquette 1 choisie parmi 4. **La même carte partout** (`LigneTel` dans `components/appli/Morceaux.tsx`, à réutiliser pour tout nouveau tableau) : nom, ville, étiquette dans un rectangle de sa couleur, ancienneté en court (« 5 j ») ; à droite, un rond pour la fiche et un rond vert pour appeler. Plus de mots « Fiche », « Dossier », « Voir », « Appeler ». Planning : « Y aller » devient un rond bleu. Les boutons qui ont besoin d'un mot (Remettre, Envoyer le SMS, Demander un avis) sont sous le nom.
 - Aussi : couleurs des étiquettes des Archives comme ailleurs (`couleurTel`), flèche des onglets de BETS qui passait à la ligne.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 92 tests ; Clients, Planning (3 onglets), recherche, PRAIMY, BETS, Parrainage, Archives à 390 px, une partie aussi en sombre 360 px, grand texte et iPad ; étiquette, appel, fiche et retours ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone, Poses avec des dossiers dedans (même carte).
-- Statut : branche `claude/carte-compacte`, en attente du go de Jonas.
+- Statut : « oui » de Jonas du 29/12, PR 5 du dépôt privé, version `cb2278b`, déploiement n° 7 réussi, contrôlé sur le vrai site avec l'accès démo.
 
 ### 2026-12-29 — CRM : fausse alerte « page en panne » pendant une mise en ligne (préparé, pas en ligne)
 
@@ -1888,3 +1888,12 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `preparation.recharge` (`lib/preparation.ts`), posé par `main.tsx` : pendant ce rechargement, `pageAPart.ts` garde l'écran d'attente, et `ErrorBoundary.tsx` n'affiche ni ne signale rien. Les vraies pannes sont toujours signalées.
 - Vérifié : panne reproduite avec l'ancienne version (réseau lent simulé), disparue avec la correction, page rouverte toute seule dans les deux cas ; tsc 0 erreur, build OK, 90 tests. Pac Pac à vérifier avant la mise en ligne.
 - Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-30 — Appli : « Ma journée »
+
+- Demande de Jonas, maquettes choisies : le ciel de la 1 (sans maisons), la carte et les boutons de la 2. Téléphone et tablette seulement ; l'appli s'ouvre sur cette page, qui remplace « Planning » dans la barre du bas (planning en un geste depuis la page, onglet « Par jour »).
+- **Le ciel** (`components/appli/Ciel.tsx`, `lib/ciel.ts`) : vrai lever et coucher du soleil à Paris, couleurs minute par minute, soleil le jour, lune et étoiles la nuit, « Bonjour / Bonsoir / Bonne nuit » et un petit mot qui change.
+- **Une carte à la fois** (`components/appli/MaJournee.tsx`, calcul dans `lib/maJournee.ts`) : rappels, nouveaux leads, devis à demander, propositions à relancer, papiers, dossiers signés, avis Google, puis les autres appels. Mêmes règles que le planning (`lib/fileAppel.ts`) : jamais de lead frais pour Mebarek, jamais avant l'heure choisie par le client. Chaque bouton écrit dans la fiche (étiquette, rappel, historique) et peut être annulé ; « Voir le suivant » n'écrit rien.
+- **Pour progresser** : un conseil tiré des vrais appels de chacun. Jonas voit à la place l'entreprise du jour et « Améliorer l'appli » (idées de l'équipe, automatismes en retard, pages jamais ouvertes). Plus rien à son nom (souvent Alexis) : la page propose d'aider l'équipe.
+- Vérifié (fiches fictives, écritures relues dans une fausse base) : tsc 0 erreur, build OK, 92 tests ; matin, après-midi, coucher, nuit, 360 à 430 px, sombre, grand texte, iPad ; comptes de Jonas, Carole, Alexis, Mebarek et contact@ ; retours et « Annuler » ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : un vrai téléphone, les vraies fiches.
+- Statut : « oui mets Ma journée en ligne » de Jonas du 30/12.
