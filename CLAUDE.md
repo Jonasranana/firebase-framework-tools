@@ -1925,7 +1925,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 
 ### 2026-12-30 — Première nuit du dépôt privé (lecture seule)
 
-- Sauvegarde du 30/12 réussie (5 453 documents, 15 738 fichiers comptés), étapes Praimy réussies deux fois le 29/12 au soir ; journaux sans nom de client. GitHub lance ces tâches avec plusieurs heures de retard, comme dans l'ancien dépôt : `copie-fichiers-drive` et `purge-crm-trash` pas encore passées à 9 h 08 (Paris), contrôle refait à 13 h 40. `copie-drive` : le dimanche seulement.
+- Sauvegarde du 30/12 réussie (5 453 documents, 15 738 fichiers comptés), étapes Praimy réussies deux fois le 29/12 au soir ; journaux sans nom de client. GitHub lance ces tâches avec plusieurs heures de retard, comme dans l'ancien dépôt : `copie-fichiers-drive` (10 h 48, Paris) et `purge-crm-trash` (11 h 55) réussies aussi, contrôlées à 13 h 40. `copie-drive` : le dimanche seulement.
 - Ancien dépôt : plus aucune de ces tâches depuis la bascule. Minutes utilisées dans le dépôt privé : environ 59 pour les 26 premiers lancements, dont 13 mises en ligne.
 
 ### 2026-12-30 — Appli : fiche client et « Ma journée » épurées (préparé, pas en ligne)
@@ -1990,8 +1990,20 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK ; liste, menu des étiquettes, fiche et retour d'appel à 412 px et 360 px sombre et grand texte ; Pac Pac Tableau (vert 5) et Liste (vert 10) à 1440 px, aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Oui » de Jonas du 30/12, PR 18 du dépôt privé, version `5dfb36e`, déploiement n° 20 réussi (102 tests), contrôlé sur le vrai site avec l'accès démo.
 
-### 2026-12-30 — Appli : chaque groupe s'arrête à son dernier client (préparé, pas en ligne)
+### 2026-12-30 — Appli : chaque groupe s'arrête à son dernier client (en ligne)
 
 - Demande de Jonas (remplace celle du 28/12, groupes l'un sous l'autre) : en descendant dans Clients, on ne voit que le groupe ouvert. Pour un autre groupe, on glisse ou on touche le nom du haut. `MobileLeads.tsx` ; `Pages.tsx` : l'onglet qui suivait la lecture (`onLire`) est retiré. Aussi BETS et les tableaux ajoutés. Téléphone et tablette seulement.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK ; trois groupes descendus jusqu'au bout, glisser, choix par le nom du haut, à 412 px, 360 px sombre et grand texte, tablette ; gestes de Ma journée et de la fiche ; Pac Pac Tableau et Liste à 1440 px, aucune erreur. Non vérifié : un vrai téléphone.
-- Statut : branche seulement, en attente du go de Jonas.
+- Statut : « Mets la liste en ligne » de Jonas du 30/12, PR 19 du dépôt privé, version `85a19b1`, déploiement n° 21 réussi (102 tests), contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-30 — Les 4 poses BETS marquées « Installé » (confirmé par Jonas)
+
+- « Oui » de Jonas : les 4 clients « installer bets » sont posés. Script ponctuel retiré, nombres seulement. `pipeline` = « Installé », `suiviPraimy` + « installe », une ligne dans l'historique ; étiquette et groupe inchangés, relu 4 sur 4. Sauvegarde `crm_rangement/2026-12-30-poses-bets`. Trois n'ont pas de date de pose : laissée vide.
+- Demande d'avis Google automatique **retenue pour les 4** (repère `avis_demande/<id>` avec `retenu: true`), Jonas a répondu non le 30/12 : elle reste bloquée.
+
+### 2026-12-30 — Appli : nouvel accueil, petit journal et Claudio (préparé, pas en ligne)
+
+- Demandes de Jonas, modèle choisi sur maquettes. « Ma journée » (`appli/MaJournee.tsx`, `Bloc` ; `.tel-acc` dans `crm-telephone.css`) : **une ligne, deux carrés, une ligne, deux carrés, tous de la même hauteur**. « Appeler maintenant » (premier client et bouton vert, contour doré, la liste s'ouvre dessous), Petit journal, Planning, Ensuite, Claudio, L'entreprise (Jonas) ou Un conseil (les autres). **Rien ne prend plus de place que le reste ; tout est fermé au départ.**
+- Dessins mignons faits par nous (`appli/Dessins.tsx`), **pas de photo**. « Actualités » s'appelle maintenant « Petit journal » partout ; son titre du jour est sur l'accueil (direction seulement, comme la page).
+- **Claudio** : on le touche, « Une question sur quel client ? » (`avant` de `Recherche` : les questions en attente, pour Jonas), puis la fiche s'ouvre sur la question ; tout reste dans la fiche.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 102 tests ; 320 à 412 px, sombre, grand texte, iPad, le soir ; comptes de Jonas, Carole et Mebarek ; gestes de l'accueil (46, sur deux tailles), de la fiche (31), des 16 pages du menu (65) ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone, le vrai titre du journal.

@@ -21,7 +21,7 @@ export const PAGE_TITLES: Record<AdminPageKey, string> = {
   bareme: "Barème",
   rge: "RGE",
   documents: "Documents",
-  actus: "Actualités",
+  actus: "Petit journal",
   activite: "Activité",
   equipe: "Équipe",
   automatismes: "Automatismes",

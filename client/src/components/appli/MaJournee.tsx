@@ -1,9 +1,10 @@
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlarmClock, BriefcaseBusiness, CalendarDays, Check, ChevronDown, ChevronRight, ExternalLink, Euro, FolderOpen, Lightbulb, Megaphone, PhoneCall, Zap, type LucideIcon } from "lucide-react";
+import { AlarmClock, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Euro, FolderOpen, Lightbulb, Megaphone, PhoneCall, Zap, type LucideIcon } from "lucide-react";
 import Ciel from "@/components/appli/Ciel";
-import { BoutonChercher } from "@/components/appli/Chercher";
+import FeuilleBas from "@/components/FeuilleBas";
+import { BoutonChercher, Recherche } from "@/components/appli/Chercher";
+import { DessinCalendrier, DessinClaudio, DessinConseil, DessinEntreprise, DessinJournal, DessinListe, DessinTelephone } from "@/components/appli/Dessins";
 import { EcranVisible } from "@/components/appli/Ecran";
-import { LogoClaudio } from "@/components/appli/Logos";
 import { Combine, WhatsAppPlein } from "@/components/appli/Morceaux";
 import { noterMot, tacheFaite } from "@/components/appli/actions";
 import JeMenOccupe from "@/components/appli/JeMenOccupe";
@@ -30,8 +31,8 @@ import { ymdOf } from "@/lib/rappel";
 import { lireTel, majTel, ouvrirFeuille, useTel, vibrer } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
-// « Ma journée » (Jonas, 30/12) : le ciel et trois nombres, puis un seul client, le plus utile maintenant, puis quelques
-// lignes à toucher. Peu de choses à la fois (« trop d'informations d'un coup ») : le détail s'ouvre quand on le demande. Chaque bouton met le CRM à jour : « C'est fait » demande ce que le client a répondu (son étiquette
+// « Ma journée » (Jonas, 30/12) : le ciel et trois nombres, puis des blocs tous de la même hauteur : une ligne, deux
+// carrés, une ligne, deux carrés. Peu de choses à la fois (« trop d'informations d'un coup ») : le détail s'ouvre quand on le demande. Chaque bouton met le CRM à jour : « C'est fait » demande ce que le client a répondu (son étiquette
 // change), « Plus tard » pose un rappel dans sa fiche. La carte suivante arrive toute seule. Le calcul est dans
 // lib/maJournee.ts. Jonas voit en plus l'entreprise et ce qu'on peut améliorer dans l'appli ; les autres, un conseil tiré
 // de leurs propres appels.
@@ -58,18 +59,22 @@ const Tuile = ({ I, hex, n, t, onClick, actif, cle }: { I: LucideIcon; hex: stri
   );
 };
 
-/** Une ligne simple : une icône, un nom, ce qu'il faut savoir. Le détail s'ouvre quand on la touche. */
-const Rang = ({ I, hex, t, sous, rouge, ouvert, onClick, cle }: { I: LucideIcon | typeof LogoClaudio; hex: string; t: string; sous: string; rouge?: boolean; ouvert?: boolean; onClick: () => void; cle: string }) => (
-  <button type="button" className="tel-jourrang" data-rang={cle} aria-expanded={ouvert} onClick={() => (vibrer(), onClick())}>
-    <i className="tel-pastille" style={teinte(hex)}>
-      <I size={19} strokeWidth={2.2} />
-    </i>
-    <span>
-      <b>{t}</b>
-      <small className={rouge ? "rouge" : ""}>{sous}</small>
-    </span>
-    {ouvert === undefined ? <ChevronRight size={19} strokeWidth={2.2} /> : <ChevronDown size={19} strokeWidth={2.2} className={ouvert ? "haut" : ""} />}
-  </button>
+/**
+ * Un bloc de la page, en ligne (toute la largeur) ou en carré (deux côte à côte) : tous de la même hauteur (Jonas, 30/12).
+ * Un dessin, un nom, ce qu'il faut savoir. Le détail s'ouvre dessous, sur toute la largeur, quand on touche le bloc.
+ */
+const Bloc = ({ dessin, t, sous, rouge, ligne, or, ouvert, onClick, cle, droite }: { dessin: ReactNode; t: string; sous: string; rouge?: boolean; ligne?: boolean; /** À faire tout de suite : contour doré. */ or?: boolean; ouvert?: boolean; onClick?: () => void; cle: string; droite?: ReactNode }) => (
+  <div className={`tel-acc-b${ligne ? " ligne" : ""}${or ? " or" : ""}`} data-bloc={cle}>
+    <button type="button" data-rang={cle} aria-expanded={ouvert} disabled={!onClick} onClick={() => (vibrer(), onClick?.())}>
+      {dessin}
+      <span>
+        <b>{t}</b>
+        <small className={rouge ? "rouge" : ""}>{sous}</small>
+      </span>
+      {ligne && !droite && onClick && (ouvert === undefined ? <ChevronRight size={21} strokeWidth={2.2} /> : <ChevronDown size={21} strokeWidth={2.2} className={ouvert ? "haut" : ""} />)}
+    </button>
+    {droite}
+  </div>
 );
 
 function Carte({ t, email, aQui, onPasser }: { t: Tache; email: string; aQui: string; onPasser: () => void }) {
@@ -134,56 +139,88 @@ const enMots = (u: Urgent, now: number) =>
     ? { gros: "Nouveau", petit: ilYa(Date.parse(u.l.createdAt) || now, now) }
     : { gros: u.heure.replace(/^0/, ""), petit: u.dans > 0 ? `dans ${u.dans} min` : u.dans === 0 ? "c'est l'heure" : `il y a ${-u.dans} min` };
 function Maintenant({ urgents, now, moi, email }: { urgents: Urgent[]; now: number; moi: string; email: string }) {
-  const [tout, setTout] = useState(false);
+  const [ouvert, setOuvert] = useState(false);
   // La nuit, un nouveau lead reste là, sans insister ; un rappel à une heure donnée, lui, insiste toujours.
   const calme = !heuresDAppel(now) && urgents.every((u) => u.dans === undefined);
-  // Un seul client à la fois (Jonas, 30/12) : le reste est derrière « Voir les autres ». Un rappel à son heure ne se cache jamais.
-  const premiers = urgents.filter((u) => u.dans !== undefined);
-  const vus = tout ? urgents : premiers.length ? premiers : urgents.slice(0, 1);
-  const caches = urgents.length - (premiers.length || 1);
+  // Le premier client se lit et s'appelle sans rien ouvrir ; un rappel à son heure passe devant.
+  const [u] = [...urgents].sort((a, b) => Number(b.dans !== undefined) - Number(a.dans !== undefined));
+  const attendre = (x: Urgent) => (x.dans ?? 0) > 0 && !!x.l.fields.creneauAppel;
+  const m = enMots(u, now);
+  const autres = urgents.length - 1;
   return (
-    <section className={`tel-urgent ${calme ? "calme" : ""}`} data-urgent={urgents.length} aria-label="À appeler maintenant">
-      <h2>
-        <i aria-hidden />
-        {calme ? "À appeler dès 9 h" : "Appeler maintenant"}
-        {urgents.length > 1 && <em>{urgents.length}</em>}
-      </h2>
-      <ul>
-        {vus.map((u) => {
-          const { l } = u;
-          const m = enMots(u, now);
-          // Il a choisi son heure lui-même : jamais avant (Jonas, 28/12).
-          const attend = (u.dans ?? 0) > 0 && !!l.fields.creneauAppel;
-          return (
-            <li key={l.id} data-urgent-client={l.id} data-dans={u.dans}>
-              <button type="button" className="ouvre" onClick={() => ouvrirClient(l.id)} aria-label={`Ouvrir la fiche de ${l.name || "ce client"}`} />
-              <span className={`quand ${u.dans === undefined ? "neuf" : ""}`}>
-                <b>{m.gros}</b>
-                {m.petit}
-              </span>
-              <span className="qui">
-                <b>{l.name || "Sans nom"}</b>
-                <small>{[u.neuf && u.dans !== undefined ? "Nouveau lead" : "", enBref(l), u.qui && u.qui !== moi ? u.qui : ""].filter(Boolean).join(" · ")}</small>
-              </span>
-              {attend ? (
-                <span className="patience">Pas avant {m.gros}</span>
-              ) : (
-                <a href={telHref(l.phone) ?? undefined} data-client={l.id} data-urgent-appeler="" aria-label={`Appeler ${l.name || "ce client"}`}>
-                  <Combine taille={21} />
-                </a>
-              )}
-              {u.neuf && <JeMenOccupe lead={l} email={email} />}
-            </li>
-          );
-        })}
-      </ul>
-      {caches > 0 && (
-        <button type="button" className="plus" aria-expanded={tout} onClick={() => (vibrer(), setTout((x) => !x))}>
-          {tout ? "Voir moins" : caches === 1 ? "Voir l'autre" : `Voir les ${caches} autres`} <ChevronDown size={17} strokeWidth={2.4} />
-        </button>
+    <>
+      <Bloc
+        cle="urgent"
+        ligne
+        or={!calme}
+        ouvert={ouvert}
+        onClick={() => setOuvert((x) => !x)}
+        dessin={<DessinTelephone n={urgents.length} />}
+        t={calme ? "À appeler dès 9 h" : "Appeler maintenant"}
+        sous={`${u.dans !== undefined ? `${m.gros}, ` : ""}${u.l.name || "Sans nom"}${autres ? ` et ${autres} autre${autres > 1 ? "s" : ""}` : `, ${m.petit}`}`}
+        droite={
+          attendre(u) ? (
+            <span className="patience">Pas avant {m.gros}</span>
+          ) : (
+            <a href={telHref(u.l.phone) ?? undefined} data-client={u.l.id} data-appeler-premier="" aria-label={`Appeler ${u.l.name || "ce client"}`}>
+              <Combine taille={23} />
+            </a>
+          )
+        }
+      />
+      {ouvert && (
+        <section className={`tel-urgent ${calme ? "calme" : ""}`} data-urgent={urgents.length} aria-label="À appeler maintenant">
+          <ul>
+            {urgents.map((u) => {
+              const { l } = u;
+              const m = enMots(u, now);
+              return (
+                <li key={l.id} data-urgent-client={l.id} data-dans={u.dans}>
+                  <button type="button" className="ouvre" onClick={() => ouvrirClient(l.id)} aria-label={`Ouvrir la fiche de ${l.name || "ce client"}`} />
+                  <span className={`quand ${u.dans === undefined ? "neuf" : ""}`}>
+                    <b>{m.gros}</b>
+                    {m.petit}
+                  </span>
+                  <span className="qui">
+                    <b>{l.name || "Sans nom"}</b>
+                    <small>{[u.neuf && u.dans !== undefined ? "Nouveau lead" : "", enBref(l), u.qui && u.qui !== moi ? u.qui : ""].filter(Boolean).join(" · ")}</small>
+                  </span>
+                  {attendre(u) ? (
+                    // Il a choisi son heure lui-même : jamais avant (Jonas, 28/12).
+                    <span className="patience">Pas avant {m.gros}</span>
+                  ) : (
+                    <a href={telHref(l.phone) ?? undefined} data-client={l.id} data-urgent-appeler="" aria-label={`Appeler ${l.name || "ce client"}`}>
+                      <Combine taille={21} />
+                    </a>
+                  )}
+                  {u.neuf && <JeMenOccupe lead={l} email={email} />}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
-    </section>
+    </>
   );
+}
+
+// ── Le petit journal : la veille du soir (page « actus »), son titre sur l'accueil ──
+type Journal = { date?: string; title?: string; nothingNew?: boolean; items?: { title?: string; importance?: string }[] };
+function useJournal(actif: boolean) {
+  const [j, setJ] = useGarde<Journal | null>("jour-journal", null);
+  const lu = useRef(0);
+  useEffect(() => {
+    if (!actif || DEMO || Date.now() - lu.current < 15 * 60000) return;
+    lu.current = Date.now();
+    void (async () => {
+      const { m, db } = await crmFirestore();
+      const d = (await m.getDocs(m.query(m.collection(db, "crm_news"), m.orderBy("date", "desc"), m.limit(1)))).docs[0];
+      if (d) setJ(d.data() as Journal);
+    })().catch(() => {});
+  }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!j) return "Les aides, chaque soir";
+  if (j.nothingNew && !j.items?.length) return "Rien de nouveau";
+  return (j.items?.find((i) => i.importance === "haute") ?? j.items?.[0])?.title || j.title || "Les aides, chaque soir";
 }
 
 // ── Pour Jonas : l'entreprise, et ce qu'on peut améliorer dans l'appli ──
@@ -239,7 +276,7 @@ function Direction({ all, now, visible }: { all: Lead[]; now: number; visible: b
   const attente = lignes.attend.length;
   return (
     <>
-      <Rang cle="entreprise" I={BriefcaseBusiness} hex="#1f4b7f" t="L'entreprise" sous={`${lignes.appels} appel${s(lignes.appels)} aujourd'hui, ${lignes.semaine} lead${s(lignes.semaine)} en 7 jours`} ouvert={ouvert} onClick={() => setOuvert((x) => !x)} />
+      <Bloc cle="entreprise" dessin={<DessinEntreprise />} t="L'entreprise" sous={`${lignes.appels} appel${s(lignes.appels)}, ${lignes.semaine} lead${s(lignes.semaine)} en 7 j`} ouvert={ouvert} onClick={() => setOuvert((x) => !x)} />
       {ouvert && <div className="tel-replie">
       <section className="tel-carres" data-jour-entreprise="">
         {attente > 0 && <Tuile cle="attend" I={AlarmClock} hex="#be123c" n={lignes.attend.length} t="Pas appelés" onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} />}
@@ -310,7 +347,7 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
 
   const [type, setType] = useState<"" | "appel" | "avancer">("");
   const [passes, setPasses] = useState<string[]>([]);
-  // Des clients à appeler maintenant : la suite de la journée reste fermée, on l'ouvre si on veut.
+  // Tout est fermé au départ, chaque bloc à la même taille : on ouvre si on veut.
   const [suite, setSuite] = useState(false);
   const choisies = type ? taches.filter((t) => (t.type === "appel") === (type === "appel")) : taches;
   const vues = choisies.length ? choisies : taches;
@@ -321,6 +358,20 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   const aAvancer = taches.filter((t) => t.type !== "appel").length;
   // Les questions à l'assistant qui attendent une réponse (Jonas les lui transmet).
   const questions = useMemo(() => (jonas ? all.filter((l) => !l.deletedAt && enAttente(l)) : []), [all, jonas]);
+
+  // Claudio (Jonas, 30/12) : on le touche, il demande sur quel client, puis la fiche s'ouvre sur la question à poser.
+  const [demander, setDemander] = useState(false);
+  const claudio = (
+    <Bloc
+      cle="claudio"
+      dessin={<DessinClaudio />}
+      t={ASSISTANT}
+      sous={questions.length ? `${questions.length} question${questions.length > 1 ? "s" : ""} en attente` : "Poser une question"}
+      onClick={() => setDemander(true)}
+    />
+  );
+  const journal = useJournal(visible && direction);
+  const [conseilOuvert, setConseilOuvert] = useState(false);
 
   const { rendezVous, prochain } = useMemo(() => {
     const p = aParis(now);
@@ -360,34 +411,56 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
           </span>
         </div>
       </Ciel>
-      <div className="tel-jourpage">
-        <div>
-          {urgents.length > 0 && <Maintenant urgents={urgents} now={now} moi={moi} email={email} />}
-          {urgents.length > 0 && carte && (
-            <div className="tel-bloc tel-joursuite">
-              <Rang cle="suite" I={Check} hex="#0f8a5f" t={aide ? "Pour aider l'équipe" : "Ensuite"} sous={carte.l.name || "Un client"} ouvert={suite} onClick={() => setSuite((x) => !x)} />
-            </div>
-          )}
-          {aide && !urgents.length && <h2 className="tel-section">Pour aider l'équipe</h2>}
-          {carte && urgents.length > 0 && !suite ? null : carte ? (
-            <Carte key={`${carte.type}-${carte.l.id}`} t={carte} email={email} aQui={moi && !aide ? "" : quiAppelle(carte.l, now)} onPasser={passer} />
-          ) : (
-            <section className="tel-bloc tel-jourvide" data-jour-vide="">
-              <i>
-                <Check size={30} strokeWidth={2.8} />
-              </i>
-              <b>{urgents.length ? "Rien d'autre pour l'instant" : "Tout est fait"}</b>
-              <p>{urgents.length ? "Commence par les appels juste au-dessus." : "Rien d'urgent pour l'instant. Les prochains clients arriveront ici tout seuls."}</p>
-            </section>
-          )}
-        </div>
-        <div className="tel-bloc tel-jourliste">
-          <Rang cle="planning" I={CalendarDays} hex="#be123c" t="Planning" sous={prochain ? `${prochain.h.replace(/^0/, "")}, ${prochain.t}` : rendezVous ? `${rendezVous} aujourd'hui, tout est passé` : "Rien de prévu aujourd'hui"} onClick={() => majTel({ onglet: "agenda", planning: "rappels" })} />
-          {questions.length > 0 && <Rang cle="questions" I={LogoClaudio} hex="#c2571f" t={ASSISTANT} sous={questions.length > 1 ? `${questions.length} questions attendent une réponse` : `Une question sur ${questions[0].name || "un client"}`} onClick={() => ouvrirClient(questions[0].id, { assistant: true })} />}
-          {jonas && <Direction all={all} now={now} visible={visible} />}
-          {conseil && <Rang cle="conseil" I={Lightbulb} hex="#a16207" t={conseil.titre} sous={conseil.texte} onClick={() => setNumero((n) => n + 1)} />}
-        </div>
+      <div className="tel-jourpage tel-acc">
+        {urgents.length > 0 && <Maintenant urgents={urgents} now={now} moi={moi} email={email} />}
+        {direction && !DEMO && <Bloc cle="journal" dessin={<DessinJournal />} t="Petit journal" sous={journal} onClick={() => allerPage("actus")} />}
+        <Bloc
+          cle="planning"
+          dessin={<DessinCalendrier jour={aParis(now).getDate()} />}
+          t="Planning"
+          sous={prochain ? `${prochain.h.replace(/^0/, "")}, ${prochain.t}` : rendezVous ? "Tout est passé" : "Rien aujourd'hui"}
+          onClick={() => majTel({ onglet: "agenda", planning: "rappels", jour: "" })}
+        />
+        {!direction || DEMO ? claudio : null}
+        <Bloc
+          cle="suite"
+          ligne
+          dessin={<DessinListe />}
+          t={!carte ? "Tout est fait" : aide ? "Pour aider l'équipe" : urgents.length ? "Ensuite" : "Le prochain client"}
+          sous={carte ? carte.l.name || "Un client" : "Les prochains clients arriveront ici tout seuls."}
+          ouvert={carte ? suite : undefined}
+          onClick={carte ? () => setSuite((x) => !x) : undefined}
+        />
+        {carte && suite && <Carte key={`${carte.type}-${carte.l.id}`} t={carte} email={email} aQui={moi && !aide ? "" : quiAppelle(carte.l, now)} onPasser={passer} />}
+        {direction && !DEMO ? claudio : null}
+        {jonas && <Direction all={all} now={now} visible={visible} />}
+        {conseil && (
+          <>
+            <Bloc cle="conseil" ligne={!direction || DEMO} dessin={<DessinConseil />} t="Un conseil" sous={conseil.titre} ouvert={conseilOuvert} onClick={() => setConseilOuvert((x) => !x)} />
+            {conseilOuvert && (
+              <section className="tel-bloc tel-acc-conseil" data-conseil="">
+                <b>{conseil.titre}</b>
+                <p>{conseil.texte}</p>
+                {conseils.length > 1 && (
+                  <button type="button" onClick={() => (vibrer(), setNumero((n) => n + 1))}>
+                    Un autre conseil
+                  </button>
+                )}
+              </section>
+            )}
+          </>
+        )}
       </div>
+      {demander && (
+        <FeuilleBas haute sansTitre titre={`Une question sur quel client ?`} onFermer={() => setDemander(false)}>
+          <Recherche
+            email={email}
+            question="Une question sur quel client ?"
+            onChoisir={(l) => ouvrirClient(l.id, { assistant: true })}
+            avant={questions.length > 0 && { titre: "Une réponse est attendue", clients: questions }}
+          />
+        </FeuilleBas>
+      )}
     </div>
   );
 });

@@ -30,7 +30,7 @@ export function accesDe(email: string): GroupeAcces[] {
         { label: "Marges", ok: argent },
         { label: "Poseurs", ok: argent },
         { label: "Planning", ok: direction },
-        { label: "Actualités", ok: direction },
+        { label: "Petit journal", ok: direction },
         { label: "Publicité", ok: renta },
       ],
     },

@@ -49,7 +49,7 @@ export function BoutonChercher({ email, ici }: { email: string; ici?: RechercheI
 }
 
 const DANS = new Set(["leads", ""]);
-export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écrite au-dessus de la case, toujours visible : « Rappeler quel client ? ». */ question?: string; email: string; ici?: RechercheIci; champ?: RefObject<HTMLInputElement>; /** On cherche un client pour lui faire quelque chose (rappel, commentaire) : pas d'appel ni de groupes. */ onChoisir?: (l: Lead) => void }) {
+export function Recherche({ email, champ, ici, onChoisir, question, avant }: { /** Des clients proposés avant d'écrire. */ avant?: { titre: string; clients: Lead[] } | false; /** Écrite au-dessus de la case, toujours visible : « Rappeler quel client ? ». */ question?: string; email: string; ici?: RechercheIci; champ?: RefObject<HTMLInputElement>; /** On cherche un client pour lui faire quelque chose (rappel, commentaire) : pas d'appel ni de groupes. */ onChoisir?: (l: Lead) => void }) {
   const { data, partiel } = useLeads();
   const fermer = useFermerFeuille();
   const [q, setQ] = useState("");
@@ -122,6 +122,12 @@ export function Recherche({ email, champ, ici, onChoisir, question }: { /** Écr
         </>
       ) : (
         <>
+          {avant && (
+            <>
+              <h3 className="tel-section">{avant.titre}</h3>
+              <ul className="tel-lignes" data-avant="">{avant.clients.map(ligne)}</ul>
+            </>
+          )}
           {recents.length > 0 && (
             <>
               <h3 className="tel-section">Derniers clients ouverts</h3>

@@ -64,7 +64,7 @@ const TEXTES: Record<string, { titre: string; lignes: string[] }> = {
     lignes: ["Ce que rapporte la pub Facebook / Instagram : argent dépensé, clients signés et bénéfice.", "Plus bas : quelle annonce marche, et où les visiteurs quittent le formulaire du site."],
   },
   actus: {
-    titre: "Actualités",
+    titre: "Petit journal",
     lignes: ["Chaque soir, le CRM résume les nouveautés MaPrimeRénov', CEE et pompe à chaleur, avec les sources."],
   },
   documents: {
