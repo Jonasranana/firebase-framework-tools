@@ -18,8 +18,8 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 
-const KINDS = ["leads", "rappels", "messages", "tags", "planning", "claude", "demande"];
-const DEFAULT_PREFS = { leads: true, rappels: true, messages: true, tags: true, planning: true, claude: true, demande: true };
+const KINDS = ["leads", "mails", "rappels", "messages", "tags", "planning", "claude", "demande"];
+const DEFAULT_PREFS = { leads: true, mails: true, rappels: true, messages: true, tags: true, planning: true, claude: true, demande: true };
 // Appli Apple du CRM (ios-crm) : sans ce bloc, l'iPhone n'affiche rien. Ignoré par les autres appareils.
 const alerteApple = (title, body, fil, nonLues) => ({
   headers: { "apns-priority": "10" },

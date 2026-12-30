@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Archive,
   Camera,
   ChevronDown,
   ChevronsLeft,
@@ -14,6 +13,7 @@ import {
   Sun,
   Zap,
 } from "lucide-react";
+import { Dessin } from "@/components/appli/Dessins";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LogoIP5 } from "./site-chrome";
 import BrandLoader from "@/components/BrandLoader";
@@ -231,11 +231,11 @@ const SidebarBody = ({
     <div className="border-t border-gray-100 p-2 space-y-0.5">
       {(
         [
-          ["automatismes", Zap, "Automatismes", "md:hidden"],
-          ["archivage", Archive, "Archives", ""],
-          ["parametres", Settings, "Paramètres", ""],
+          ["automatismes", "eclair", "Automatismes", "md:hidden"],
+          ["archivage", "archives", "Archives", ""],
+          ["parametres", "roue", "Paramètres", ""],
         ] as const
-      ).filter(([p]) => !DEMO || p === "parametres").map(([p, Icon, label, cls]) => {
+      ).filter(([p]) => !DEMO || p === "parametres").map(([p, d, label, cls]) => {
         const actif = page === p || (p === "archivage" && ["corbeille", "archives", "pacarchive"].includes(page));
         return (
           <button
@@ -246,7 +246,7 @@ const SidebarBody = ({
             title={label}
             className={`flex w-full items-center gap-3 rounded-lg text-sm font-semibold ${cls} ${compact ? "justify-center py-2.5" : "px-3 py-2"} ${actif ? "bg-[#edf2f8] text-[#1f4b7f]" : "text-gray-700 hover:bg-gray-100"}`}
           >
-            <Icon size={18} className="shrink-0" />
+            <Dessin d={d} size={22} className="shrink-0" />
             {!compact && label}
           </button>
         );

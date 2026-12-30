@@ -10,8 +10,8 @@ import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
 // la fonction crmPushToken (functions/crmPush.js), avec les choix de
 // notifications. Le service worker /crm-sw.js les affiche.
 // ─────────────────────────────────────────────────────────────────────────
-export type PushPrefs = { leads: boolean; rappels: boolean; messages: boolean; tags: boolean; planning: boolean; claude: boolean; demande: boolean };
-export const DEFAULT_PREFS: PushPrefs = { leads: true, rappels: true, messages: true, tags: true, planning: true, claude: true, demande: true };
+export type PushPrefs = { leads: boolean; mails: boolean; rappels: boolean; messages: boolean; tags: boolean; planning: boolean; claude: boolean; demande: boolean };
+export const DEFAULT_PREFS: PushPrefs = { leads: true, mails: true, rappels: true, messages: true, tags: true, planning: true, claude: true, demande: true };
 type PushKind = { key: keyof PushPrefs; label: string; hint: string };
 /** Les réglages, rangés par groupe (Jonas, 30/12). `jonas` : groupe montré à Jonas seulement, le serveur n'envoie ces notifications qu'à lui. */
 export const PUSH_GROUPES: { titre: string; jonas?: boolean; kinds: PushKind[] }[] = [
@@ -19,6 +19,7 @@ export const PUSH_GROUPES: { titre: string; jonas?: boolean; kinds: PushKind[] }
     titre: "Clients",
     kinds: [
       { key: "leads", label: "Nouveaux leads", hint: "Site et formulaire Facebook" },
+      { key: "mails", label: "Mails des clients", hint: "Un client écrit à contact@" },
       { key: "rappels", label: "Rappels", hint: "20 min avant l'heure d'appeler" },
     ],
   },

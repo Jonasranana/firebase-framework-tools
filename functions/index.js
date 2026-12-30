@@ -3374,6 +3374,7 @@ Object.assign(
 Object.assign(
   exports,
   require("./crmMail")({
+    sendPush: crmPush.sendPush,
     db,
     logger,
     google,

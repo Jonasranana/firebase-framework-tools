@@ -39,7 +39,7 @@ const points = (() => {
   });
 })();
 
-export default function Ciel({ now, prenom, date, droite, faits, reste, children }: { now: number; prenom: string; date: string; droite?: ReactNode; faits: number; reste: number; children?: ReactNode }) {
+export default function Ciel({ now, prenom, date, droite, faits, reste }: { now: number; prenom: string; date: string; droite?: ReactNode; faits: number; reste: number }) {
   const c = cielDe(now);
   const { bonjour, mot } = bonjourDe(now, faits, reste);
   const soir = estLeSoir(now);
@@ -97,7 +97,6 @@ export default function Ciel({ now, prenom, date, droite, faits, reste, children
           <p>{mot}</p>
         </div>
       </div>
-      {children}
     </header>
   );
 }

@@ -1,4 +1,4 @@
-import { LogoClaudio } from "@/components/appli/Logos";
+import { Dessin } from "@/components/appli/Dessins";
 import { DEMO, chargerFonctions } from "@/lib/demo";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import BrandLoader from "@/components/BrandLoader";
@@ -910,7 +910,7 @@ export const LeadSheet = ({
               {!appli && (
                 <div className="assist-ordi" data-aide="">
                   <h3>
-                    <LogoClaudio size={19} /> Demander à {ASSISTANT}
+                    <Dessin d="claudio" size={26} /> Demander à {ASSISTANT}
                   </h3>
                   <Assistant key={lead.id} lead={lead} />
                 </div>

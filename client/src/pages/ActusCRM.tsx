@@ -4,6 +4,8 @@ import { useGarde } from "@/lib/garde";
 import { BarrePage, TexteBarre, ongletClasse } from "@/components/BarrePage";
 import { AlertTriangle } from "lucide-react";
 import { crmFirestore } from "@/lib/crmDb";
+import JournalTel from "@/components/appli/Journal";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Veille quotidienne « Actualités aides » : chaque soir vers 20 h, une
@@ -12,7 +14,7 @@ import { crmFirestore } from "@/lib/crmDb";
 // CEE, la fiche BAR-TH-171 (pompe à chaleur) et le secteur. Page réservée à
 // la famille (NEWS_VIEWERS), protégée aussi par la règle Firestore.
 // ─────────────────────────────────────────────────────────────────────────
-type NewsItem = {
+export type NewsItem = {
   category?: string;
   title?: string;
   summary?: string;
@@ -22,7 +24,7 @@ type NewsItem = {
   publishedAt?: string;
   importance?: string;
 };
-type NewsDay = { id: string; date?: string; title?: string; summary?: string; items?: NewsItem[]; nothingNew?: boolean };
+export type NewsDay = { id: string; date?: string; title?: string; summary?: string; items?: NewsItem[]; nothingNew?: boolean };
 
 const CAT_STYLE: Record<string, string> = {
   "MaPrimeRénov'": "bg-blue-50 text-blue-700 border-blue-200",
@@ -68,6 +70,7 @@ export default function ActusCRM() {
   // Jour affiché (par défaut le plus récent) ; « all » = tous les jours à la suite.
   const [pick, setPick] = useState<string>("");
   const [error, setError] = useState("");
+  const appli = useIsMobile();
   const [seen] = useState(() => {
     try {
       return localStorage.getItem(SEEN_KEY) ?? "";
@@ -99,6 +102,7 @@ export default function ActusCRM() {
     return () => unsub?.();
   }, []);
 
+  if (appli) return <JournalTel jours={days} erreur={error} />;
   return (
     <div className="w-full">
       <BarrePage className="flex-nowrap overflow-x-auto no-scrollbar">

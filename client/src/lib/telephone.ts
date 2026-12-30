@@ -152,6 +152,13 @@ function installer() {
     accorder();
   });
 }
+/** La flèche en haut à gauche de chaque écran ramène à l'accueil (Jonas, 30/12) : écouté par AppliTelephone. */
+export const ACCUEIL = "crm-accueil";
+export const allerAccueil = () => {
+  vibrer();
+  window.dispatchEvent(new Event(ACCUEIL));
+};
+
 export function useRetour(actif: boolean, fermer: () => void) {
   const ref = useRef(fermer);
   ref.current = fermer;

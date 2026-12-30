@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import "@/assistant.css";
-import { LogoClaudio } from "@/components/appli/Logos";
+import { Dessin } from "@/components/appli/Dessins";
 import { Check, Keyboard, Mic } from "lucide-react";
 import { ASSISTANT, demander, questionsDe } from "@/lib/assistant";
 import type { Lead } from "@/lib/crm";
@@ -75,7 +75,7 @@ export default function Assistant({ lead, onEnregistre }: { lead: Lead; onEnregi
               {n.reponse ? (
                 <p>
                   <em>
-                    <LogoClaudio size={17} /> {ASSISTANT}
+                    <Dessin d="claudio" size={22} /> {ASSISTANT}
                   </em>
                   {n.reponse}
                 </p>

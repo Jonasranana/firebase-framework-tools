@@ -1,7 +1,6 @@
-import { LogoClaudio } from "@/components/appli/Logos";
+import { Dessin, DESSIN_NOTIF } from "@/components/appli/Dessins";
 import { ASSISTANT } from "@/lib/assistant";
 import { useState } from "react";
-import { AlarmClock, Bell, CalendarDays, MessageSquareText, Tag, UserPlus, type LucideIcon } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useTeam } from "@/lib/crmTeam";
 import { markAllNotifsRead, markNotifRead, notifTime, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
@@ -9,16 +8,17 @@ import { markAllNotifsRead, markNotifRead, notifTime, useNotifs, type CrmNotif }
 // Cloche de l'ordinateur (dans l'appli : components/appli/Notifs.tsx) : une ligne par notification. À gauche, l'icône de son type (ou la photo de la personne
 // avec l'icône dans le coin), puis le type en toutes lettres et l'heure, le titre et le message.
 // Les non lues sont en bleu. Les pastilles du haut ne montrent qu'un seul type.
-const TYPES: Record<string, { nom: string; plur: string; I: LucideIcon | typeof LogoClaudio; c: string }> = {
-  leads: { nom: "Nouveau lead", plur: "Leads", I: UserPlus, c: "#15883e" },
-  rappels: { nom: "Rappel", plur: "Rappels", I: AlarmClock, c: "#c2410c" },
-  messages: { nom: "Commentaire", plur: "Commentaires", I: MessageSquareText, c: "#1f6fb5" },
-  tags: { nom: "On vous a tagué", plur: "Pour moi", I: Tag, c: "#7c3aed" },
-  claude: { nom: ASSISTANT, plur: ASSISTANT, I: LogoClaudio, c: "#c2571f" },
-  demande: { nom: `Question pour ${ASSISTANT}`, plur: "À répondre", I: LogoClaudio, c: "#c2571f" },
-  planning: { nom: "Planning", plur: "Planning", I: CalendarDays, c: "#0e7490" },
+const TYPES: Record<string, { nom: string; plur: string; c: string }> = {
+  leads: { nom: "Nouveau lead", plur: "Leads", c: "#15883e" },
+  mails: { nom: "Mail reçu", plur: "Mails", c: "#c5221f" },
+  rappels: { nom: "Rappel", plur: "Rappels", c: "#c2410c" },
+  messages: { nom: "Commentaire", plur: "Commentaires", c: "#1f6fb5" },
+  tags: { nom: "On vous a tagué", plur: "Pour moi", c: "#7c3aed" },
+  claude: { nom: ASSISTANT, plur: ASSISTANT, c: "#c2571f" },
+  demande: { nom: `Question pour ${ASSISTANT}`, plur: "À répondre", c: "#c2571f" },
+  planning: { nom: "Planning", plur: "Planning", c: "#0e7490" },
 };
-const AUTRE = { nom: "Info", plur: "Autres", I: Bell, c: "#64748b" };
+const AUTRE = { nom: "Info", plur: "Autres", c: "#64748b" };
 // L'icône dit déjà le type : on enlève l'émoji du début du titre.
 const EMOJI = new RegExp("^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D]*)+\\s*", "u");
 const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
@@ -47,10 +47,10 @@ export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) 
         <div className="no-scrollbar relative -mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1">
           <button onClick={() => setType("")} className={puce(!type)}>Toutes</button>
           {types.map((k) => {
-            const { I, plur, c } = TYPES[k];
+            const { plur } = TYPES[k];
             return (
               <button key={k} data-type-notif={k} onClick={() => setType(type === k ? "" : k)} className={puce(type === k)}>
-                <I size={15} style={{ color: type === k ? "#fff" : c }} /> {plur}
+                <Dessin d={DESSIN_NOTIF[k] ?? "cloche"} size={20} /> {plur}
               </button>
             );
           })}
@@ -61,7 +61,7 @@ export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) 
       <div className={`divide-y divide-gray-100 ${compact ? "max-h-[60vh] overflow-y-auto" : ""}`}>
         {vus.map((n) => {
           const who = n.by ? team?.find((m) => m.email === n.by.toLowerCase()) : undefined;
-          const { I, nom, c } = TYPES[n.kind] ?? AUTRE;
+          const { nom, c } = TYPES[n.kind] ?? AUTRE;
           return (
             <button
               key={n.id}
@@ -75,13 +75,13 @@ export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) 
                 {who ? (
                   <>
                     <Avatar name={who.name} photoUrl={who.photoUrl} size={44} />
-                    <span className="absolute -bottom-1 -right-1 inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-white text-white" style={{ background: c }}>
-                      <I size={11} strokeWidth={2.75} />
+                    <span className="absolute -bottom-1.5 -right-1.5 inline-flex h-[25px] w-[25px] items-center justify-center rounded-full bg-white shadow-sm">
+                      <Dessin d={DESSIN_NOTIF[n.kind] ?? "cloche"} size={19} />
                     </span>
                   </>
                 ) : (
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: c, color: "#fff" }}>
-                    <I size={21} />
+                  <span className="flex h-11 w-11 items-center justify-center">
+                    <Dessin d={DESSIN_NOTIF[n.kind] ?? "cloche"} size={40} />
                   </span>
                 )}
               </span>

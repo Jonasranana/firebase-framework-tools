@@ -1,9 +1,12 @@
-import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlarmClock, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Euro, FolderOpen, Lightbulb, Megaphone, PhoneCall, Zap, type LucideIcon } from "lucide-react";
 import Ciel from "@/components/appli/Ciel";
 import FeuilleBas from "@/components/FeuilleBas";
 import { BoutonChercher, Recherche } from "@/components/appli/Chercher";
-import { DessinCalendrier, DessinClaudio, DessinConseil, DessinEntreprise, DessinJournal, DessinListe, DessinTelephone } from "@/components/appli/Dessins";
+import Bloc from "@/components/appli/Bloc";
+import { Dessin } from "@/components/appli/Dessins";
+import { ouvrirSerie } from "@/components/appli/Serie";
+import { lireSerie } from "@/lib/serieAppels";
 import { EcranVisible } from "@/components/appli/Ecran";
 import { Combine, WhatsAppPlein } from "@/components/appli/Morceaux";
 import { noterMot, tacheFaite } from "@/components/appli/actions";
@@ -31,7 +34,7 @@ import { ymdOf } from "@/lib/rappel";
 import { lireTel, majTel, ouvrirFeuille, useTel, vibrer } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
-// La page « Accueil » (elle s'appelait « Ma journée »), 30/12 : le ciel et trois nombres, puis des blocs tous de la même hauteur : une ligne, deux
+// La page « Accueil » (elle s'appelait « Ma journée »), 30/12 : le ciel, puis des blocs tous de la même hauteur : une ligne, deux
 // carrés, une ligne, deux carrés. Peu de choses à la fois (« trop d'informations d'un coup ») : le détail s'ouvre quand on le demande. Chaque bouton met le CRM à jour : « C'est fait » demande ce que le client a répondu (son étiquette
 // change), « Plus tard » pose un rappel dans sa fiche. La carte suivante arrive toute seule. Le calcul est dans
 // lib/maJournee.ts. Jonas voit en plus l'entreprise et ce qu'on peut améliorer dans l'appli ; les autres, un conseil tiré
@@ -58,24 +61,6 @@ const Tuile = ({ I, hex, n, t, onClick, actif, cle }: { I: LucideIcon; hex: stri
     <div data-ligne-jour={cle}>{dedans}</div>
   );
 };
-
-/**
- * Un bloc de la page, en ligne (toute la largeur) ou en carré (deux côte à côte) : tous de la même hauteur (Jonas, 30/12).
- * Un dessin, un nom, ce qu'il faut savoir. Le détail s'ouvre dessous, sur toute la largeur, quand on touche le bloc.
- */
-const Bloc = ({ dessin, t, sous, rouge, ligne, or, ouvert, onClick, cle, droite }: { dessin: ReactNode; t: string; sous: string; rouge?: boolean; ligne?: boolean; /** À faire tout de suite : contour doré. */ or?: boolean; ouvert?: boolean; onClick?: () => void; cle: string; droite?: ReactNode }) => (
-  <div className={`tel-acc-b${ligne ? " ligne" : ""}${or ? " or" : ""}`} data-bloc={cle}>
-    <button type="button" data-rang={cle} aria-expanded={ouvert} disabled={!onClick} onClick={() => (vibrer(), onClick?.())}>
-      {dessin}
-      <span>
-        <b>{t}</b>
-        <small className={rouge ? "rouge" : ""}>{sous}</small>
-      </span>
-      {ligne && !droite && onClick && (ouvert === undefined ? <ChevronRight size={21} strokeWidth={2.2} /> : <ChevronDown size={21} strokeWidth={2.2} className={ouvert ? "haut" : ""} />)}
-    </button>
-    {droite}
-  </div>
-);
 
 function Carte({ t, email, aQui, onPasser }: { t: Tache; email: string; aQui: string; onPasser: () => void }) {
   const { l } = t;
@@ -155,7 +140,7 @@ function Maintenant({ urgents, now, moi, email }: { urgents: Urgent[]; now: numb
         or={!calme}
         ouvert={ouvert}
         onClick={() => setOuvert((x) => !x)}
-        dessin={<DessinTelephone n={urgents.length} />}
+        dessin={<Dessin d="telephone" n={urgents.length} />}
         t={calme ? "À appeler dès 9 h" : "Appeler maintenant"}
         sous={`${u.dans !== undefined ? `${m.gros}, ` : ""}${u.l.name || "Sans nom"}${autres ? ` et ${autres} autre${autres > 1 ? "s" : ""}` : `, ${m.petit}`}`}
         droite={
@@ -204,23 +189,28 @@ function Maintenant({ urgents, now, moi, email }: { urgents: Urgent[]; now: numb
   );
 }
 
-// ── Le petit journal : la veille du soir (page « actus »), son titre sur l'accueil ──
-type Journal = { date?: string; title?: string; nothingNew?: boolean; items?: { title?: string; importance?: string }[] };
-function useJournal(actif: boolean) {
-  const [j, setJ] = useGarde<Journal | null>("jour-journal", null);
-  const lu = useRef(0);
+// ── Le petit journal (la veille du soir, page « actus ») : il monte en haut de l'accueil quand il sort et y reste
+// jusqu'à 9 h du matin, heure d'Israël (Jonas, 30/12) ; trois heures au moins. Il est toujours dans le menu. ──
+const FMT_ISRAEL = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const finJournal = (le: number) => {
+  const [h, m] = FMT_ISRAEL.format(le).split(":").map(Number);
+  const minutes = (9 * 60 - (h * 60 + m) + 1440) % 1440;
+  return le + Math.max(minutes, 180) * 60000;
+};
+type Journal = { titre: string; le: number };
+function useJournal(actif: boolean, now: number): Journal | null {
+  const [j, setJ] = useGarde<Journal | null>("accueil-journal", null);
+  const quart = Math.floor(now / 600000);
   useEffect(() => {
-    if (!actif || DEMO || Date.now() - lu.current < 15 * 60000) return;
-    lu.current = Date.now();
+    if (!actif || DEMO) return;
     void (async () => {
       const { m, db } = await crmFirestore();
-      const d = (await m.getDocs(m.query(m.collection(db, "crm_news"), m.orderBy("date", "desc"), m.limit(1)))).docs[0];
-      if (d) setJ(d.data() as Journal);
+      const d = (await m.getDocs(m.query(m.collection(db, "crm_news"), m.orderBy("date", "desc"), m.limit(1)))).docs[0]?.data();
+      const items: { title?: string; importance?: string }[] = d?.items ?? [];
+      if (d) setJ(items.length ? { titre: (items.find((i) => i.importance === "haute") ?? items[0]).title || d.title || "", le: d.createdAt?.toMillis?.() ?? 0 } : null);
     })().catch(() => {});
-  }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!j) return "Les aides, chaque soir";
-  if (j.nothingNew && !j.items?.length) return "Rien de nouveau";
-  return (j.items?.find((i) => i.importance === "haute") ?? j.items?.[0])?.title || j.title || "Les aides, chaque soir";
+  }, [actif, quart]); // eslint-disable-line react-hooks/exhaustive-deps
+  return j && j.le && now < finJournal(j.le) ? j : null;
 }
 
 // ── Pour Jonas : l'entreprise, et ce qu'on peut améliorer dans l'appli ──
@@ -247,7 +237,7 @@ function useDirection(visible: boolean) {
 }
 const PAGES_SUIVIES = ["praimy", "bets", "parrainage", "loan", "terrain", "renta", "appels", "marges", "bareme", "rge", "documents", "actus"] as const;
 
-function Direction({ all, now, visible }: { all: Lead[]; now: number; visible: boolean }) {
+function Direction({ all, now, visible, ligne }: { all: Lead[]; now: number; visible: boolean; ligne: boolean }) {
   const { pub, activite, auto } = useDirection(visible);
   const auj = ymdOf(aParis(now));
   const lignes = useMemo(() => {
@@ -276,7 +266,7 @@ function Direction({ all, now, visible }: { all: Lead[]; now: number; visible: b
   const attente = lignes.attend.length;
   return (
     <>
-      <Bloc cle="entreprise" dessin={<DessinEntreprise />} t="L'entreprise" sous={`${lignes.appels} appel${s(lignes.appels)}, ${lignes.semaine} lead${s(lignes.semaine)} en 7 j`} ouvert={ouvert} onClick={() => setOuvert((x) => !x)} />
+      <Bloc cle="entreprise" ligne={ligne} dessin="entreprise" t="L'entreprise" sous={`${lignes.appels} appel${s(lignes.appels)}, ${lignes.semaine} lead${s(lignes.semaine)} en 7 j`} ouvert={ouvert} onClick={() => setOuvert((x) => !x)} />
       {ouvert && <div className="tel-replie">
       <section className="tel-carres" data-jour-entreprise="">
         {attente > 0 && <Tuile cle="attend" I={AlarmClock} hex="#be123c" n={lignes.attend.length} t="Pas appelés" onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} />}
@@ -345,32 +335,19 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   const [numero, setNumero] = useState(0);
   const conseil = conseils[numero % (conseils.length || 1)];
 
-  const [type, setType] = useState<"" | "appel" | "avancer">("");
   const [passes, setPasses] = useState<string[]>([]);
   // Tout est fermé au départ, chaque bloc à la même taille : on ouvre si on veut.
   const [suite, setSuite] = useState(false);
-  const choisies = type ? taches.filter((t) => (t.type === "appel") === (type === "appel")) : taches;
-  const vues = choisies.length ? choisies : taches;
+  const vues = taches;
   // « Voir le suivant » met la carte au bout de la file ; arrivé au bout, on recommence.
   const carte = vues.find((t) => !passes.includes(t.l.id)) ?? vues[0];
   const passer = () => carte && setPasses((p) => (vues.every((t) => t.l.id === carte.l.id || p.includes(t.l.id)) ? [] : [...p, carte.l.id]));
-  const aAppeler = taches.filter((t) => t.type === "appel").length + urgents.length;
-  const aAvancer = taches.filter((t) => t.type !== "appel").length;
   // Les questions à l'assistant qui attendent une réponse (Jonas les lui transmet).
   const questions = useMemo(() => (jonas ? all.filter((l) => !l.deletedAt && enAttente(l)) : []), [all, jonas]);
 
   // Claudio (Jonas, 30/12) : on le touche, il demande sur quel client, puis la fiche s'ouvre sur la question à poser.
   const [demander, setDemander] = useState(false);
-  const claudio = (
-    <Bloc
-      cle="claudio"
-      dessin={<DessinClaudio />}
-      t={ASSISTANT}
-      sous={questions.length ? `${questions.length} question${questions.length > 1 ? "s" : ""} en attente` : "Poser une question"}
-      onClick={() => setDemander(true)}
-    />
-  );
-  const journal = useJournal(visible && direction);
+  const journal = useJournal(visible && direction, now);
   const [conseilOuvert, setConseilOuvert] = useState(false);
 
   const { rendezVous, prochain } = useMemo(() => {
@@ -387,69 +364,63 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   useEffect(() => {
     if (visible) page.current?.scrollTo({ top: 0, behavior: "smooth" });
   }, [haut]); // eslint-disable-line react-hooks/exhaustive-deps
-  const choisir = (k: "appel" | "avancer") => {
-    vibrer();
-    // Toucher une deuxième fois : on revient à tout, le plus utile d'abord.
-    setType((t) => (t === k ? "" : k));
-    setPasses([]);
-    setSuite(true);
-  };
+  // ── Les carrés, dans l'ordre : chacun est là quand il sert. Deux avant « Ensuite », les autres après ; seul, il prend
+  // toute la largeur. « Appels à la suite » : aux heures d'appel, du lundi au samedi, ou s'il en reste à finir. ──
+  const serie = lireSerie();
+  const appelsALaSuite = !!serie || (heuresDAppel(now) && aParis(now).getDay() !== 0);
+  const carres: ((ligne: boolean) => ReactNode)[] = [];
+  if (appelsALaSuite) carres.push((ligne) => <Bloc key="serie" cle="serie" ligne={ligne} dessin="robot" t="Appels à la suite" sous={serie ? `Reprendre, ${serie.i + 1} sur ${serie.ids.length}` : "10, 20 ou 30 clients"} onClick={ouvrirSerie} />);
+  carres.push((ligne) => (
+    <Bloc
+      key="planning"
+      cle="planning"
+      ligne={ligne}
+      dessin={<Dessin d="planning" jour={aParis(now).getDate()} />}
+      t="Planning"
+      sous={prochain ? `${prochain.h.replace(/^0/, "")}, ${prochain.t}` : rendezVous ? "Tout est passé" : "Rien aujourd'hui"}
+      onClick={() => majTel({ onglet: "agenda", planning: "rappels", jour: "" })}
+    />
+  ));
+  carres.push((ligne) => <Bloc key="claudio" cle="claudio" ligne={ligne} dessin="claudio" t={ASSISTANT} sous={questions.length ? `${questions.length} question${questions.length > 1 ? "s" : ""} en attente` : "Poser une question"} onClick={() => setDemander(true)} />);
+  if (jonas) carres.push((ligne) => <Direction key="entreprise" ligne={ligne} all={all} now={now} visible={visible} />);
+  if (conseil)
+    carres.push((ligne) => (
+      <Fragment key="conseil">
+        <Bloc cle="conseil" ligne={ligne} dessin="conseil" t="Un conseil" sous={conseil.titre} ouvert={conseilOuvert} onClick={() => setConseilOuvert((x) => !x)} />
+        {conseilOuvert && (
+          <section className="tel-bloc tel-acc-conseil" data-conseil="">
+            <b>{conseil.titre}</b>
+            <p>{conseil.texte}</p>
+            {conseils.length > 1 && (
+              <button type="button" onClick={() => (vibrer(), setNumero((n) => n + 1))}>
+                Un autre conseil
+              </button>
+            )}
+          </section>
+        )}
+      </Fragment>
+    ));
+
   const date = aParis(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
 
   return (
     <div className="tel-cadre jour" dir="ltr" data-ecran="Accueil" ref={page}>
-      <Ciel now={now} prenom={prenom} date={date} faits={faits} reste={taches.length + urgents.length} droite={<BoutonChercher email={email} />}>
-        <div className="pastilles" data-jour-choix="">
-          <button type="button" data-ligne-jour="appel" aria-pressed={type === "appel"} disabled={!aAppeler} onClick={() => choisir("appel")}>
-            <b>{aAppeler}</b> à appeler
-          </button>
-          <button type="button" data-ligne-jour="avancer" aria-pressed={type === "avancer"} disabled={!aAvancer} onClick={() => choisir("avancer")}>
-            <b>{aAvancer}</b> à avancer
-          </button>
-          <span data-ligne-jour="faits">
-            <b>{faits}</b> fait{faits > 1 ? "s" : ""}
-          </span>
-        </div>
-      </Ciel>
+      <Ciel now={now} prenom={prenom} date={date} faits={faits} reste={taches.length + urgents.length} droite={<BoutonChercher email={email} />} />
       <div className="tel-jourpage tel-acc">
         {urgents.length > 0 && <Maintenant urgents={urgents} now={now} moi={moi} email={email} />}
-        {direction && !DEMO && <Bloc cle="journal" dessin={<DessinJournal />} t="Petit journal" sous={journal} onClick={() => allerPage("actus")} />}
-        <Bloc
-          cle="planning"
-          dessin={<DessinCalendrier jour={aParis(now).getDate()} />}
-          t="Planning"
-          sous={prochain ? `${prochain.h.replace(/^0/, "")}, ${prochain.t}` : rendezVous ? "Tout est passé" : "Rien aujourd'hui"}
-          onClick={() => majTel({ onglet: "agenda", planning: "rappels", jour: "" })}
-        />
-        {!direction || DEMO ? claudio : null}
+        {journal && <Bloc cle="journal" ligne dessin="journal" t="Le petit journal" sous={journal.titre} onClick={() => allerPage("actus")} />}
+        {carres.slice(0, 2).map((f) => f(false))}
         <Bloc
           cle="suite"
           ligne
-          dessin={<DessinListe />}
+          dessin="liste"
           t={!carte ? "Tout est fait" : aide ? "Pour aider l'équipe" : urgents.length ? "Ensuite" : "Le prochain client"}
           sous={carte ? carte.l.name || "Un client" : "Les prochains clients arriveront ici tout seuls."}
           ouvert={carte ? suite : undefined}
           onClick={carte ? () => setSuite((x) => !x) : undefined}
         />
         {carte && suite && <Carte key={`${carte.type}-${carte.l.id}`} t={carte} email={email} aQui={moi && !aide ? "" : quiAppelle(carte.l, now)} onPasser={passer} />}
-        {direction && !DEMO ? claudio : null}
-        {jonas && <Direction all={all} now={now} visible={visible} />}
-        {conseil && (
-          <>
-            <Bloc cle="conseil" ligne={!direction || DEMO} dessin={<DessinConseil />} t="Un conseil" sous={conseil.titre} ouvert={conseilOuvert} onClick={() => setConseilOuvert((x) => !x)} />
-            {conseilOuvert && (
-              <section className="tel-bloc tel-acc-conseil" data-conseil="">
-                <b>{conseil.titre}</b>
-                <p>{conseil.texte}</p>
-                {conseils.length > 1 && (
-                  <button type="button" onClick={() => (vibrer(), setNumero((n) => n + 1))}>
-                    Un autre conseil
-                  </button>
-                )}
-              </section>
-            )}
-          </>
-        )}
+        {carres.slice(2).map((f) => f(carres.length === 3))}
       </div>
       {demander && (
         <FeuilleBas haute sansTitre titre={`Une question sur quel client ?`} onFermer={() => setDemander(false)}>

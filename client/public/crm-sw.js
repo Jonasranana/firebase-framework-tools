@@ -5,7 +5,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 // Une image par type, à droite de la notification sur Android (mêmes dessins que la page Notifs de l'appli).
-const IMAGES = ["leads", "rappels", "messages", "tags", "planning", "claude", "info"];
+const IMAGES = ["leads", "mails", "rappels", "messages", "tags", "planning", "claude", "info"];
 
 self.addEventListener("push", (event) => {
   let p = {};

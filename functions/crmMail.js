@@ -83,7 +83,25 @@ const guessCategory = (fileName) => {
   return "Autre";
 };
 
+/**
+ * Mail d'un client arrivé sur la boîte : la notification à envoyer (Jonas, 30/12), ou null. Seulement un mail reçu depuis
+ * moins de 24 h : une relecture d'anciens mails ne fait sonner personne.
+ */
+function notifMail({ lead, sujet, texte, at, id, now = Date.now() }) {
+  if (!lead || now - Date.parse(at) > 24 * 3600000) return null;
+  const propre = String(texte || "").replace(/\s+/g, " ").trim();
+  return {
+    kind: "mails",
+    title: `📧 ${lead.name || "Un client"} a écrit un mail`,
+    body: [sujet, propre].filter(Boolean).join(" : ").slice(0, 300),
+    url: `/admin?lead=${lead.id}&bulle=1`,
+    tag: `mail-${id}`,
+    leadId: lead.id,
+  };
+}
+
 module.exports = function buildCrmMail({
+  sendPush,
   db,
   logger,
   google,
@@ -185,6 +203,7 @@ module.exports = function buildCrmMail({
     const attachments = walkParts(msg.payload).filter((p) => p.filename);
 
     let matched = 0;
+    let client = null;
     const seenOwners = new Set();
     for (const addr of new Set(counterparts)) {
       for (const owner of await findOwners(addr)) {
@@ -221,8 +240,12 @@ module.exports = function buildCrmMail({
           patch.docCats = FieldValue.arrayUnion(...saved.map((s) => s.category));
         }
         await owner.ref.update(patch);
+        if (!outbound && owner.type === "lead") client ??= owner;
       }
     }
+    // Une seule notification par mail, même si l'adresse est sur plusieurs fiches. Un échec n'empêche pas de ranger le mail.
+    const notif = notifMail({ lead: client, sujet: subject, texte: text, at, id });
+    if (notif && sendPush) await sendPush(notif).catch((err) => logger.error("Mail CRM : notification non envoyée", { id, error: err.message }));
     return { matched };
   }
 
@@ -345,3 +368,4 @@ module.exports = function buildCrmMail({
 
   return { syncMailbox, syncMailboxProgramme };
 };
+module.exports.notifMail = notifMail;

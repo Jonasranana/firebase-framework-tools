@@ -1,12 +1,6 @@
-import imgClaude from "@/assets/notifs/claude.svg";
-import imgInfo from "@/assets/notifs/info.svg";
-import imgLeads from "@/assets/notifs/leads.svg";
-import imgMessages from "@/assets/notifs/messages.svg";
-import imgPlanning from "@/assets/notifs/planning.svg";
-import imgRappels from "@/assets/notifs/rappels.svg";
-import imgTags from "@/assets/notifs/tags.svg";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Bell, CheckCheck, ChevronRight, Settings2 } from "lucide-react";
+import { Dessin, DESSIN_NOTIF } from "@/components/appli/Dessins";
 import FeuilleBas from "@/components/FeuilleBas";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { Attente } from "@/components/appli/Ecran";
@@ -25,17 +19,18 @@ import { pasAvant, ymdOf } from "@/lib/rappel";
 
 // Notifications de l'appli : ce qu'il reste à voir, puis « Déjà vu ». Des cartes toutes de la même taille, sans bouton
 // (Jonas, 29/12 : « c'est juste une notification ») ; on touche, le client s'ouvre.
-// Une image en relief et une couleur par type (maquette « N2 », 29/12) : les images sont dans assets/notifs.
-const TYPES: Record<string, { nom: string; onglet: string; hex: string; img: string }> = {
-  leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#4a63d3", img: imgLeads },
-  messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5", img: imgMessages },
-  tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed", img: imgTags },
-  rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309", img: imgRappels },
-  claude: { nom: ASSISTANT, onglet: ASSISTANT, hex: "#a8481a", img: imgClaude },
-  demande: { nom: `Question pour ${ASSISTANT}`, onglet: "À répondre", hex: "#a8481a", img: imgClaude },
-  planning: { nom: "Planning", onglet: "Planning", hex: "#0e7490", img: imgPlanning },
+// Un dessin et une couleur par type : les mêmes dessins que partout (Dessins.tsx, DESSIN_NOTIF).
+const TYPES: Record<string, { nom: string; onglet: string; hex: string }> = {
+  leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#4a63d3" },
+  mails: { nom: "Mail reçu", onglet: "Mails", hex: "#c5221f" },
+  messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5" },
+  tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed" },
+  rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309" },
+  claude: { nom: ASSISTANT, onglet: ASSISTANT, hex: "#a8481a" },
+  demande: { nom: `Question pour ${ASSISTANT}`, onglet: "À répondre", hex: "#a8481a" },
+  planning: { nom: "Planning", onglet: "Planning", hex: "#0e7490" },
 };
-const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", img: imgInfo };
+const INFO = { nom: "Info", onglet: "Info", hex: "#64748b" };
 const EMOJI = new RegExp("^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D]*)+\\s*", "u");
 const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
 const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
@@ -87,7 +82,7 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
             <b>{nom}</b>
             <span className="txt">{l && n.kind !== "messages" && n.kind !== "tags" && pasAvant(l) ? <PasAvant l={l} /> : texte}</span>
           </div>
-          <img className="tel-image" src={t.img} alt="" />
+          <Dessin d={DESSIN_NOTIF[n.kind] ?? "cloche"} className="tel-image" />
         </div>
       </li>
     );

@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from "react";
-import { ALargeSmall, Archive, ChevronDown, LogOut, Monitor, Moon, Phone, Settings, Sun, Zap } from "lucide-react";
+import { Fragment, useState, type ReactNode } from "react";
+import Bloc from "@/components/appli/Bloc";
+import { DESSIN_RUBRIQUE, dessinDe, type NomDessin } from "@/components/appli/Dessins";
 import FeuilleBas from "@/components/FeuilleBas";
 import { FeuilleAppel } from "@/components/AppelTel";
 import PagesTel from "@/components/appli/Pages";
 import { BoutonChercher } from "@/components/appli/Chercher";
-import { iconeDe } from "@/pages/AdminSidebar";
 import type { AdminPage } from "@/pages/AdminShell";
 import type { SideConfig, SideItem } from "@/lib/crmSidebar";
 import { useTeam } from "@/lib/crmTeam";
@@ -18,9 +18,9 @@ import { changerVersion } from "@/lib/telephone";
 const EN_GRAND: AdminPage[] = ["praimy", "loan", "terrain", "renta"];
 
 // Le menu de l'appli (maquette « M-A » choisie par Jonas le 28/12) : les mêmes rubriques et les mêmes noms que le menu de
-// l'ordinateur (lib/menuCrm.ts), chaque page avec son explication, puis les réglages en bas. Pac Pac et Planning sont déjà dans la barre du bas.
+// l'ordinateur (lib/menuCrm.ts), chaque page avec son explication, puis les réglages en bas. Depuis le 30/12, les mêmes blocs et les mêmes dessins que l'accueil. Pac Pac et Planning sont déjà dans la barre du bas.
 export type MenuProps = { email: string; userName: string; config: SideConfig; theme: Theme; basculerTheme: () => void; aller: (p: AdminPage, item?: SideItem) => void; onSignOut: () => void; actif: string };
-type ReglageMenu = { k: string; t: string; sous: string; icone: ReactNode; f: () => void; rouge?: boolean; on?: boolean };
+type ReglageMenu = { k: string; t: string; sous: string; dessin: NomDessin; f: () => void; rouge?: boolean; on?: boolean };
 function useMenu({ email, userName, config, theme, basculerTheme, aller, onSignOut }: Omit<MenuProps, "actif">) {
   const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
   const [feuille, setFeuille] = useState<"" | "appel" | "sortir">("");
@@ -30,16 +30,15 @@ function useMenu({ email, userName, config, theme, basculerTheme, aller, onSignO
   const sombre = theme === "sombre";
   const [grand, basculerGrand] = useGrandTexte();
   const prenom = (moi?.name || userName).trim().split(/\s+/)[0] ?? "";
-  const ic = { size: 22, strokeWidth: 1.9 };
   const reglages: ReglageMenu[] = [
-    { k: "grand", t: "Grand texte", sous: grand ? "Activé" : "Désactivé", icone: <ALargeSmall {...ic} size={23} />, f: basculerGrand, on: grand },
-    { k: "theme", t: "Mode sombre", sous: sombre ? "Activé" : "Désactivé", icone: sombre ? <Sun {...ic} /> : <Moon {...ic} />, f: basculerTheme, on: sombre },
-    { k: "appel", t: "Appels", sous: "Appeler avec…", icone: <Phone {...ic} />, f: () => setFeuille("appel") },
-    { k: "ordi", t: "Ordinateur", sous: "La version complète", icone: <Monitor {...ic} />, f: () => changerVersion(true) },
-    { k: "parametres", t: PAGE_TITLES.parametres, sous: "Profil, équipe, notifs", icone: <Settings {...ic} />, f: () => aller("parametres") },
-    ...(DEMO ? [] : [{ k: "automatismes", t: PAGE_TITLES.automatismes, sous: "Ce qui se fait seul", icone: <Zap {...ic} />, f: () => aller("automatismes") }]),
-    ...(DEMO ? [] : [{ k: "archivage", t: PAGE_TITLES.archivage, sous: "Anciens clients", icone: <Archive {...ic} />, f: () => aller("archivage") }]),
-    { k: "sortir", t: "Se déconnecter", sous: "Quitter l'appli", icone: <LogOut {...ic} />, f: () => setFeuille("sortir"), rouge: true },
+    { k: "grand", t: "Grand texte", sous: grand ? "Activé" : "Désactivé", dessin: "grandTexte", f: basculerGrand, on: grand },
+    { k: "theme", t: "Mode sombre", sous: sombre ? "Activé" : "Désactivé", dessin: "lune", f: basculerTheme, on: sombre },
+    { k: "appel", t: "Appeler avec", sous: "Quel téléphone", dessin: "telephone", f: () => setFeuille("appel") },
+    { k: "ordi", t: "Ordinateur", sous: "La version complète", dessin: "ordinateur", f: () => changerVersion(true) },
+    { k: "parametres", t: PAGE_TITLES.parametres, sous: "Profil, équipe, notifs", dessin: "roue", f: () => aller("parametres") },
+    ...(DEMO ? [] : [{ k: "automatismes", t: PAGE_TITLES.automatismes, sous: "Ce qui se fait seul", dessin: "eclair" as const, f: () => aller("automatismes") }]),
+    ...(DEMO ? [] : [{ k: "archivage", t: PAGE_TITLES.archivage, sous: "Anciens clients", dessin: "archives" as const, f: () => aller("archivage") }]),
+    { k: "sortir", t: "Se déconnecter", sous: "Quitter l'appli", dessin: "sortie", f: () => setFeuille("sortir"), rouge: true },
   ];
   const feuilles = (
     <>
@@ -66,36 +65,19 @@ export default function MenuTel(props: MenuProps) {
   const { email, actif, aller } = props;
   const { rubriques, reglages, feuilles, prenom } = useMenu(props);
   const [ouvert, setOuvert] = useState("");
-  const tuile = (k: string, t: string, sous: string, icone: ReactNode, f: () => void, rouge = false, on?: boolean) => (
-    <button key={k} type="button" data-tuile={k} onClick={f} aria-current={actif === k ? "page" : undefined} aria-pressed={on} className={`tel-tuile ${rouge ? "rouge" : ""}`}>
-      {icone}
-      <span>
-        {t}
-        <small>{sous}</small>
-      </span>
-    </button>
-  );
   // Les pages de tous les jours en grand (choix de Jonas du 29/12) ; les autres rangées dessous, on touche pour ouvrir.
   const tous = rubriques.flatMap((r) => r.liste);
   const enGrand = EN_GRAND.map((p) => tous.find((i) => i.core && i.page === p)).filter((i): i is SideItem => !!i);
   const reste = rubriques.map((r) => ({ ...r, liste: r.liste.filter((i) => !enGrand.includes(i)) })).filter((r) => r.liste.length);
-  const pageDe = (it: SideItem) => {
-    const I = iconeDe(it);
-    return tuile(it.id, nom(it), sousDe(it), <I size={22} strokeWidth={1.9} />, () => aller(it.page, it));
-  };
-  const rang = (k: string, t: string, sous: string, contenu: () => ReactNode) => {
+  const pageDe = (it: SideItem, ligne = false) => <Bloc key={it.id} cle={it.id} data-tuile={it.id} ligne={ligne} dessin={dessinDe(it)} t={nom(it)} sous={sousDe(it)} aria-current={actif === it.id ? "page" : undefined} onClick={() => aller(it.page, it)} />;
+  // Une rubrique est une ligne ; on la touche, ses pages s'ouvrent dessous en carrés (la dernière en ligne si elle est seule).
+  const rubrique = (k: string, t: string, sous: string, n: number, contenu: (seul: (i: number) => boolean) => ReactNode) => {
     const la = ouvert === k;
     return (
-      <section key={k} className="tel-bloc tel-plier" data-rubrique={t}>
-        <button type="button" aria-expanded={la} onClick={() => setOuvert(la ? "" : k)}>
-          <span>
-            {t}
-            {!la && <small>{sous}</small>}
-          </span>
-          <ChevronDown size={20} strokeWidth={2.2} />
-        </button>
-        {la && <div className="tel-tuiles">{contenu()}</div>}
-      </section>
+      <Fragment key={k}>
+        <Bloc cle={k} ligne data-rubrique={t} dessin={DESSIN_RUBRIQUE[k] ?? "tableau"} t={t} sous={la ? undefined : sous} ouvert={la} onClick={() => setOuvert(la ? "" : k)} />
+        {la && contenu((i) => n % 2 === 1 && i === n - 1)}
+      </Fragment>
     );
   };
   return (
@@ -113,25 +95,10 @@ export default function MenuTel(props: MenuProps) {
             k: "menu",
             t: "Menu",
             contenu: () => (
-              <div data-ecran-menu="" className="tel-blocs">
-                <div className="tel-grandes">
-                  {enGrand.map((it) => {
-                    const I = iconeDe(it);
-                    return (
-                      <button key={it.id} type="button" data-tuile={it.id} aria-current={actif === it.id ? "page" : undefined} onClick={() => aller(it.page, it)} className="tel-bloc">
-                        <i>
-                          <I size={25} strokeWidth={1.9} />
-                        </i>
-                        {nom(it)}
-                        <small>{sousNom(it)}</small>
-                      </button>
-                    );
-                  })}
-                </div>
-                {reste.map((r) => rang(r.id, r.titre, r.liste.map(nom).join(", "), () => r.liste.map(pageDe)))}
-                {rang("reglages", "Réglages", "Grand texte, mode sombre, ordinateur…", () => (
-                  <>{reglages.map((r) => tuile(r.k, r.t, r.sous, r.icone, r.f, r.rouge, r.on))}</>
-                ))}
+              <div data-ecran-menu="" className="tel-acc menu">
+                {enGrand.map((it) => pageDe(it))}
+                {reste.map((r) => rubrique(r.id, r.titre, r.liste.map(nom).join(", "), r.liste.length, (seul) => r.liste.map((it, i) => pageDe(it, seul(i)))))}
+                {rubrique("reglages", "Réglages", "Grand texte, mode sombre, ordinateur…", reglages.length, (seul) => reglages.map((r, i) => <Bloc key={r.k} cle={r.k} data-tuile={r.k} ligne={seul(i)} rouge={r.rouge} dessin={r.dessin} t={r.t} sous={r.sous} aria-pressed={r.on} onClick={r.f} />))}
               </div>
             ),
           },

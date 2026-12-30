@@ -6,7 +6,8 @@ import AvisGoogle from "@/components/AvisGoogle";
 import FeuilleBas from "@/components/FeuilleBas";
 import { ASSISTANT, questionsDe } from "@/lib/assistant";
 import Fil, { auteurDe, couleurDe, extraitDe, messagesDe } from "@/components/appli/Fil";
-import { LogoClaudio, LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } from "@/components/appli/Logos";
+import { Dessin } from "@/components/appli/Dessins";
+import { LogoGmail, LogoWhatsApp } from "@/components/appli/Logos";
 import { Combine, EtiquetteTel, ilya, jourLong } from "@/components/appli/Morceaux";
 import { NEWS_VIEWERS, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { chauffageDe, logementDe, surfaceDe } from "@/lib/essentielClient";
@@ -226,7 +227,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
           <div className="tel-blanc fiche">
             <button type="button" data-aide="" onClick={() => setAide(true)} className="tel-claudio">
               <i>
-                <LogoClaudio size={24} />
+                <Dessin d="claudio" size={35} />
               </i>
               <span>
                 Demander à {ASSISTANT}
@@ -254,10 +255,10 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                   <LogoGmail />
                 </Geste>
                 <Geste nom="Rappel" onClick={() => ouvrirFeuille("rappel", lead.id)}>
-                  <LogoRappel />
+                  <Dessin d="reveil" size={33} />
                 </Geste>
                 <Geste nom="Documents" nombre={lead.docCount} onClick={() => ouvrirFeuille("documents", lead.id)}>
-                  <LogoDocuments />
+                  <Dessin d="documents" size={33} />
                 </Geste>
               </div>
               <JeMenOccupe lead={lead} email={email} />
@@ -270,7 +271,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
             {avance && <Parcours lead={lead} email={email} avance={avance} />}
             {lead.rappelLe && (
               <button type="button" data-rappel="" onClick={() => ouvrirFeuille("rappel", lead.id)} className={`tel-carte ${a.quand === "retard" || pasAvant(lead) ? "retard" : ""}`}>
-                <LogoRappel taille={27} />
+                <Dessin d="reveil" size={29} />
                 <span>
                   {a.quand === "retard" ? "Rappel en retard" : pasAvant(lead) ? "Ne pas appeler avant" : "À rappeler"}
                   <small>{`${jourLong(a.ymd)}${a.heure ? ` à ${a.heure}` : ""}${pasAvant(lead) ? ", choisi par le client" : ""}`}</small>
@@ -330,7 +331,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
             )}
             <section className="tel-bloc" data-commentaires="">
               <h2>
-                <LogoCommentaires />
+                <Dessin d="bulle" size={25} />
                 <span>
                   Commentaires <small>entre nous</small>
                 </span>

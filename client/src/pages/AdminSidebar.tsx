@@ -1,37 +1,8 @@
 import { useState } from "react";
 import type React from "react";
-import {
-  Activity,
-  ClipboardCheck,
-  Handshake,
-  Archive,
-  BarChart3,
-  CalendarDays,
-  ChevronDown,
-  FileCheck2,
-  FolderOpen,
-  Gauge,
-  MoreHorizontal,
-  Newspaper,
-  PanelLeft as BoardIcon,
-  Pencil,
-  Percent,
-  Megaphone,
-  Calculator,
-  FolderKanban,
-  Bot,
-  Table2,
-  Plus,
-  Settings,
-  Trash2,
-  Truck,
-  UserPlus,
-  ExternalLink,
-  BadgeCheck,
-  Zap,
-  PhoneCall,
-} from "lucide-react";
+import { ChevronDown, MoreHorizontal, Pencil, Plus, Trash2, ExternalLink } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dessin, dessinDe } from "@/components/appli/Dessins";
 import { MENU_VERSION, nom, rangementMenu } from "@/lib/menuCrm";
 import { newId, type AdminPageKey, type MenuGroupe, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 
@@ -43,41 +14,9 @@ import { newId, type AdminPageKey, type MenuGroupe, type SideConfig, type SideIt
 // crée un titre de groupe vide ; « ⋯ » d'un groupe : renommer, ajouter un tableau, supprimer.
 // La configuration reste partagée (crm_boards/sidebar, champ « menu ») : toute l'équipe voit le même menu.
 // ─────────────────────────────────────────────────────────────────────────
-export const ICONS: Record<AdminPageKey, typeof BoardIcon> = {
-  leads: BoardIcon,
-  artisans: BoardIcon,
-  documents: FolderOpen,
-  corbeille: Trash2,
-  bareme: Percent,
-  stats: BarChart3,
-  equipe: UserPlus,
-  marges: Calculator,
-  gonflage: Gauge,
-  clients: Archive,
-  praimy: FileCheck2,
-  archives: Archive,
-  actus: Newspaper,
-  renta: Megaphone,
-  planning: CalendarDays,
-  bets: FolderKanban,
-  loan: Truck,
-  pacarchive: Archive,
-  activite: Activity,
-  appels: PhoneCall,
-  parrainage: Handshake,
-  rge: BadgeCheck,
-  terrain: ClipboardCheck,
-  archivage: Archive,
-  automatismes: Zap,
-  parametres: Settings,
-};
-
 const COULEURS_GROUPES = ["#0ea5e9", "#6366f1", "#c026d3", "#0e7490", "#475569"]; // jamais vert, ambre ni rouge (réservés aux statuts)
 
 const POP = "bg-white text-gray-900 border border-gray-200 shadow-xl";
-// Icône d'un élément du menu, la même à l'ordinateur et dans l'appli.
-export const iconeDe = (it: SideItem) => (it.kind === "view" ? (it.board === "appels_robot" ? Bot : Table2) : ICONS[it.page] ?? BoardIcon);
-
 const replie = (id: string) => {
   try {
     return localStorage.getItem(`menu-replie-${id}`) === "1";
@@ -202,7 +141,7 @@ export default function AdminSidebar({
           {groupes.filter((g) => g.liste.length).map((g, n) => (
             <div key={g.id} className={n ? "pt-2 mt-2 border-t border-gray-100" : ""}>
               {g.liste.map((it) => {
-                const Icon = iconeDe(it);
+                const d = dessinDe(it);
                 return (
                   <button
                     key={it.id}
@@ -210,7 +149,7 @@ export default function AdminSidebar({
                     title={`${g.titre} · ${nom(it)}`}
                     className={`w-full flex justify-center py-2.5 rounded-md ${it.id === activeId ? "bg-[#fff0e6] text-[#c2410c]" : "text-gray-500 hover:bg-orange-50"}`}
                   >
-                    <Icon size={18} />
+                    <Dessin d={d} size={23} />
                   </button>
                 );
               })}
@@ -266,7 +205,7 @@ export default function AdminSidebar({
             {!ferme[g.id] && (
               <ul className="mt-0.5 space-y-px min-h-[6px]">
                 {g.liste.map((it) => {
-                  const Icon = iconeDe(it);
+                  const d = dessinDe(it);
                   const actif = it.id === activeId;
                   return (
                     <li
@@ -298,7 +237,7 @@ export default function AdminSidebar({
                           }}
                           className={`flex-1 min-w-0 flex items-center gap-2.5 text-[13.5px] pl-3 pr-2 py-[6px] cursor-pointer ${actif ? "font-semibold text-[#c2410c]" : "font-medium text-gray-600"}`}
                         >
-                          <Icon size={16} strokeWidth={1.75} className={`shrink-0 ${actif ? "" : "text-gray-400"}`} />
+                          <Dessin d={d} size={21} className="shrink-0" />
                           <span className="truncate">{nom(it)}</span>
                         </a>
                         <MenuPerso

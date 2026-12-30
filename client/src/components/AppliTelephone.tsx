@@ -1,9 +1,9 @@
 import { tableauxEnFiches } from "@/lib/tableauxTel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlarmClock, ClipboardCheck, MessageSquarePlus, PhoneForwarded, UserPlus } from "lucide-react";
 import "@/crm-telephone.css";
 import AppelTel from "@/components/AppelTel";
 import { lireSerie } from "@/lib/serieAppels";
+import Bloc from "@/components/appli/Bloc";
 import BarreTel, { type EcranTel } from "@/components/appli/Barre";
 import { PlaceBarre } from "@/components/BarrePage";
 import FeuilleBas from "@/components/FeuilleBas";
@@ -19,11 +19,11 @@ import { openNotifTarget, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 import { estPacPac, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 import { poserGrandTexte, type Theme } from "@/lib/crmTheme";
 import { useApresAppel } from "@/lib/apresAppel";
-import { teinte } from "@/lib/etiquetteTel";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { dateOfYmd, ymdOf } from "@/lib/rappel";
 import { repos } from "@/lib/pageAPart";
-import { changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
+import { RetourAccueil } from "@/components/appli/Morceaux";
+import { ACCUEIL, changerVersion, dire, lireTel, majTel, ouvrirFeuille, poserEcran, useClavier, useRetour, useSansZoom, useTel, type OngletTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Le CRM sur téléphone et tablette, comme une vraie appli. Une barre en bas, la même partout : Clients, Planning,
@@ -134,9 +134,8 @@ export default function AppliTelephone({
     aller("leads");
   };
 
-  // ── Clients, Planning, Notifs et Menu sont des écrans à part entière : pas de flèche, on y reste. La flèche « retour »
-  // n'existe que dans ce qu'on ouvre (fiche, commentaires…). Une page du menu garde le bouton du menu ; le bouton retour
-  // du téléphone, lui, ramène à l'écran d'où on l'a ouverte (Jonas, 28/12). ──
+  // ── La flèche en haut à gauche est sur tous les écrans, sauf l'accueil, et y ramène (Jonas, 30/12 ; remplace la règle
+  // du 28/12). Le bouton retour du téléphone fait pareil ; depuis une page du menu, il repasse d'abord par le menu. ──
   const depuis = useRef<{ onglet: OngletTel; couche: "" | "notifs" | "menu" }>({ onglet: "jour", couche: "" });
   useEffect(() => {
     if (surClients) depuis.current = { onglet, couche };
@@ -147,8 +146,7 @@ export default function AppliTelephone({
     onNavigate("leads");
     setPose({ k: d.couche, sur: "leads|" });
   });
-  // Le planning s'ouvre depuis « Ma journée » : « retour » y ramène.
-  useRetour(surClients && onglet === "agenda", () => majTel({ onglet: "jour" }));
+  useRetour(surClients && (onglet !== "jour" || !!couche), () => clients("jour"));
   // Revenu après dix minutes : l'appli se rouvre sur « Ma journée » (Jonas, 30/12), sauf si on était en train de faire
   // quelque chose (une fiche, un message ou un formulaire de chantier ouvert).
   const libre = useRef(false);
@@ -166,6 +164,13 @@ export default function AppliTelephone({
     };
     document.addEventListener("visibilitychange", f);
     return () => document.removeEventListener("visibilitychange", f);
+  }, []);
+
+  // Dans une feuille ou une page posée par-dessus, elle se ferme d'abord toute seule : l'accueil prend sa place.
+  useEffect(() => {
+    const f = () => rouvrir.current();
+    window.addEventListener(ACCUEIL, f);
+    return () => window.removeEventListener(ACCUEIL, f);
   }, []);
 
   const actif: EcranTel = couche || (surPlanning || surJour ? "jour" : surListe ? "clients" : "menu");
@@ -190,6 +195,7 @@ export default function AppliTelephone({
       {sansHaut && (
         <header className="tel-haut tel-haut-page">
           <div className="tel-titre">
+            <RetourAccueil />
             <h1>{surListe ? "Clients" : surPlanning ? "Planning" : title}</h1>
             <BoutonChercher email={email} />
           </div>
@@ -240,28 +246,13 @@ export default function AppliTelephone({
 function Ajouts({ onClient, onCommentaire, onRappel, onFormulaire, onSerie }: { onClient: () => void; onCommentaire: () => void; onRappel: () => void; onFormulaire: () => void; onSerie: () => void }) {
   const enCours = lireSerie();
   return (
-    <>
-    <div className="tel-choix">
-      {(
-        [
-          [UserPlus, "Un client", onClient],
-          [MessageSquarePlus, "Un commentaire", onCommentaire],
-          [AlarmClock, "Un rappel", onRappel],
-          [ClipboardCheck, "Un formulaire", onFormulaire],
-        ] as const
-      ).map(([I, t, f]) => (
-        <button key={t} type="button" onClick={f} className="tel-case res">
-          <i className="tel-pastille" style={teinte("#1f4b7f")}>
-            <I size={22} strokeWidth={2.1} />
-          </i>
-          {t}
-        </button>
-      ))}
+    <div className="tel-acc menu ajouts">
+      <Bloc cle="client" dessin="client" t="Un client" onClick={onClient} />
+      <Bloc cle="commentaire" dessin="bulle" t="Un commentaire" onClick={onCommentaire} />
+      <Bloc cle="rappel" dessin="reveil" t="Un rappel" onClick={onRappel} />
+      <Bloc cle="formulaire" dessin="formulaire" t="Un formulaire" onClick={onFormulaire} />
+      <Bloc cle="suite" data-serie-ouvrir="" ligne dessin="robot" t="Appels à la suite" sous={enCours ? `Reprendre, ${enCours.i + 1} sur ${enCours.ids.length}` : "10, 20 ou 30 clients d'affilée"} onClick={onSerie} />
     </div>
-    <button type="button" data-serie-ouvrir="" onClick={onSerie} className="tel-gros vert" style={{ marginTop: 12 }}>
-      <PhoneForwarded size={21} strokeWidth={2.3} /> {enCours ? `Reprendre les appels (${enCours.i + 1} sur ${enCours.ids.length})` : "Appeler à la suite"}
-    </button>
-    </>
   );
 }
 

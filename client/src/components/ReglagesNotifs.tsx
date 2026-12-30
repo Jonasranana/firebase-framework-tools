@@ -1,17 +1,13 @@
 import { Fragment, useEffect, useState } from "react";
 import { ListChecks, AlarmClock, AtSign, Bell, CalendarDays, MessageCircle, Send, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
-import { LogoClaudio } from "@/components/appli/Logos";
+import { Dessin, DESSIN_NOTIF } from "@/components/appli/Dessins";
 import { BlocReglages, Inter, LigneReglage } from "@/components/appli/Reglages";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { canUseIa, setIaFiches, useIaFiches } from "@/components/RelanceIA";
 import { DEFAULT_PREFS, groupesPour, disablePush, enablePush, pushStatus, pushSupport, savePushPrefs, testPush, type PushPrefs } from "@/lib/crmPush";
 
-const ICONES: Record<string, LucideIcon> = { leads: UserPlus, rappels: AlarmClock, messages: MessageCircle, tags: AtSign, planning: CalendarDays };
-/** L'icône d'un type : les deux types de Claudio portent son logo. */
-const Icone = ({ k }: { k: string }) => {
-  const I = ICONES[k] ?? Bell;
-  return k === "claude" || k === "demande" ? <LogoClaudio size={22} className="text-[#dd6a2e]" /> : <I />;
-};
+/** Le dessin d'un type de notification, le même que partout. */
+const Icone = ({ k }: { k: string }) => <Dessin d={DESSIN_NOTIF[k] ?? "cloche"} size={26} />;
 
 /** Appli : « Assistant IA dans les fiches », dans les Paramètres (sur ordinateur, il est sous les notifications). */
 export function AssistantIA({ email }: { email: string }) {
