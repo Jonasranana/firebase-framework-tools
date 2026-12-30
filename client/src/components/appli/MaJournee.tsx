@@ -105,7 +105,7 @@ function Carte({ t, email, aQui, onPasser }: { t: Tache; email: string; aQui: st
       ) : null}
       <div className="gestes">
         <button type="button" data-jour-fait="" onClick={fait}>
-          C'est fait
+          {t.oubli ? "Déjà appelé" : "C'est fait"}
         </button>
         <button type="button" data-jour-plustard="" onClick={() => ouvrirFeuille("rappel", l.id)}>
           Plus tard

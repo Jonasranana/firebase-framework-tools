@@ -1950,9 +1950,17 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 97 tests ; 412 px, 360 px sombre et grand texte ; 31 gestes de la fiche ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Mets l'orange en ligne » de Jonas du 30/12, PR 14 du dépôt privé, version `6b76f10`, déploiement n° 16 réussi (97 tests), contrôlé sur le vrai site avec l'accès démo.
 
-### 2026-12-30 — Notifications : réglages par groupe, deux notifications pour Claudio (préparé, pas en ligne)
+### 2026-12-30 — Notifications : réglages par groupe, deux notifications pour Claudio (en ligne)
 
 - Demande de Jonas. **Réglages** (`PUSH_GROUPES` dans `client/src/lib/crmPush.ts`, seule liste ; téléphone et ordinateur) : Clients, Équipe, Chantiers, Claudio, et « Pour vous seul ». Tout nouveau type se range dans un groupe.
 - **Question pour Claudio** (type `demande`) : envoyée à Jonas seulement, par le serveur (`functions/demandesClaude.js`), même à lui seul quand un autre a posé la question ; réglage montré à lui seul. **Claudio a répondu** (type `claude`) : toute l'équipe. Une seule image pour les deux.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 97 tests (destinataires contrôlés) ; comptes de Jonas et de Carole à 412 px, 360 px sombre et grand texte, ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : les vraies notifications sur un téléphone.
+- Statut : « Mets les notifs en ligne » de Jonas du 30/12, PR 15 du dépôt privé, version `4d6a775`, déploiement n° 17 réussi (97 tests, `demanderClaude`, `claudeARepondu` et `crmPushToken` à jour), site contrôlé avec l'accès démo. Reste à voir en vrai : une question posée par quelqu'un d'autre que Jonas.
+
+### 2026-12-30 — Lead « nouveau » pendant 3 jours seulement, étiquette oubliée signalée le soir (préparé, pas en ligne)
+
+- Remarque de Jonas : un client arrivé il y a 8 jours était encore dans « Appeler maintenant » comme « Nouveau », parce que personne n'avait changé son étiquette.
+- **« Appeler maintenant »** (`encoreNeuf` dans `client/src/lib/maJournee.ts`) : un lead y reste 3 jours au plus (un week-end). Après, il est dans la carte « Ensuite », titre « Étiquette à vérifier », avec « Appeler » et « Déjà appelé » (qui demande ce qu'il a répondu et change l'étiquette). Un client en « À appeler » : titre « Jamais appelé ».
+- **Commentaire du soir** (`functions/etiquetteOubliee.js`, + test, lancé avant chaque déploiement) : du lundi au samedi à 18 h 30, un client encore en « Nouveau lead » reçoit un commentaire dans sa fiche et l'équipe une notification. Le premier soir, puis tous les 3 jours, 3 fois au plus ; pas un lead de moins de 3 h ni avec un rappel prévu ; plus de 3 clients le même soir : une seule notification. Interrupteur dans ⚡ Automatismes. Ce commentaire (id `etq_…`, signé « automation ») s'affiche avec ceux de l'équipe (`isChat` dans `LeadChat.tsx`).
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 100 tests ; règle sur 3 fuseaux horaires ; carte, fiche et commentaire à 412 px et 360 px sombre grand texte ; gestes de Ma journée et de la fiche ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : la vraie notification du soir, le chargement complet des fonctions serveur.
 - Statut : branche seulement, en attente du go de Jonas.

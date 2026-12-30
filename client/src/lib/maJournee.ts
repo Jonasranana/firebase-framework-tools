@@ -23,6 +23,8 @@ export type Tache = {
   /** Petite étiquette en haut de la carte. */
   titre: string;
   presse?: boolean;
+  /** Toujours « Nouveau lead » plusieurs jours après : sûrement appelé sans que l'étiquette soit changée. */
+  oubli?: boolean;
   pourquoi: string;
   dire: { titre: string; texte: string };
   a: Appel;
@@ -90,6 +92,10 @@ function direAppel(l: Lead, neuf: boolean): Tache["dire"] {
   return q.length ? { titre: "À lui demander", texte: `${enPhrase(q)[0].toUpperCase()}${enPhrase(q).slice(1)}.` } : { titre: "À lui dire", texte: "On a déjà ses réponses. Parle-lui des papiers et de la pré-visite gratuite." };
 }
 
+/** Un lead n'est « nouveau » que 3 jours, le temps d'un week-end (Jonas, 30/12) ; après, son étiquette est à vérifier. */
+const NEUF = 3 * J;
+const encoreNeuf = (l: Lead, now: number) => now - ms(l.createdAt) < NEUF;
+
 const PAPIER: Record<string, string> = { "Avis d'imposition": "l'avis d'imposition", "Pièce d'identité": "la pièce d'identité", "Facture énergie": "une facture d'énergie" };
 const manqueDe = (l: Lead) => REQUIRED_LEAD_DOCS.filter((c) => !(l.docCats ?? []).includes(c));
 
@@ -98,6 +104,8 @@ function versAppel(a: Appel, now: number): Tache {
   const t = nomDe(l);
   const auj = ymdOf(aParis(now));
   const base = { l, a, dire: direAppel(l, a.neuf) };
+  if (a.neuf && !encoreNeuf(l, now) && l.status !== "nouveau_lead") return { ...base, type: "appel", titre: "Jamais appelé", presse: true, pourquoi: `Arrivé ${ilYa(ms(l.createdAt), now)}, et aucun appel noté.` };
+  if (a.neuf && !encoreNeuf(l, now)) return { ...base, type: "appel", titre: "Étiquette à vérifier", presse: true, oubli: true, pourquoi: `Arrivé ${ilYa(ms(l.createdAt), now)}, et aucun appel noté. Si tu l'as déjà eu, touche « Déjà appelé ».` };
   if (a.neuf) return { ...base, type: "appel", titre: "Nouveau lead", presse: true, pourquoi: `Demande arrivée ${ilYa(ms(l.createdAt), now)}. Personne ne l'a encore appelé.` };
   if (a.ymd) {
     const h = a.heure ? ` à ${heureFr(a.heure)}` : "";
@@ -139,9 +147,9 @@ export function enCeMoment(tous: Lead[], now: number, qui: string, direction: bo
     heures.push({ l, neuf: l.status === "nouveau_lead", dans, heure, qui: quiAppelle(l, now) });
   }
   heures.sort((a, b) => a.dans! - b.dans!);
-  // Tous les nouveaux leads que personne n'a appelés, les plus récents d'abord. Ceux qui ont choisi une heure l'attendent.
+  // Tous les leads de moins de 3 jours que personne n'a appelés, les plus récents d'abord ; les plus vieux sont dans la carte. Ceux qui ont choisi une heure l'attendent.
   const neufs = nouveauxLeads(tous, now)
-    .filter((a) => a.quand === "libre" && a.l.phone && a.l.group !== "test" && a.l.board === "leads" && pour(a.l))
+    .filter((a) => a.quand === "libre" && a.l.phone && a.l.group !== "test" && a.l.board === "leads" && encoreNeuf(a.l, now) && pour(a.l))
     .map((a) => ({ l: a.l, neuf: true, heure: "", qui: quiAppelle(a.l, now) }));
   return [...heures, ...neufs];
 }

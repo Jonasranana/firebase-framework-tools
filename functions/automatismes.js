@@ -35,6 +35,7 @@ const LISTE = [
   { id: "alertePannes", groupe: "📧 Mails et rappels pour l'équipe", titre: "🚨 Alerte « page en panne »", quand: "Quand une page du CRM plante chez quelqu'un", detail: "Tu reçois un mail avec la page, la personne et l'heure : un par jour au plus pour la même panne, 5 par jour en tout." },
   { id: "rappelExcelMeta", groupe: "📧 Mails et rappels pour l'équipe", titre: "📈 Rappel « export Excel Meta »", quand: "Le dimanche à 10 h", detail: "Mail sur contact@ pour penser à envoyer à Claude l'export d'Ads Manager, qui met à jour la page « Rentabilité Meta »." },
   { id: "journalAidesMail", groupe: "📧 Mails et rappels pour l'équipe", titre: "📰 Mail « Journal des aides »", quand: "Quand la veille des aides est publiée", detail: "Quand les actualités des aides sont publiées dans la page « Actualités aides », un mail récapitulatif part sur contact@ (une fois par jour)." },
+  { id: "etiquetteOubliee", groupe: "📧 Mails et rappels pour l'équipe", titre: "🏷️ Étiquette oubliée", quand: "Du lundi au samedi à 18 h 30", detail: "Un client encore en « Nouveau lead » en fin de journée reçoit un commentaire dans sa fiche, et l'équipe une notification. Le premier soir, puis tous les 3 jours, 3 fois au plus. Un client avec un rappel prévu n'est pas signalé." },
   // ── Rangement automatique ──
   { id: "nrpDescendre", groupe: "🧹 Rangement automatique des fiches", titre: "📥 NRP des nouveaux leads", quand: "Chaque jour à 8 h 40", detail: "Un nouveau lead qui ne répond pas reste 2 semaines en haut, dans « Nouveaux leads ». Ensuite il descend tout seul dans le groupe « NRP ». Un client avec un rappel prévu ne bouge pas." },
   { id: "recyclerNrp", groupe: "🧹 Rangement automatique des fiches", titre: "🔁 Matin de Mebarek", quand: "Chaque jour à 9 h", detail: "Remet jusqu'à 30 NRP à rappeler et donne 30 contacts jamais appelés à Mebarek, dans « 1/ Leads Mebarek » (jamais les leads frais). Coupé le 8/12 car sa liste était trop longue." },
@@ -94,7 +95,7 @@ async function estActif(db, id, defaut = true, noter = true) {
 const ATTENDU_H = {
   rattraperLeadsFacebook: 4, importerAppelsRobot: 2, smsApresNrp: 50, relanceIncomplets: 16, importerAvisGoogle: 14,
   demandeAvisApresPose: 27, prioritesCommerciales: 27, rappelMail10min: 2, rappelNrp: 27, pushPlanningDemain: 27,
-  rapportLundi: 7 * 24 + 3, releverReponsesBulles: 2, alarmeLeads: 13, rappelExcelMeta: 7 * 24 + 3, recyclerNrp: 27, nrpDescendre: 27,
+  rapportLundi: 7 * 24 + 3, releverReponsesBulles: 2, alarmeLeads: 13, rappelExcelMeta: 7 * 24 + 3, recyclerNrp: 27, nrpDescendre: 27, etiquetteOubliee: 51,
   praimyZoneProfilQuotidien: 27, syncPraimyEtapes: 27, syncMailboxAuto: 11, sauvegardeCrm: 32, copieFichiersDrive: 32,
   copieDrive: 8 * 24, purgeCorbeille: 32,
 };

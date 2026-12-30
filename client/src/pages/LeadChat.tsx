@@ -157,7 +157,8 @@ export const dayLabel = (iso: string) => {
 // Un message d'équipe est une vraie « discussion » (grande bulle) ; tout le
 // reste (changement de statut, de cellule, SMS/mail envoyé, automatisation)
 // est une petite ligne discrète au centre.
-export const isChat = (n: LeadNote) => (n.kind === undefined || n.kind === "note") && n.by !== "automation";
+// « etq_ » : le commentaire du soir sur une étiquette oubliée (functions/etiquetteOubliee.js) se lit comme un message.
+export const isChat = (n: LeadNote) => (n.kind === undefined || n.kind === "note") && (n.by !== "automation" || n.id.startsWith("etq_"));
 export const isMailReceived = (n: LeadNote) => n.kind === "mail" && n.text.startsWith("📥");
 
 type Modele = { key: string; subject: string; sms?: string; name?: string; perso?: boolean };

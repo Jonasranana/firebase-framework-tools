@@ -1,6 +1,7 @@
 import { aParis } from "@/lib/crm";
 import { pastille } from "@/lib/appliIos";
 import { chargerFonctions } from "@/lib/demo";
+import { majTel } from "@/lib/telephone";
 import { ouvrirClient } from "@/lib/ficheClient";
 import { useEffect, useState } from "react";
 import { getEspaceProApp } from "@/lib/espacePro";
@@ -105,5 +106,8 @@ export function openNotifTarget(n: CrmNotif, navigate?: (page: string) => void) 
     ouvrirClient(n.leadId, { bulle: n.kind === "messages" || n.kind === "tags", assistant: n.kind === "claude" || n.kind === "demande" });
   } else if (n.url.includes("#planning")) {
     navigate?.("planning");
+  } else if (n.kind === "messages") {
+    // Plusieurs étiquettes oubliées : le groupe « Nouveaux leads » (dans l'appli).
+    majTel({ onglet: "liste", groupe: "nouveaux" });
   }
 }
