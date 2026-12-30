@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { ChevronDown, X } from "lucide-react";
 import { Ecran } from "@/components/appli/Ecran";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
+import MaJournee from "@/components/appli/MaJournee";
 import Planning from "@/components/appli/Planning";
 import { LigneClient, ListeTel, Rien } from "@/components/appli/Morceaux";
 import ChoisirGroupe from "@/components/appli/Groupes";
@@ -15,7 +16,8 @@ import { repos } from "@/lib/pageAPart";
 import { majTel, useTel } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Pac Pac dans l'appli (téléphone et tablette). Deux écrans, choisis dans la barre du bas :
+// Pac Pac dans l'appli (téléphone et tablette). Trois écrans, choisis dans la barre du bas :
+//  - Ma journée : quoi faire maintenant, une carte à la fois (components/appli/MaJournee.tsx) ;
 //  - Clients : les noms des groupes en haut, et les groupes l'un sous l'autre dans le même ordre (Jonas, 28/12) ;
 //  - Planning : qui appeler, heure par heure, puis les chantiers (components/appli/Planning.tsx).
 // Les deux restent prêts : passer de l'un à l'autre ne recharge rien. Les mêmes écrans servent à BETS et aux tableaux
@@ -56,11 +58,18 @@ const lireQui = () => {
 const useMinute = () => {
   const [t, setT] = useState(() => Date.now());
   useEffect(() => {
-    const f = () => document.visibilityState === "visible" && setT(Date.now());
-    const i = setInterval(f, 60000);
+    // Au changement de minute : l'heure française est écrite en haut de « Ma journée ».
+    let i = 0;
+    const f = () => {
+      clearTimeout(i);
+      if (document.visibilityState !== "visible") return;
+      setT(Date.now());
+      i = window.setTimeout(f, 60050 - (Date.now() % 60000));
+    };
+    f();
     document.addEventListener("visibilitychange", f);
     return () => {
-      clearInterval(i);
+      clearTimeout(i);
       document.removeEventListener("visibilitychange", f);
     };
   }, []);
@@ -70,6 +79,7 @@ const useMinute = () => {
 export default function MobileLeads(props: Props) {
   const { email, pacpac, all } = props;
   const planning = useTel((e) => e.onglet === "agenda") && pacpac;
+  const jour = useTel((e) => e.onglet === "jour") && pacpac;
   const now = useMinute();
 
   // ── À qui sont les appels du planning : les miens d'abord, sinon ceux de toute l'équipe. ──
@@ -122,7 +132,10 @@ export default function MobileLeads(props: Props) {
   if (!pacpac) return clients;
   return (
     <>
-      <Ecran visible={!planning}>{clients}</Ecran>
+      <Ecran visible={jour}>
+        <MaJournee email={email} all={all} now={now} />
+      </Ecran>
+      <Ecran visible={!planning && !jour}>{clients}</Ecran>
       {(pret || planning) && file && (
         <Ecran visible={planning}>
           <Planning email={email} all={all} file={file} qui={qui} now={now} selecteur={selecteur} aRanger={aRanger.length} onRanger={ranger} />

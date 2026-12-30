@@ -47,7 +47,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useAdminTheme, type Theme } from "@/lib/crmTheme";
 import AppliTelephone, { RetourAppli } from "@/components/AppliTelephone";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { poserAdresse, poserEcran, versionOrdi } from "@/lib/telephone";
+import { appareilTactile, poserAdresse, poserEcran, versionOrdi } from "@/lib/telephone";
 import { allItems, estPacPac, useSidebar, type SideConfig, type SideItem } from "@/lib/crmSidebar";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -87,11 +87,15 @@ export type AdminPage =
 
 const PAGES = Object.keys(PAGE_TITLES) as AdminPage[];
 
+// L'appli du téléphone et de la tablette s'ouvre toujours sur « Ma journée » (Jonas, 30/12), sauf avec un lien précis.
+const enAppli = () => appareilTactile() && !versionOrdi();
+
 // Page de départ : celle du lien (#leads…), sinon la dernière visitée, sinon Leads.
 export function initialPage(): AdminPage {
   try {
     const h = window.location.hash.replace("#", "");
     if ((PAGES as string[]).includes(h)) return h as AdminPage;
+    if (enAppli()) return "leads";
     const s = localStorage.getItem("admin-page");
     if ((PAGES as string[]).includes(s ?? "")) return s as AdminPage;
   } catch {
@@ -367,7 +371,7 @@ export default function AdminShell({
     try {
       const h = window.location.hash;
       if (h.startsWith("#view-")) return h.slice(6);
-      if (!h || h === "#") return localStorage.getItem("admin-view") || "";
+      if ((!h || h === "#") && !enAppli()) return localStorage.getItem("admin-view") || "";
     } catch {
       /* stockage indisponible */
     }

@@ -5,7 +5,7 @@ import imgPlanning from "@/assets/notifs/planning.svg";
 import imgRappels from "@/assets/notifs/rappels.svg";
 import imgTags from "@/assets/notifs/tags.svg";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Bell, ChevronRight, Settings2 } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, Settings2 } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { Attente } from "@/components/appli/Ecran";
@@ -13,6 +13,7 @@ import { BoutonChercher } from "@/components/appli/Chercher";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import { ListeTel, PasAvant, Section, jourCourt } from "@/components/appli/Morceaux";
 import { aParis, type Lead } from "@/lib/crm";
+import { vibrer } from "@/lib/telephone";
 import { markAllNotifsRead, markNotifRead, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 import { pushStatus, pushSupport } from "@/lib/crmPush";
 import { useLeads } from "@/lib/crmStore";
@@ -97,20 +98,17 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
             <Bell size={22} className="shrink-0" /> <span style={{ flex: 1, textAlign: "left" }}>Recevoir les notifications</span> <ChevronRight size={19} />
           </button>
         )}
+        {k === "tout" && unread > 0 && (
+          <button type="button" data-tout-lu="" onClick={() => (vibrer(14), void markAllNotifsRead())} className="tel-gros doux" style={{ marginTop: 12 }}>
+            <CheckCheck size={21} strokeWidth={2.3} /> Tout marquer comme lu
+          </button>
+        )}
         {!loaded && <Attente />}
         {loaded && !tous.length && <p className="tel-rien">Rien pour l'instant.</p>}
         {aVoir.length > 0 && (
           <>
             <Section
               nombre={aVoir.length}
-              droite={
-                k === "tout" &&
-                unread > 0 && (
-                  <button type="button" onClick={() => void markAllNotifsRead()} className="tel-choixqui">
-                    Tout est vu
-                  </button>
-                )
-              }
             >
               À voir
             </Section>

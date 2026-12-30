@@ -187,9 +187,12 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
     }
     if (action === "readAll") {
       const unread = await col.where("read", "==", false).get();
-      const batch = db.batch();
-      unread.docs.forEach((d) => batch.update(d.ref, { read: true }));
-      if (!unread.empty) await batch.commit();
+      // Par paquets : une seule écriture groupée a une taille limite.
+      for (let i = 0; i < unread.docs.length; i += 400) {
+        const batch = db.batch();
+        unread.docs.slice(i, i + 400).forEach((d) => batch.update(d.ref, { read: true }));
+        await batch.commit();
+      }
       return { ok: true };
     }
     const snap = await col.orderBy("at", "desc").limit(60).get();
