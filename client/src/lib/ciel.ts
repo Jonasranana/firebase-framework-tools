@@ -91,15 +91,26 @@ const APREM = ["On tient le bon bout.", "Un client rappelé, un client content."
 const SOIREE = ["Belle journée de travail, merci.", "Un dernier petit tour, puis on souffle.", "Le reste peut attendre demain."];
 const REPOS = ["C'est le week-end, profite bien.", "Aujourd'hui, on se repose.", "Du temps pour toi, ça fait du bien."];
 
+/** Le soir et la nuit, plus d'arc : juste « Bonne soirée » (Jonas, 30/12). Le matin commence à 6 h, même s'il fait encore nuit. */
+export function estLeSoir(now: number): boolean {
+  const h = aParis(now).getHours();
+  return h < 6 || h >= 21 || (h >= 12 && cielDe(now).nuit);
+}
+/** L'heure de Paris, celle des clients, même si le téléphone est réglé sur un autre pays. */
+export function heureFrancaise(now: number): string {
+  const p = aParis(now);
+  return `${p.getHours()}:${String(p.getMinutes()).padStart(2, "0")}`;
+}
+
 /** Le bonjour, et un petit mot qui change chaque jour, avec l'heure et avec ce qui est déjà fait. */
-export function bonjourDe(now: number, prenom: string, faits: number, reste: number): { bonjour: string; mot: string } {
+export function bonjourDe(now: number, faits: number, reste: number): { bonjour: string; mot: string } {
   const p = aParis(now);
   const h = p.getHours() + p.getMinutes() / 60;
   const j = p.getDay();
   const graine = Array.from(ymdOf(p)).reduce((x, c) => x + c.charCodeAt(0), 0);
   const un = (l: string[]) => l[graine % l.length];
   const nuit = h >= 21.5 || h < 5;
-  const salut = nuit ? "Bonne nuit" : h < 18 ? "Bonjour" : "Bonsoir";
+  const salut = estLeSoir(now) ? "Bonne soirée" : "Bonne journée";
   const mot = nuit
     ? un(NUIT)
     : j === 0 || (j === 6 && h >= 13)
@@ -109,5 +120,5 @@ export function bonjourDe(now: number, prenom: string, faits: number, reste: num
         : faits >= 5 && h >= 14
           ? `Déjà ${faits} clients vus, bravo !`
           : un(h < 9 ? AUBE : h < 12 ? MATINEE : h < 13.75 ? MIDI : h < 18 ? APREM : SOIREE);
-  return { bonjour: `${salut}${prenom ? ` ${prenom}` : ""}`, mot };
+  return { bonjour: salut, mot };
 }

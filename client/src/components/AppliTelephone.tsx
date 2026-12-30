@@ -148,15 +148,18 @@ export default function AppliTelephone({
   });
   // Le planning s'ouvre depuis « Ma journée » : « retour » y ramène.
   useRetour(surClients && onglet === "agenda", () => majTel({ onglet: "jour" }));
-  // Revenu après plus de deux heures : l'appli se rouvre sur « Ma journée », sauf si on était en train de faire quelque chose.
+  // Revenu après dix minutes : l'appli se rouvre sur « Ma journée » (Jonas, 30/12), sauf si on était en train de faire
+  // quelque chose (une fiche, un message ou un formulaire de chantier ouvert).
   const libre = useRef(false);
-  libre.current = surClients && !couche && !action;
+  libre.current = page !== "terrain" && !action;
+  const rouvrir = useRef(() => {});
+  rouvrir.current = () => clients("jour");
   useEffect(() => {
     let parti = 0;
     const f = () => {
       if (document.visibilityState === "hidden") return void (parti = Date.now());
-      if (parti && Date.now() - parti > 7200000 && libre.current && !document.querySelector(".tel-couche, .tel-feuille, [role=dialog]")) {
-        majTel({ onglet: "jour" });
+      if (parti && Date.now() - parti > 600000 && libre.current && !document.querySelector(".tel-couche, .tel-feuille, [role=dialog]")) {
+        rouvrir.current();
       }
       parti = 0;
     };

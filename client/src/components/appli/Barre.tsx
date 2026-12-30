@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Plus } from "lucide-react";
 
-// Barre du bas de l'appli : Clients, Ma journée (qui mène au planning, Jonas, 30/12), le « + » au milieu (choix de Jonas), Notifs et Menu.
+// Barre du bas de l'appli : Ma journée (elle mène au planning), Clients, le « + » au milieu (choix de Jonas), Notifs et Menu.
 // Icônes dessinées pour elle : un contour, qui se remplit quand l'écran est ouvert.
 const Trait = ({ children }: { children: ReactNode }) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -34,8 +34,8 @@ const ICONES = {
 
 export type EcranTel = "clients" | "jour" | "notifs" | "menu";
 const NOMS: [EcranTel, string][] = [
-  ["clients", "Clients"],
   ["jour", "Ma journée"],
+  ["clients", "Clients"],
   ["notifs", "Notifs"],
   ["menu", "Menu"],
 ];

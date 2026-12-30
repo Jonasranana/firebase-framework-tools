@@ -58,11 +58,18 @@ const lireQui = () => {
 const useMinute = () => {
   const [t, setT] = useState(() => Date.now());
   useEffect(() => {
-    const f = () => document.visibilityState === "visible" && setT(Date.now());
-    const i = setInterval(f, 60000);
+    // Au changement de minute : l'heure française est écrite en haut de « Ma journée ».
+    let i = 0;
+    const f = () => {
+      clearTimeout(i);
+      if (document.visibilityState !== "visible") return;
+      setT(Date.now());
+      i = window.setTimeout(f, 60050 - (Date.now() % 60000));
+    };
+    f();
     document.addEventListener("visibilitychange", f);
     return () => {
-      clearInterval(i);
+      clearTimeout(i);
       document.removeEventListener("visibilitychange", f);
     };
   }, []);
