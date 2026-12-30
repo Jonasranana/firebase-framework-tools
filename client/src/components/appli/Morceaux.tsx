@@ -229,8 +229,8 @@ export const Section = ({ children, nombre, droite, jour, rouge }: { children: R
 
 const PAS = 30;
 /** Une longue liste : la suite arrive toute seule en descendant. */
-export const ListeTel = <T,>({ liste, ligne, depart = PAS }: { liste: T[]; ligne: (x: T) => ReactNode; /** Combien de lignes dessiner tout de suite. */ depart?: number }) => {
-  const [n, setN] = useState(depart);
+export const ListeTel = <T,>({ liste, ligne }: { liste: T[]; ligne: (x: T) => ReactNode }) => {
+  const [n, setN] = useState(PAS);
   const fin = useRef<HTMLLIElement>(null);
   const reste = liste.length > n;
   useEffect(() => {

@@ -1983,9 +1983,15 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 102 tests, 368 cas de rangement ; 412 px, 360 px sombre et grand texte, glisser, descendre, annuler, compte de Mebarek ; gestes de Ma journée (32) et de la fiche (31) ; Pac Pac Tableau (vert 5) et Liste (vert 10) à 1440 et 1920 px, aucune erreur. Non vérifié : un vrai téléphone, les vraies fiches. En attente de Jonas : les 4 clients « installer bets » sont-ils posés ?
 - Statut : « Mets tout en ligne » de Jonas du 30/12, PR 17 du dépôt privé, version `9028693`, déploiement n° 19 réussi (102 tests, `relanceLead` créée), contrôlé sur le vrai site avec l'accès démo.
 
-### 2026-12-30 — Appli : « NRP » et « NRP2 », « Nouveau lead » en couleur pleine (préparé, pas en ligne)
+### 2026-12-30 — Appli : « NRP » et « NRP2 », « Nouveau lead » en couleur pleine (en ligne)
 
 - Demande de Jonas. Dans l'appli, « Pas répondu » s'appelle « NRP », puis « NRP2 » (`MOTS` dans `lib/etiquetteTel.ts`) (noms confirmés par Jonas : pas de « NRP 1 ») ; la petite explication reste dessous, aussi sur le bouton après un appel (`NomReponse` dans `appli/Feuilles.tsx`, appels à la suite compris). Page « Appels » : « NRP ». Étiquettes enregistrées inchangées.
 - « Nouveau lead » : même bleu, mais en couleur pleine avec le texte blanc (`data-neuve`, `crm-telephone.css`), la seule étiquette pleine. Téléphone et tablette seulement.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK ; liste, menu des étiquettes, fiche et retour d'appel à 412 px et 360 px sombre et grand texte ; Pac Pac Tableau (vert 5) et Liste (vert 10) à 1440 px, aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « Oui » de Jonas du 30/12, PR 18 du dépôt privé, version `5dfb36e`, déploiement n° 20 réussi (102 tests), contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-30 — Appli : chaque groupe s'arrête à son dernier client (préparé, pas en ligne)
+
+- Demande de Jonas (remplace celle du 28/12, groupes l'un sous l'autre) : en descendant dans Clients, on ne voit que le groupe ouvert. Pour un autre groupe, on glisse ou on touche le nom du haut. `MobileLeads.tsx` ; `Pages.tsx` : l'onglet qui suivait la lecture (`onLire`) est retiré. Aussi BETS et les tableaux ajoutés. Téléphone et tablette seulement.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK ; trois groupes descendus jusqu'au bout, glisser, choix par le nom du haut, à 412 px, 360 px sombre et grand texte, tablette ; gestes de Ma journée et de la fiche ; Pac Pac Tableau et Liste à 1440 px, aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : branche seulement, en attente du go de Jonas.

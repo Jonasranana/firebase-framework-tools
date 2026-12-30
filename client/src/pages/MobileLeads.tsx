@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { Ecran } from "@/components/appli/Ecran";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
@@ -11,8 +11,8 @@ import { BoutonChercher } from "@/components/appli/Chercher";
 import { raisonARanger } from "@/lib/aRanger";
 import { ATTRIBUE_KEY } from "@/lib/crmColumns";
 import type { Lead } from "@/lib/crm";
-import { nomCourt, teinte } from "@/lib/etiquetteTel";
-import { equipe, fileAppel, moiDans, nouveauxLeads } from "@/lib/fileAppel";
+import { nomCourt } from "@/lib/etiquetteTel";
+import { equipe, fileAppel, moiDans } from "@/lib/fileAppel";
 import { repos } from "@/lib/pageAPart";
 import { majTel, useTel } from "@/lib/telephone";
 
@@ -189,7 +189,6 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups: tousGroupe
     if (g !== groupe && groupe !== "*") setPartie((x) => ({ ...x, [g]: groupe }));
     setPage(g);
     // Demandé par un bouton : on arrive au début du groupe, pas là où on s'était arrêté.
-    setLu(null);
     document.querySelector(`[data-ecran="Clients"] [data-page="${CSS.escape(g)}"]`)?.scrollTo({ top: 0 });
     majTel({ groupe: "" });
   }, [groupe, pacpac]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -212,7 +211,7 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups: tousGroupe
       <label className="tel-partie" data-partie-de={g.id}>
         <span>{v ? nomCourt(l.find((x) => x.id === v)?.title ?? "") : "Tout voir"}</span>
         <ChevronDown size={18} strokeWidth={2.3} />
-        <select value={v} aria-label={`Que voir dans ${nomCourt(g.title)} ?`} onChange={(e) => (setLu(null), setPartie((x) => ({ ...x, [g.id]: e.target.value })))}>
+        <select value={v} aria-label={`Que voir dans ${nomCourt(g.title)} ?`} onChange={(e) => (setPartie((x) => ({ ...x, [g.id]: e.target.value })))}>
           <option value="">Tout voir ({total})</option>
           {l.map((x) => (
             <option key={x.id} value={x.id}>
@@ -228,46 +227,20 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups: tousGroupe
   const ligneClient = (x: Lead) => {
     return <LigneClient key={x.id} l={x} minute={x.rappelLe || x.status === "nouveau_lead" ? now : 0} />;
   };
-  // Le premier groupe de la page est déjà écrit en grand en haut : son titre n'est pas répété.
-  const ligne = (premier: string) => (x: Lead | Groupe) =>
-    "title" in x ? (
-      <li key={`groupe-${x.id}`} className={`tel-groupe ${x.id === premier ? "cache" : ""}`} aria-hidden={x.id === premier || undefined} data-groupe={x.id} style={teinte(x.color)}>
-        <i />
-        {nomCourt(x.title)} <small>{parGroupe.get(x.id)?.length ?? 0}</small>
-      </li>
-    ) : (
-      ligneClient(x)
-    );
-
-  // Les groupes l'un sous l'autre, dans l'ordre des noms du haut (Jonas, 28/12) : l'onglet choisi, puis les suivants en
-  // descendant. L'ordre des appels, lui, est dans Planning.
-  // En descendant, l'onglet suit le groupe qu'on lit (PagesTel, onLire) : sa page commence alors au groupe d'avant, pour
-  // pouvoir remonter.
-  const [lu, setLu] = useState<{ k: string; de: string; n: number } | null>(null);
-  const lire = useCallback(
-    (k: string, rang: number | null) => {
-      const avant = suite[suite.findIndex((g) => g.id === k) - 1];
-      if (rang === null) return setLu((x) => (x?.k === k ? null : x));
-      setLu({ k, de: avant?.id ?? k, n: (avant ? (parGroupe.get(avant.id)?.length ?? 0) + 1 : 0) + rang + 40 });
-      setPage(k);
-    },
-    [suite, parGroupe], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  // Une page par groupe : en descendant, la liste s'arrête à la fin du groupe (Jonas, 30/12). Pour un autre groupe, on glisse
+  // ou on touche le nom du haut.
   const pageGroupe = (g: Groupe): PageTel => ({
     k: g.id,
     t: nomCourt(g.title),
     n: parGroupe.get(g.id)?.length ?? 0,
     contenu: () => {
-      const vue = lu?.k === g.id ? lu : null;
-      const de = suite.find((x) => x.id === vue?.de) ?? g;
-      const l = suite.slice(suite.indexOf(de)).flatMap((x): (Lead | Groupe)[] => [x, ...(parGroupe.get(x.id) ?? [])]);
+      const l = parGroupe.get(g.id) ?? [];
       return (
         <>
-          {de.id === accueil && alerte}
+          {g.id === accueil && alerte}
           {filtre}
-          {choixPartie(de)}
-          {!parGroupe.get(de.id)?.length && <Rien court>{de.id === "nouveaux" ? "Aucun nouveau lead." : "Aucun client dans ce groupe."}</Rien>}
-          <ListeTel key={de.id} depart={vue?.n} liste={l} ligne={ligne(de.id)} />
+          {choixPartie(g)}
+          {l.length ? <ListeTel key={`${g.id} ${partie[g.id] ?? ""}`} liste={l} ligne={ligneClient} /> : <Rien court>{g.id === "nouveaux" ? "Aucun nouveau lead." : "Aucun client dans ce groupe."}</Rien>}
         </>
       );
     },
@@ -296,7 +269,6 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups: tousGroupe
 
   const [choix, setChoix] = useState(false);
   const allerGroupe = (k: string) => {
-    setLu(null);
     setPage(k);
     document.querySelector(`[data-ecran="${CSS.escape(titre ?? "Clients")}"] [data-page="${CSS.escape(k)}"]`)?.scrollTo({ top: 0 });
   };
@@ -309,7 +281,6 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups: tousGroupe
       pages={pages}
       page={pageVue}
       onPage={setPage}
-      onLire={lire}
       onTitre={pages.length > 2 ? () => setChoix(true) : undefined}
       montrer={pacpac ? "Glissez pour changer de groupe" : undefined}
       droite={<BoutonChercher email={email} />}
