@@ -38,3 +38,14 @@ export const LogoCommentaires = ({ taille = 21 }: P) => (
     <path d="M7 8.3h10M7 12h6" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
+
+/** Claudio : un petit soleil orange dessiné par nous (Jonas, 30/12), pas le logo officiel de Claude. Prend la couleur du texte. */
+const RAYON = "M12 1.6c.95 0 1.5.75 1.42 1.7l-.5 5.1a.92.92 0 0 1-1.84 0l-.5-5.1c-.08-.95.47-1.7 1.42-1.7Z";
+export const LogoClaudio = ({ size = 22, className }: { size?: number | string; strokeWidth?: number | string; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+      <path key={a} d={RAYON} transform={`rotate(${a} 12 12)`} />
+    ))}
+    <circle cx="12" cy="12" r="3.3" />
+  </svg>
+);

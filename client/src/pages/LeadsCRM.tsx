@@ -1,3 +1,4 @@
+import { LogoClaudio } from "@/components/appli/Logos";
 import { DEMO, chargerFonctions } from "@/lib/demo";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import BrandLoader from "@/components/BrandLoader";
@@ -32,7 +33,7 @@ import {
   Brush,
   ListChecks,
   RefreshCw,
-  ClipboardCheck, Sparkles } from "lucide-react";
+  ClipboardCheck } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -895,7 +896,7 @@ export const LeadSheet = ({
               {!appli && (
                 <div className="assist-ordi" data-aide="">
                   <h3>
-                    <Sparkles className="h-4 w-4" /> Demander à {ASSISTANT}
+                    <LogoClaudio size={19} /> Demander à {ASSISTANT}
                   </h3>
                   <Assistant key={lead.id} lead={lead} />
                 </div>

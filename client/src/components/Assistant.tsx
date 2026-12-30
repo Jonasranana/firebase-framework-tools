@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import "@/assistant.css";
-import { Check, Keyboard, Mic, Sparkles } from "lucide-react";
+import { LogoClaudio } from "@/components/appli/Logos";
+import { Check, Keyboard, Mic } from "lucide-react";
 import { ASSISTANT, demander, questionsDe } from "@/lib/assistant";
 import type { Lead } from "@/lib/crm";
 import { memberName } from "@/lib/crmTeam";
@@ -74,7 +75,7 @@ export default function Assistant({ lead, onEnregistre }: { lead: Lead; onEnregi
               {n.reponse ? (
                 <p>
                   <em>
-                    <Sparkles size={15} strokeWidth={2.2} /> {ASSISTANT}
+                    <LogoClaudio size={17} /> {ASSISTANT}
                   </em>
                   {n.reponse}
                 </p>

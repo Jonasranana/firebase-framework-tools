@@ -1,6 +1,7 @@
+import { LogoClaudio } from "@/components/appli/Logos";
 import { ASSISTANT } from "@/lib/assistant";
 import { useState } from "react";
-import { AlarmClock, Bell, CalendarDays, MessageSquareText, Tag, UserPlus, type LucideIcon, Sparkles } from "lucide-react";
+import { AlarmClock, Bell, CalendarDays, MessageSquareText, Tag, UserPlus, type LucideIcon } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useTeam } from "@/lib/crmTeam";
 import { markAllNotifsRead, markNotifRead, notifTime, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
@@ -8,12 +9,12 @@ import { markAllNotifsRead, markNotifRead, notifTime, useNotifs, type CrmNotif }
 // Cloche de l'ordinateur (dans l'appli : components/appli/Notifs.tsx) : une ligne par notification. À gauche, l'icône de son type (ou la photo de la personne
 // avec l'icône dans le coin), puis le type en toutes lettres et l'heure, le titre et le message.
 // Les non lues sont en bleu. Les pastilles du haut ne montrent qu'un seul type.
-const TYPES: Record<string, { nom: string; plur: string; I: LucideIcon; c: string }> = {
+const TYPES: Record<string, { nom: string; plur: string; I: LucideIcon | typeof LogoClaudio; c: string }> = {
   leads: { nom: "Nouveau lead", plur: "Leads", I: UserPlus, c: "#15883e" },
   rappels: { nom: "Rappel", plur: "Rappels", I: AlarmClock, c: "#c2410c" },
   messages: { nom: "Commentaire", plur: "Commentaires", I: MessageSquareText, c: "#1f6fb5" },
   tags: { nom: "On vous a tagué", plur: "Pour moi", I: Tag, c: "#7c3aed" },
-  claude: { nom: ASSISTANT, plur: ASSISTANT, I: Sparkles, c: "#1f4b7f" },
+  claude: { nom: ASSISTANT, plur: ASSISTANT, I: LogoClaudio, c: "#c2571f" },
   planning: { nom: "Planning", plur: "Planning", I: CalendarDays, c: "#0e7490" },
 };
 const AUTRE = { nom: "Info", plur: "Autres", I: Bell, c: "#64748b" };

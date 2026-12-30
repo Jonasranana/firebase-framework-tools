@@ -31,7 +31,7 @@ const TYPES: Record<string, { nom: string; onglet: string; hex: string; img: str
   messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5", img: imgMessages },
   tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed", img: imgTags },
   rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309", img: imgRappels },
-  claude: { nom: ASSISTANT, onglet: ASSISTANT, hex: "#1f4b7f", img: imgClaude },
+  claude: { nom: ASSISTANT, onglet: ASSISTANT, hex: "#a8481a", img: imgClaude },
   planning: { nom: "Planning", onglet: "Planning", hex: "#0e7490", img: imgPlanning },
 };
 const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", img: imgInfo };

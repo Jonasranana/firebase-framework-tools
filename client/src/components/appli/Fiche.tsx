@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Headphones, House, Phone, Sparkles, UserRound, Wallet, Wrench } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Headphones, House, Phone, UserRound, Wallet, Wrench } from "lucide-react";
 import Assistant from "@/components/Assistant";
 import AvisGoogle from "@/components/AvisGoogle";
 import FeuilleBas from "@/components/FeuilleBas";
 import { ASSISTANT, questionsDe } from "@/lib/assistant";
 import Fil, { auteurDe, couleurDe, extraitDe, messagesDe } from "@/components/appli/Fil";
-import { LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } from "@/components/appli/Logos";
+import { LogoClaudio, LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } from "@/components/appli/Logos";
 import { Combine, EtiquetteTel, ilya, jourLong } from "@/components/appli/Morceaux";
 import { NEWS_VIEWERS, formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
 import { chauffageDe, logementDe, surfaceDe } from "@/lib/essentielClient";
@@ -224,7 +224,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
           <div className="tel-blanc fiche">
             <button type="button" data-aide="" onClick={() => setAide(true)} className="tel-claudio">
               <i>
-                <Sparkles size={19} strokeWidth={2.2} />
+                <LogoClaudio size={24} />
               </i>
               <span>
                 Demander à {ASSISTANT}

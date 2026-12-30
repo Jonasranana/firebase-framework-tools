@@ -1,8 +1,9 @@
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlarmClock, BriefcaseBusiness, CalendarDays, Check, ChevronDown, ChevronRight, ExternalLink, Euro, FolderOpen, Lightbulb, Megaphone, PhoneCall, Sparkles, Zap, type LucideIcon } from "lucide-react";
+import { AlarmClock, BriefcaseBusiness, CalendarDays, Check, ChevronDown, ChevronRight, ExternalLink, Euro, FolderOpen, Lightbulb, Megaphone, PhoneCall, Zap, type LucideIcon } from "lucide-react";
 import Ciel from "@/components/appli/Ciel";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import { EcranVisible } from "@/components/appli/Ecran";
+import { LogoClaudio } from "@/components/appli/Logos";
 import { Combine, WhatsAppPlein } from "@/components/appli/Morceaux";
 import { noterMot, tacheFaite } from "@/components/appli/actions";
 import { ASSISTANT, enAttente } from "@/lib/assistant";
@@ -56,7 +57,7 @@ const Tuile = ({ I, hex, n, t, onClick, actif, cle }: { I: LucideIcon; hex: stri
 };
 
 /** Une ligne simple : une icône, un nom, ce qu'il faut savoir. Le détail s'ouvre quand on la touche. */
-const Rang = ({ I, hex, t, sous, rouge, ouvert, onClick, cle }: { I: LucideIcon; hex: string; t: string; sous: string; rouge?: boolean; ouvert?: boolean; onClick: () => void; cle: string }) => (
+const Rang = ({ I, hex, t, sous, rouge, ouvert, onClick, cle }: { I: LucideIcon | typeof LogoClaudio; hex: string; t: string; sous: string; rouge?: boolean; ouvert?: boolean; onClick: () => void; cle: string }) => (
   <button type="button" className="tel-jourrang" data-rang={cle} aria-expanded={ouvert} onClick={() => (vibrer(), onClick())}>
     <i className="tel-pastille" style={teinte(hex)}>
       <I size={19} strokeWidth={2.2} />
@@ -377,7 +378,7 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
         </div>
         <div className="tel-bloc tel-jourliste">
           <Rang cle="planning" I={CalendarDays} hex="#be123c" t="Planning" sous={prochain ? `${prochain.h.replace(/^0/, "")}, ${prochain.t}` : rendezVous ? `${rendezVous} aujourd'hui, tout est passé` : "Rien de prévu aujourd'hui"} onClick={() => majTel({ onglet: "agenda", planning: "rappels" })} />
-          {questions.length > 0 && <Rang cle="questions" I={Sparkles} hex="#4a63d3" t={ASSISTANT} sous={questions.length > 1 ? `${questions.length} questions attendent une réponse` : `Une question sur ${questions[0].name || "un client"}`} onClick={() => ouvrirClient(questions[0].id, { assistant: true })} />}
+          {questions.length > 0 && <Rang cle="questions" I={LogoClaudio} hex="#c2571f" t={ASSISTANT} sous={questions.length > 1 ? `${questions.length} questions attendent une réponse` : `Une question sur ${questions[0].name || "un client"}`} onClick={() => ouvrirClient(questions[0].id, { assistant: true })} />}
           {jonas && <Direction all={all} now={now} visible={visible} />}
           {conseil && <Rang cle="conseil" I={Lightbulb} hex="#a16207" t={conseil.titre} sous={conseil.texte} onClick={() => setNumero((n) => n + 1)} />}
         </div>
