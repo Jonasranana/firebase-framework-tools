@@ -26,6 +26,10 @@ const REPONSES: Record<string, (d: any) => any> = {
     if (d?.kind === "lead") await ajouterNote(d.id, { text: d.text, by: COMPTE_DEMO, kind: "note" });
     return { ok: true };
   },
+  demanderClaude: async (d) => {
+    await ajouterNote(d.leadId, { by: COMPTE_DEMO, kind: "claude", text: d.question });
+    return { ok: true };
+  },
   sendLeadMessage: async (d) => {
     await ajouterNote(d.leadId, { by: COMPTE_DEMO, kind: "message", text: d.channel === "sms" ? `💬 SMS envoyé (démonstration) : ${d.text ?? ""}` : `✉️ Mail envoyé (démonstration) : ${d.subject ?? ""}` });
     return { ok: true };

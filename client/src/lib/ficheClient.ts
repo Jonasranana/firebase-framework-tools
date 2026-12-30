@@ -8,7 +8,7 @@ import { DEFAULT_LEAD_GROUPS, NEWS_VIEWERS, STATS_VIEWERS, type Lead, type LeadG
 // ouvrirClient(id) ; la fiche et la bulle sont affichées par components/ClientHote.tsx.
 // ─────────────────────────────────────────────────────────────────────────
 // « complete » : téléphone, la fiche détaillée (sinon la fiche simple de l'appli).
-export type DemandeClient = { id: string; bulle?: boolean; updates?: boolean; complete?: boolean; /** Avec la bulle : on écrit tout de suite un commentaire. */ ecrire?: boolean; /** Avec la bulle : le mail à écrire, tout de suite. */ mail?: boolean; /** Appli : la page des mails et des SMS (sinon « bulle » ouvre les commentaires de la fiche). */ echanges?: boolean };
+export type DemandeClient = { id: string; bulle?: boolean; updates?: boolean; complete?: boolean; /** Avec la bulle : on écrit tout de suite un commentaire. */ ecrire?: boolean; /** Avec la bulle : le mail à écrire, tout de suite. */ mail?: boolean; /** Appli : la page des mails et des SMS (sinon « bulle » ouvre les commentaires de la fiche). */ echanges?: boolean; /** Sa fiche, avec l'assistant ouvert (notification « a répondu »). */ assistant?: boolean };
 
 export const ouvrirClient = (id: string, o: Omit<DemandeClient, "id"> = {}) =>
   window.dispatchEvent(new CustomEvent<DemandeClient>("crm-client", { detail: { id, ...o } }));

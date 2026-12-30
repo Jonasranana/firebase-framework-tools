@@ -32,8 +32,7 @@ import {
   Brush,
   ListChecks,
   RefreshCw,
-  ClipboardCheck,
-} from "lucide-react";
+  ClipboardCheck, Sparkles } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -47,6 +46,8 @@ import LeadsListe from "./LeadsListe";
 import DossiersBoard, { findEtapeColumn, etapeOptions } from "./DossiersBoard";
 import ClientSpaceDashboard from "./ClientSpaceDashboard";
 import LienSuivi from "@/components/LienSuivi";
+import Assistant from "@/components/Assistant";
+import { ASSISTANT } from "@/lib/assistant";
 import EspaceClientCRM from "@/components/EspaceClientCRM";
 import { buildClientView } from "@/lib/clientSpace";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -891,6 +892,14 @@ export const LeadSheet = ({
 
           {lead && (
             <div className="pt-3 border-t border-gray-100 space-y-2">
+              {!appli && (
+                <div className="assist-ordi" data-aide="">
+                  <h3>
+                    <Sparkles className="h-4 w-4" /> Demander à {ASSISTANT}
+                  </h3>
+                  <Assistant key={lead.id} lead={lead} />
+                </div>
+              )}
               <EspaceClientCRM lead={lead} onLien={(url) => patchLead(lead.id, email, { "fields.lienSuiviPraimy": url })} />
               <LienSuivi lead={lead} email={email} appli={appli} />
               <button

@@ -110,7 +110,7 @@ export function bonjourDe(now: number, faits: number, reste: number): { bonjour:
   const graine = Array.from(ymdOf(p)).reduce((x, c) => x + c.charCodeAt(0), 0);
   const un = (l: string[]) => l[graine % l.length];
   const nuit = h >= 21.5 || h < 5;
-  const salut = estLeSoir(now) ? "Bonne soirée" : "Bonne journée";
+  const salut = estLeSoir(now) ? "Bonne soirée" : "Bonjour";
   const mot = nuit
     ? un(NUIT)
     : j === 0 || (j === 6 && h >= 13)
