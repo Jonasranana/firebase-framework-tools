@@ -17,8 +17,6 @@ import { datePoseOf, dateVtOf } from "@/lib/suiviPraimy";
 export const LIEN_AVIS = "https://g.page/r/CQreEU8HGP2XEBM/review";
 /** La brochure en 2 pages (client/public/brochure) : sa photo s'affiche dans la conversation WhatsApp. */
 export const BROCHURE = "https://ip5energie.fr/brochure";
-/** « Pas réussi à vous joindre » (client/public/rappel) : sa belle image s'affiche dans la conversation. */
-export const RAPPEL = "https://ip5energie.fr/rappel";
 export type CleMot = "bienvenue" | "avis" | "injoignable" | "documents" | "proposition" | "pose" | "visite" | "appel" | "parrainage";
 export type Mot = { k: CleMot; titre: string; aide: string; texte: string; trace: string };
 
@@ -134,7 +132,21 @@ export function motsPour(l: Lead): Mot[] {
     trace: "💬 WhatsApp : « Message de bienvenue »",
   };
   const mot = (k: CleMot, titre: string, aide: string, corps: string): Mot => ({ k, titre, aide, texte: `${b},\n\n${corps}\n${EQUIPE}`, trace: `💬 WhatsApp : « ${titre} »` });
-  const injoignable = mot("injoignable", "Pas réussi à vous joindre", "Déjà écrit, avec une belle image", `Nous avons essayé de vous joindre${led ? "" : " au sujet de votre projet de pompe à chaleur"} 📞\n\n*Quand pouvons-nous vous rappeler ?*\nRépondez-nous ici avec le jour et l'heure qui vous arrangent 👇\n${RAPPEL}\n\nVous pouvez aussi nous appeler au *06 95 92 04 09*.\n\nÀ bientôt,`);
+  // Même ton et même brochure que le message de bienvenue (Jonas, 30/12).
+  const injoignable: Mot = {
+    k: "injoignable",
+    titre: "Pas réussi à vous joindre",
+    aide: "Déjà écrit, avec la brochure",
+    texte: [
+      `${b} 👋`,
+      `Nous avons essayé de vous joindre${led ? "" : " au sujet de votre projet de pompe à chaleur"}, sans succès 📞`,
+      `Selon vos revenus, votre pompe à chaleur peut être financée *jusqu'à 100 %* grâce à la prime CEE 👇\n${BROCHURE}`,
+      "L'étude, la pré-visite et le dossier : *tout est gratuit* ✅",
+      "*Quand pouvons-nous vous rappeler ?* Répondez-nous simplement ici avec le jour et l'heure qui vous arrangent 😊\nVous pouvez aussi appeler Carole : *06 95 92 04 09*",
+      `À bientôt,\n${EQUIPE}`,
+    ].join("\n\n"),
+    trace: "💬 WhatsApp : « Pas réussi à vous joindre »",
+  };
   const documents = mot(
     "documents",
     "Demander les documents",

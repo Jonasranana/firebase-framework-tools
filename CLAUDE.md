@@ -2035,3 +2035,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **« Pas réussi à vous joindre »** (`motsWhatsApp.ts`) : texte refait, lien `ip5energie.fr/rappel` (`client/public/rappel/`) dont l'image s'affiche dans la conversation (`og/rappel.jpg`, faite par `scripts/image-rappel.cjs`), numéro de Carole. La brochure reste seulement dans le message de bienvenue (Jonas).
 - Vérifié (fiches fictives) : tsc 0 erreur, 103 tests ; Android 412 px (question, choix gardé, changement, bonne appli demandée) et iPhone 360 px sombre (rien ne change) ; gestes de l'accueil et de la fiche ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : l'ouverture réelle de chaque WhatsApp et l'aperçu de l'image dans WhatsApp.
 - Statut : branche seulement, en attente du go de Jonas.
+
+### 2026-12-30 — WhatsApp « Pas réussi à vous joindre » : ton du message de bienvenue, avec la brochure
+
+- Demande de Jonas (remplace « la brochure seulement dans le message de bienvenue » du même jour). `client/src/lib/motsWhatsApp.ts` : même construction que le message de bienvenue, lien de la brochure (sa photo s'affiche dans la conversation), étude / pré-visite / dossier gratuits, puis « Quand pouvons-nous vous rappeler ? » et le numéro de Carole. La page `ip5energie.fr/rappel` reste en ligne pour les messages déjà envoyés. SMS automatique d'après le 2e NRP et mails de relance non touchés.
+- Vérifié : tsc 0 erreur, build OK, tests, message relu dans l'appli.
+- Statut : « oui mets le nouveau message en ligne » de Jonas du 30/12.
