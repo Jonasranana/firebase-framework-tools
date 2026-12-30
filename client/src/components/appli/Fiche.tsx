@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, Check, ChevronLeft, ChevronRight, FolderOpen, Headphones, House, Phone, UserRound, Wallet, Wrench } from "lucide-react";
+import { ArrowUp, Check, ChevronLeft, ChevronRight, FolderOpen, Headphones, House, Phone, Sparkles, UserRound, Wallet, Wrench } from "lucide-react";
+import Assistant from "@/components/Assistant";
 import AvisGoogle from "@/components/AvisGoogle";
+import FeuilleBas from "@/components/FeuilleBas";
+import { ASSISTANT, questionsDe } from "@/lib/assistant";
 import Fil, { auteurDe, couleurDe, extraitDe, messagesDe } from "@/components/appli/Fil";
 import { LogoCommentaires, LogoDocuments, LogoGmail, LogoRappel, LogoWhatsApp } from "@/components/appli/Logos";
 import { Combine, EtiquetteTel, ilya, jourLong } from "@/components/appli/Morceaux";
@@ -158,8 +161,11 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
   const { part, fermer } = useSortie(onFermer, 210);
   useRetour(true, fermer);
   const [fil, setFil] = useState<"" | "lire" | "ecrire">("");
+  const [aide, setAide] = useState(false);
+  const derniere = questionsDe(lead)[0];
   // Après la fiche, jamais en même temps : « retour » ferme d'abord la conversation, puis la fiche.
   useLayoutEffect(() => setFil(!commentaires ? "" : demande?.ecrire ? "ecrire" : "lire"), [demande]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setAide(!!demande?.assistant), [demande]);
   // Le mail reçu est affiché ici : le repère « Réponse » disparaît du tableau.
   useEffect(() => {
     if (lead.mailNonLu) patchLead(lead.id, email, { mailNonLu: false }).catch(() => {});
@@ -265,6 +271,14 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
               <Case nom="Revenus" icone={<Wallet />} infos={revenus} onClick={() => corriger("Revenus")} />
               <Case nom="Chantier" icone={<Wrench />} infos={chantier} onClick={() => (NEWS_VIEWERS.includes(email.toLowerCase()) ? ouvrirFeuille("chantier", lead.id) : ouvrirClient(lead.id, { complete: true }))} />
             </div>
+            <button type="button" data-aide="" onClick={() => setAide(true)} className="tel-carte assistant">
+              <Sparkles size={22} strokeWidth={2.1} />
+              <span>
+                Demander à {ASSISTANT}
+                <small>{!derniere ? "Une question sur ce client ?" : derniere.reponse ? `Réponse : ${derniere.reponse}` : "Question enregistrée, réponse en attente"}</small>
+              </span>
+              <ChevronRight size={19} strokeWidth={2.2} />
+            </button>
             <section className="tel-bloc" data-commentaires="">
               <h2>
                 <LogoCommentaires />
@@ -331,6 +345,11 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
           </div>
         </div>
       </div>
+      {aide && (
+        <FeuilleBas titre={`Demander à ${ASSISTANT}`} sousTitre={lead.name} onFermer={() => setAide(false)}>
+          <Assistant lead={lead} />
+        </FeuilleBas>
+      )}
       {fil && <Conversation lead={lead} email={email} ecrire={fil === "ecrire"} onFermer={() => setFil("")} />}
     </>
   );

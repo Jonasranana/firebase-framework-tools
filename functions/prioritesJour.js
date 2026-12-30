@@ -106,7 +106,7 @@ function analyser(l, labels, now) {
   const etape = String(labels[f.c_sxgefs] ?? f.c_sxgefs ?? "").trim();
   const notes = (l.notes ?? []).filter((n) => n && ms(n.at)).sort((a, b) => ms(b.at) - ms(a.at));
   const humaines = notes.filter(humain);
-  const actions = humaines.filter((n) => !(n.kind === "statut" && AUTO.test(String(n.text ?? ""))) && n.kind !== "ia");
+  const actions = humaines.filter((n) => !(n.kind === "statut" && AUTO.test(String(n.text ?? ""))) && n.kind !== "ia" && n.kind !== "claude");
   const appel = actions.find((n) => (n.kind === "statut" && /→/.test(n.text ?? "") && !/^(🔔|🔕)/.test(n.text ?? "")) || /🔁 Relance .*: appel/.test(n.text ?? ""));
   const derniereAction = actions[0] ? ms(actions[0].at) : 0;
   const commentaire = humaines.find((n) => n.kind === "note" && !/^🔁/.test(n.text ?? ""))?.text || f.notesRapides || f.resume || "";

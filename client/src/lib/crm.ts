@@ -111,7 +111,9 @@ export type LeadNote = {
   text: string;
   by: string;
   at: string; // ISO
-  kind?: "note" | "statut" | "message" | "mail"; // « statut »/« message »/« mail » = traces automatiques
+  kind?: "note" | "statut" | "message" | "mail" | "claude"; // « statut »/« message »/« mail » = traces automatiques ; « claude » = question à l'assistant (lib/assistant.ts)
+  reponse?: string; // question à l'assistant : sa réponse, et quand elle est arrivée
+  reponduLe?: string;
   mentions?: string[]; // personnes taguées avec « @ » (prévenues aussi sur leur mail perso)
 };
 

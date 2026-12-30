@@ -1,3 +1,4 @@
+import imgClaude from "@/assets/notifs/claude.svg";
 import imgInfo from "@/assets/notifs/info.svg";
 import imgLeads from "@/assets/notifs/leads.svg";
 import imgMessages from "@/assets/notifs/messages.svg";
@@ -12,6 +13,7 @@ import { Attente } from "@/components/appli/Ecran";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import { ListeTel, PasAvant, Section, jourCourt } from "@/components/appli/Morceaux";
+import { ASSISTANT } from "@/lib/assistant";
 import { aParis, type Lead } from "@/lib/crm";
 import { vibrer } from "@/lib/telephone";
 import { markAllNotifsRead, markNotifRead, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
@@ -29,6 +31,7 @@ const TYPES: Record<string, { nom: string; onglet: string; hex: string; img: str
   messages: { nom: "Commentaire", onglet: "Commentaires", hex: "#3576b5", img: imgMessages },
   tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed", img: imgTags },
   rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309", img: imgRappels },
+  claude: { nom: ASSISTANT, onglet: ASSISTANT, hex: "#1f4b7f", img: imgClaude },
   planning: { nom: "Planning", onglet: "Planning", hex: "#0e7490", img: imgPlanning },
 };
 const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", img: imgInfo };
@@ -47,6 +50,7 @@ const lire = (n: CrmNotif, l?: Lead) => {
   if (!l?.name) return { nom: titre, texte: n.body };
   if (n.kind === "messages") return { nom: l.name, texte: `${titre.split(" : ")[0]} : ${n.body}` };
   if (n.kind === "tags") return { nom: l.name, texte: `${titre} : ${n.body}` };
+  if (n.kind === "claude") return { nom: l.name, texte: `${/répondu/.test(titre) ? "Sa réponse" : "Question"} : ${n.body}` };
   return { nom: l.name, texte: n.body };
 };
 

@@ -1,0 +1,26 @@
+name: Assistant – questions des fiches
+on:
+  push:
+    branches: [claude/optimistic-lamport-tc88wi]
+    paths: [.github/assistant/**]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix functions
+      - name: Prepare service account credentials
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SA" | LC_ALL=C tr -cd '\11\12\15\40-\176' > "$RUNNER_TEMP/sa.json"
+      - name: Questions
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          GCLOUD_PROJECT: kachoto-7554c
+          CLE_SESSION: "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAlDYuxd1GWibby7rZ7lDb\nmkQlDlrGPduj7C2S0PPEsCfsLyrBZIYLWvH3mJeUF1gl5pj5J1ucz4oZJsbvd/NS\nBVretXYS7SAPNNUvb6aDYhRaGEBTr2+ELtw2JEbXUGHJMXqAOLil3EVO0P0HK0i7\nL5YueHuj5nLbFmqGFPSPEuyxILKlq8InEXaJf8STXzRwm1S2eYVsDNAhcEhxwv4i\n9RTUu6ikv4OcKxeemSCPVRINVDJAOvcycajHn7AeaFCV2cNlT7M+aJYta4AqP7P4\nZOQdhRgyuuRTA2kLLr3GJu0fUBaEkZObkBX8E1tjtFfB5UOXx2DnCSy4Es0p2ldo\nL5ZJzCJV0WEJkx3/wKX1IIz8sT36m9oa6UZH2UfxV0pLDzXLELtE3npSB5tRfyMM\nl1mSKr3GWcdy5Yvj/12mCldW+KY8tgN9R1FIu4Qw1vqBWVEb84R0hdwhBuxbA5lm\noPaVvKNu0ut4Tg76OcK2DplmGDToh+HGcxQS0lwwb/+rAgMBAAE=\n-----END PUBLIC KEY-----"
+        run: node scripts/claude-questions.mjs

@@ -1,5 +1,6 @@
+import { ASSISTANT } from "@/lib/assistant";
 import { useState } from "react";
-import { AlarmClock, Bell, CalendarDays, MessageSquareText, Tag, UserPlus, type LucideIcon } from "lucide-react";
+import { AlarmClock, Bell, CalendarDays, MessageSquareText, Tag, UserPlus, type LucideIcon, Sparkles } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useTeam } from "@/lib/crmTeam";
 import { markAllNotifsRead, markNotifRead, notifTime, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
@@ -12,6 +13,7 @@ const TYPES: Record<string, { nom: string; plur: string; I: LucideIcon; c: strin
   rappels: { nom: "Rappel", plur: "Rappels", I: AlarmClock, c: "#c2410c" },
   messages: { nom: "Commentaire", plur: "Commentaires", I: MessageSquareText, c: "#1f6fb5" },
   tags: { nom: "On vous a tagué", plur: "Pour moi", I: Tag, c: "#7c3aed" },
+  claude: { nom: ASSISTANT, plur: ASSISTANT, I: Sparkles, c: "#1f4b7f" },
   planning: { nom: "Planning", plur: "Planning", I: CalendarDays, c: "#0e7490" },
 };
 const AUTRE = { nom: "Info", plur: "Autres", I: Bell, c: "#64748b" };

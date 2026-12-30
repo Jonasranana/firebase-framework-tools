@@ -3223,6 +3223,9 @@ Object.assign(
   }),
 );
 
+// ── « Demander à l'assistant » dans la fiche d'un client (demande de Jonas du 30/12) : voir functions/demandesClaude.js ──
+Object.assign(exports, require("./demandesClaude")({ db, logger, onCall, HttpsError, isCrmMember, sendPush: crmPush.sendPush }));
+
 // ── 🤖 Appels robot (demande de Jonas du 8/12) : voir functions/appelsRobot.js ──
 Object.assign(exports, require("./automatismes")({ db, onCall, HttpsError, isCrmMember, FieldValue: require("firebase-admin/firestore").FieldValue }));
 Object.assign(exports, require("./appelsRobot")({ db, logger, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, google }));
