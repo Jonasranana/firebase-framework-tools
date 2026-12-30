@@ -1914,7 +1914,7 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **Aucune API payante** : la question est une note « claude » de la fiche ; notification à Jonas et à la personne. Claude y répond depuis la session de Jonas : `.github/assistant/` + `scripts/claude-questions.mjs` (tout chiffré, nombres seulement dans les journaux ; jamais le téléphone ni le mail du client) ; la réponse se range dans la fiche avec une notification. Marche aussi pour une question posée directement dans la session.
 - Nouvelle clé d'échange pour `rge-lire`, `rge-ecrire` et `assistant-questions` (l'ancienne clé de la session avait disparu).
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 97 tests ; tout ouvert puis « retour » (Ma journée, 13 gestes de la fiche, « + », notifs, 16 pages du menu) : aucun retour au mauvais endroit ; voix simulée, micro refusé, sombre, grand texte, 320 à 430 px, iPad ; arc à 19 px au moins du texte ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai micro, les vraies notifications, l'échange avec le vrai serveur (après la mise en ligne).
-- Statut : « Mets Claudio en ligne » de Jonas du 30/12, PR 10 du dépôt privé, version `a9469b0`, déploiement n° 12.
+- Statut : « Mets Claudio en ligne » de Jonas du 30/12, PR 10 du dépôt privé, version `a9469b0`, déploiement n° 12 réussi (97 tests, 73 fonctions à jour, `demanderClaude` et `claudeARepondu` créées), contrôlé sur le vrai site avec l'accès démo. Pour lire les questions : écrire la date dans `.github/assistant/demande.txt` et pousser sur la branche.
 
 ### 2026-12-30 — « Appeler maintenant » en haut de Ma journée (préparé, pas en ligne)
 
