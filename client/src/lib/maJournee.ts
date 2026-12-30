@@ -2,7 +2,7 @@ import { chauffageDe, surfaceDe } from "@/lib/essentielClient";
 import { appelsDepuis, reponseDe, type Appel as AppelNote } from "@/lib/bilanAppels";
 import { aParis, statusInfo, type Lead } from "@/lib/crm";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
-import { estPerdu, fileAppel, neVeutPlus, quandAppeler, quiAppelle, type Appel } from "@/lib/fileAppel";
+import { estPerdu, fileAppel, neVeutPlus, nouveauxLeads, quandAppeler, quiAppelle, type Appel } from "@/lib/fileAppel";
 import { dansListe, estPose, estSigne } from "@/lib/listesCarole";
 import { avisDemande, estInstalle, peutDonnerAvis } from "@/lib/motsWhatsApp";
 import { reponsesFacebook } from "@/lib/noteLead";
@@ -108,6 +108,42 @@ function versAppel(a: Appel, now: number): Tache {
   if (/propal|proposition|devis/.test(t)) return { ...base, type: "relance", titre: "Proposition à relancer", pourquoi: `Proposition envoyée ${ilYa(depuis, now)}, pas encore de réponse.` };
   if (/\bnrp\b|pas de reponse|sans reponse/.test(t)) return { ...base, type: "appel", titre: "À retenter", pourquoi: `N'a pas répondu ${ilYa(depuis, now)}.` };
   return { ...base, type: "appel", titre: "À appeler", pourquoi: /rappe/.test(t) ? "A demandé à être rappelé." : "Pas encore appelé." };
+}
+
+// ── « Appeler maintenant » (Jonas, 30/12) : ce qui ne peut pas attendre, tout en haut de « Ma journée » ──
+/** Un rappel y est de 10 minutes avant son heure à 10 minutes après, à l'heure française ; ensuite il redevient un rappel en retard. */
+const AUTOUR = 10;
+/** Heures où on n'appelle pas un nouveau lead : il reste affiché, sans insister. */
+const JOUR_APPEL = [9, 20];
+export type Urgent = { l: Lead; neuf: boolean; /** Minutes avant l'heure promise (négatif : elle est passée) ; absent sans heure. */ dans?: number; heure: string; qui: string };
+export const heuresDAppel = (now: number) => {
+  const h = aParis(now).getHours();
+  return h >= JOUR_APPEL[0] && h < JOUR_APPEL[1];
+};
+/** `direction` : toute l'équipe ; sinon seulement ses propres clients, et jamais un nouveau lead pour Mebarek (quiAppelle). */
+export function enCeMoment(tous: Lead[], now: number, qui: string, direction: boolean): Urgent[] {
+  const p = aParis(now);
+  const auj = ymdOf(p);
+  const min = p.getHours() * 60 + p.getMinutes();
+  const pour = (l: Lead) => direction || quiAppelle(l, now) === qui;
+  const heures: Urgent[] = [];
+  for (const l of tous) {
+    if (l.deletedAt || l.group === "test" || !l.phone || String(l.rappelLe || "").slice(0, 10) !== auj || estPerdu(l) || !pour(l)) continue;
+    const { heure } = quandAppeler(l, now);
+    if (!heure) continue;
+    const dans = minutes(heure) - min;
+    if (Math.abs(dans) > AUTOUR) continue;
+    // Déjà appelé pour ce rendez-vous : il ne revient pas. Sauf s'il vient de dire « rappelez-moi dans 5 minutes ».
+    const debut = now - (AUTOUR - dans) * 60000;
+    if ((l.notes ?? []).some((n) => n.kind === "statut" && n.by?.includes("@") && ms(n.at) >= debut && /^(oui|pasrep|non|autre)$/.test(reponseDe(n.text)))) continue;
+    heures.push({ l, neuf: l.status === "nouveau_lead", dans, heure, qui: quiAppelle(l, now) });
+  }
+  heures.sort((a, b) => a.dans! - b.dans!);
+  // Tous les nouveaux leads que personne n'a appelés, les plus récents d'abord. Ceux qui ont choisi une heure l'attendent.
+  const neufs = nouveauxLeads(tous, now)
+    .filter((a) => a.quand === "libre" && a.l.phone && a.l.group !== "test" && a.l.board === "leads" && pour(a.l))
+    .map((a) => ({ l: a.l, neuf: true, heure: "", qui: quiAppelle(a.l, now) }));
+  return [...heures, ...neufs];
 }
 
 /** Tout ce que cette personne peut faire maintenant, le plus pressé d'abord. `qui` vide : toute l'équipe. */

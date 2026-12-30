@@ -18,7 +18,7 @@ import { allerPage, ouvrirClient } from "@/lib/ficheClient";
 import { moiDans, nouveauxLeads, quandAppeler, quiAppelle } from "@/lib/fileAppel";
 import { useGarde } from "@/lib/garde";
 import { dansListe, estSigne } from "@/lib/listesCarole";
-import { conseilsPour, FAIT, faitsDuJour, ilYa, tachesDe, type Tache } from "@/lib/maJournee";
+import { conseilsPour, enCeMoment, FAIT, faitsDuJour, heuresDAppel, ilYa, tachesDe, type Tache, type Urgent } from "@/lib/maJournee";
 import { PAGE_TITLES } from "@/lib/menuCrm";
 import type { MetaJour } from "@/lib/metaExport";
 import { aWhatsApp, lienMot, motsPour, type CleMot } from "@/lib/motsWhatsApp";
@@ -125,6 +125,61 @@ function Carte({ t, email, aQui, onPasser }: { t: Tache; email: string; aQui: st
   );
 }
 
+// ── « Appeler maintenant » : les rappels à leur heure et tous les nouveaux leads, bien visibles ──
+const A_LA_FOIS = 5;
+const enMots = (u: Urgent, now: number) =>
+  u.dans === undefined
+    ? { gros: "Nouveau", petit: ilYa(Date.parse(u.l.createdAt) || now, now) }
+    : { gros: u.heure.replace(/^0/, ""), petit: u.dans > 0 ? `dans ${u.dans} min` : u.dans === 0 ? "c'est l'heure" : `il y a ${-u.dans} min` };
+function Maintenant({ urgents, now, moi }: { urgents: Urgent[]; now: number; moi: string }) {
+  const [tout, setTout] = useState(false);
+  // La nuit, un nouveau lead reste là, sans insister ; un rappel à une heure donnée, lui, insiste toujours.
+  const calme = !heuresDAppel(now) && urgents.every((u) => u.dans === undefined);
+  const vus = tout ? urgents : urgents.slice(0, A_LA_FOIS);
+  return (
+    <section className={`tel-urgent ${calme ? "calme" : ""}`} data-urgent={urgents.length} aria-label="À appeler maintenant">
+      <h2>
+        <i aria-hidden />
+        {calme ? "À appeler dès 9 h" : "Appeler maintenant"}
+        {urgents.length > 1 && <em>{urgents.length}</em>}
+      </h2>
+      <ul>
+        {vus.map((u) => {
+          const { l } = u;
+          const m = enMots(u, now);
+          // Il a choisi son heure lui-même : jamais avant (Jonas, 28/12).
+          const attend = (u.dans ?? 0) > 0 && !!l.fields.creneauAppel;
+          return (
+            <li key={l.id} data-urgent-client={l.id} data-dans={u.dans}>
+              <button type="button" className="ouvre" onClick={() => ouvrirClient(l.id)} aria-label={`Ouvrir la fiche de ${l.name || "ce client"}`} />
+              <span className={`quand ${u.dans === undefined ? "neuf" : ""}`}>
+                <b>{m.gros}</b>
+                {m.petit}
+              </span>
+              <span className="qui">
+                <b>{l.name || "Sans nom"}</b>
+                <small>{[u.neuf && u.dans !== undefined ? "Nouveau lead" : "", enBref(l), u.qui && u.qui !== moi ? u.qui : ""].filter(Boolean).join(" · ")}</small>
+              </span>
+              {attend ? (
+                <span className="patience">Pas avant {m.gros}</span>
+              ) : (
+                <a href={telHref(l.phone) ?? undefined} data-client={l.id} data-urgent-appeler="" aria-label={`Appeler ${l.name || "ce client"}`}>
+                  <Combine taille={21} />
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {urgents.length > A_LA_FOIS && (
+        <button type="button" className="plus" onClick={() => setTout((x) => !x)}>
+          {tout ? "Voir moins" : `Voir les ${urgents.length - A_LA_FOIS} autres`}
+        </button>
+      )}
+    </section>
+  );
+}
+
 // ── Pour Jonas : l'entreprise, et ce qu'on peut améliorer dans l'appli ──
 type JourActivite = { jour: string; pages?: Record<string, number> };
 type Automatismes = { taches: { titre: string; actif: boolean; enRetard?: boolean }[]; idees?: { texte: string; nom: string; fait: boolean }[] };
@@ -212,6 +267,7 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
     return () => majTel({ pages: lireTel().pages - 1 });
   }, [visible]);
 
+  const page = useRef<HTMLDivElement>(null);
   const moi = moiDans(email);
   const jonas = estJonas(email);
   const direction = NEWS_VIEWERS.includes(email.toLowerCase());
@@ -222,7 +278,23 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   const miennes = useMemo(() => tachesDe(all, now, moi, direction), [all, now, moi, direction]);
   // Plus rien pour soi : on peut avancer les clients des autres (Alexis en a peu à son nom). Jamais pour Mebarek.
   const aide = !miennes.length && !!moi && direction;
-  const taches = useMemo(() => (aide ? tachesDe(all, now, "", true) : miennes), [all, now, aide, miennes]);
+  const toutes = useMemo(() => (aide ? tachesDe(all, now, "", true) : miennes), [all, now, aide, miennes]);
+  const urgents = useMemo(() => enCeMoment(all, now, moi, direction), [all, now, moi, direction]);
+  // Déjà en haut de la page : pas une deuxième fois dans la carte.
+  const taches = useMemo(() => {
+    const la = new Set(urgents.map((u) => u.l.id));
+    return toutes.filter((t) => !la.has(t.l.id));
+  }, [toutes, urgents]);
+  const connus = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    majTel({ urgents: urgents.length });
+    // Un client vient d'arriver dans « Appeler maintenant » : le téléphone vibre, et la page remonte s'il n'y a rien d'ouvert.
+    const neuf = connus.current && urgents.some((u) => !connus.current!.has(u.l.id));
+    connus.current = new Set(urgents.map((u) => u.l.id));
+    if (!neuf || !visible) return;
+    vibrer(60);
+    if (!document.querySelector(".tel-couche, .tel-feuille")) page.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }, [urgents]); // eslint-disable-line react-hooks/exhaustive-deps
   const faits = useMemo(() => faitsDuJour(all, now, email), [all, Math.floor(now / 300000), email]); // eslint-disable-line react-hooks/exhaustive-deps
   const conseils = useMemo(() => (visible && !jonas ? conseilsPour(all, now, email, moi) : []), [visible, all, email, moi, jonas]); // eslint-disable-line react-hooks/exhaustive-deps
   const [numero, setNumero] = useState(0);
@@ -235,8 +307,8 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   // « Voir le suivant » met la carte au bout de la file ; arrivé au bout, on recommence.
   const carte = vues.find((t) => !passes.includes(t.l.id)) ?? vues[0];
   const passer = () => carte && setPasses((p) => (vues.every((t) => t.l.id === carte.l.id || p.includes(t.l.id)) ? [] : [...p, carte.l.id]));
-  const aAppeler = taches.filter((t) => t.type === "appel").length;
-  const aAvancer = taches.length - aAppeler;
+  const aAppeler = taches.filter((t) => t.type === "appel").length + urgents.length;
+  const aAvancer = taches.filter((t) => t.type !== "appel").length;
   // Les questions à l'assistant qui attendent une réponse (Jonas les lui transmet).
   const questions = useMemo(() => (jonas ? all.filter((l) => !l.deletedAt && enAttente(l)) : []), [all, jonas]);
 
@@ -250,7 +322,6 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
     return { rendezVous: chantiers.length + appels.length, prochain: suite[0] };
   }, [all, now, email, moi, direction]);
 
-  const page = useRef<HTMLDivElement>(null);
   const haut = useTel((e) => e.haut);
   useEffect(() => {
     if (visible) page.current?.scrollTo({ top: 0, behavior: "smooth" });
@@ -265,7 +336,7 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
 
   return (
     <div className="tel-cadre jour" dir="ltr" data-ecran="Ma journée" ref={page}>
-      <Ciel now={now} prenom={prenom} date={date} faits={faits} reste={taches.length} droite={<BoutonChercher email={email} />}>
+      <Ciel now={now} prenom={prenom} date={date} faits={faits} reste={taches.length + urgents.length} droite={<BoutonChercher email={email} />}>
         <div className="pastilles" data-jour-choix="">
           <button type="button" data-ligne-jour="appel" aria-pressed={type === "appel"} disabled={!aAppeler} onClick={() => choisir("appel")}>
             <b>{aAppeler}</b> à appeler
@@ -280,6 +351,7 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
       </Ciel>
       <div className="tel-jourpage">
         <div>
+          {urgents.length > 0 && <Maintenant urgents={urgents} now={now} moi={moi} />}
           {aide && <h2 className="tel-section">Pour aider l'équipe</h2>}
           {carte ? (
             <Carte key={`${carte.type}-${carte.l.id}`} t={carte} email={email} aQui={moi && !aide ? "" : quiAppelle(carte.l, now)} onPasser={passer} />
@@ -288,8 +360,8 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
               <i>
                 <Check size={30} strokeWidth={2.8} />
               </i>
-              <b>Tout est fait</b>
-              <p>Rien d'urgent pour l'instant. Les prochains clients arriveront ici tout seuls.</p>
+              <b>{urgents.length ? "Rien d'autre pour l'instant" : "Tout est fait"}</b>
+              <p>{urgents.length ? "Commence par les appels juste au-dessus." : "Rien d'urgent pour l'instant. Les prochains clients arriveront ici tout seuls."}</p>
             </section>
           )}
         </div>
