@@ -1,12 +1,17 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { ListChecks, AlarmClock, AtSign, Bell, CalendarDays, MessageCircle, Send, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
+import { LogoClaudio } from "@/components/appli/Logos";
 import { BlocReglages, Inter, LigneReglage } from "@/components/appli/Reglages";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { canUseIa, setIaFiches, useIaFiches } from "@/components/RelanceIA";
-import { DEFAULT_PREFS, PUSH_KINDS, disablePush, enablePush, pushStatus, pushSupport, savePushPrefs, testPush, type PushPrefs } from "@/lib/crmPush";
+import { DEFAULT_PREFS, groupesPour, disablePush, enablePush, pushStatus, pushSupport, savePushPrefs, testPush, type PushPrefs } from "@/lib/crmPush";
 
 const ICONES: Record<string, LucideIcon> = { leads: UserPlus, rappels: AlarmClock, messages: MessageCircle, tags: AtSign, planning: CalendarDays };
-const sansEmoji = (t: string) => t.replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "");
+/** L'icône d'un type : les deux types de Claudio portent son logo. */
+const Icone = ({ k }: { k: string }) => {
+  const I = ICONES[k] ?? Bell;
+  return k === "claude" || k === "demande" ? <LogoClaudio size={22} className="text-[#dd6a2e]" /> : <I />;
+};
 
 /** Appli : « Assistant IA dans les fiches », dans les Paramètres (sur ordinateur, il est sous les notifications). */
 export function AssistantIA({ email }: { email: string }) {
@@ -39,6 +44,8 @@ export default function ReglagesNotifs({ email = "", onChange }: { email?: strin
   const iaFiches = useIaFiches();
   const [iaBusy, setIaBusy] = useState(false);
   const support = pushSupport();
+  const groupes = groupesPour(email);
+  const types = groupes.flatMap((g) => g.kinds);
   const [enabled, setEnabled] = useState(false);
   const [lu, setLu] = useState(false);
   const [prefs, setPrefs] = useState<PushPrefs>(DEFAULT_PREFS);
@@ -111,14 +118,18 @@ export default function ReglagesNotifs({ email = "", onChange }: { email?: strin
           droite={support === "ok" && <Inter nom="Notifications" actif={enabled} busy={busy || !lu} onChange={(v) => void (v ? activer() : couper())} />}
         />
         {support === "ok" && enabled && (
-          <LigneReglage repere="lesquelles" icone={<ListChecks />} titre="Choisir lesquelles" aide={`${PUSH_KINDS.filter((k) => prefs[k.key]).length} sur ${PUSH_KINDS.length}`} onClick={() => setListe((x) => !x)} />
+          <LigneReglage repere="lesquelles" icone={<ListChecks />} titre="Choisir lesquelles" aide={`${types.filter((k) => prefs[k.key]).length} sur ${types.length}`} onClick={() => setListe((x) => !x)} />
         )}
         {support === "ok" && enabled && liste && (
           <div className="rg-suite">
-            {PUSH_KINDS.map((k) => {
-              const I = ICONES[k.key] ?? Bell;
-              return <LigneReglage key={k.key} repere={k.key} icone={<I />} titre={sansEmoji(k.label)} aide={k.hint} droite={<Inter nom={sansEmoji(k.label)} actif={prefs[k.key]} busy={!enabled} onChange={() => void changer(k.key)} />} />;
-            })}
+            {groupes.map((g) => (
+              <Fragment key={g.titre}>
+                <h3>{g.titre}</h3>
+                {g.kinds.map((k) => (
+                  <LigneReglage key={k.key} repere={k.key} icone={<Icone k={k.key} />} titre={k.label} aide={k.hint} droite={<Inter nom={k.label} actif={prefs[k.key]} busy={!enabled} onChange={() => void changer(k.key)} />} />
+                ))}
+              </Fragment>
+            ))}
           </div>
         )}
         {support === "ok" && enabled && (
@@ -143,15 +154,20 @@ export default function ReglagesNotifs({ email = "", onChange }: { email?: strin
 
         {support === "ok" && (
           <>
-            <div className="space-y-1.5">
-              {PUSH_KINDS.map((k) => (
-                <label key={k.key} className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-gray-50 cursor-pointer">
-                  <input type="checkbox" checked={prefs[k.key]} onChange={() => changer(k.key)} className="mt-1 h-4 w-4 accent-[#1f4b7f]" />
-                  <span>
-                    <span className="block text-sm font-semibold">{k.label}</span>
-                    <span className="block text-xs text-gray-500">{k.hint}</span>
-                  </span>
-                </label>
+            <div className="space-y-3">
+              {groupes.map((g) => (
+                <div key={g.titre} data-groupe-notif={g.titre}>
+                  <p className="px-2 text-xs font-bold text-gray-500">{g.titre}</p>
+                  {g.kinds.map((k) => (
+                    <label key={k.key} className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-gray-50 cursor-pointer">
+                      <input type="checkbox" checked={prefs[k.key]} onChange={() => changer(k.key)} className="mt-1 h-4 w-4 accent-[#1f4b7f]" />
+                      <span>
+                        <span className="block text-sm font-semibold">{k.label}</span>
+                        <span className="block text-xs text-gray-500">{k.hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
               ))}
             </div>
             {!enabled ? (

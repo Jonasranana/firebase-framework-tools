@@ -1,3 +1,5 @@
+import { ASSISTANT } from "@/lib/assistant";
+import { estJonas } from "@/lib/pagesCrm";
 import { chargerFonctions } from "@/lib/demo";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
@@ -8,15 +10,30 @@ import { dansAppliIos, demanderIphone } from "@/lib/appliIos";
 // la fonction crmPushToken (functions/crmPush.js), avec les choix de
 // notifications. Le service worker /crm-sw.js les affiche.
 // ─────────────────────────────────────────────────────────────────────────
-export type PushPrefs = { leads: boolean; rappels: boolean; messages: boolean; tags: boolean; planning: boolean };
-export const DEFAULT_PREFS: PushPrefs = { leads: true, rappels: true, messages: true, tags: true, planning: true };
-export const PUSH_KINDS: { key: keyof PushPrefs; label: string; hint: string }[] = [
-  { key: "leads", label: "📥 Nouveaux leads", hint: "Site, formulaire Facebook…" },
-  { key: "rappels", label: "⏰ Rappels", hint: "20 min avant un rappel qui vous est attribué" },
-  { key: "messages", label: "💬 Messages dans les bulles", hint: "Chaque nouveau message sur une fiche, avec le texte" },
-  { key: "tags", label: "🏷️ Quand on me tague", hint: "Avec @ dans une discussion" },
-  { key: "planning", label: "🗓️ Planning du lendemain", hint: "Chaque soir à 19 h : pré-visites et poses" },
+export type PushPrefs = { leads: boolean; rappels: boolean; messages: boolean; tags: boolean; planning: boolean; claude: boolean; demande: boolean };
+export const DEFAULT_PREFS: PushPrefs = { leads: true, rappels: true, messages: true, tags: true, planning: true, claude: true, demande: true };
+type PushKind = { key: keyof PushPrefs; label: string; hint: string };
+/** Les réglages, rangés par groupe (Jonas, 30/12). `jonas` : groupe montré à Jonas seulement, le serveur n'envoie ces notifications qu'à lui. */
+export const PUSH_GROUPES: { titre: string; jonas?: boolean; kinds: PushKind[] }[] = [
+  {
+    titre: "Clients",
+    kinds: [
+      { key: "leads", label: "Nouveaux leads", hint: "Site et formulaire Facebook" },
+      { key: "rappels", label: "Rappels", hint: "20 min avant l'heure d'appeler" },
+    ],
+  },
+  {
+    titre: "Équipe",
+    kinds: [
+      { key: "messages", label: "Commentaires", hint: "Chaque message sur une fiche" },
+      { key: "tags", label: "Quand on me cite", hint: "Avec @ dans une discussion" },
+    ],
+  },
+  { titre: "Chantiers", kinds: [{ key: "planning", label: "Planning de demain", hint: "Chaque soir à 19 h" }] },
+  { titre: ASSISTANT, kinds: [{ key: "claude", label: `${ASSISTANT} a répondu`, hint: "Sur la fiche d'un client" }] },
+  { titre: "Pour vous seul", jonas: true, kinds: [{ key: "demande", label: `Questions pour ${ASSISTANT}`, hint: "Quelqu'un attend une réponse" }] },
 ];
+export const groupesPour = (email: string) => PUSH_GROUPES.filter((g) => !g.jonas || estJonas(email));
 
 const LS_TOKEN = "crm-push-token";
 
@@ -64,7 +81,7 @@ export async function pushStatus(): Promise<{ enabled: boolean; prefs: PushPrefs
       const neuf = await demanderIphone("notifs-activer").catch(() => token);
       if (neuf !== token) await enregistrer(neuf, r.prefs ?? DEFAULT_PREFS, "iPhone (appli Apple)");
     }
-    return { enabled: !!r.registered, prefs: r.prefs ?? DEFAULT_PREFS };
+    return { enabled: !!r.registered, prefs: { ...DEFAULT_PREFS, ...r.prefs } };
   } catch {
     return { enabled: false, prefs: DEFAULT_PREFS };
   }

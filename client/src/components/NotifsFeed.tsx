@@ -15,6 +15,7 @@ const TYPES: Record<string, { nom: string; plur: string; I: LucideIcon | typeof 
   messages: { nom: "Commentaire", plur: "Commentaires", I: MessageSquareText, c: "#1f6fb5" },
   tags: { nom: "On vous a tagué", plur: "Pour moi", I: Tag, c: "#7c3aed" },
   claude: { nom: ASSISTANT, plur: ASSISTANT, I: LogoClaudio, c: "#c2571f" },
+  demande: { nom: `Question pour ${ASSISTANT}`, plur: "À répondre", I: LogoClaudio, c: "#c2571f" },
   planning: { nom: "Planning", plur: "Planning", I: CalendarDays, c: "#0e7490" },
 };
 const AUTRE = { nom: "Info", plur: "Autres", I: Bell, c: "#64748b" };

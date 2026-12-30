@@ -5,9 +5,9 @@ const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 // « Demander à Claude » dans la fiche d'un client (Jonas, 30/12/2026). Aucune API payante : la question est enregistrée,
 // et Claude y répond depuis la session de Jonas (Claude Code).
 //  - demanderClaude (équipe) : écrit la question dans l'historique de la fiche (note « claude ») et dans
-//    crm_claude_demandes/<id>, puis prévient Jonas et la personne qui a demandé ;
+//    crm_claude_demandes/<id>, puis prévient Jonas, et lui seul (notification « demande ») ;
 //  - claudeARepondu : une réponse déposée dans crm_claude_reponses/<id> (scripts/claude-questions.mjs) est ajoutée à la
-//    question dans la fiche, et les mêmes personnes sont prévenues. Sans question enregistrée (Jonas a demandé directement
+//    question dans la fiche, et toute l'équipe est prévenue (notification « claude »). Sans question enregistrée (Jonas a demandé directement
 //    dans la session), la question et la réponse sont ajoutées ensemble à la fiche.
 // Ces deux collections sont fermées aux navigateurs (règle générale « if false »).
 // ─────────────────────────────────────────────────────────────────────────
@@ -26,7 +26,6 @@ function avecReponse(notes, id, reponse, le) {
   });
   return trouvee ? suite : null;
 }
-const aPrevenir = (par) => Array.from(new Set([JONAS, String(par || "").toLowerCase()].filter((e) => e.includes("@"))));
 
 function buildDemandesClaude({ db, logger, onCall, HttpsError, isCrmMember, sendPush }) {
   const demanderClaude = onCall({ region: "europe-west9" }, async (request) => {
@@ -48,7 +47,7 @@ function buildDemandesClaude({ db, logger, onCall, HttpsError, isCrmMember, send
       return String(s.get("name") || "Client");
     });
     if (nom === null) return { ok: true, deja: true };
-    await sendPush({ kind: "claude", emails: aPrevenir(par), title: `✨ Question pour ${NOM} : ${nom}`, body: question, url: `/admin?lead=${encodeURIComponent(leadId)}`, tag: `claude-${note.id}`, by: par, leadId });
+    await sendPush({ kind: "demande", emails: [JONAS], title: `✨ Question pour ${NOM} : ${nom}`, body: question, url: `/admin?lead=${encodeURIComponent(leadId)}`, tag: `claude-${note.id}`, by: par, leadId });
     return { ok: true, id: note.id };
   });
 
@@ -74,9 +73,9 @@ function buildDemandesClaude({ db, logger, onCall, HttpsError, isCrmMember, send
       return notes ? String(s.get("name") || "Client") : null;
     });
     if (nom === null) return void logger.warn("Réponse de Claude : question introuvable dans la fiche");
-    await sendPush({ kind: "claude", emails: aPrevenir(par), title: `✨ ${NOM} a répondu : ${nom}`, body: reponse, url: `/admin?lead=${encodeURIComponent(leadId)}`, tag: `claude-${id}`, leadId });
+    await sendPush({ kind: "claude", title: `✨ ${NOM} a répondu : ${nom}`, body: reponse, url: `/admin?lead=${encodeURIComponent(leadId)}`, tag: `claude-${id}`, leadId });
   });
   return { demanderClaude, claudeARepondu };
 }
 module.exports = buildDemandesClaude;
-Object.assign(module.exports, { avecReponse, aPrevenir });
+Object.assign(module.exports, { avecReponse });

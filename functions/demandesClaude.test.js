@@ -16,7 +16,7 @@ function banc(fiches) {
 }
 const carole = { auth: { token: { email: "Carole@exemple.fr" } } };
 
-test("une question est rangée dans la fiche, une seule fois, et prévient Jonas et la personne", async () => {
+test("une question est rangée dans la fiche, une seule fois, et prévient Jonas et lui seul", async () => {
   const { base, envois, x } = banc({ "crm_leads/a": { name: "Client Test", notes: [{ id: "1", kind: "note", text: "bonjour" }] } });
   const r = await x.demanderClaude({ ...carole, data: { leadId: "a", question: " Que lui proposer ? " } });
   assert.ok(r.id);
@@ -26,7 +26,9 @@ test("une question est rangée dans la fiche, une seule fois, et prévient Jonas
   assert.equal(n[1].kind, "claude");
   assert.equal(base.get(`crm_claude_demandes/${r.id}`).etat, "attente");
   assert.equal(envois.length, 1);
-  assert.equal(envois[0].emails.length, 2);
+  assert.equal(envois[0].kind, "demande");
+  assert.equal(envois[0].emails.length, 1);
+  assert.match(envois[0].emails[0], /^jonas/);
 });
 test("refus : hors équipe, question vide, fiche absente ou à la corbeille", async () => {
   const { x, envois } = banc({ "crm_leads/b": { name: "B", deletedAt: "2026-12-30" } });
@@ -51,6 +53,8 @@ test("une réponse arrive dans la fiche avec une notification, une seule fois", 
   assert.equal(base.get("crm_leads/a").notes[0].reponse, "Rappeler demain.");
   assert.equal(envois.length, 2);
   assert.match(envois[1].title, /a répondu : Client Test/);
+  assert.equal(envois[1].kind, "claude");
+  assert.equal(envois[1].emails, undefined); // toute l'équipe
 });
 test("demandé directement dans la session : question et réponse ajoutées ensemble", async () => {
   const { base, envois, x } = banc({ "crm_leads/a": { name: "Client Test", notes: [{ id: "1", kind: "note", text: "x" }] } });

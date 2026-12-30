@@ -15,7 +15,8 @@ self.addEventListener("push", (event) => {
     p = { data: { title: "CRM IP5", body: event.data ? event.data.text() : "" } };
   }
   const d = p.data || p.notification || {};
-  const image = IMAGES.includes(d.kind) ? `/notifs/${d.kind}.png` : "";
+  const type = d.kind === "demande" ? "claude" : d.kind; // question pour Claudio : son image aussi
+  const image = IMAGES.includes(type) ? `/notifs/${type}.png` : "";
   // L'image dit déjà de quoi il s'agit : l'émoji du début du titre est retiré.
   const title = (image ? String(d.title || "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "") : d.title) || "CRM IP5";
   // Prévient les pages ouvertes du CRM (la liste « 🔔 Notifs » se met à jour tout de suite).

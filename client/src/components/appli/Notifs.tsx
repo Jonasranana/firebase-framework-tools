@@ -32,6 +32,7 @@ const TYPES: Record<string, { nom: string; onglet: string; hex: string; img: str
   tags: { nom: "Pour vous", onglet: "Pour vous", hex: "#7c3aed", img: imgTags },
   rappels: { nom: "Rappel", onglet: "Rappels", hex: "#b45309", img: imgRappels },
   claude: { nom: ASSISTANT, onglet: ASSISTANT, hex: "#a8481a", img: imgClaude },
+  demande: { nom: `Question pour ${ASSISTANT}`, onglet: "À répondre", hex: "#a8481a", img: imgClaude },
   planning: { nom: "Planning", onglet: "Planning", hex: "#0e7490", img: imgPlanning },
 };
 const INFO = { nom: "Info", onglet: "Info", hex: "#64748b", img: imgInfo };
@@ -50,6 +51,7 @@ const lire = (n: CrmNotif, l?: Lead) => {
   if (!l?.name) return { nom: titre, texte: n.body };
   if (n.kind === "messages") return { nom: l.name, texte: `${titre.split(" : ")[0]} : ${n.body}` };
   if (n.kind === "tags") return { nom: l.name, texte: `${titre} : ${n.body}` };
+  if (n.kind === "demande") return { nom: l.name, texte: n.body };
   if (n.kind === "claude") return { nom: l.name, texte: `${/répondu/.test(titre) ? "Sa réponse" : "Question"} : ${n.body}` };
   return { nom: l.name, texte: n.body };
 };

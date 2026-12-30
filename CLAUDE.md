@@ -1944,8 +1944,15 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches et chiffres Meta fictifs) : tsc 0 erreur, build OK, 97 tests ; chaque ligne ouverte puis refermée sur les 9 pages (106 contrôles) à 412 px, 360 px sombre et 390 px grand texte, iPad ; les 9 pages à 1440 et 1920 px sans flèche ; Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « Mets les pages en ligne » de Jonas du 30/12, PR 13 du dépôt privé, version `edf9e31`, déploiement n° 15 réussi (97 tests). Contrôlé sur le vrai site avec l'accès démo : Formulaires, Parrainage et Paramètres ; les six autres pages sont fermées à la démo, vues seulement avec les fiches fictives.
 
-### 2026-12-30 — Claudio en orange avec son logo (préparé, pas en ligne)
+### 2026-12-30 — Claudio en orange avec son logo (en ligne)
 
 - Demande de Jonas : le logo de Claude à la place des étoiles et un fond orange transparent. **Dessin à nous** (`LogoClaudio` dans `components/appli/Logos.tsx`, petit soleil orange), pas le logo officiel d'Anthropic (marque déposée, appli en vérification chez Apple). Utilisé partout où Claudio apparaît : fiche (téléphone et ordinateur), réponses, « Ma journée », notifications de l'appli et de l'écran du téléphone (`assets/notifs/claude.svg`, `public/notifs/claude.png`). Seule exception orange dans l'appli en bleu.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 97 tests ; 412 px, 360 px sombre et grand texte ; 31 gestes de la fiche ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « Mets l'orange en ligne » de Jonas du 30/12, PR 14 du dépôt privé, version `6b76f10`, déploiement n° 16 réussi (97 tests), contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-30 — Notifications : réglages par groupe, deux notifications pour Claudio (préparé, pas en ligne)
+
+- Demande de Jonas. **Réglages** (`PUSH_GROUPES` dans `client/src/lib/crmPush.ts`, seule liste ; téléphone et ordinateur) : Clients, Équipe, Chantiers, Claudio, et « Pour vous seul ». Tout nouveau type se range dans un groupe.
+- **Question pour Claudio** (type `demande`) : envoyée à Jonas seulement, par le serveur (`functions/demandesClaude.js`), même à lui seul quand un autre a posé la question ; réglage montré à lui seul. **Claudio a répondu** (type `claude`) : toute l'équipe. Une seule image pour les deux.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 97 tests (destinataires contrôlés) ; comptes de Jonas et de Carole à 412 px, 360 px sombre et grand texte, ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : les vraies notifications sur un téléphone.
 - Statut : branche seulement, en attente du go de Jonas.

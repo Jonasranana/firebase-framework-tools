@@ -102,7 +102,7 @@ export function notifTime(iso: string) {
 export function openNotifTarget(n: CrmNotif, navigate?: (page: string) => void) {
   if (n.leadId) {
     // Par-dessus la page affichée : on ne perd pas ce qu'on faisait.
-    ouvrirClient(n.leadId, { bulle: n.kind === "messages" || n.kind === "tags", assistant: n.kind === "claude" });
+    ouvrirClient(n.leadId, { bulle: n.kind === "messages" || n.kind === "tags", assistant: n.kind === "claude" || n.kind === "demande" });
   } else if (n.url.includes("#planning")) {
     navigate?.("planning");
   }

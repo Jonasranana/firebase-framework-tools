@@ -9,6 +9,8 @@ const { estActif } = require("./automatismes");
 //   messages : 💬 chaque nouveau message dans la bulle d'une fiche (texte affiché en entier)
 //   tags     : 🏷️ tagué(e) avec @ dans une discussion
 //   planning : 🗓️ chaque soir, pré-visites et poses du lendemain
+//   claude   : ✨ Claudio a répondu sur une fiche (toute l'équipe)
+//   demande  : ✨ une question attend Claudio (Jonas seulement, voir demandesClaude.js)
 // Un jeton refusé par Google (appareil désinstallé…) est supprimé tout seul.
 // ─────────────────────────────────────────────────────────────────────────
 const crypto = require("crypto");
@@ -16,8 +18,8 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 
-const KINDS = ["leads", "rappels", "messages", "tags", "planning"];
-const DEFAULT_PREFS = { leads: true, rappels: true, messages: true, tags: true, planning: true };
+const KINDS = ["leads", "rappels", "messages", "tags", "planning", "claude", "demande"];
+const DEFAULT_PREFS = { leads: true, rappels: true, messages: true, tags: true, planning: true, claude: true, demande: true };
 // Appli Apple du CRM (ios-crm) : sans ce bloc, l'iPhone n'affiche rien. Ignoré par les autres appareils.
 const alerteApple = (title, body, fil, nonLues) => ({
   headers: { "apns-priority": "10" },
