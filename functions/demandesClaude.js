@@ -14,7 +14,7 @@ const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const JONAS = "jonassitbon8@gmail.com";
 const MAX = 3000;
 // Le nom de l'assistant : ici et dans client/src/lib/assistant.ts.
-const NOM = "Kelvin";
+const NOM = "Claudio";
 
 /** La réponse rangée dans la bonne question ; null si la question n'est plus dans la fiche. */
 function avecReponse(notes, id, reponse, le) {
