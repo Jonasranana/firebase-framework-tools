@@ -91,6 +91,7 @@ export default function AppliTelephone({
 
   const onglet = useTel((e) => e.onglet);
   const sansHaut = useTel((e) => e.pages === 0);
+  const urgents = useTel((e) => e.urgents);
   const { unread } = useNotifs();
   const [place, setPlace] = useState<HTMLElement | null>(null);
   const [action, setAction] = useState<"" | "ajouter" | "commentaire" | "rappel">("");
@@ -210,7 +211,7 @@ export default function AppliTelephone({
         </div>
       )}
 
-      <BarreTel actif={actif} nonLues={unread} onChoisir={choisir} onAjouter={() => setAction("ajouter")} />
+      <BarreTel actif={actif} nonLues={unread} urgents={urgents} onChoisir={choisir} onAjouter={() => setAction("ajouter")} />
 
       {action === "ajouter" && (
         <FeuilleBas titre="Ajouter" onFermer={() => setAction((a) => (a === "ajouter" ? "" : a))}>

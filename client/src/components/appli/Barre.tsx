@@ -40,7 +40,7 @@ const NOMS: [EcranTel, string][] = [
   ["menu", "Menu"],
 ];
 
-export default function BarreTel({ actif, nonLues, onChoisir, onAjouter }: { actif: EcranTel; nonLues: number; onChoisir: (e: EcranTel) => void; onAjouter: () => void }) {
+export default function BarreTel({ actif, nonLues, urgents, onChoisir, onAjouter }: { actif: EcranTel; nonLues: number; urgents: number; onChoisir: (e: EcranTel) => void; onAjouter: () => void }) {
   return (
     <nav className="tel-barre" aria-label="Écrans">
       {NOMS.map(([k, t], i) => [
@@ -49,9 +49,10 @@ export default function BarreTel({ actif, nonLues, onChoisir, onAjouter }: { act
             <Plus size={26} strokeWidth={2.3} />
           </button>
         ),
-        <button key={k} type="button" data-onglet={k} onClick={() => onChoisir(k)} aria-current={actif === k ? "page" : undefined} aria-label={k === "notifs" && nonLues ? `${t}, ${nonLues} non lue${nonLues > 1 ? "s" : ""}` : t}>
+        <button key={k} type="button" data-onglet={k} onClick={() => onChoisir(k)} aria-current={actif === k ? "page" : undefined} aria-label={k === "jour" && urgents ? `${t}, ${urgents} à appeler maintenant` : k === "notifs" && nonLues ? `${t}, ${nonLues} non lue${nonLues > 1 ? "s" : ""}` : t}>
           {ICONES[k][actif === k ? 1 : 0]}
           {t}
+          {k === "jour" && urgents > 0 && <em>{urgents > 99 ? "99+" : urgents}</em>}
           {k === "notifs" && nonLues > 0 && <em>{nonLues > 99 ? "99+" : nonLues}</em>}
         </button>,
       ])}

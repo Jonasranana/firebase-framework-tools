@@ -59,10 +59,12 @@ type Etat = {
   feuille: FeuilleTel | null;
   /** « Appeler à la suite » : on choisit le groupe, puis l'écran des appels. */
   serie: "" | "choisir" | "ouverte";
+  /** Clients à appeler tout de suite (« Ma journée ») : le nombre rouge de la barre du bas. */
+  urgents: number;
   /** Petit message en bas de l'écran, avec « Annuler » si on peut revenir en arrière. */
   message: { t: string; annuler?: () => void } | null;
 };
-let etat: Etat = { onglet: "jour", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", serie: "", feuille: null, message: null };
+let etat: Etat = { onglet: "jour", nouveau: 0, pages: 0, haut: 0, groupe: "", clientsDe: "", planning: "rappels", jour: "", serie: "", urgents: 0, feuille: null, message: null };
 const abonnes = new Set<() => void>();
 export const majTel = (p: Partial<Etat>) => {
   if ((Object.keys(p) as (keyof Etat)[]).every((k) => etat[k] === p[k])) return;
