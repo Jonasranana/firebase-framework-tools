@@ -1922,3 +1922,8 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Carte blanche avec une lumière dorée qui respire (**rouge refusé par Jonas** : rester dans les couleurs de l'appli), 5 clients puis « Voir les autres », vibration et retour en haut à chaque arrivée, nombre doré sur l'onglet Ma journée. De 20 h à 9 h, les nouveaux leads restent affichés sans clignoter (« À appeler dès 9 h »).
 - Vérifié (fiches fictives) : 17 cas de la règle avec le téléphone réglé sur Paris, Jérusalem et New York ; écran suivi minute par minute ; 320 à 412 px, sombre, grand texte ; allers-retours de Ma journée et de la fiche ; tsc 0 erreur, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « oui mets Appeler maintenant en ligne » de Jonas du 30/12, PR 11 du dépôt privé, version `6bc0cf1`, déploiement n° 13 réussi (97 tests), contrôlé sur le vrai site avec l'accès démo (9 h, 18 h 25 et 18 h 45, téléphone réglé sur Jérusalem).
+
+### 2026-12-30 — Première nuit du dépôt privé (lecture seule)
+
+- Sauvegarde du 30/12 réussie (5 453 documents, 15 738 fichiers comptés), étapes Praimy réussies deux fois le 29/12 au soir ; journaux sans nom de client. GitHub lance ces tâches avec plusieurs heures de retard, comme dans l'ancien dépôt : `copie-fichiers-drive` et `purge-crm-trash` pas encore passées à 9 h 08 (Paris), contrôle refait à 13 h 40. `copie-drive` : le dimanche seulement.
+- Ancien dépôt : plus aucune de ces tâches depuis la bascule. Minutes utilisées dans le dépôt privé : environ 59 pour les 26 premiers lancements, dont 13 mises en ligne.
