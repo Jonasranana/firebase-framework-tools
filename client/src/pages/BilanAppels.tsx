@@ -24,7 +24,7 @@ const PERIODES: { id: Periode; label: string }[] = [
 const REPONSES: { r: ReponseAppel; t: string; I: typeof Phone; hex: string }[] = [
   { r: "oui", t: "Intéressés", I: ThumbsUp, hex: "#037f4c" },
   { r: "rappeler", t: "À rappeler", I: CalendarClock, hex: "#7c3aed" },
-  { r: "pasrep", t: "Pas répondu", I: PhoneMissed, hex: "#a16207" },
+  { r: "pasrep", t: "NRP", I: PhoneMissed, hex: "#a16207" },
   { r: "non", t: "Pas intéressés", I: ThumbsDown, hex: "#be123c" },
   { r: "autre", t: "Rappelés", I: Phone, hex: "#1f4b7f" },
 ];

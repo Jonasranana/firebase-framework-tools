@@ -204,10 +204,21 @@ function Rappel({ lead, email }: { lead: Lead; email: string }) {
 // ── Au retour de l'appel ──
 export const REPONSES: { r: Resultat; t: string; I: typeof ThumbsUp; hex: string }[] = [
   { r: "oui", t: "Intéressé", I: ThumbsUp, hex: "#037f4c" },
-  { r: "pasrep", t: "Pas répondu", I: PhoneMissed, hex: "#ca8a04" },
+  { r: "pasrep", t: "NRP", I: PhoneMissed, hex: "#ca8a04" },
   { r: "rappeler", t: "À rappeler", I: CalendarClock, hex: "#7c3aed" },
   { r: "non", t: "Pas intéressé", I: ThumbsDown, hex: "#be123c" },
 ];
+/** Le nom sur le bouton : « NRP » au premier appel sans réponse, « NRP2 » ensuite, avec « Pas répondu » en petit. */
+export const NomReponse = ({ lead, r, t }: { lead: Lead; r: Resultat; t: string }) => {
+  const s = r === "pasrep" ? etiquetteApres(lead, r) : "";
+  return r === "pasrep" ? (
+    <span>
+      {s ? nomEtiquette(statusInfo(s).label) : t} <small className="block">Pas répondu</small>
+    </span>
+  ) : (
+    <>{t}</>
+  );
+};
 function ApresAppel({ lead, email, onQuand, onEcrire }: { lead: Lead; email: string; onQuand: () => void; onEcrire: () => void }) {
   const [fait, setFait] = useState<Resultat | null>(null);
   const [retour, setRetour] = useState<Retour | null>(null);
@@ -237,7 +248,7 @@ function ApresAppel({ lead, email, onQuand, onEcrire }: { lead: Lead; email: str
             <i className="tel-pastille" style={teinte(s ? couleurTel(statusInfo(s)) : hex)}>
               <I size={22} strokeWidth={2.1} />
             </i>
-            {t}
+            <NomReponse lead={lead} r={r} t={t} />
           </button>
         );
       })}

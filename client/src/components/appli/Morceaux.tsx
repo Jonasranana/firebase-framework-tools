@@ -32,13 +32,14 @@ export const WhatsAppPlein = ({ taille = 27 }: { taille?: number }) => (
 
 export const EtiquetteTel = ({ texte, hex, onClick, fleche, de }: { texte: string; hex?: string; onClick?: (bouton: Element) => void; /** Montre qu'on peut la changer (fiche). */ fleche?: boolean; de?: string }) => {
   const t = nomEtiquette(texte) || "Étiquette";
+  const neuve = /^nouveau/i.test(t) || undefined; // la seule en couleur pleine : elle doit se voir (Jonas, 30/12)
   return onClick ? (
-    <button type="button" data-etiquette-client="" onClick={(e) => onClick(e.currentTarget)} aria-label={`Étiquette${de ? ` de ${de}` : ""} : ${texte || "aucune"}`} className="tel-et" style={teinte(texte ? hex : undefined)}>
+    <button type="button" data-etiquette-client="" data-neuve={neuve} onClick={(e) => onClick(e.currentTarget)} aria-label={`Étiquette${de ? ` de ${de}` : ""} : ${texte || "aucune"}`} className="tel-et" style={teinte(texte ? hex : undefined)}>
       <span>{t}</span>
       {fleche && <ChevronDown size={13} strokeWidth={2.6} className="shrink-0" />}
     </button>
   ) : (
-    <span className="tel-et" style={teinte(texte ? hex : undefined)}>
+    <span data-neuve={neuve} className="tel-et" style={teinte(texte ? hex : undefined)}>
       <span>{t}</span>
     </span>
   );

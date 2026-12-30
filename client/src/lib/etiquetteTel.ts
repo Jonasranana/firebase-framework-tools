@@ -97,13 +97,14 @@ export function couleurTel(s: { label: string; hex: string }): string {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Étiquettes en mots simples dans l'appli (Jonas, 29/12) : « NRP » devient « Pas répondu ». Seul l'affichage de l'appli
+// Étiquettes en mots simples dans l'appli (Jonas, 29/12). « NRP » puis « NRP2 » quand personne n'a
+// répondu (Jonas, 30/12 : « Pas répondu » refusé). Seul l'affichage de l'appli
 // change : l'étiquette enregistrée et l'ordinateur gardent leur nom. Une étiquette pas citée ici garde le sien.
 // ─────────────────────────────────────────────────────────────────────────
 const MOTS: [RegExp, string][] = [
-  [/^(lead )?nrp$|^pas de reponse$/, "Pas répondu"],
-  [/^nrp ?2$/, "Pas répondu, 2 fois"],
-  [/^client qualif\w* nrp$/, "Qualifié, pas répondu"],
+  [/^(lead )?nrp$|^pas de reponse$/, "NRP"],
+  [/^nrp ?2$/, "NRP2"],
+  [/^client qualif\w* nrp$/, "Qualifié, NRP"],
   [/^a rappeler \(nrp\)$/, "À retenter"],
   [/^rappel demande$/, "À rappeler"],
   [/^me rap+el+e$/, "Il nous rappelle"],

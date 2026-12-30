@@ -3,7 +3,7 @@ import { ChevronLeft, FileText, Pause, Play, SkipForward } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
 import { extraitDe, messagesDe } from "@/components/appli/Fil";
 import { ListeGroupes } from "@/components/appli/Groupes";
-import { ApresMots, QuandRappeler, REPONSES } from "@/components/appli/Feuilles";
+import { ApresMots, NomReponse, QuandRappeler, REPONSES } from "@/components/appli/Feuilles";
 import { Combine } from "@/components/appli/Morceaux";
 import { ajouterNote, noterResultat, poserRappel, type Resultat, type Retour } from "@/components/appli/actions";
 import { formatPhone, statusInfo, telHref, type Lead } from "@/lib/crm";
@@ -226,7 +226,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
                         <i className="tel-pastille" style={teinte(hex)}>
                           <I size={22} strokeWidth={2.1} />
                         </i>
-                        {t}
+                        <NomReponse lead={lead} r={r} t={t} />
                       </button>
                     ))}
                   </div>
