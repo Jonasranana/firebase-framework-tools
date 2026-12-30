@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, FileText, Pause, Play, SkipForward } from "lucide-react";
 import FeuilleBas from "@/components/FeuilleBas";
+import { envoiDe } from "@/lib/envois";
 import { extraitDe, messagesDe } from "@/components/appli/Fil";
 import { ListeGroupes } from "@/components/appli/Groupes";
 import { ApresMots, NomReponse, QuandRappeler, REPONSES } from "@/components/appli/Feuilles";
@@ -144,7 +145,7 @@ function Ecran({ email, moi, tous }: { email: string; moi: string; tous: Lead[] 
   const n = serie?.ids.length ?? 0;
   const faits = Object.values(serie?.rep ?? {});
   const combien = (r: Reponse) => faits.filter((x) => x === r).length;
-  const message = lead && messagesDe(lead).at(-1);
+  const message = lead && messagesDe(lead).filter((n) => !envoiDe(n) || n.kind === "mail").at(-1);
   const dAvant = avant && phase !== "appel" && phase !== "quand" ? parId.get(avant.id) : undefined;
   // « Écrire à… ? » : proposé après chaque appel (Jonas, 29/12). Le toucher met la série en pause.
   const mots = dAvant && (

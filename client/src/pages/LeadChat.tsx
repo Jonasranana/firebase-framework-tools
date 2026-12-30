@@ -14,6 +14,8 @@ import { LieuxClient } from "@/components/NomClient";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { APPEL_SLOTS, LEAD_COLUMNS } from "@/lib/crmColumns";
 import { IaAnalyseButton, IaBubble, isIaNote, useIaFiches } from "@/components/RelanceIA";
+import PhotoAuteur from "@/components/PhotoAuteur";
+import { envoiDe, reunirMails } from "@/lib/envois";
 import { findEtapeColumn } from "./DossiersBoard";
 import { RAPPEL_HEURE_KEY, rappelShort } from "@/lib/rappel";
 import { aParis, NEWS_VIEWERS, formatDateTime, formatPhone, statusInfo, telHref, whatsappHref, type Lead, type LeadNote } from "@/lib/crm";
@@ -177,9 +179,8 @@ let modelesGardes: Modele[] = (() => {
 let modelesAJour = false;
 let creditGarde: { balance: number; currency: string } | null = null;
 
-/** WhatsApp ouvert par quelqu'un de l'équipe : se lit avec les commentaires (Jonas, 30/12). */
-export const isWhatsApp = (n: LeadNote) => n.kind === "message" && n.by !== "automation" && /whatsapp/i.test(n.text);
-export const estMessage = (n: LeadNote) => isChat(n) || isWhatsApp(n) || isMailReceived(n) || isIaNote(n);
+/** Les WhatsApp, mails et SMS se lisent en grand, avec les commentaires (Jonas, 30/12). */
+export const estMessage = (n: LeadNote) => isChat(n) || !!envoiDe(n) || isMailReceived(n) || isIaNote(n);
 const PAR_PAGE = 40;
 
 export type Bloc = { type: "jour"; id: string; label: string } | { type: "note"; id: string; note: LeadNote; suite: boolean } | { type: "plis"; id: string; notes: LeadNote[] };
@@ -224,6 +225,20 @@ const Mouvement = ({ n }: { n: LeadNote }) => {
   );
 };
 
+/** Un mail long : son début, le reste à la demande. */
+const LongTexte = ({ t }: { t: string }) => {
+  const [tout, setTout] = useState(false);
+  if (tout || t.length < 320) return <>{t}</>;
+  return (
+    <>
+      {`${t.slice(0, 260).trimEnd()}… `}
+      <button type="button" onClick={() => setTout(true)} className="font-semibold underline underline-offset-2">
+        Lire tout
+      </button>
+    </>
+  );
+};
+
 // La discussion, à part et mémorisée : écrire un message ou ouvrir un canal ne la redessine pas.
 // Les 40 dernières lignes seulement à l'ouverture, le reste à la demande.
 const Discussion = memo(function Discussion({ lead, email, tab, canIa }: { lead: Lead; email: string; tab: "tout" | "messages" | "mouvements"; canIa: boolean }) {
@@ -232,7 +247,7 @@ const Discussion = memo(function Discussion({ lead, email, tab, canIa }: { lead:
   const [ouverts, setOuverts] = useState<string[]>([]);
   const etapeCol = useMemo(() => findEtapeColumn(LEAD_COLUMNS), []);
   const notes = useMemo(() => {
-    const triees = [...lead.notes].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    const triees = reunirMails([...lead.notes].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)));
     return tab === "tout" ? triees : triees.filter((n) => estMessage(n) === (tab === "messages"));
   }, [lead.notes, tab]);
   const blocs = useMemo(() => enBlocs(notes.slice(-max), tab === "tout"), [notes, max, tab]);
@@ -306,23 +321,32 @@ const Discussion = memo(function Discussion({ lead, email, tab, canIa }: { lead:
         const client = isMailReceived(n);
         const mine = !client && n.by === email;
         const nom = client ? lead.name || "Le client" : authorName(n.by);
+        const envoi = envoiDe(n);
         return (
-          <div key={b.id} className={`flex items-end gap-2 ${b.suite ? "pt-0.5" : "pt-2"} ${mine ? "justify-end" : "justify-start"}`}>
-            {!mine &&
-              (b.suite ? (
-                <span className="w-7 shrink-0" />
-              ) : (
-                <span className={`mb-0.5 flex h-7 w-7 shrink-0 self-start items-center justify-center rounded-full text-[11px] font-bold ${client ? "bg-[#fde3b0] text-[#8a4b00]" : "bg-[#dde6f1] text-[#1f4b7f]"}`}>
-                  {nom.charAt(0).toUpperCase()}
-                </span>
-              ))}
+          <div key={b.id} data-envoi={envoi?.canal} className={`flex items-start gap-2.5 ${b.suite ? "pt-0.5" : "pt-2.5"} ${mine ? "flex-row-reverse" : ""}`}>
+            {b.suite ? <span className="w-9 shrink-0" /> : <PhotoAuteur by={n.by} client={client ? nom : undefined} canal={envoi?.canal} taille={36} />}
             <div
               className={`max-w-[78%] rounded-2xl px-3.5 py-2 shadow-[0_1px_1px_rgba(16,24,40,0.05)] ${
                 mine ? "rounded-br-md bg-[#1f4b7f] text-white" : client ? "rounded-tl-md bg-[#fff4de] text-gray-900" : "rounded-tl-md bg-white text-gray-900"
               }`}
             >
-              {!mine && !b.suite && <p className={`mb-0.5 text-[11.5px] font-bold ${client ? "text-[#a35b00]" : "text-[#1f4b7f]"}`}>{client ? `${nom} · mail reçu` : nom}</p>}
-              <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{client ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : <MentionText text={n.text} light={mine} />}</p>
+              {(envoi || (!mine && !b.suite)) && (
+                <p className={`mb-0.5 text-[12px] font-bold ${mine ? "text-white/80" : client ? "text-[#a35b00]" : "text-[#1f4b7f]"}`}>
+                  {mine ? "Vous" : nom}
+                  {envoi && ` · ${envoi.titre}`}
+                </p>
+              )}
+              <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{envoi ? (
+                  <>
+                    {envoi.objet && <b className="block font-semibold">{envoi.objet}</b>}
+                    <LongTexte t={envoi.texte} />
+                  </>
+                ) : client ? (
+                  n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "")
+                ) : (
+                  <MentionText text={n.text} light={mine} />
+                )}
+              </p>
               <TaggedLine note={n} light={mine} />
               {isChat(n) && canIa && <IaAnalyseButton lead={lead} note={n} etapeCol={etapeCol} light={mine} />}
               <p className={`mt-0.5 text-right text-[10px] ${mine ? "text-white/70" : "text-gray-400"}`}>{hhmm(n.at)}</p>

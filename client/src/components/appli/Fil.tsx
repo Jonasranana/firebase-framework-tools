@@ -1,7 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Clock3, Copy, CornerUpLeft, Mail, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Clock3, Copy, CornerUpLeft, X } from "lucide-react";
 import FeuilleBas, { useFermerFeuille } from "@/components/FeuilleBas";
 import { MentionPicker, MentionText } from "@/components/Mentions";
+import PhotoAuteur from "@/components/PhotoAuteur";
+import { envoiDe, reunirMails } from "@/lib/envois";
 import { IaAnalyseButton, IaBubble, canUseIa, isIaNote, useIaFiches } from "@/components/RelanceIA";
 import type { Lead, LeadNote } from "@/lib/crm";
 import { LEAD_COLUMNS } from "@/lib/crmColumns";
@@ -24,7 +26,10 @@ export const couleurDe = (by: string) => COULEURS[by.split("").reduce((s, c) => 
 
 // Une réponse garde le message d'origine sur sa première ligne : « ↩ Carole : « … » ».
 const CITE = /^↩ ([^:\n]{1,40}) : « ([^\n]*) »\n/;
-export const texteDe = (n: LeadNote) => (isMailReceived(n) ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : n.text);
+export const texteDe = (n: LeadNote) => {
+  const e = envoiDe(n);
+  return e ? [e.objet, e.texte].filter(Boolean).join("\n") : isMailReceived(n) ? n.text.replace(/^📥\s*Mail reçu\s*—\s*/, "") : n.text;
+};
 const extrait = (n: LeadNote) => {
   const t = texteDe(n).replace(CITE, "").replace(/\s+/g, " ").trim();
   return t.length > 90 ? `${t.slice(0, 90)}…` : t;
@@ -33,7 +38,7 @@ export const auteurDe = (n: LeadNote, email: string) => (isMailReceived(n) ? "Ma
 const jourHeure = (iso: string) => maj(new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }));
 
 /** Les messages écrits (ou reçus) sur un client, du plus ancien au plus récent. */
-export const messagesDe = (l: Lead) => (l.notes ?? []).filter((n) => estMessage(n) && !isIaNote(n)).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+export const messagesDe = (l: Lead) => reunirMails(l.notes ?? []).filter((n) => estMessage(n) && !isIaNote(n)).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 export const extraitDe = extrait;
 
 const Texte = ({ t }: { t: string }) => {
@@ -50,6 +55,42 @@ const Texte = ({ t }: { t: string }) => {
     </>
   );
 };
+
+/** Un message en grand : la photo de la personne (le logo de WhatsApp ou de Gmail collé dessus si c'est un envoi), puis la bulle.
+ *  La même dans la conversation et dans la fiche. */
+export function BulleAuteur({ n, email, nomClient, suite, court, heure, onToucher }: { n: LeadNote; email: string; nomClient: string; suite?: boolean; /** Dans la fiche : le début seulement. */ court?: boolean; heure: string; onToucher: () => void }) {
+  const client = isMailReceived(n);
+  const moi = !client && n.by === email;
+  const e = envoiDe(n);
+  return (
+    <div data-envoi={e?.canal} className={`tel-mot ${moi ? "moi" : ""} ${suite ? "suite" : ""}`}>
+      {suite ? <span className="vide" /> : <PhotoAuteur by={n.by} client={client ? nomClient || "Client" : undefined} canal={e?.canal} />}
+      <div className={`tel-bulle ${moi ? "moi" : client ? "client" : ""} ${suite ? "suite" : ""}`}>
+        <button type="button" className="voir" aria-label={`Message de ${auteurDe(n, email)}, ${heure}`} onClick={onToucher} />
+        {(e || (!moi && !suite)) && (
+          <small style={client || moi ? undefined : { color: couleurDe(n.by) }}>
+            {client ? nomClient || "Client" : auteurDe(n, email)}
+            {e && <em className={e.canal}>{e.titre}</em>}
+          </small>
+        )}
+        {e ? (
+          <span className={`parti ${court ? "court" : ""}`}>
+            {e.objet && <b>{e.objet}</b>}
+            {e.texte}
+          </span>
+        ) : court ? (
+          extrait(n)
+        ) : (
+          <Texte t={texteDe(n)} />
+        )}
+        <time>
+          {heure}
+          {moi && !court && <Check size={14} strokeWidth={2.6} />}
+        </time>
+      </div>
+    </div>
+  );
+}
 
 function Detail({ n, email, ia, onRepondre }: { n: LeadNote; email: string; ia?: ReactNode; onRepondre: () => void }) {
   const fermer = useFermerFeuille();
@@ -112,7 +153,7 @@ export default function Fil({ lead, email, ecrire }: { lead: Lead; email: string
   // Partis mais pas encore revenus du serveur : affichés tout de suite, avec une petite horloge.
   const [attente, setAttente] = useState<{ t: string; at: string }[]>([]);
 
-  const notes = useMemo(() => [...(lead.notes ?? [])].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)), [lead.notes]);
+  const notes = useMemo(() => reunirMails(lead.notes ?? []).slice().sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)), [lead.notes]);
   const blocs = useMemo(() => enBlocs(notes.slice(-max), true), [notes, max]);
   // Un bloc par jour : la date reste en haut pendant qu'on lit ce jour, puis la suivante la pousse.
   const jours = useMemo(() => {
@@ -173,24 +214,7 @@ export default function Fil({ lead, email, ecrire }: { lead: Lead; email: string
             {mouvement(n)} <time>{hhmm(n.at)}</time>
           </p>
         );
-      const client = isMailReceived(n);
-      const moi = !client && n.by === email;
-      return (
-        <div key={b.id} className={`tel-bulle ${moi ? "moi" : client ? "client" : ""} ${b.suite ? "suite" : ""}`}>
-          <button type="button" className="voir" aria-label={`Message de ${auteurDe(n, email)}, ${hhmm(n.at)}`} onClick={() => setTouche(n)} />
-          {!moi && !b.suite && (
-            <small style={client ? undefined : { color: couleurDe(n.by) }}>
-              {client && <Mail size={13} strokeWidth={2.4} />}
-              {auteurDe(n, email)}
-            </small>
-          )}
-          <Texte t={texteDe(n)} />
-          <time>
-            {hhmm(n.at)}
-            {moi && <Check size={14} strokeWidth={2.6} />}
-          </time>
-        </div>
-      );
+      return <BulleAuteur key={b.id} n={n} email={email} nomClient={lead.name} suite={b.suite} heure={hhmm(n.at)} onToucher={() => setTouche(n)} />;
   };
 
   const envoyer = async () => {
@@ -235,12 +259,15 @@ export default function Fil({ lead, email, ecrire }: { lead: Lead; email: string
               </section>
             ))}
             {enCours.map((x) => (
-              <div key={x.at} className="tel-bulle moi attend">
-                <Texte t={x.t} />
-                <time>
-                  {hhmm(x.at)}
-                  <Clock3 size={12} strokeWidth={2.4} />
-                </time>
+              <div key={x.at} className="tel-mot moi">
+                <PhotoAuteur by={email} />
+                <div className="tel-bulle moi attend">
+                  <Texte t={x.t} />
+                  <time>
+                    {hhmm(x.at)}
+                    <Clock3 size={12} strokeWidth={2.4} />
+                  </time>
+                </div>
               </div>
             ))}
           </div>

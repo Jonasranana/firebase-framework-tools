@@ -5,7 +5,7 @@ import Assistant from "@/components/Assistant";
 import AvisGoogle from "@/components/AvisGoogle";
 import FeuilleBas from "@/components/FeuilleBas";
 import { ASSISTANT, questionsDe } from "@/lib/assistant";
-import Fil, { auteurDe, couleurDe, extraitDe, messagesDe } from "@/components/appli/Fil";
+import Fil, { BulleAuteur, messagesDe } from "@/components/appli/Fil";
 import { Dessin } from "@/components/appli/Dessins";
 import { LogoGmail, LogoWhatsApp } from "@/components/appli/Logos";
 import { Combine, EtiquetteTel, ilya, jourLong } from "@/components/appli/Morceaux";
@@ -24,7 +24,7 @@ import { noteLead, reponsesFacebook } from "@/lib/noteLead";
 import { useSortie } from "@/lib/sortie";
 import { ouvrirFeuille, useRetour, vibrer } from "@/lib/telephone";
 import { trancheInfo } from "@/lib/tranche";
-import { dayLabel, hhmm, isMailReceived } from "@/pages/LeadChat";
+import { dayLabel, hhmm, isChat } from "@/pages/LeadChat";
 import { patchLead } from "@/pages/LeadsCRM";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -175,6 +175,8 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
   const s = statusInfo(lead.status);
   const tel = telHref(lead.phone);
   const messages = messagesDe(lead);
+  // Le dernier message ; si c'est un envoi (WhatsApp, mail), le dernier commentaire de l'équipe reste visible au-dessus.
+  const derniers = messages.filter((n) => n === messages.at(-1) || n === messages.filter(isChat).at(-1));
   const avance = avancementDe(lead);
   const corriger = (ou?: string) => ouvrirFeuille("dossier", lead.id, undefined, ou);
   const contact: Info[] = [
@@ -341,21 +343,9 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                   </button>
                 )}
               </h2>
-              {messages.slice(-1).map((n) => {
-                const client = isMailReceived(n);
-                const moi = !client && n.by === email;
-                return (
-                  <div key={n.id} className={`tel-bulle ${moi ? "moi" : client ? "client" : ""}`}>
-                    <button type="button" className="voir" aria-label="Voir les commentaires" onClick={() => setFil("lire")} />
-                    {!moi && <small style={client ? undefined : { color: couleurDe(n.by) }}>{auteurDe(n, email)}</small>}
-                    {extraitDe(n)}
-                    <time>
-                      {dayLabel(n.at) === "Aujourd'hui" ? "" : `${dayLabel(n.at)}, `}
-                      {hhmm(n.at)}
-                    </time>
-                  </div>
-                );
-              })}
+              {derniers.map((n) => (
+                <BulleAuteur key={n.id} n={n} email={email} nomClient={lead.name} court heure={`${dayLabel(n.at) === "Aujourd'hui" ? "" : `${dayLabel(n.at)}, `}${hhmm(n.at)}`} onToucher={() => setFil("lire")} />
+              ))}
               {/* flushSync : l'iPhone n'ouvre le clavier que pendant le toucher. */}
               <button type="button" data-ecrire="" onClick={() => flushSync(() => setFil("ecrire"))} className="tel-faux">
                 Écrire à l'équipe…
