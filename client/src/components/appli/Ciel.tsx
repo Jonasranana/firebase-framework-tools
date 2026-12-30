@@ -55,7 +55,7 @@ export default function Ciel({ now, prenom, date, droite, faits, reste, children
         {droite}
       </div>
       <div className={soir ? "voute soir" : "voute"}>
-        {!soir && <svg viewBox="0 0 390 197" aria-hidden>
+        {!soir && <svg viewBox="0 0 390 184" aria-hidden>
           <defs>
             <radialGradient id="ciel-halo">
               <stop offset="0" stopColor="#ffe2a0" stopOpacity=".55" />
@@ -67,8 +67,6 @@ export default function Ciel({ now, prenom, date, droite, faits, reste, children
           <path d={`M${CX - RX - 26} ${CY}H${CX + RX + 26}`} stroke="#fff" strokeOpacity=".26" />
           <circle cx={x} cy={y} r="28" fill="url(#ciel-halo)" />
           <circle cx={x} cy={y} r="11" fill="#ffe7ae" />
-          <text x={CX - RX} y={CY + 19}>{c.nuit ? c.fin : c.debut}</text>
-          <text x={CX + RX} y={CY + 19}>{c.nuit ? "" : c.fin}</text>
         </svg>}
         <div className="bonjour">
           <h1>

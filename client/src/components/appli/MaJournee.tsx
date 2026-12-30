@@ -1,5 +1,5 @@
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlarmClock, BriefcaseBusiness, CalendarDays, Check, ChevronRight, Clock3, ExternalLink, Euro, FileText, FolderOpen, Lightbulb, Megaphone, PhoneCall, RefreshCw, Star, Zap, type LucideIcon } from "lucide-react";
+import { AlarmClock, ArrowRight, BriefcaseBusiness, CalendarDays, Check, Clock3, ExternalLink, Euro, FileText, FolderOpen, Lightbulb, Megaphone, PhoneCall, RefreshCw, Star, Zap, type LucideIcon } from "lucide-react";
 import Ciel from "@/components/appli/Ciel";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import { EcranVisible } from "@/components/appli/Ecran";
@@ -32,37 +32,33 @@ import { lireTel, majTel, ouvrirFeuille, useTel, vibrer } from "@/lib/telephone"
 // lib/maJournee.ts. Jonas voit en plus l'entreprise et ce qu'on peut améliorer dans l'appli ; les autres, un conseil tiré
 // de leurs propres appels.
 // ─────────────────────────────────────────────────────────────────────────
-const RUBRIQUES: { k: TypeTache; I: LucideIcon; hex: string; t: (n: number) => string; sous: string }[] = [
-  { k: "appel", I: PhoneCall, hex: "#0f8a5f", t: (n) => `${n} client${n > 1 ? "s" : ""} à appeler`, sous: "Rappels, nouveaux leads, sans réponse" },
-  { k: "devis", I: Euro, hex: "#b45309", t: (n) => `${n} devis à demander`, sous: "Clients intéressés, devis pas encore parti" },
-  { k: "relance", I: RefreshCw, hex: "#7c3aed", t: (n) => `${n} proposition${n > 1 ? "s" : ""} à relancer`, sous: "Envoyées, toujours sans réponse" },
-  { k: "papiers", I: FileText, hex: "#0369a1", t: (n) => `${n} dossier${n > 1 ? "s" : ""} sans papiers`, sous: "Il manque des documents" },
-  { k: "signe", I: BriefcaseBusiness, hex: "#1f4b7f", t: (n) => `${n} dossier${n > 1 ? "s" : ""} signé${n > 1 ? "s" : ""} à avancer`, sous: "Rien n'a bougé depuis deux semaines" },
-  { k: "avis", I: Star, hex: "#a16207", t: (n) => `${n} avis Google à demander`, sous: "Chantiers posés" },
+const RUBRIQUES: { k: TypeTache; I: LucideIcon; hex: string; t: string }[] = [
+  { k: "appel", I: PhoneCall, hex: "#0f8a5f", t: "À appeler" },
+  { k: "devis", I: Euro, hex: "#b45309", t: "Devis" },
+  { k: "relance", I: RefreshCw, hex: "#7c3aed", t: "À relancer" },
+  { k: "papiers", I: FileText, hex: "#0369a1", t: "Papiers" },
+  { k: "signe", I: BriefcaseBusiness, hex: "#1f4b7f", t: "Signés" },
+  { k: "avis", I: Star, hex: "#a16207", t: "Avis Google" },
 ];
 const PRAIMY = "https://portail.praimy.fr";
 
-const Ligne = ({ I, hex, t, sous, onClick, actif, cle }: { I: LucideIcon; hex: string; t: string; sous?: string; onClick?: () => void; actif?: boolean; cle: string }) => {
+/** Petit carré qu'on touche : une icône, un nombre, un mot (Jonas, 30/12 : « des petits blocs carrés, jolis, qu'on puisse choisir »). */
+const Tuile = ({ I, hex, n, t, onClick, actif, cle }: { I: LucideIcon; hex: string; n: ReactNode; t: string; onClick?: () => void; actif?: boolean; cle: string }) => {
   const dedans = (
     <>
       <i className="tel-pastille" style={teinte(hex)}>
-        <I size={20} strokeWidth={2.1} />
+        <I size={18} strokeWidth={2.2} />
       </i>
-      <span>
-        {t}
-        {sous && <small className="dessous">{sous}</small>}
-      </span>
-      {onClick && <ChevronRight size={19} strokeWidth={2.2} />}
+      <b>{n}</b>
+      <span>{t}</span>
     </>
   );
   return onClick ? (
-    <button type="button" data-ligne-jour={cle} aria-pressed={actif} onClick={onClick} className="tel-rang option">
+    <button type="button" data-ligne-jour={cle} aria-pressed={actif} onClick={onClick}>
       {dedans}
     </button>
   ) : (
-    <div data-ligne-jour={cle} className="tel-rang option">
-      {dedans}
-    </div>
+    <div data-ligne-jour={cle}>{dedans}</div>
   );
 };
 
@@ -71,7 +67,6 @@ function Carte({ t, email, aQui, onPasser }: { t: Tache; email: string; aQui: st
   const tel = telHref(l.phone);
   const cle: CleMot | "" = t.type === "papiers" ? "documents" : t.type === "avis" ? "avis" : "";
   const mot = cle && aWhatsApp(l.phone) ? motsPour(l).find((m) => m.k === cle) : undefined;
-  const appel = t.type === "appel" || t.type === "relance" || t.type === "signe";
   const fait = () => (t.type === "appel" || t.type === "relance" ? ouvrirFeuille("apres", l.id) : void tacheFaite(l, FAIT[t.type], email));
   return (
     <article className="tel-bloc tel-jourcarte" data-tache={t.type} data-tache-client={l.id}>
@@ -89,34 +84,33 @@ function Carte({ t, email, aQui, onPasser }: { t: Tache; email: string; aQui: st
         </span>
       </button>
       <p>{t.pourquoi}</p>
-      <div className="dire">
-        <b>{t.dire.titre}</b>
-        {t.dire.texte}
-      </div>
-      {mot ? (
-        <a href={lienMot(l, mot)} target="_blank" rel="noreferrer" data-jour-action="whatsapp" onClick={() => void noterMot(l, mot, email)} className="tel-gros vert">
-          <WhatsAppPlein taille={24} /> {t.type === "avis" ? "Demander l'avis" : "Demander ses papiers"}
-        </a>
-      ) : t.type === "devis" ? (
-        <a href={PRAIMY} target="_blank" rel="noreferrer" data-jour-action="praimy" className="tel-gros">
-          <ExternalLink size={20} strokeWidth={2.2} /> Ouvrir PRAIMY
-        </a>
-      ) : tel && (appel || !mot) ? (
-        <a href={tel} data-client={l.id} data-jour-action="appeler" className="tel-gros vert">
-          <Combine taille={20} /> Appeler
-        </a>
-      ) : null}
-      <div className="deux">
-        <button type="button" data-jour-fait="" onClick={fait}>
-          <Check size={19} strokeWidth={2.8} /> C'est fait
+      <p className="dire">
+        <b>{t.dire.titre} :</b> {t.dire.texte.charAt(0).toLowerCase() + t.dire.texte.slice(1)}
+      </p>
+      <div className="gestes">
+        {mot ? (
+          <a href={lienMot(l, mot)} target="_blank" rel="noreferrer" data-jour-action="whatsapp" onClick={() => void noterMot(l, mot, email)} className="vert">
+            <WhatsAppPlein taille={24} /> WhatsApp
+          </a>
+        ) : t.type === "devis" ? (
+          <a href={PRAIMY} target="_blank" rel="noreferrer" data-jour-action="praimy" className="bleu">
+            <ExternalLink size={22} strokeWidth={2.2} /> PRAIMY
+          </a>
+        ) : tel ? (
+          <a href={tel} data-client={l.id} data-jour-action="appeler" className="vert">
+            <Combine taille={21} /> Appeler
+          </a>
+        ) : null}
+        <button type="button" data-jour-fait="" onClick={fait} className="fait">
+          <Check size={22} strokeWidth={2.8} /> C'est fait
         </button>
         <button type="button" data-jour-plustard="" onClick={() => ouvrirFeuille("rappel", l.id)}>
-          <Clock3 size={18} strokeWidth={2.4} /> Plus tard
+          <Clock3 size={21} strokeWidth={2.3} /> Plus tard
+        </button>
+        <button type="button" data-jour-passer="" onClick={() => (vibrer(), onPasser())}>
+          <ArrowRight size={22} strokeWidth={2.3} /> Suivant
         </button>
       </div>
-      <button type="button" className="tel-lien" data-jour-passer="" onClick={() => (vibrer(), onPasser())}>
-        Voir le suivant
-      </button>
     </article>
   );
 }
@@ -147,26 +141,21 @@ const PAGES_SUIVIES = ["praimy", "bets", "parrainage", "loan", "terrain", "renta
 
 function Direction({ all, now, visible }: { all: Lead[]; now: number; visible: boolean }) {
   const { pub, activite, auto } = useDirection(visible);
-  const equipe = useTeam();
   const auj = ymdOf(aParis(now));
   const lignes = useMemo(() => {
     const vivants = all.filter((l) => !l.deletedAt && l.group !== "test");
     const appels = appelsDepuis(vivants, now - 26 * 3600000).filter((a) => a.jour === auj);
-    const par = new Map<string, number>();
-    for (const a of appels) par.set(a.par, (par.get(a.par) ?? 0) + 1);
     const recents = (n: number) => vivants.filter((l) => l.board === "leads" && !/^(led_anciens|rdv_mebarek|contacts)$/.test(l.group) && now - Date.parse(l.createdAt) < n * 86400000).length;
     return {
-      appels: Array.from(par).sort((a, b) => b[1] - a[1]),
+      appels: appels.length,
       attend: nouveauxLeads(vivants.filter((l) => l.board === "leads"), now).filter((a) => a.quand !== "plus" && a.quand !== "auj"),
       semaine: recents(7),
       signes: vivants.filter((l) => l.board === "leads" && estSigne(l) && now - (Date.parse(l.statusChangedAt || "") || 0) < 30 * 86400000).length,
       marges: vivants.filter((l) => l.board === "leads" && dansListe(l, "marges", now)).length,
     };
   }, [all, auj, Math.floor(now / 300000)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const prenom = (e: string) => (memberName(e, equipe?.find((m) => m.email === e)?.name) || e).split(/[\s@.]/)[0].replace(/^./, (c) => c.toUpperCase());
   const dernier = pub.reduce((x, j) => (j.jour > x ? j.jour : x), "");
   const duJour = pub.filter((j) => j.jour === dernier && j.canal !== "autre");
-  const euros = Math.round(duJour.reduce((x, j) => x + j.depense, 0));
   const prospects = duJour.reduce((x, j) => x + j.leads, 0);
   const attend = lignes.attend[lignes.attend.length - 1];
   const s = (n: number) => (n > 1 ? "s" : "");
@@ -178,21 +167,22 @@ function Direction({ all, now, visible }: { all: Lead[]; now: number; visible: b
   const oubliees = activite.length > 20 ? PAGES_SUIVIES.filter((p) => !vues.has(p)) : [];
   return (
     <>
-      <h2 className="tel-section">L'entreprise aujourd'hui</h2>
-      <section className="tel-bloc" data-jour-entreprise="">
-        {attend && <Ligne cle="attend" I={AlarmClock} hex="#be123c" t={`${lignes.attend.length} nouveau${lignes.attend.length > 1 ? "x" : ""} lead${s(lignes.attend.length)} pas encore appelé${s(lignes.attend.length)}`} sous={`Le plus ancien est arrivé ${ilYa(Date.parse(attend.l.createdAt), now)}`} onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} />}
-        <Ligne cle="appels" I={PhoneCall} hex="#0f8a5f" t="Appels de l'équipe" sous={lignes.appels.length ? lignes.appels.map(([e, n]) => `${prenom(e)} ${n}`).join(" · ") : "Aucun appel noté pour l'instant"} onClick={() => allerPage("appels")} />
-        {dernier && <Ligne cle="pub" I={Megaphone} hex="#0369a1" t={`Pub : ${prospects} prospect${s(prospects)} le ${Number(dernier.slice(8))}/${dernier.slice(5, 7)}`} sous={`${euros} € dépensés${prospects ? `, ${Math.round(euros / prospects)} € chacun` : ""}`} onClick={() => allerPage("renta")} />}
-        <Ligne cle="semaine" I={BriefcaseBusiness} hex="#7c3aed" t={`${lignes.semaine} lead${s(lignes.semaine)} en 7 jours`} sous={`${lignes.signes} signé${s(lignes.signes)} en 30 jours`} />
-        {lignes.marges > 0 && <Ligne cle="marges" I={Euro} hex="#b45309" t={`${lignes.marges} signé${s(lignes.marges)} sans marge`} sous="À remplir pour connaître le vrai gain" onClick={() => allerPage("renta")} />}
+      <h2 className="tel-section">L'entreprise</h2>
+      <section className="tel-carres" data-jour-entreprise="">
+        {attend && <Tuile cle="attend" I={AlarmClock} hex="#be123c" n={lignes.attend.length} t="Pas appelés" onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} />}
+        <Tuile cle="appels" I={PhoneCall} hex="#0f8a5f" n={lignes.appels} t="Appels" onClick={() => allerPage("appels")} />
+        {dernier && <Tuile cle="pub" I={Megaphone} hex="#0369a1" n={prospects} t={`Pub ${Number(dernier.slice(8))}/${dernier.slice(5, 7)}`} onClick={() => allerPage("renta")} />}
+        <Tuile cle="semaine" I={CalendarDays} hex="#7c3aed" n={lignes.semaine} t="Leads 7 j" onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} />
+        <Tuile cle="signes" I={BriefcaseBusiness} hex="#1f4b7f" n={lignes.signes} t="Signés 30 j" onClick={() => majTel({ onglet: "agenda", planning: "organiser" })} />
+        {lignes.marges > 0 && <Tuile cle="marges" I={Euro} hex="#b45309" n={lignes.marges} t="Sans marge" onClick={() => allerPage("renta")} />}
       </section>
       {(idees.length > 0 || retards.length > 0 || oubliees.length > 0) && (
         <>
           <h2 className="tel-section">Améliorer l'appli</h2>
-          <section className="tel-bloc" data-jour-appli="">
-            {idees.length > 0 && <Ligne cle="idees" I={Lightbulb} hex="#a16207" t={`${idees.length} idée${s(idees.length)} de l'équipe`} sous={`${idees[0].nom} : ${idees[0].texte}`} onClick={() => allerPage("automatismes")} />}
-            {retards.length > 0 && <Ligne cle="retards" I={Zap} hex="#be123c" t={`${retards.length} automatisme${s(retards.length)} en retard`} sous={retards.map((x) => x.titre.replace(/^[^A-Za-zÀ-ÿ0-9«]+/, "")).join(", ")} onClick={() => allerPage("automatismes")} />}
-            {oubliees.length > 0 && <Ligne cle="oubliees" I={FolderOpen} hex="#0369a1" t={`${oubliees.length} page${s(oubliees.length)} jamais ouverte${s(oubliees.length)}`} sous={`${oubliees.map((p) => PAGE_TITLES[p]).join(", ")} : personne depuis 3 semaines`} onClick={() => allerPage("activite")} />}
+          <section className="tel-carres" data-jour-appli="">
+            {idees.length > 0 && <Tuile cle="idees" I={Lightbulb} hex="#a16207" n={idees.length} t={`Idée${s(idees.length)}`} onClick={() => allerPage("automatismes")} />}
+            {retards.length > 0 && <Tuile cle="retards" I={Zap} hex="#be123c" n={retards.length} t="En retard" onClick={() => allerPage("automatismes")} />}
+            {oubliees.length > 0 && <Tuile cle="oubliees" I={FolderOpen} hex="#0369a1" n={oubliees.length} t="Oubliées" onClick={() => allerPage("activite")} />}
           </section>
         </>
       )}
@@ -252,36 +242,26 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   }, [haut]); // eslint-disable-line react-hooks/exhaustive-deps
   const choisir = (k: TypeTache) => {
     vibrer();
-    setType(k);
+    // Toucher une deuxième fois : on revient à tout, le plus utile d'abord.
+    setType((t) => (t === k ? "" : k));
     setPasses([]);
-    page.current?.querySelector(".tel-jourpage")?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const date = aParis(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
-  const pilules: [number, string][] = [
-    [compte("appel"), "à appeler"],
-    [taches.length - compte("appel"), "à avancer"],
-    [faits, faits > 1 ? "faits" : "fait"],
-  ];
-  const bloc = (titre: ReactNode, contenu: ReactNode) => (
-    <>
-      <h2 className="tel-section">{titre}</h2>
-      <section className="tel-bloc">{contenu}</section>
-    </>
-  );
 
   return (
     <div className="tel-cadre jour" dir="ltr" data-ecran="Ma journée" ref={page}>
-      <Ciel now={now} prenom={prenom} date={date} faits={faits} reste={taches.length} droite={<BoutonChercher email={email} />}>
-        <div className="pilules">
-          {pilules.map(([n, t]) => (
-            <span key={t}>
-              <b>{n}</b> {t}
-            </span>
-          ))}
-        </div>
-      </Ciel>
+      <Ciel now={now} prenom={prenom} date={date} faits={faits} reste={taches.length} droite={<BoutonChercher email={email} />} />
       <div className="tel-jourpage">
         <div>
+          {aide && <h2 className="tel-section">Pour aider l'équipe</h2>}
+          <section className="tel-carres" data-jour-choix="">
+            {rubriques.map((r) => (
+              <Tuile key={r.k} cle={r.k} I={r.I} hex={r.hex} n={r.n} t={r.t} actif={type === r.k} onClick={() => choisir(r.k)} />
+            ))}
+            <Tuile cle="planning" I={CalendarDays} hex="#be123c" n={prochain ? prochain.h.replace(/^0/, "") : rendezVous} t="Planning" onClick={() => majTel({ onglet: "agenda", planning: "rappels" })} />
+            {/* Jamais un carré tout seul sur sa ligne. */}
+            {rubriques.length % 4 !== 3 && <Tuile cle="faits" I={Check} hex="#4b5d73" n={faits} t={faits > 1 ? "Faits" : "Fait"} />}
+          </section>
           {carte ? (
             <Carte key={`${carte.type}-${carte.l.id}`} t={carte} email={email} aQui={moi && !aide ? "" : quiAppelle(carte.l, now)} onPasser={passer} />
           ) : (
@@ -295,33 +275,17 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
           )}
         </div>
         <div>
-          {rubriques.length > 0 &&
-            bloc(
-              aide ? "Pour aider l'équipe" : "Aujourd'hui",
-              rubriques.map((r) => <Ligne key={r.k} cle={r.k} I={r.I} hex={r.hex} t={r.t(r.n)} sous={r.sous} actif={type === r.k} onClick={() => choisir(r.k)} />),
-            )}
-          <button type="button" data-jour-planning="" onClick={() => majTel({ onglet: "agenda", planning: "rappels" })} className="tel-carte" style={{ marginTop: 12 }}>
-            <CalendarDays size={23} strokeWidth={2} />
-            <span>
-              Mon planning
-              <small>{prochain ? `À ${prochain.h}, ${prochain.t}` : rendezVous ? `${rendezVous} aujourd'hui` : "Rien d'autre de prévu aujourd'hui"}</small>
-            </span>
-            <ChevronRight size={20} strokeWidth={2.2} />
-          </button>
           {jonas && <Direction all={all} now={now} visible={visible} />}
           {conseil && (
-            <section className="tel-bloc tel-conseil" data-conseil="">
-              <h2>
-                <Lightbulb size={19} strokeWidth={2.2} /> <span>Pour progresser</span>
-              </h2>
-              <b>{conseil.titre}</b>
-              <p>{conseil.texte}</p>
-              {conseils.length > 1 && (
-                <button type="button" data-autre-conseil="" onClick={() => setNumero((n) => n + 1)}>
-                  Un autre conseil
-                </button>
-              )}
-            </section>
+            <button type="button" className="tel-conseil" data-conseil="" onClick={() => (vibrer(), setNumero((n) => n + 1))}>
+              <i className="tel-pastille" style={teinte("#a16207")}>
+                <Lightbulb size={18} strokeWidth={2.2} />
+              </i>
+              <span>
+                <b>{conseil.titre}</b>
+                {conseil.texte}
+              </span>
+            </button>
           )}
         </div>
       </div>
