@@ -22,6 +22,10 @@ const FORMATS = [
         <svg x="${(t - w) / 2}" y="${(t - h) / 2}" width="${w}" height="${h}" viewBox="0 0 345 369"><path fill="${couleur}" fill-rule="evenodd" d="${D}"/></svg></svg>`);
       await p.screenshot({ path: path.join(OUT, `${nom}-${f}.png`), omitBackground: true });
     }
+  // Petit logo des notifications Android (barre du haut, à côté du nom) : Android n'en garde que la forme, en une couleur.
+  await p.setViewportSize({ width: 96, height: 96 });
+  await p.setContent(`<style>*{margin:0}body{background:transparent}</style><svg style="display:block" width="96" height="96"><svg x="4" y="1" width="88" height="94" viewBox="0 0 345 369"><path fill="#fff" fill-rule="evenodd" d="${D}"/></svg></svg>`);
+  await p.screenshot({ path: path.join(OUT, "crm-notif-logo-96.png"), omitBackground: true });
   // Application Apple du CRM (ios-crm) : icône pleine sans transparence, et logo de l'écran d'ouverture.
   for (const [f, t, part, logo, fond] of [["AppIcon.appiconset/icone-1024.png", 1024, 0.62, "#f97316", "#fff"], ["Logo.imageset/logo.png", 360, 1, "#ffffff", ""]]) {
     const h = t * part, w = (h * 345) / 369;

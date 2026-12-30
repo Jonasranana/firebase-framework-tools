@@ -2069,3 +2069,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas. `functions/crmPush.js` (`photoDe`) joint la photo de profil de la personne qui a écrit ; `client/public/crm-sw.js` (`photoAvecLogo`) la dessine en rond avec l'image du type collée en bas à droite. Pas de photo, photo illisible ou plus de 4 s : l'image du type, comme avant. Pour WhatsApp envoyés, commentaires, « Pour vous », questions pour Claudio. **iPhone : impossible sans une nouvelle version de l'appli Apple** (il montre l'icône de l'appli) ; à prévoir après la réponse d'Apple.
 - Vérifié : 106 tests, notification reçue dans un navigateur (photo, photo cassée, trop lente, sans photo), build OK, Pac Pac Tableau et Liste sans erreur. Non vérifié : un vrai téléphone.
 - Statut : « oui mets la photo sur l'écran du téléphone en ligne » de Jonas du 30/12.
+
+### 2026-12-30 — Vrai logo dans la barre des notifications Android
+
+- Remarque de Jonas : le petit logo des notifications Android était un simple « C ». `client/public/crm-notif-logo-96.png` (vrai tracé, en blanc : Android n'en garde que la forme), fait par `scripts/icones-app.cjs`, utilisé par `client/public/crm-sw.js`. Android et ordinateur ; l'iPhone montre l'icône de l'appli.
+- Vérifié : lisible de 24 à 96 px, notification reçue dans un navigateur, build OK, 106 tests, Pac Pac Tableau et Liste sans erreur. Non vérifié : un vrai téléphone.
+- Statut : « oui mets le vrai logo en ligne » de Jonas du 30/12.

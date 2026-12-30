@@ -53,7 +53,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(title, {
       body: d.body || "",
       icon: icone || image || "/crm-app-192.png",
-      badge: "/crm-badge-96.png",
+      badge: "/crm-notif-logo-96.png",
       tag: d.tag || undefined,
       renotify: !!d.tag && !d.silencieux, // une notification seulement mise à jour ne resonne pas
       silent: !!d.silencieux,
