@@ -126,7 +126,6 @@ function Carte({ t, email, aQui, onPasser }: { t: Tache; email: string; aQui: st
 }
 
 // ── « Appeler maintenant » : les rappels à leur heure et tous les nouveaux leads, bien visibles ──
-const A_LA_FOIS = 5;
 const enMots = (u: Urgent, now: number) =>
   u.dans === undefined
     ? { gros: "Nouveau", petit: ilYa(Date.parse(u.l.createdAt) || now, now) }
@@ -135,7 +134,10 @@ function Maintenant({ urgents, now, moi }: { urgents: Urgent[]; now: number; moi
   const [tout, setTout] = useState(false);
   // La nuit, un nouveau lead reste là, sans insister ; un rappel à une heure donnée, lui, insiste toujours.
   const calme = !heuresDAppel(now) && urgents.every((u) => u.dans === undefined);
-  const vus = tout ? urgents : urgents.slice(0, A_LA_FOIS);
+  // Un seul client à la fois (Jonas, 30/12) : le reste est derrière « Voir les autres ». Un rappel à son heure ne se cache jamais.
+  const premiers = urgents.filter((u) => u.dans !== undefined);
+  const vus = tout ? urgents : premiers.length ? premiers : urgents.slice(0, 1);
+  const caches = urgents.length - (premiers.length || 1);
   return (
     <section className={`tel-urgent ${calme ? "calme" : ""}`} data-urgent={urgents.length} aria-label="À appeler maintenant">
       <h2>
@@ -171,9 +173,9 @@ function Maintenant({ urgents, now, moi }: { urgents: Urgent[]; now: number; moi
           );
         })}
       </ul>
-      {urgents.length > A_LA_FOIS && (
-        <button type="button" className="plus" onClick={() => setTout((x) => !x)}>
-          {tout ? "Voir moins" : `Voir les ${urgents.length - A_LA_FOIS} autres`}
+      {caches > 0 && (
+        <button type="button" className="plus" aria-expanded={tout} onClick={() => (vibrer(), setTout((x) => !x))}>
+          {tout ? "Voir moins" : caches === 1 ? "Voir l'autre" : `Voir les ${caches} autres`} <ChevronDown size={17} strokeWidth={2.4} />
         </button>
       )}
     </section>
@@ -233,7 +235,7 @@ function Direction({ all, now, visible }: { all: Lead[]; now: number; visible: b
   const attente = lignes.attend.length;
   return (
     <>
-      <Rang cle="entreprise" I={BriefcaseBusiness} hex="#1f4b7f" t="L'entreprise" sous={attente ? `${attente} lead${s(attente)} à appeler vite` : `${lignes.appels} appel${s(lignes.appels)} aujourd'hui, ${lignes.semaine} lead${s(lignes.semaine)} en 7 jours`} rouge={attente > 0} ouvert={ouvert} onClick={() => setOuvert((x) => !x)} />
+      <Rang cle="entreprise" I={BriefcaseBusiness} hex="#1f4b7f" t="L'entreprise" sous={`${lignes.appels} appel${s(lignes.appels)} aujourd'hui, ${lignes.semaine} lead${s(lignes.semaine)} en 7 jours`} ouvert={ouvert} onClick={() => setOuvert((x) => !x)} />
       {ouvert && <div className="tel-replie">
       <section className="tel-carres" data-jour-entreprise="">
         {attente > 0 && <Tuile cle="attend" I={AlarmClock} hex="#be123c" n={lignes.attend.length} t="Pas appelés" onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} />}
@@ -302,6 +304,8 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
 
   const [type, setType] = useState<"" | "appel" | "avancer">("");
   const [passes, setPasses] = useState<string[]>([]);
+  // Des clients à appeler maintenant : la suite de la journée reste fermée, on l'ouvre si on veut.
+  const [suite, setSuite] = useState(false);
   const choisies = type ? taches.filter((t) => (t.type === "appel") === (type === "appel")) : taches;
   const vues = choisies.length ? choisies : taches;
   // « Voir le suivant » met la carte au bout de la file ; arrivé au bout, on recommence.
@@ -331,6 +335,7 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
     // Toucher une deuxième fois : on revient à tout, le plus utile d'abord.
     setType((t) => (t === k ? "" : k));
     setPasses([]);
+    setSuite(true);
   };
   const date = aParis(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
 
@@ -352,8 +357,13 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
       <div className="tel-jourpage">
         <div>
           {urgents.length > 0 && <Maintenant urgents={urgents} now={now} moi={moi} />}
-          {aide && <h2 className="tel-section">Pour aider l'équipe</h2>}
-          {carte ? (
+          {urgents.length > 0 && carte && (
+            <div className="tel-bloc tel-joursuite">
+              <Rang cle="suite" I={Check} hex="#0f8a5f" t={aide ? "Pour aider l'équipe" : "Ensuite"} sous={carte.l.name || "Un client"} ouvert={suite} onClick={() => setSuite((x) => !x)} />
+            </div>
+          )}
+          {aide && !urgents.length && <h2 className="tel-section">Pour aider l'équipe</h2>}
+          {carte && urgents.length > 0 && !suite ? null : carte ? (
             <Carte key={`${carte.type}-${carte.l.id}`} t={carte} email={email} aQui={moi && !aide ? "" : quiAppelle(carte.l, now)} onPasser={passer} />
           ) : (
             <section className="tel-bloc tel-jourvide" data-jour-vide="">

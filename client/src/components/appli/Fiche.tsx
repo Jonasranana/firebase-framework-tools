@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, Check, ChevronLeft, ChevronRight, FolderOpen, Headphones, House, Phone, Sparkles, UserRound, Wallet, Wrench } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Headphones, House, Phone, Sparkles, UserRound, Wallet, Wrench } from "lucide-react";
 import Assistant from "@/components/Assistant";
 import AvisGoogle from "@/components/AvisGoogle";
 import FeuilleBas from "@/components/FeuilleBas";
@@ -19,47 +19,44 @@ import { noterMot } from "@/components/appli/actions";
 import { aWhatsApp, lienMot, motsPour } from "@/lib/motsWhatsApp";
 import { noteLead, reponsesFacebook } from "@/lib/noteLead";
 import { useSortie } from "@/lib/sortie";
-import { ouvrirFeuille, useRetour } from "@/lib/telephone";
+import { ouvrirFeuille, useRetour, vibrer } from "@/lib/telephone";
 import { trancheInfo } from "@/lib/tranche";
 import { dayLabel, hhmm, isMailReceived } from "@/pages/LeadChat";
 import { patchLead } from "@/pages/LeadsCRM";
 
 // ─────────────────────────────────────────────────────────────────────────
-// La fiche d'un client dans l'appli (maquette « F-A » choisie par Jonas le 28/12), faite pour quelqu'un qui n'est pas à
-// l'aise avec un téléphone. Une seule page, presque tout sur un écran : le nom et l'étiquette en haut ; un bloc avec
-// « Appeler » en grand, puis WhatsApp, Gmail, Rappel et Documents ; ses infos en quatre petites cases, qu'on touche pour
-// corriger ; les commentaires entre nous (les derniers, la conversation entière s'ouvre dessus, Fil.tsx) ; le suivi. Affichée par components/ClientHote.tsx.
+// La fiche d'un client dans l'appli, faite pour quelqu'un qui n'est pas à l'aise avec un téléphone. Épurée le 30/12 à la
+// demande de Jonas : Claudio tout en haut, « Appeler » en grand avec ses quatre gestes, la prochaine chose à faire, puis
+// « Infos du client » FERMÉ (le rond de la note dedans ; on le touche pour tout voir et corriger), et les commentaires
+// entre nous (le dernier ; la conversation entière s'ouvre dessus, Fil.tsx). Un ajout va dans « Infos du client », pas sur
+// la page. Affichée par components/ClientHote.tsx.
 // ─────────────────────────────────────────────────────────────────────────
 
 // Qualité du lead : le même cercle qui se remplit que dans les mails (scripts/icones-mail.cjs), mêmes seuils que la colonne « Note ».
 const TOUR = 2 * Math.PI * 20.5;
-function Note({ lead }: { lead: Lead }) {
+const profilDe = (lead: Lead) => {
   const x = noteLead(lead);
   if (!x) return null;
   const [mot, ton, a, b] = x.n >= 70 ? ["Bon profil", "vert", "#3ddc84", "#128a43"] : x.n >= 45 ? ["À vérifier", "orange", "#ffd057", "#ea9a12"] : ["Profil faible", "rouge", "#ff8a80", "#d92d20"];
   const pourquoi = x.raisons.map((r) => r.replace(/^[+-]\d+ /, "")).join(", ");
-  return (
-    <div className="tel-carte" data-note={ton} role="img" aria-label={`${mot}, ${x.n} % : ${pourquoi}`}>
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <defs>
-          <linearGradient id="note-lead" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={a} />
-            <stop offset="1" stopColor={b} />
-          </linearGradient>
-        </defs>
-        <circle cx="24" cy="24" r="20.5" />
-        <circle className="plein" cx="24" cy="24" r="20.5" stroke="url(#note-lead)" strokeDasharray={`${(TOUR * x.n) / 100} ${TOUR}`} transform="rotate(-90 24 24)" />
-        <text x="24" y="28.4" textAnchor="middle">
-          {x.n}%
-        </text>
-      </svg>
-      <span>
-        {mot}
-        <small>{pourquoi && pourquoi[0].toUpperCase() + pourquoi.slice(1)}</small>
-      </span>
-    </div>
-  );
-}
+  return { n: x.n, mot, ton, a, b, pourquoi };
+};
+/** Le rond seul, petit : le mot et les raisons sont dans « Infos du client ». */
+const Rond = ({ x }: { x: NonNullable<ReturnType<typeof profilDe>> }) => (
+  <svg viewBox="0 0 48 48" className="tel-rondnote" data-note={x.ton} role="img" aria-label={`${x.mot}, ${x.n} %`}>
+    <defs>
+      <linearGradient id="note-lead" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor={x.a} />
+        <stop offset="1" stopColor={x.b} />
+      </linearGradient>
+    </defs>
+    <circle cx="24" cy="24" r="20.5" />
+    <circle className="plein" cx="24" cy="24" r="20.5" strokeDasharray={`${(TOUR * x.n) / 100} ${TOUR}`} transform="rotate(-90 24 24)" />
+    <text x="24" y="29" textAnchor="middle">
+      {x.n}
+    </text>
+  </svg>
+);
 
 /** Un geste : son logo en couleur, son nom dessous. */
 const Geste = ({ nom, nombre = 0, onClick, children }: { nom: string; nombre?: number; onClick: () => void; children: ReactNode }) => (
@@ -96,18 +93,15 @@ function Parcours({ lead, email, avance: { faites, suite } }: { lead: Lead; emai
   const ouvrir = () => (suite?.feuille === "chantier" && !NEWS_VIEWERS.includes(email.toLowerCase()) ? ouvrirClient(lead.id, { complete: true }) : suite?.feuille && ouvrirFeuille(suite.feuille, lead.id));
   return (
     <section className="tel-bloc" data-parcours={faites} aria-label={`Avancement : ${faites} étapes sur ${ETAPES_CLIENT.length}`}>
-      <ol>
+      <div className="pas" aria-hidden="true">
         {ETAPES_CLIENT.map((t, k) => (
-          <li key={t} className={k < faites ? "fait" : k === faites ? "ici" : ""} aria-current={k === faites ? "step" : undefined}>
-            <i>{k < faites ? <Check size={15} strokeWidth={3.2} /> : k + 1}</i>
-            {t}
-          </li>
+          <i key={t} className={k < faites ? "fait" : k === faites ? "ici" : ""} />
         ))}
-      </ol>
+      </div>
       {suite && (
         <div data-suite={suite.mot ?? suite.feuille ?? ""}>
           <p>
-            <small>À faire maintenant</small>
+            <small>{faites < ETAPES_CLIENT.length ? `Étape ${faites + 1} sur ${ETAPES_CLIENT.length} : ${ETAPES_CLIENT[faites].toLowerCase()}` : "Terminé"}</small>
             {suite.t}
           </p>
           {mot ? (
@@ -162,6 +156,8 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
   useRetour(true, fermer);
   const [fil, setFil] = useState<"" | "lire" | "ecrire">("");
   const [aide, setAide] = useState(false);
+  const [infos, setInfos] = useState(false);
+  const profil = profilDe(lead);
   const derniere = questionsDe(lead)[0];
   // Après la fiche, jamais en même temps : « retour » ferme d'abord la conversation, puis la fiche.
   useLayoutEffect(() => setFil(!commentaires ? "" : demande?.ecrire ? "ecrire" : "lire"), [demande]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -226,7 +222,16 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
         </header>
         <div className="tel-corps">
           <div className="tel-blanc fiche">
-            {avance && <Parcours lead={lead} email={email} avance={avance} />}
+            <button type="button" data-aide="" onClick={() => setAide(true)} className="tel-claudio">
+              <i>
+                <Sparkles size={19} strokeWidth={2.2} />
+              </i>
+              <span>
+                Demander à {ASSISTANT}
+                {derniere && <small>{derniere.reponse ? "Il a répondu" : "Réponse en attente"}</small>}
+              </span>
+              <ChevronRight size={19} strokeWidth={2.2} />
+            </button>
             <div className="tel-bloc" data-gestes="">
               {tel ? (
                 <a href={tel} data-client={lead.id} className="tel-go appel">
@@ -254,6 +259,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                 </Geste>
               </div>
             </div>
+            {avance && <Parcours lead={lead} email={email} avance={avance} />}
             {lead.rappelLe && (
               <button type="button" data-rappel="" onClick={() => ouvrirFeuille("rappel", lead.id)} className={`tel-carte ${a.quand === "retard" || pasAvant(lead) ? "retard" : ""}`}>
                 <LogoRappel taille={27} />
@@ -264,21 +270,56 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                 <em>Changer</em>
               </button>
             )}
-            <Note lead={lead} />
-            <div className="tel-quatre">
-              <Case nom="Contact" icone={<Phone />} infos={contact} onClick={() => corriger("Contact")} />
-              <Case nom="Maison" icone={<House />} infos={maison} onClick={() => corriger("Maison")} />
-              <Case nom="Revenus" icone={<Wallet />} infos={revenus} onClick={() => corriger("Revenus")} />
-              <Case nom="Chantier" icone={<Wrench />} infos={chantier} onClick={() => (NEWS_VIEWERS.includes(email.toLowerCase()) ? ouvrirFeuille("chantier", lead.id) : ouvrirClient(lead.id, { complete: true }))} />
-            </div>
-            <button type="button" data-aide="" onClick={() => setAide(true)} className="tel-carte assistant">
-              <Sparkles size={22} strokeWidth={2.1} />
+            <button type="button" data-infos="" aria-expanded={infos} onClick={() => (vibrer(), setInfos((x) => !x))} className="tel-carte infos">
+              {profil ? <Rond x={profil} /> : <UserRound size={23} strokeWidth={2.1} />}
               <span>
-                Demander à {ASSISTANT}
-                <small>{!derniere ? "Une question sur ce client ?" : derniere.reponse ? `Réponse : ${derniere.reponse}` : "Question enregistrée, réponse en attente"}</small>
+                Infos du client
+                <small>{[logementDe(lead), chauffageDe(lead).toLowerCase(), surfaceDe(lead)].filter(Boolean).join(", ") || "À compléter"}</small>
               </span>
-              <ChevronRight size={19} strokeWidth={2.2} />
+              <ChevronDown size={20} strokeWidth={2.3} className={infos ? "haut" : ""} />
             </button>
+            {infos && (
+              <div className="tel-depli">
+                {profil && (
+                  <p data-pourquoi={profil.ton}>
+                    <b>{profil.mot}</b> {profil.pourquoi}
+                  </p>
+                )}
+                <div className="tel-quatre">
+                  <Case nom="Contact" icone={<Phone />} infos={contact} onClick={() => corriger("Contact")} />
+                  <Case nom="Maison" icone={<House />} infos={maison} onClick={() => corriger("Maison")} />
+                  <Case nom="Revenus" icone={<Wallet />} infos={revenus} onClick={() => corriger("Revenus")} />
+                  <Case nom="Chantier" icone={<Wrench />} infos={chantier} onClick={() => (NEWS_VIEWERS.includes(email.toLowerCase()) ? ouvrirFeuille("chantier", lead.id) : ouvrirClient(lead.id, { complete: true }))} />
+                </div>
+                {groupes.length > 1 && (
+                  <button type="button" data-ranger="" onClick={() => ouvrirFeuille("groupe", lead.id)} className="tel-carte suivi">
+                    <FolderOpen size={21} strokeWidth={2.1} />
+                    <span>
+                      Groupe
+                      <small>{nomCourt(groupe.title)}</small>
+                    </span>
+                    <ChevronRight size={19} strokeWidth={2.2} />
+                  </button>
+                )}
+                {/* Qui le suit ; la feuille donne aussi son étape et la fiche complète. */}
+                <button type="button" data-theme-info="Suivi" onClick={() => corriger("Suivi")} className="tel-carte suivi">
+                  <UserRound size={21} strokeWidth={2.1} />
+                  <span>
+                    Suivi
+                    <small>{suiviPar ? `Par ${suiviPar}` : "Personne ne suit"}</small>
+                  </span>
+                  <ChevronRight size={19} strokeWidth={2.2} />
+                </button>
+                {/* Leads du robot d'appel : l'enregistrement (functions/appelsRobot.js). */}
+                {/^https:\/\//.test(f.r_ecouter ?? "") && (
+                  <a href={f.r_ecouter} target="_blank" rel="noreferrer" data-ecouter="" className="tel-carte">
+                    <Headphones size={21} strokeWidth={2.1} />
+                    <span>Écouter l'appel du robot</span>
+                    <ChevronRight size={19} strokeWidth={2.2} />
+                  </a>
+                )}
+              </div>
+            )}
             <section className="tel-bloc" data-commentaires="">
               <h2>
                 <LogoCommentaires />
@@ -287,11 +328,11 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                 </span>
                 {messages.length > 0 && (
                   <button type="button" onClick={() => setFil("lire")} className="tel-modifier">
-                    {messages.length > 2 ? `Voir les ${messages.length}` : "Voir tout"} <ChevronRight size={16} strokeWidth={2.4} />
+                    {messages.length > 1 ? `Voir les ${messages.length}` : "Voir tout"} <ChevronRight size={16} strokeWidth={2.4} />
                   </button>
                 )}
               </h2>
-              {messages.slice(-2).map((n) => {
+              {messages.slice(-1).map((n) => {
                 const client = isMailReceived(n);
                 const moi = !client && n.by === email;
                 return (
@@ -315,33 +356,6 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
               </button>
             </section>
             <AvisGoogle lead={lead} email={email} appli />
-            {groupes.length > 1 && (
-              <button type="button" data-ranger="" onClick={() => ouvrirFeuille("groupe", lead.id)} className="tel-carte suivi">
-                <FolderOpen size={21} strokeWidth={2.1} />
-                <span>
-                  Groupe
-                  <small>{nomCourt(groupe.title)}</small>
-                </span>
-                <ChevronRight size={19} strokeWidth={2.2} />
-              </button>
-            )}
-            {/* Qui le suit ; la feuille donne aussi son étape et la fiche complète. */}
-            <button type="button" data-theme-info="Suivi" onClick={() => corriger("Suivi")} className="tel-carte suivi">
-              <UserRound size={21} strokeWidth={2.1} />
-              <span>
-                Suivi
-                <small>{suiviPar ? `Par ${suiviPar}` : "Personne ne suit"}</small>
-              </span>
-              <ChevronRight size={19} strokeWidth={2.2} />
-            </button>
-            {/* Leads du robot d'appel : l'enregistrement (functions/appelsRobot.js). */}
-            {/^https:\/\//.test(f.r_ecouter ?? "") && (
-              <a href={f.r_ecouter} target="_blank" rel="noreferrer" data-ecouter="" className="tel-carte">
-                <Headphones size={21} strokeWidth={2.1} />
-                <span>Écouter l'appel du robot</span>
-                <ChevronRight size={19} strokeWidth={2.2} />
-              </a>
-            )}
           </div>
         </div>
       </div>

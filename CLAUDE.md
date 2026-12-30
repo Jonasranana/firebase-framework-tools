@@ -1916,9 +1916,22 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 97 tests ; tout ouvert puis « retour » (Ma journée, 13 gestes de la fiche, « + », notifs, 16 pages du menu) : aucun retour au mauvais endroit ; voix simulée, micro refusé, sombre, grand texte, 320 à 430 px, iPad ; arc à 19 px au moins du texte ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai micro, les vraies notifications, l'échange avec le vrai serveur (après la mise en ligne).
 - Statut : « Mets Claudio en ligne » de Jonas du 30/12, PR 10 du dépôt privé, version `a9469b0`, déploiement n° 12 réussi (97 tests, 73 fonctions à jour, `demanderClaude` et `claudeARepondu` créées), contrôlé sur le vrai site avec l'accès démo. Pour lire les questions : écrire la date dans `.github/assistant/demande.txt` et pousser sur la branche.
 
-### 2026-12-30 — « Appeler maintenant » en haut de Ma journée (préparé, pas en ligne)
+### 2026-12-30 — « Appeler maintenant » en haut de Ma journée (en ligne)
 
 - Demande de Jonas. `enCeMoment` (`lib/maJournee.ts`, seule règle) : un rappel à une heure donnée est affiché de **10 minutes avant à 10 minutes après**, à l'heure française, puis redevient un rappel en retard ; **tous les nouveaux leads** pas encore appelés restent là, les plus récents d'abord (celui qui a choisi son heure l'attend). Déjà appelé pour ce rendez-vous : il disparaît. Client qui a choisi son heure lui-même : « Pas avant », pas de bouton avant l'heure. Direction : toute l'équipe ; Mebarek : ses rappels, jamais les leads frais.
 - Carte blanche avec une lumière dorée qui respire (**rouge refusé par Jonas** : rester dans les couleurs de l'appli), 5 clients puis « Voir les autres », vibration et retour en haut à chaque arrivée, nombre doré sur l'onglet Ma journée. De 20 h à 9 h, les nouveaux leads restent affichés sans clignoter (« À appeler dès 9 h »).
 - Vérifié (fiches fictives) : 17 cas de la règle avec le téléphone réglé sur Paris, Jérusalem et New York ; écran suivi minute par minute ; 320 à 412 px, sombre, grand texte ; allers-retours de Ma journée et de la fiche ; tsc 0 erreur, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « oui mets Appeler maintenant en ligne » de Jonas du 30/12, PR 11 du dépôt privé, version `6bc0cf1`, déploiement n° 13 réussi (97 tests), contrôlé sur le vrai site avec l'accès démo (9 h, 18 h 25 et 18 h 45, téléphone réglé sur Jérusalem).
+
+### 2026-12-30 — Première nuit du dépôt privé (lecture seule)
+
+- Sauvegarde du 30/12 réussie (5 453 documents, 15 738 fichiers comptés), étapes Praimy réussies deux fois le 29/12 au soir ; journaux sans nom de client. GitHub lance ces tâches avec plusieurs heures de retard, comme dans l'ancien dépôt : `copie-fichiers-drive` et `purge-crm-trash` pas encore passées à 9 h 08 (Paris), contrôle refait à 13 h 40. `copie-drive` : le dimanche seulement.
+- Ancien dépôt : plus aucune de ces tâches depuis la bascule. Minutes utilisées dans le dépôt privé : environ 59 pour les 26 premiers lancements, dont 13 mises en ligne.
+
+### 2026-12-30 — Appli : fiche client et « Ma journée » épurées (préparé, pas en ligne)
+
+- Demande de Jonas : une appli « plus saine », simple pour ses parents, **fermée par défaut, on ouvre si on veut**. Téléphone et tablette seulement. **Règle : un ajout va derrière une flèche, pas directement sur la page.**
+- **Fiche** (`appli/Fiche.tsx`) : Claudio tout en haut, puis Appeler et ses quatre gestes, la prochaine chose à faire (cinq petits traits à la place des cinq ronds), « Infos du client » fermé (`data-infos`, le petit rond de la note dedans ; ouvert : raisons de la note, Contact, Maison, Revenus, Chantier, Groupe, Suivi, appel du robot), dernier commentaire.
+- **Ma journée** (`appli/MaJournee.tsx`) : « Appeler maintenant » montre un seul client, « Voir les N autres » ouvre le reste ; un rappel à son heure n'est jamais caché. S'il y a des appels à faire tout de suite, la carte suivante est fermée sous « Ensuite » ; sinon elle reste ouverte. « 8 leads à appeler vite » en double retiré de « L'entreprise ».
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 97 tests ; tous les boutons des deux pages puis « retour » (32 et 31 contrôles, 412 px et 360 px sombre) ; 320 px, grand texte, iPad, rien ne déborde ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : branche seulement, en attente du go de Jonas.
