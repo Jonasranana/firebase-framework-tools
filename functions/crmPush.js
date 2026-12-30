@@ -60,6 +60,15 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
     }
   }
 
+  // Photo de profil de la personne qui a écrit (page Équipe), pour l'écran du téléphone : crm-sw.js y colle le logo du type.
+  async function photoDe(by) {
+    const e = String(by ?? "").toLowerCase();
+    if (!e.includes("@") || e.startsWith("contact@")) return "";
+    const p = await db.doc(`crm_profiles/${e}`).get().catch(() => null);
+    const url = String(p?.get("photoUrl") ?? "");
+    return url.startsWith("https://firebasestorage.googleapis.com/") && url.length < 700 ? url : "";
+  }
+
   // Envoie une notification aux appareils qui l'ont choisie (option : seulement certaines adresses)
   // et l'ajoute à l'historique de chaque destinataire.
   async function sendPush({ kind, emails, exclude, title, body, url = "/admin", tag, by, leadId, feedId, silencieux }) {
@@ -74,6 +83,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
         return d.get(`prefs.${kind}`) !== false && (!wanted || wanted.has(email)) && !skip.has(email);
       });
       if (!docs.length) return 0;
+      const photo = await photoDe(by);
       // Nombre sur l'icône de l'appli Apple : les notifications non lues de chaque personne (la liste du CRM en montre 60).
       const nonLues = {};
       await Promise.all(
@@ -85,7 +95,7 @@ module.exports = function buildCrmPush({ db, logger, onCall, HttpsError, isCrmMe
       const res = await getMessaging().sendEach(
         docs.map((d) => ({
           token: d.get("token"),
-          data: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000), url, tag: tag || kind, kind, ...(silencieux ? { silencieux: "1" } : {}) },
+          data: { title: String(title).slice(0, 120), body: String(body ?? "").slice(0, 1000), url, tag: tag || kind, kind, ...(silencieux ? { silencieux: "1" } : {}), ...(photo ? { photo } : {}) },
           webpush: { headers: { Urgency: "high", TTL: "86400" } },
           apns: alerteApple(title, body, tag || kind, nonLues[String(d.get("email")).toLowerCase()], silencieux),
         })),

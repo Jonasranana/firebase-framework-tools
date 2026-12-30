@@ -9,6 +9,7 @@
 - **Couleurs du CRM** (demande de Jonas du 11/12, pour tout le CRM) : le CRM reste surtout en bleu (`#1f4b7f`). Les boutons importants, qui doivent se voir (ajouter, ouvrir, action principale demandée par Jonas), sont en **orange** : `bg-[#f97316] hover:bg-[#ea580c] text-white`. Pas d'orange pour le reste. **Exception (27/12) : l'appli du téléphone et de la tablette est toute en bleu**, `client/src/crm-telephone.css` y passe ces boutons en bleu tout seul.
 
 - **Rappels** (demande de Jonas du 29/12) : il les donne à Muse, son assistant dans WhatsApp. Quand il y a quelque chose à ne pas oublier, lui écrire un texte prêt à copier pour Muse (date, heure, quoi faire). Claude peut garder ses propres rappels en plus.
+- **À reproposer à Jonas dès qu'Apple a accepté l'appli iPhone** (sa demande du 30/12) : la photo de la personne avec le petit logo sur les notifications de l'écran de l'iPhone. Il faut une nouvelle version de l'appli (extension de notification dans `ios-crm`, ancien dépôt) ; le serveur envoie déjà la photo (`photo`, `functions/crmPush.js`). Ne rien envoyer à Apple avant. Retirer cette ligne une fois fait.
 
 ## Journal de reprise Codex et Claude
 
@@ -2062,3 +2063,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas. `PhotoNotif` (`client/src/components/PhotoAuteur.tsx`), dans la page Notifs de l'appli et la cloche de l'ordinateur : photo de la personne avec le dessin du type collé en bas à droite (WhatsApp, commentaire, « Pour vous », question pour Claudio) ; mail d'un client : ses initiales et le logo de Gmail. Rappel, nouveau lead, planning : le dessin seul, comme avant. Le nom du client n'est plus répété dans un commentaire. Les notifications de l'écran du téléphone ne changent pas.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 106 tests ; 390 px, 360 px sombre, 320 px grand texte, 1440 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
 - Statut : « oui mets les photos dans les notifs en ligne » de Jonas du 30/12.
+
+### 2026-12-30 — Notification de l'écran du téléphone : photo de la personne et petit logo (Android, ordinateur)
+
+- Demande de Jonas. `functions/crmPush.js` (`photoDe`) joint la photo de profil de la personne qui a écrit ; `client/public/crm-sw.js` (`photoAvecLogo`) la dessine en rond avec l'image du type collée en bas à droite. Pas de photo, photo illisible ou plus de 4 s : l'image du type, comme avant. Pour WhatsApp envoyés, commentaires, « Pour vous », questions pour Claudio. **iPhone : impossible sans une nouvelle version de l'appli Apple** (il montre l'icône de l'appli) ; à prévoir après la réponse d'Apple.
+- Vérifié : 106 tests, notification reçue dans un navigateur (photo, photo cassée, trop lente, sans photo), build OK, Pac Pac Tableau et Liste sans erreur. Non vérifié : un vrai téléphone.
+- Statut : « oui mets la photo sur l'écran du téléphone en ligne » de Jonas du 30/12.
