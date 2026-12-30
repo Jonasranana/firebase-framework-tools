@@ -2001,9 +2001,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - « Oui » de Jonas : les 4 clients « installer bets » sont posés. Script ponctuel retiré, nombres seulement. `pipeline` = « Installé », `suiviPraimy` + « installe », une ligne dans l'historique ; étiquette et groupe inchangés, relu 4 sur 4. Sauvegarde `crm_rangement/2026-12-30-poses-bets`. Trois n'ont pas de date de pose : laissée vide.
 - Demande d'avis Google automatique **retenue pour les 4** (repère `avis_demande/<id>` avec `retenu: true`), Jonas a répondu non le 30/12 : elle reste bloquée.
 
-### 2026-12-30 — Appli : nouvel accueil, petit journal et Claudio (préparé, pas en ligne)
+### 2026-12-30 — Appli : nouvel accueil, petit journal et Claudio (en ligne)
 
 - Demandes de Jonas, modèle choisi sur maquettes. « Ma journée » (`appli/MaJournee.tsx`, `Bloc` ; `.tel-acc` dans `crm-telephone.css`) : **une ligne, deux carrés, une ligne, deux carrés, tous de la même hauteur**. « Appeler maintenant » (premier client et bouton vert, contour doré, la liste s'ouvre dessous), Petit journal, Planning, Ensuite, Claudio, L'entreprise (Jonas) ou Un conseil (les autres). **Rien ne prend plus de place que le reste ; tout est fermé au départ.**
 - Dessins mignons faits par nous (`appli/Dessins.tsx`), **pas de photo**. « Actualités » s'appelle maintenant « Petit journal » partout ; son titre du jour est sur l'accueil (direction seulement, comme la page).
 - **Claudio** : on le touche, « Une question sur quel client ? » (`avant` de `Recherche` : les questions en attente, pour Jonas), puis la fiche s'ouvre sur la question ; tout reste dans la fiche.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 102 tests ; 320 à 412 px, sombre, grand texte, iPad, le soir ; comptes de Jonas, Carole et Mebarek ; gestes de l'accueil (46, sur deux tailles), de la fiche (31), des 16 pages du menu (65) ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone, le vrai titre du journal.
+- Statut : « oui » de Jonas du 30/12, PR 20 du dépôt privé, version `7aa66ab`, déploiement n° 22 réussi (102 tests), contrôlé sur le vrai site avec l'accès démo.
+- Même jour, demande de Jonas : l'onglet « Ma journée » s'appelle **« Accueil »**, avec une petite maison à la place du soleil (`appli/Barre.tsx`). Vérifié : tsc 0 erreur, build OK, gestes de l'accueil et du menu, sombre, grand texte, iPad, ordinateur 1440 px, aucune erreur. En attente du go.

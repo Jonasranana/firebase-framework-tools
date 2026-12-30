@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Plus } from "lucide-react";
 
-// Barre du bas de l'appli : Ma journée (elle mène au planning), Clients, le « + » au milieu (choix de Jonas), Notifs et Menu.
+// Barre du bas de l'appli : Accueil (« Ma journée » dans le code, renommé par Jonas le 30/12), Clients, le « + » au milieu (choix de Jonas), Notifs et Menu.
 // Icônes dessinées pour elle : un contour, qui se remplit quand l'écran est ouvert.
 const Trait = ({ children }: { children: ReactNode }) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -19,8 +19,8 @@ const ICONES = {
     <Plein><circle cx="8.700" cy="7.900" r="4.150"/><path d="M1.500 19.200c.3-3.700 3.200-5.900 7.200-5.900s6.900 2.200 7.200 5.900c.1.8-.5 1.400-1.300 1.400H2.800c-.8 0-1.400-.6-1.300-1.400Z"/><circle cx="17.500" cy="9.100" r="3.050"/><path d="M17.600 20.600h3.500c.8 0 1.400-.6 1.300-1.400-.3-3.200-2.300-5.200-5.100-5.200-.7 0-1.300.1-1.900.3 1.400 1.300 2.200 3 2.400 4.900.1.500 0 1-.2 1.400Z"/></Plein>,
   ],
   jour: [
-    <Trait><circle cx="12" cy="12" r="4.200"/><path d="M12 2.800v2M12 19.200v2M2.800 12h2M19.200 12h2M5.500 5.500l1.400 1.400M17.100 17.100l1.400 1.400M5.500 18.500l1.400-1.400M17.100 6.900l1.400-1.400"/></Trait>,
-    <Plein><circle cx="12" cy="12" r="5.200"/><path d="M12 2.200v2.400M12 19.400v2.400M2.200 12h2.400M19.400 12h2.400M5.100 5.100l1.700 1.700M17.200 17.200l1.700 1.700M5.100 18.900l1.700-1.700M17.200 6.800l1.700-1.700" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round"/></Plein>,
+    <Trait><path d="M4 10.600 12 4l8 6.600v7.600a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9.700 20.200v-4.700a1.500 1.500 0 0 1 1.500-1.500h1.600a1.500 1.500 0 0 1 1.500 1.500v4.700"/></Trait>,
+    <Plein><path fillRule="evenodd" d="M10.700 2.900a2.100 2.100 0 0 1 2.600 0l7 5.700a2.200 2.200 0 0 1 .8 1.700v8.100a2.700 2.700 0 0 1-2.700 2.700H5.600a2.700 2.700 0 0 1-2.700-2.700v-8.100c0-.7.3-1.300.8-1.700ZM9.600 21.100h4.800v-5.200a1.300 1.300 0 0 0-1.300-1.300h-2.200a1.300 1.300 0 0 0-1.300 1.300Z"/></Plein>,
   ],
   notifs: [
     <Trait><path d="M12 3a6 6 0 0 0-6 6c0 5-2.200 6.300-2.200 7.400 0 .5.4.9.9.9h14.600c.5 0 .9-.4.9-.9C20.200 15.300 18 14 18 9a6 6 0 0 0-6-6Z"/><path d="M9.800 20.400c.6.500 1.400.8 2.200.8s1.600-.3 2.200-.8"/></Trait>,
@@ -34,7 +34,7 @@ const ICONES = {
 
 export type EcranTel = "clients" | "jour" | "notifs" | "menu";
 const NOMS: [EcranTel, string][] = [
-  ["jour", "Ma journée"],
+  ["jour", "Accueil"],
   ["clients", "Clients"],
   ["notifs", "Notifs"],
   ["menu", "Menu"],

@@ -31,7 +31,7 @@ import { ymdOf } from "@/lib/rappel";
 import { lireTel, majTel, ouvrirFeuille, useTel, vibrer } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
-// « Ma journée » (Jonas, 30/12) : le ciel et trois nombres, puis des blocs tous de la même hauteur : une ligne, deux
+// La page « Accueil » (elle s'appelait « Ma journée »), 30/12 : le ciel et trois nombres, puis des blocs tous de la même hauteur : une ligne, deux
 // carrés, une ligne, deux carrés. Peu de choses à la fois (« trop d'informations d'un coup ») : le détail s'ouvre quand on le demande. Chaque bouton met le CRM à jour : « C'est fait » demande ce que le client a répondu (son étiquette
 // change), « Plus tard » pose un rappel dans sa fiche. La carte suivante arrive toute seule. Le calcul est dans
 // lib/maJournee.ts. Jonas voit en plus l'entreprise et ce qu'on peut améliorer dans l'appli ; les autres, un conseil tiré
@@ -397,7 +397,7 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   const date = aParis(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
 
   return (
-    <div className="tel-cadre jour" dir="ltr" data-ecran="Ma journée" ref={page}>
+    <div className="tel-cadre jour" dir="ltr" data-ecran="Accueil" ref={page}>
       <Ciel now={now} prenom={prenom} date={date} faits={faits} reste={taches.length + urgents.length} droite={<BoutonChercher email={email} />}>
         <div className="pastilles" data-jour-choix="">
           <button type="button" data-ligne-jour="appel" aria-pressed={type === "appel"} disabled={!aAppeler} onClick={() => choisir("appel")}>
