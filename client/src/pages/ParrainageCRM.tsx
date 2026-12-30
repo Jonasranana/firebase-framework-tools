@@ -5,6 +5,7 @@ import { LigneTel } from "@/components/appli/Morceaux";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { nomCourt } from "@/lib/etiquetteTel";
 import { ouvrirClient } from "@/lib/ficheClient";
+import { codeParrain, PRIME_PARRAIN } from "@/lib/parrainage";
 import { estInstalle } from "@/lib/motsWhatsApp";
 import { useEffect, useMemo, useState } from "react";
 import { useGarde } from "@/lib/garde";
@@ -25,8 +26,7 @@ import { getEspaceProApp } from "@/lib/espacePro";
 // changer sur le site. La prime est due quand le filleul est installé ; on coche
 // « payée » une fois versée (fields.primeParrain sur la fiche du filleul).
 // ─────────────────────────────────────────────────────────────────────────
-export const PRIME_PARRAIN = 100;
-const codeDe = (l: Lead) => String(l.fields?.codeParrain || `P${l.id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase()}`);
+const codeDe = codeParrain;
 // Même règle que le serveur : seulement un portable français.
 const portable = (tel: string) => /^(33|0033|0)?[67]\d{8}$/.test(String(tel ?? "").replace(/\D/g, ""));
 const dejaEnvoye = (l: Lead) => (l.notes ?? []).some((n) => /Parrainage proposé \(SMS envoyé/.test(n.text ?? ""));

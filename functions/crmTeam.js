@@ -327,3 +327,6 @@ module.exports = function buildCrmTeam({
 
   return { manageTeam, claimTeamAccess, postUpdate, releverReponsesBulles };
 };
+
+// Règle de Jonas du 5/12 : Mebarek n'appelle pas les leads frais (relanceLead.js).
+module.exports.PAS_LEADS_FRAIS = MENTIONS.filter((p) => p.name === "Mebarek").map((p) => p.email);

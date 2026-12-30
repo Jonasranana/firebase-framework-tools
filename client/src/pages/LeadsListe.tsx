@@ -51,12 +51,15 @@ function lireMode() {
 export default function LeadsListe({
   leads,
   groups,
+  groupKeyOf,
   onOpen,
   onStatus,
   onChat,
 }: {
   leads: Lead[];
   groups: LeadGroup[];
+  /** Les 6 groupes de Clients (lib/familles.ts). */
+  groupKeyOf?: (l: Lead) => string;
   onOpen: (id: string) => void;
   onStatus: (id: string, status: LeadStatus) => void;
   onChat: (id: string) => void;
@@ -86,19 +89,21 @@ export default function LeadsListe({
   const editLabels = useContext(StatusEditContext);
   const now = Date.now();
 
+  const groupeDe = (l: Lead) => (!groups.length ? undefined : groupKeyOf ? groups.find((g) => g.id === groupKeyOf(l)) : groupOf(l, groups));
+
   // Clients rangés par groupe, dans l'ordre des groupes de Pac Pac ; groupes vides cachés.
   const sections = useMemo(() => {
     if (!parGroupe) return [];
     const par = new Map<string, Lead[]>();
     for (const l of leads) {
-      const g = groups.length ? groupOf(l, groups) : undefined;
+      const g = groupeDe(l);
       const id = g?.id ?? "";
       if (!par.has(id)) par.set(id, []);
       par.get(id)!.push(l);
     }
     const ordre = [...groups.filter((g) => !g.archived), ...groups.filter((g) => g.archived)];
     return ordre.filter((g) => par.get(g.id)?.length).map((g) => ({ g, leads: par.get(g.id)! }));
-  }, [parGroupe, leads, groups]);
+  }, [parGroupe, leads, groups, groupKeyOf]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!leads.length) return <p className="text-center text-gray-400 text-sm py-10">Aucun client ne correspond aux filtres.</p>;
 
@@ -106,7 +111,7 @@ export default function LeadsListe({
 
   const ligne = (l: Lead) => {
     const couleur = couleurLigne(l, now);
-    const g = groups.length ? groupOf(l, groups) : undefined;
+    const g = groupeDe(l);
     const qui = personnes.find((p) => p.key === l.fields?.[ATTRIBUE_KEY])?.label ?? l.fields?.[ATTRIBUE_KEY] ?? "";
     const heure = l.fields?.[RAPPEL_HEURE_KEY] ?? "";
     const retard = !!l.rappelLe && rappelEnRetard(l.rappelLe, heure) && !isClosedStatus(l.status);

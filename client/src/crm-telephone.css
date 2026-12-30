@@ -150,6 +150,10 @@ button.tel-et { pointer-events: auto; } button.tel-et::after { content: ""; posi
 .tel-choixqui select { position: absolute; inset: -8px 0; width: 100%; height: auto; opacity: 0; color: #0b1b2e; }
 .tel-alerte { position: relative; margin: 14px 0 6px; padding: 16px 52px 14px 18px; border-radius: 22px; background: var(--t-rouge-fond); font-size: calc(15px * var(--g, 1)); line-height: 1.38; } .tel-alerte b { display: block; font-size: calc(16.5px * var(--g, 1)); font-weight: 640; letter-spacing: -.02em; color: var(--t-rouge); } .tel-alerte p { margin-top: 3px; }
 .tel-alerte div { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; } .tel-alerte div > * { min-height: 44px; display: inline-flex; align-items: center; font-weight: 620; color: var(--t-rouge); } .tel-alerte .fermer { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 44px; height: 44px; color: var(--t-gris); } p.tel-alerte { padding-right: 18px; color: var(--t-rouge); }
+/* « Tout voir » : une partie seulement de l'un des 6 groupes de Clients. */
+.tel-partie { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; margin: 10px -8px 10px; padding: 0 14px 0 16px; border-radius: 14px; background: var(--t-case); color: var(--t-bleu); font-size: calc(15.5px * var(--g, 1)); font-weight: 600; }
+.tel-partie > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tel-partie > svg { flex: none; }
+.tel-partie select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; color: #0b1b2e; }
 .tel-filtre { display: inline-flex; align-items: center; gap: 8px; height: 40px; margin: 8px 0 2px; padding: 0 14px 0 17px; border-radius: 20px; background: var(--t-case); font-size: calc(15px * var(--g, 1)); font-weight: 600; }
 .tel-suite { height: 60px; }
 
@@ -543,3 +547,9 @@ html.crm-grand .tel-gestes button { height: 92px; } html.crm-grand .tel-onglets.
 .tel-infos.detail { margin: 0; padding: 7px 16px; } .rge-ouvre { position: absolute; z-index: 1; inset: -10px -8px auto -4px; height: 44px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; color: var(--t-gris); } .rge-ouvre > svg { transition: transform .2s; } .rge-ouvre > .haut { transform: rotate(180deg); }
 html.crm-appli [data-vide] :is(ol, h2 + p) { display: none; }
 html.crm-appli main [data-parties] [data-etape-rge] ~ div:empty { display: none; }
+
+/* « Je m'en occupe » (Jonas, 30/12) : components/appli/JeMenOccupe.tsx ; « Installé par… » dans la fiche. */
+.tel-prendre, .tel-pris { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: calc(46px * var(--g, 1)); margin-top: 10px; border-radius: 23px; font-size: calc(15.5px * var(--g, 1)); font-weight: 640; letter-spacing: -.02em; }
+.tel-prendre { background: rgba(31, 75, 127, .1); color: var(--t-bleu); transition: transform .16s; } .tel-prendre:active { transform: scale(.98); }
+.tel-pris { min-height: calc(38px * var(--g, 1)); background: rgba(21, 136, 62, .12); color: #11703a; }
+.tel-urgent li > .tel-prendre, .tel-urgent li > .tel-pris { position: relative; grid-column: 1 / -1; margin: 0 0 6px; } p.tel-pris[data-installe] { margin: 0 0 12px; min-height: calc(44px * var(--g, 1)); }

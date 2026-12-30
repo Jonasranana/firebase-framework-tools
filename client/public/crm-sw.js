@@ -28,6 +28,8 @@ self.addEventListener("push", (event) => {
       badge: "/crm-badge-96.png",
       tag: d.tag || undefined,
       renotify: !!d.tag,
+      // Nouveau lead : « Je m'en occupe » sur la notification (Android et ordinateur ; l'iPhone ne montre pas de bouton).
+      ...(d.kind === "leads" && /[?&]lead=/.test(d.url || "") ? { actions: [{ action: "prendre", title: "Je m'en occupe" }] } : {}),
       data: { url: d.url || "/admin" },
     }),
   );
@@ -35,7 +37,9 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || "/admin", self.location.origin).href;
+  const lien = new URL((event.notification.data && event.notification.data.url) || "/admin", self.location.origin);
+  if (event.action === "prendre") lien.searchParams.set("prendre", "1");
+  const url = lien.href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) {

@@ -148,14 +148,23 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
   useEffect(() => () => window.clearTimeout(attend.current), []);
 
   const doigt = useRef(0);
+  const mesurer = useCallback(() => {
+    const b = bande.current;
+    if (!b) return;
+    places.current = Array.from(b.children as unknown as HTMLElement[], (e) => (grand ? e.offsetLeft - (b.children[0] as HTMLElement).offsetLeft : Math.max(0, e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2)));
+  }, [grand]);
+  // La petite flèche suit l'onglet ouvert et change la largeur des noms : on mesure de nouveau.
+  useLayoutEffect(() => {
+    mesurer();
+    suivre();
+  }, [i, mesurer, suivre]);
   const placer = useCallback(() => {
     const c = cadre.current;
-    const b = bande.current;
-    if (!c || !b) return;
-    places.current = Array.from(b.children as unknown as HTMLElement[], (e) => (grand ? e.offsetLeft - (b.children[0] as HTMLElement).offsetLeft : Math.max(0, e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2)));
+    if (!c) return;
+    mesurer();
     c.scrollLeft = actuel.current * c.clientWidth;
     suivre();
-  }, [suivre, grand]);
+  }, [mesurer, suivre]);
   // Au départ, quand la liste des onglets change ou quand le téléphone tourne : on reste sur le même onglet.
   useLayoutEffect(placer, [placer, cles]);
   useEffect(() => {

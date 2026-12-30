@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { nomCourt } from "@/lib/etiquetteTel";
+import { nomFamille } from "@/lib/familles";
 import { DEFAULT_LEAD_GROUPS, NEWS_VIEWERS, STATS_VIEWERS, type Lead, type LeadGroup } from "@/lib/crm";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -94,8 +95,8 @@ export const groupesPacPac = () => groupesDe("leads");
 export const ouEst = (l: Lead): { nom: string; couleur: string } => {
   const board = l.board || "leads";
   const gs = groupesDe(board);
-  const g = gs.find((x) => x.id === l.group) ?? (board === "leads" ? gs[0] : undefined);
-  if (board === "leads") return { nom: nomCourt(g?.title ?? ""), couleur: g?.color ?? "#94a3b8" };
+  if (board === "leads") return nomFamille(l, gs);
+  const g = gs.find((x) => x.id === l.group);
   let tableau = "";
   try {
     const c = JSON.parse(localStorage.getItem("crm-menu") ?? "null") as { folders?: { items?: { board?: string; title?: string }[] }[] } | null;
@@ -119,8 +120,7 @@ export function lieuxDe(l: Lead, email: string, groupes: LeadGroup[] = groupesPa
   const direction = STATS_VIEWERS.includes(mail);
   const out: Lieu[] = [];
   if ((l.board || "leads") === "leads") {
-    const g = groupes.find((x) => x.id === l.group) ?? groupes[0];
-    out.push({ label: `Pac Pac · ${g?.title ?? ""}`, page: "leads", recherche: l.name || l.phone });
+    out.push({ label: `Pac Pac · ${nomFamille(l, groupes, true).nom}`, page: "leads", recherche: l.name || l.phone });
   }
   if (direction && (String(l.fields.refPraimy ?? "").trim() || l.praimyClientId)) out.push({ label: "PRAIMY", page: "praimy", recherche: String(l.fields.refPraimy ?? "").trim() || l.name });
   if (direction && estBets(l)) out.push({ label: "BETS", page: "bets", recherche: l.name || l.phone });

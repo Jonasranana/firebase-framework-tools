@@ -1,6 +1,6 @@
 import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { AlarmClock, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronRight, FileCheck, FileText, Hand, MessagesSquare, PhoneMissed, Star, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
+import { AlarmClock, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronRight, FileCheck, FileText, Gift, Hand, MessagesSquare, PhoneMissed, Star, ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react";
 import { LogoGoogle } from "@/components/AvisGoogle";
 import { PlanningChantiers } from "@/pages/pagesAPart";
 import { WhatsAppPlein } from "@/components/appli/Morceaux";
@@ -10,6 +10,7 @@ import { ChoixAppel } from "@/components/AppelTel";
 import LienSuivi from "@/components/LienSuivi";
 import { etiquetteApres, heureDuRappel, noterMot, noterResultat, phraseMoment, poserEtiquette, poserGroupe, poserMoi, poserRappel, type Moment, type Resultat, type Retour } from "@/components/appli/actions";
 import { ListeGroupes } from "@/components/appli/Groupes";
+import { aFamilles, familleDe, famillesDe } from "@/lib/familles";
 import { telValide } from "@/components/NouveauLeadDialog";
 import { aParis, LEADS_BOARD_ID, LEAD_STATUSES, formatPhone, statusInfo, type Lead } from "@/lib/crm";
 import { ATTRIBUE_KEY, LEAD_COLUMNS, prenomAuto } from "@/lib/crmColumns";
@@ -254,6 +255,7 @@ const ICONES: Record<CleMot, [LucideIcon, string]> = {
   pose: [CalendarCheck, "#7c3aed"],
   visite: [CalendarCheck, "#0284c7"],
   appel: [AlarmClock, "#ea580c"],
+  parrainage: [Gift, "#c2410c"],
 };
 const LigneMot = ({ lead, email, mot, logo, onClick }: { lead: Lead; email: string; mot: Mot; /** Le logo WhatsApp au lieu de l'icône du message. */ logo?: boolean; onClick?: () => void }) => {
   const fermer = useFermerFeuille();
@@ -467,7 +469,7 @@ function Dossier({ lead, email, ou }: { lead: Lead; email: string; /** La partie
         <Choix nom="Revenus" valeur={revenus} options={[{ k: "", t: "À demander" }, ...REVENUS]} onSave={(v) => poser({ "fields.tranche": v })} />
         <h3 className="tel-section large" data-ou="Suivi">Suivi</h3>
         <Choix nom="Suivi par" valeur={f[ATTRIBUE_KEY] ?? ""} options={[{ k: "", t: "Personne" }, ...equipe().map((o) => ({ k: o.key, t: o.label }))]} onSave={(v) => poser({ [`fields.${ATTRIBUE_KEY}`]: v })} />
-        {groupes.length > 1 && <Choix nom="Groupe" valeur={(groupes.find((g) => g.id === lead.group) ?? groupes[0]).id} options={groupes.map((g) => ({ k: g.id, t: nomCourt(g.title) }))} onSave={(v) => void faire(changerGroupe(lead, groupes, v, email))} />}
+        {groupes.length > 1 && (aFamilles(lead.board) ? <Choix nom="Groupe" valeur={familleDe(lead, groupes)} options={famillesDe(groupes).map((g) => ({ k: g.id, t: nomCourt(g.title) }))} onSave={(v) => void poserGroupe(lead, v, email)} /> : <Choix nom="Groupe" valeur={(groupes.find((g) => g.id === lead.group) ?? groupes[0]).id} options={groupes.map((g) => ({ k: g.id, t: nomCourt(g.title) }))} onSave={(v) => void faire(changerGroupe(lead, groupes, v, email))} />)}
         {col && <Choix nom="Étape" valeur={f[col.key] ?? ""} options={[{ k: "", t: "Pas d'étape" }, ...etapeOptions(col).map((o) => ({ k: o.key, t: nomCourt(o.label) }))]} onSave={(v) => void faire(changerEtape(lead, col, v, email))} />}
       </div>
       {lead.createdAt && <p className="tel-aide">Arrivé le {new Date(lead.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" })}</p>}
@@ -494,8 +496,10 @@ function Ranger({ lead, email }: { lead: Lead; email: string }) {
   const { data } = useLeads();
   const board = lead.board || LEADS_BOARD_ID;
   const groupes = groupesDe(board);
-  const n = (id: string) => (data ?? []).filter((l) => !l.deletedAt && (l.board || LEADS_BOARD_ID) === board && l.group === id).length;
-  return <ListeGroupes groupes={groupes.map((g) => ({ id: g.id, titre: g.title, n: n(g.id) }))} actuel={(groupes.find((g) => g.id === lead.group) ?? groupes[0])?.id ?? ""} onChoisir={(id) => void poserGroupe(lead, id, email)} />;
+  const six = aFamilles(board);
+  const ou = (l: Lead) => (six ? familleDe(l, groupes) : l.group);
+  const n = (id: string) => (data ?? []).filter((l) => !l.deletedAt && (l.board || LEADS_BOARD_ID) === board && ou(l) === id).length;
+  return <ListeGroupes simple={six} groupes={(six ? famillesDe(groupes) : groupes).map((g) => ({ id: g.id, titre: g.title, n: n(g.id) }))} actuel={six ? ou(lead) : ((groupes.find((g) => g.id === lead.group) ?? groupes[0])?.id ?? "")} onChoisir={(id) => void poserGroupe(lead, id, email)} />;
 }
 
 const TITRES = { etiquette: "", rappel: "Quand rappeler", dossier: "Les infos de", chantier: "", documents: "Documents de", groupe: "Ranger", ecrire: "Écrire à", apres: "Alors, avec" };

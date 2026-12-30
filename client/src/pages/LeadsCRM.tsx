@@ -61,6 +61,7 @@ import { Popover as PopRelances, PopoverContent as PopRelancesContent, PopoverTr
 import { crmFirestore } from "@/lib/crmDb";
 import { getEspaceProApp } from "@/lib/espacePro";
 import { useLeads } from "@/lib/crmStore";
+import { casierDe, familleDe, familleDuGroupe, famillesDe, groupePourAjout, INSTALLES, nomFamille, rangerDans } from "@/lib/familles";
 import { ouvrirClient, useRechercheDemandee, useTableauAffiche } from "@/lib/ficheClient";
 import { LieuxClient } from "@/components/NomClient";
 import { RappelPicker } from "@/components/RappelCell";
@@ -239,6 +240,19 @@ export async function changerGroupe(lead: Lead, groups: LeadGroup[], groupId: st
   if (!to || from.id === to.id) return;
   const { m } = await fs();
   await patchLead(lead.id, email, { group: groupId, notes: m.arrayUnion(trace(`Groupe : ${from.title} → ${to.title}`, email)) });
+}
+
+/** Range le client dans l'un des 6 groupes de Clients (lib/familles.ts). */
+export async function changerFamille(lead: Lead, groups: LeadGroup[], famille: string, email: string) {
+  const r = rangerDans(lead, famille, groups);
+  if (!r) return;
+  const { m } = await fs();
+  await patchLead(lead.id, email, {
+    ...(r.group !== lead.group ? { group: r.group } : {}),
+    ...(r.status ? { status: r.status } : {}),
+    ...Object.fromEntries(Object.entries(r.fields).map(([k, v]) => [`fields.${k}`, v])),
+    notes: m.arrayUnion(trace(`Groupe : ${nomFamille(lead, groups).nom} → ${famillesDe(groups).find((g) => g.id === famille)?.title ?? famille}${r.status ? ` (${statusInfo(lead.status).label} → ${statusInfo(r.status).label})` : ""}`, email)),
+  });
 }
 
 // Une ou plusieurs cases. `__rappelFait` : le rappel est fait, il disparaît avec une trace.
@@ -1927,8 +1941,22 @@ export default function LeadsCRM({
   };
   const bulk = {
     setStatus: (ids: string[], status: string) => bulkWrite(ids, { status }, `Statut → ${statusInfo(status).label}`),
-    moveGroup: (ids: string[], groupId: string) =>
-      bulkWrite(ids, { group: groupId }, `Groupe → ${groups.find((g) => g.id === groupId)?.title ?? groupId}`),
+    moveGroup: async (ids: string[], groupId: string) => {
+      if (six) {
+        // Chaque fiche va dans le groupe d'origine qui lui correspond.
+        const lots = new Map<string, { ids: string[]; patch: Record<string, unknown> }>();
+        for (const l of (leads ?? []).filter((x) => ids.includes(x.id))) {
+          const r = rangerDans(l, groupId, groups);
+          if (!r) continue;
+          const patch = { group: r.group, ...(r.status ? { status: r.status } : {}), ...Object.fromEntries(Object.entries(r.fields).map(([k, v]) => [`fields.${k}`, v])) };
+          const cle = JSON.stringify(patch);
+          lots.set(cle, { patch, ids: [...(lots.get(cle)?.ids ?? []), l.id] });
+        }
+        for (const x of Array.from(lots.values())) await bulkWrite(x.ids, x.patch, `Groupe → ${familles.find((g) => g.id === groupId)?.title ?? groupId}`);
+        return;
+      }
+      return bulkWrite(ids, { group: groupId }, `Groupe → ${groups.find((g) => g.id === groupId)?.title ?? groupId}`);
+    },
     // Jamais de suppression directe : les fiches vont à la corbeille (30 jours).
     remove: (ids: string[]) => bulkWrite(ids, { deletedAt: new Date(), deletedBy: email }),
     exportCsv: (ids: string[]) => {
@@ -2001,10 +2029,33 @@ export default function LeadsCRM({
     }
   };
 
+  // Pac Pac en 6 groupes (lib/familles.ts) ; « tous les groupes » reste possible, choix gardé sur l'appareil.
+  const [detail, setDetailEtat] = useState(() => {
+    try {
+      return localStorage.getItem("crm-groupes-detail") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setSix = (v: boolean) => {
+    setDetailEtat(!v);
+    try {
+      localStorage.setItem("crm-groupes-detail", v ? "0" : "1");
+    } catch {
+      /* le choix vaut pour cette visite */
+    }
+  };
+  const peutSix = boardId === LEADS_BOARD_ID && !boardView && !vueFixe;
+  const six = peutSix && !detail && !grouping;
+  const familles = useMemo(() => famillesDe(groups), [groups]);
+  const familleDeLead = useCallback((l: Lead) => familleDe(l, groups), [groups]);
+  const casier = (l: Lead) => (six ? casierDe(l, groups) : groupOf(l, groups).id);
+
   const moveToGroup = async (id: string, groupId: string) => {
     const lead = leads?.find((l) => l.id === id);
     if (!lead) return;
     try {
+      if (six) return await changerFamille(lead, groups, groupId, email);
       await changerGroupe(lead, groups, groupId, email);
     } catch (e) {
       console.error(e);
@@ -2085,7 +2136,7 @@ export default function LeadsCRM({
     // Autres tableaux (ex. « 🤖 Appels robot ») : tout ouvert sauf « ❌ Pas bons ».
     if (DEMO) return groups.map((g) => g.id);
     if (boardId !== LEADS_BOARD_ID) return groups.filter((g) => !/pas_bons/.test(g.id)).map((g) => g.id);
-    return groups.filter((g) => g.id === "nouveaux" || mesGroupes.includes(g.id)).map((g) => g.id);
+    return groups.filter((g) => g.id === "nouveaux" || mesGroupes.includes(g.id)).map((g) => (six ? familleDuGroupe(g.id) : g.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupsReady]);
   // Bouton « Groupes » : groupes affichés dans le tableau (vide = tous), gardé sur l'appareil.
@@ -2108,20 +2159,23 @@ export default function LeadsCRM({
   };
   const choixGroupes = useMemo(() => {
     if (grouping) return null;
-    const ids = new Set(groupesChoisis.filter((id) => groups.some((g) => g.id === id && !g.archived)));
+    const ids = new Set(groupesChoisis.filter((id) => (six && id === INSTALLES) || groups.some((g) => g.id === id && !g.archived)));
     if (!ids.size) return null;
     for (const g of groups) if (g.archived) ids.add(g.id);
     return ids;
-  }, [groupesChoisis, groups, grouping]);
+  }, [groupesChoisis, groups, grouping, six]);
   const comptesGroupes = useMemo(() => {
     const c: Record<string, number> = {};
     for (const l of filtered) {
-      const id = groupOf(l, groups).id;
+      const id = casier(l);
       c[id] = (c[id] ?? 0) + 1;
     }
     return c;
-  }, [filtered, groups]);
-  const leadsTableau = useMemo(() => (choixGroupes ? filtered.filter((l) => choixGroupes.has(groupOf(l, groups).id)) : filtered), [filtered, choixGroupes, groups]);
+  }, [filtered, groups, six]); // eslint-disable-line react-hooks/exhaustive-deps
+  const leadsTableau = useMemo(() => (choixGroupes ? filtered.filter((l) => choixGroupes.has(casier(l))) : filtered), [filtered, choixGroupes, groups, six]); // eslint-disable-line react-hooks/exhaustive-deps
+  const famillesTableau = choixGroupes ? familles.filter((f) => Array.from(choixGroupes).some((id) => familleDuGroupe(id) === f.id)) : familles;
+  // Le menu « Groupes » : les groupes d'origine, rangés dans l'ordre des 6, avec « Installés ».
+  const groupesMenu = six ? familles.flatMap((f) => (f.id === INSTALLES ? [f] : groups.filter((g) => familleDuGroupe(g.id) === f.id))) : groups;
   const groupesTableau = choixGroupes ? groups.filter((g) => choixGroupes.has(g.id)) : groups;
   // Modification des groupes (renommer, déplacer, ajouter…) faite sur la liste réduite : remise dans la liste complète.
   const saveGroupesTableau = (part: LeadGroup[]) => {
@@ -2157,7 +2211,8 @@ export default function LeadsCRM({
     }
   };
 
-  const createFromTable = async (groupId: string, name: string) => {
+  const createFromTable = async (ou: string, name: string) => {
+    const groupId = six ? groupePourAjout(ou, groups) : ou;
     try {
       const { m, db } = await fs();
       await m.addDoc(m.collection(db, CRM_LEADS_COLLECTION), {
@@ -2376,7 +2431,7 @@ export default function LeadsCRM({
         <GroupByMenu value={groupBy} onChange={setGroupBy} />
         {/* Groupes : dans ce menu (la ligne « Groupe » du haut est retirée le 14/12). */}
         {(view === "tableau" || view === "liste") && !grouping && (
-          <GroupesMenu groups={groups} counts={comptesGroupes} choisis={groupesChoisis} onChange={setGroupesChoisis} mesGroupes={mesGroupes} />
+          <GroupesMenu six={six} onSix={peutSix ? setSix : undefined} groups={groupesMenu} counts={comptesGroupes} choisis={groupesChoisis} onChange={setGroupesChoisis} mesGroupes={mesGroupes} />
         )}
         {/* « Exporter en Excel » est dans « … » (plus de bouton en double). */}
         <MoreMenu onExport={exportCsv} count={filtered.length} zoom={zoom} onZoom={changeZoom} />
@@ -2463,9 +2518,10 @@ export default function LeadsCRM({
           showTotals={TOTALS_VIEWERS.includes(email.toLowerCase())}
           ouverts={groupesOuvertsLeger}
           leads={leadsTableau}
-          groups={grouping ? grouping.groups : groupesTableau}
-          groupKeyOf={grouping?.keyOf}
-          readOnlyGroups={!!grouping}
+          groups={grouping ? grouping.groups : six ? famillesTableau : groupesTableau}
+          groupKeyOf={grouping?.keyOf ?? (six ? familleDeLead : undefined)}
+          readOnlyGroups={!!grouping || six}
+          rangeable={six}
           columnsVersion={columnsVersion}
           columnMenu={(c) => (
             <ColumnMenu
@@ -2513,7 +2569,7 @@ export default function LeadsCRM({
           onStatus={moveLead}
           onPatch={patchFromTable}
           onCreate={createFromTable}
-          onAddManual={(g) => setAjoutDans(g)}
+          onAddManual={(g) => setAjoutDans(six ? groupePourAjout(g, groups) : g)}
         />
         </div>
         </StatusEditContext.Provider>
@@ -2557,7 +2613,8 @@ export default function LeadsCRM({
         <StatusEditContext.Provider value={editLabels}>
         <LeadsListe
           leads={leadsTableau}
-          groups={groups}
+          groups={six ? familles : groups}
+          groupKeyOf={six ? familleDeLead : undefined}
           onOpen={(id) => {
             ouvrirClient(id);
           }}

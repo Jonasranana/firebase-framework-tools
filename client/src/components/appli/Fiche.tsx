@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Headphones, House, Phone, UserRound, Wallet, Wrench } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, FolderOpen, Headphones, House, Phone, UserRound, Wallet, Wrench } from "lucide-react";
 import Assistant from "@/components/Assistant";
 import AvisGoogle from "@/components/AvisGoogle";
 import FeuilleBas from "@/components/FeuilleBas";
@@ -16,7 +16,9 @@ import { groupesDe, ouvrirClient, type DemandeClient } from "@/lib/ficheClient";
 import { ETAPES_CLIENT, avancementDe, type Avancement } from "@/lib/avancement";
 import { attribueA, quandAppeler } from "@/lib/fileAppel";
 import { noterMot } from "@/components/appli/actions";
-import { aWhatsApp, lienMot, motsPour } from "@/lib/motsWhatsApp";
+import JeMenOccupe from "@/components/appli/JeMenOccupe";
+import { aFamilles, nomFamille } from "@/lib/familles";
+import { aWhatsApp, estInstalle, installePar, lienMot, motsPour } from "@/lib/motsWhatsApp";
 import { noteLead, reponsesFacebook } from "@/lib/noteLead";
 import { useSortie } from "@/lib/sortie";
 import { ouvrirFeuille, useRetour, vibrer } from "@/lib/telephone";
@@ -258,7 +260,13 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                   <LogoDocuments />
                 </Geste>
               </div>
+              <JeMenOccupe lead={lead} email={email} />
             </div>
+            {estInstalle(lead) && (
+              <p className="tel-pris" data-installe="">
+                <CircleCheck size={18} strokeWidth={2.3} /> Installé{installePar(lead) && ` par ${installePar(lead)}`}
+              </p>
+            )}
             {avance && <Parcours lead={lead} email={email} avance={avance} />}
             {lead.rappelLe && (
               <button type="button" data-rappel="" onClick={() => ouvrirFeuille("rappel", lead.id)} className={`tel-carte ${a.quand === "retard" || pasAvant(lead) ? "retard" : ""}`}>
@@ -296,7 +304,7 @@ export default function FicheTel({ lead, email, commentaires, demande, onFermer 
                     <FolderOpen size={21} strokeWidth={2.1} />
                     <span>
                       Groupe
-                      <small>{nomCourt(groupe.title)}</small>
+                      <small>{aFamilles(lead.board) ? nomFamille(lead, groupes, true).nom : nomCourt(groupe.title)}</small>
                     </span>
                     <ChevronRight size={19} strokeWidth={2.2} />
                   </button>

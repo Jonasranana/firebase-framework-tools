@@ -17,16 +17,16 @@ const partieDe = (g: GroupeTel) => {
   return DE_COTE.test(t) ? 2 : DOSSIERS.test(t) ? 1 : 0;
 };
 
-export function ListeGroupes({ groupes, actuel, onChoisir }: { groupes: GroupeTel[]; actuel: string; onChoisir: (id: string) => void }) {
+export function ListeGroupes({ groupes, actuel, onChoisir, simple }: { /** Les 6 groupes de Clients : une seule liste, sans parties. */ simple?: boolean; groupes: GroupeTel[]; actuel: string; onChoisir: (id: string) => void }) {
   const fermer = useFermerFeuille();
   return (
     <>
-      {PARTIES.map((p, i) => {
-        const l = groupes.filter((g) => partieDe(g) === i);
+      {(simple ? ["Groupes"] : PARTIES).map((p, i) => {
+        const l = simple ? groupes : groupes.filter((g) => partieDe(g) === i);
         return (
           l.length > 0 && (
             <section key={p} className="tel-groupes" data-partie={p}>
-              <h3 className="tel-section">{p}</h3>
+              {!simple && <h3 className="tel-section">{p}</h3>}
               {l.map((g) => (
                 <button key={g.id} type="button" data-groupe={g.id} aria-current={g.id === actuel ? "true" : undefined} onClick={() => (fermer(), onChoisir(g.id))} className="tel-rang">
                   <span>{nomCourt(g.titre)}</span>
@@ -59,7 +59,7 @@ export default function ChoisirGroupe({ onFermer, personnes, ...liste }: { /** P
   return (
     <FeuilleBas titre="Choisir un groupe" haute onFermer={onFermer}>
       {personnes && <ClientsDe />}
-      <ListeGroupes {...liste} />
+      <ListeGroupes simple={personnes} {...liste} />
     </FeuilleBas>
   );
 }

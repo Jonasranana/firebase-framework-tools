@@ -1424,6 +1424,7 @@ export default function LeadsTable({
   onDuplicateLeads,
   groupKeyOf,
   readOnlyGroups,
+  rangeable,
   columnMenu,
   onAddColumn,
   columnsVersion,
@@ -1464,6 +1465,8 @@ export default function LeadsTable({
   // Groupement automatique par une colonne (sinon : groupes personnalisés).
   groupKeyOf?: (l: Lead) => string;
   readOnlyGroups?: boolean;
+  /** Groupes fixes (les 6 de Clients), mais on peut y glisser et y ajouter un client. */
+  rangeable?: boolean;
   leads: Lead[];
   groups: LeadGroup[];
   onGroupsChange: (groups: LeadGroup[]) => void;
@@ -1915,7 +1918,7 @@ export default function LeadsTable({
                 </button>
                 {onAddManual && !isCollapsed && (
                   <button
-                    onClick={() => onAddManual(readOnlyGroups ? "" : st.id)}
+                    onClick={() => onAddManual(readOnlyGroups && !rangeable ? "" : st.id)}
                     title="Ajouter un client dans ce groupe"
                     className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-semibold text-gray-500 hover:bg-[#edf2f8] hover:text-[#1f4b7f]"
                   >
@@ -1934,7 +1937,7 @@ export default function LeadsTable({
                   onCollapseAll={() => setCollapsed(Object.fromEntries(groups.map((g) => [g.id, true])))}
                   onExpandAll={() => setCollapsed({})}
                   onAddLead={() => {
-                    if (onAddManual) return onAddManual(readOnlyGroups ? "" : st.id);
+                    if (onAddManual) return onAddManual(readOnlyGroups && !rangeable ? "" : st.id);
                     setCollapsed((c) => ({ ...c, [st.id]: false }));
                     setFocusAdd(null);
                     setTimeout(() => setFocusAdd(st.id), 50);
@@ -2110,7 +2113,7 @@ export default function LeadsTable({
                       color={st.color}
                       selected={sel.has(l.id)}
                       selectable={!!bulk}
-                      draggable={!readOnlyGroups}
+                      draggable={!readOnlyGroups || !!rangeable}
                       colA={colRange[0]}
                       colB={colRange[1]}
                       onToggle={toggleSel}
@@ -2146,12 +2149,12 @@ export default function LeadsTable({
                   {/* Tableau groupé par une colonne : les « groupes » affichés ne sont pas de vrais
                       groupes, le lead ajouté part dans le premier groupe (« Nouveaux leads »). */}
                   {onAddManual ? (
-                    <AjoutManuel color={st.color} onClick={() => onAddManual(readOnlyGroups ? "" : st.id)} />
+                    <AjoutManuel color={st.color} onClick={() => onAddManual(readOnlyGroups && !rangeable ? "" : st.id)} />
                   ) : (
                     <AddRow
                       color={st.color}
                       focus={focusAdd === st.id}
-                      onAdd={(name) => onCreate(readOnlyGroups ? "" : st.id, name)}
+                      onAdd={(name) => onCreate(readOnlyGroups && !rangeable ? "" : st.id, name)}
                       nameWidth={isMobile && cols[0] ? mobileNameW(cols[0]) : (cols[0]?.width ?? 300)}
                     />
                   )}

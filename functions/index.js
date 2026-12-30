@@ -3348,6 +3348,8 @@ Object.assign(
 // ── NRP des nouveaux leads : 2 semaines en haut, puis groupe « NRP » (chaque matin à 8 h 40) : voir functions/nrpDescendre.js ──
 Object.assign(exports, require("./nrpDescendre")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onSchedule: require("firebase-functions/v2/scheduler").onSchedule }));
 
+// ── Nouveau lead que personne n'a pris : 2e notification au bout de 10 minutes : voir functions/relanceLead.js ──
+Object.assign(exports, require("./relanceLead")({ db, logger, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, sendPush: crmPush.sendPush, pasPour: require("./crmTeam").PAS_LEADS_FRAIS }));
 // ── Étiquette oubliée : commentaire et notification à 18 h 30 pour un client encore en « Nouveau lead » : voir functions/etiquetteOubliee.js ──
 Object.assign(exports, require("./etiquetteOubliee")({ db, logger, FieldValue: require("firebase-admin/firestore").FieldValue, onSchedule: require("firebase-functions/v2/scheduler").onSchedule, sendPush: crmPush.sendPush }));
 

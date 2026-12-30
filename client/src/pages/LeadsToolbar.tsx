@@ -399,12 +399,17 @@ export function GroupesMenu({
   choisis,
   onChange,
   mesGroupes,
+  six,
+  onSix,
 }: {
   groups: LeadGroup[];
   counts: Record<string, number>;
   choisis: string[];
   onChange: (ids: string[]) => void;
   mesGroupes: string[];
+  /** Pac Pac affiché en 6 groupes ; le bouton du bas montre tous les groupes, pour les renommer ou les déplacer. */
+  six?: boolean;
+  onSix?: (v: boolean) => void;
 }) {
   const vis = groups.filter((g) => !g.archived);
   const actifs = choisis.filter((id) => vis.some((g) => g.id === id));
@@ -459,6 +464,11 @@ export function GroupesMenu({
             </div>
           ))}
         </div>
+        {onSix && (
+          <button onClick={() => onSix(!six)} className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs font-bold text-[#1f4b7f] hover:bg-[#edf2f8]">
+            {six ? "Voir le tableau avec tous les groupes" : "Revenir aux 6 groupes"}
+          </button>
+        )}
         <p className="px-1.5 pt-2 text-[11px] text-gray-400">Le choix reste sur cet appareil. Les fiches des groupes cachés ne sont pas touchées.</p>
       </PopoverContent>
     </Popover>

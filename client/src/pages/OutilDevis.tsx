@@ -148,8 +148,11 @@ function useLeadFromUrl() {
     sessionStorage.setItem("crm-open-lead", id);
     // &bulle=1 (mail ou notification d'un message) : ouvre la bulle de la fiche.
     if (u.searchParams.has("bulle")) sessionStorage.setItem("crm-open-bulle", "1");
+    // &prendre=1 (« Je m'en occupe » d'une notification).
+    if (u.searchParams.has("prendre")) sessionStorage.setItem("crm-prendre", id);
     u.searchParams.delete("lead");
     u.searchParams.delete("bulle");
+    u.searchParams.delete("prendre");
     window.history.replaceState(null, "", `${u.pathname}${u.search}#leads`);
   } catch {
     /* non essentiel */

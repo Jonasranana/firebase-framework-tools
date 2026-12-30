@@ -12,7 +12,14 @@
 // ─────────────────────────────────────────────────────────────────────────
 const PRIME = 100;
 const SITE = "https://ip5energie.fr/pac";
-const codeDe = (id, fields) => String(fields?.codeParrain || `P${String(id).replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase()}`);
+// Même règle que client/src/lib/parrainage.ts : « led_… » ou « fb_… » ont tous le même début, leur code vient de tout l'identifiant.
+const court = (id) => {
+  if (!id.includes("_")) return id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase();
+  let h = 5381;
+  for (const c of id) h = (h * 33 + c.charCodeAt(0)) >>> 0;
+  return h.toString(36).toUpperCase().padStart(7, "0");
+};
+const codeDe = (id, fields) => String(fields?.codeParrain || `P${court(String(id))}`);
 const lienDe = (code) => `${SITE}?utm_source=parrainage&utm_campaign=${encodeURIComponent(code)}`;
 
 // Alphabet SMS de base (GSM 7 bits), pour ce dont on a besoin en français.

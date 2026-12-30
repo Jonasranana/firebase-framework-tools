@@ -6,6 +6,7 @@ import MaJournee from "@/components/appli/MaJournee";
 import Planning from "@/components/appli/Planning";
 import { LigneClient, ListeTel, Rien } from "@/components/appli/Morceaux";
 import ChoisirGroupe from "@/components/appli/Groupes";
+import { casierDe, casiersDe, familleDe, familleDuGroupe, famillesDe } from "@/lib/familles";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import { raisonARanger } from "@/lib/aRanger";
 import { ATTRIBUE_KEY } from "@/lib/crmColumns";
@@ -146,9 +147,21 @@ export default function MobileLeads(props: Props) {
 }
 
 
-const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf, all, query, trouves, onQuery, alerte, moi, now, aRanger }: Props & { moi: string; now: number; aRanger: { l: Lead; r: string }[] }) {
+const Clients = memo(function Clients({ email, pacpac, titre, groups: tousGroupes, groupIdOf: casierSimple, all, query, trouves, onQuery, alerte, moi, now, aRanger }: Props & { moi: string; now: number; aRanger: { l: Lead; r: string }[] }) {
   const groupe = useTel((e) => e.groupe);
   const clientsDe = useTel((e) => e.clientsDe);
+
+  // Clients : les 6 groupes (lib/familles.ts). Dans « Dossiers en cours », « À appeler » et « NRP », on peut n'en voir qu'une
+  // partie (les anciens clients LED, les contacts…). Les autres tableaux gardent leurs groupes.
+  const groups = useMemo(() => (pacpac ? famillesDe(tousGroupes) : tousGroupes), [pacpac, tousGroupes]);
+  const groupIdOf = (l: Lead) => (pacpac ? familleDe(l, tousGroupes) : casierSimple(l));
+  const pourMebarek = /^meba/i.test(moi) && tousGroupes.some((g) => g.id === "mebarek");
+  const [partie, setPartie] = useState<Record<string, string>>((): Record<string, string> => (pacpac && pourMebarek ? { f_appeler: "mebarek" } : {}));
+  const comptes = useMemo(() => {
+    const m = new Map<string, number>();
+    if (pacpac) for (const l of all) if (!clientsDe || l.fields[ATTRIBUE_KEY] === clientsDe) m.set(casierDe(l, tousGroupes), (m.get(casierDe(l, tousGroupes)) ?? 0) + 1);
+    return m;
+  }, [pacpac, all, tousGroupes, clientsDe]);
 
   // Un onglet par groupe, les plus récents d'abord. Un groupe vidé pendant qu'on le lit reste affiché.
   const parGroupe = useMemo(() => {
@@ -156,15 +169,15 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
     for (const l of all) {
       if (clientsDe && l.fields[ATTRIBUE_KEY] !== clientsDe) continue;
       const g = groupIdOf(l);
+      if (partie[g] && casierDe(l, tousGroupes) !== partie[g]) continue;
       m.set(g, [...(m.get(g) ?? []), l]);
     }
     m.forEach((l) => l.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     return m;
-  }, [all, groups, clientsDe]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [all, groups, clientsDe, partie]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mebarek n'appelle pas les nouveaux leads (règle de Jonas du 5/12) : son appli s'ouvre sur ses clients à lui.
-  const pourMebarek = /^meba/i.test(moi) && groups.some((g) => g.id === "mebarek");
-  const accueil = !pacpac ? "" : pourMebarek ? "mebarek" : "nouveaux";
+  const accueil = !pacpac ? "" : pourMebarek ? "f_appeler" : "nouveaux";
 
   const premier = groups.find((g) => parGroupe.get(g.id)?.length)?.id ?? groups[0]?.id ?? "";
   const [page, setPage] = useState(accueil);
@@ -172,7 +185,8 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
   // Groupe demandé par la recherche ou le planning ; « * » : le premier onglet.
   useEffect(() => {
     if (!groupe || !pacpac) return;
-    const g = groupe === "*" ? accueil : groupe;
+    const g = groupe === "*" ? accueil : familleDuGroupe(groupe);
+    if (g !== groupe && groupe !== "*") setPartie((x) => ({ ...x, [g]: groupe }));
     setPage(g);
     // Demandé par un bouton : on arrive au début du groupe, pas là où on s'était arrêté.
     setLu(null);
@@ -189,7 +203,27 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
       Clients de {equipe().find((p) => p.key === clientsDe)?.label ?? clientsDe} <X size={16} strokeWidth={2.4} />
     </button>
   );
-  const visibles = groups.filter((g) => (parGroupe.get(g.id)?.length ?? 0) > 0 || g.id === pageVue || g.id === accueil);
+  const choixPartie = (g: Groupe) => {
+    const l = casiersDe(g.id, tousGroupes).filter((x) => comptes.get(x.id));
+    if (!pacpac || l.length < 2) return null;
+    const v = partie[g.id] ?? "";
+    const total = l.reduce((s, x) => s + (comptes.get(x.id) ?? 0), 0);
+    return (
+      <label className="tel-partie" data-partie-de={g.id}>
+        <span>{v ? nomCourt(l.find((x) => x.id === v)?.title ?? "") : "Tout voir"}</span>
+        <ChevronDown size={18} strokeWidth={2.3} />
+        <select value={v} aria-label={`Que voir dans ${nomCourt(g.title)} ?`} onChange={(e) => (setLu(null), setPartie((x) => ({ ...x, [g.id]: e.target.value })))}>
+          <option value="">Tout voir ({total})</option>
+          {l.map((x) => (
+            <option key={x.id} value={x.id}>
+              {nomCourt(x.title)} ({comptes.get(x.id)})
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  };
+  const visibles = groups.filter((g) => (parGroupe.get(g.id)?.length ?? 0) > 0 || g.id === pageVue || g.id === accueil || !!partie[g.id]);
   const suite = [...visibles.filter((g) => g.id === accueil), ...visibles.filter((g) => g.id !== accueil && !estTest(g)), ...visibles.filter(estTest)];
   const ligneClient = (x: Lead) => {
     return <LigneClient key={x.id} l={x} minute={x.rappelLe || x.status === "nouveau_lead" ? now : 0} />;
@@ -231,6 +265,7 @@ const Clients = memo(function Clients({ email, pacpac, titre, groups, groupIdOf,
         <>
           {de.id === accueil && alerte}
           {filtre}
+          {choixPartie(de)}
           {!parGroupe.get(de.id)?.length && <Rien court>{de.id === "nouveaux" ? "Aucun nouveau lead." : "Aucun client dans ce groupe."}</Rien>}
           <ListeTel key={de.id} depart={vue?.n} liste={l} ligne={ligne(de.id)} />
         </>

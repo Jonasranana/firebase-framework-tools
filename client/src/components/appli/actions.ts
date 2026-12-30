@@ -3,6 +3,7 @@ import { crmFirestore } from "@/lib/crmDb";
 import { markRappelsVus } from "@/lib/crmNotifs";
 import { estEngage, rappelDu } from "@/lib/fileAppel";
 import { groupesDe } from "@/lib/ficheClient";
+import { aFamilles, famillesDe, nomFamille, rangerDans } from "@/lib/familles";
 import { nomCourt, nomEtiquette } from "@/lib/etiquetteTel";
 import type { Mot } from "@/lib/motsWhatsApp";
 import { RAPPEL_HEURE_KEY, ymdOf } from "@/lib/rappel";
@@ -15,11 +16,11 @@ import { newId, patchLead, rappelNote } from "@/pages/LeadsCRM";
 // ─────────────────────────────────────────────────────────────────────────
 export type Moment = { d: string; h: string };
 /** De quoi revenir en arrière : la fiche d'avant, et les lignes ajoutées à la discussion. */
-export type Retour = { avant: Lead; notes: LeadNote[] };
+export type Retour = { avant: Lead; notes: LeadNote[]; /** Autres cases changées, à remettre si on annule. */ cases?: string[] };
 
 export const heureDuRappel = (l: Lead) => l.fields[RAPPEL_HEURE_KEY] ?? "";
 
-async function enregistrer(l: Lead, c: { status?: string; group?: string; rappel?: Moment; note?: string }, email: string, suite?: Retour): Promise<Retour> {
+async function enregistrer(l: Lead, c: { status?: string; group?: string; /** Le nom à écrire quand on range dans l'un des 6 groupes. */ range?: { de: string; vers: string; fields: Record<string, string> }; rappel?: Moment; note?: string }, email: string, suite?: Retour): Promise<Retour> {
   const { m } = await crmFirestore();
   const patch: Record<string, unknown> = {};
   const notes: LeadNote[] = [];
@@ -29,7 +30,11 @@ async function enregistrer(l: Lead, c: { status?: string; group?: string; rappel
     patch.status = c.status;
     ligne(`${statusInfo(l.status).label} → ${statusInfo(c.status).label}`);
   }
-  if (c.group) {
+  if (c.group && c.range) {
+    if (c.group !== l.group) patch.group = c.group;
+    for (const [k, v] of Object.entries(c.range.fields)) patch[`fields.${k}`] = v;
+    ligne(`Groupe : ${c.range.de} → ${c.range.vers}`);
+  } else if (c.group) {
     const g = groupesDe(l.board || "leads");
     const titre = (id: string) => (g.find((x) => x.id === id) ?? g[0])?.title ?? id;
     patch.group = c.group;
@@ -42,16 +47,17 @@ async function enregistrer(l: Lead, c: { status?: string; group?: string; rappel
     if (c.rappel.d || !(c.status || c.note)) notes.push(rappelNote(c.rappel.d, c.rappel.h, email));
   }
   if (notes.length || Object.keys(patch).length) await patchLead(l.id, email, notes.length ? { ...patch, notes: m.arrayUnion(...notes) } : patch);
-  return { avant: suite?.avant ?? l, notes: [...(suite?.notes ?? []), ...notes] };
+  return { avant: suite?.avant ?? l, notes: [...(suite?.notes ?? []), ...notes], ...(c.range ? { cases: Object.keys(c.range.fields) } : {}) };
 }
 
-async function remettre({ avant, notes }: Retour, email: string) {
+async function remettre({ avant, notes, cases }: Retour, email: string) {
   const { m, db } = await crmFirestore();
   const ref = m.doc(db, CRM_LEADS_COLLECTION, avant.id);
   const signe = { updatedAt: m.serverTimestamp(), updatedBy: email };
   await m.updateDoc(ref, {
     status: avant.status,
     group: avant.group,
+    ...Object.fromEntries((cases ?? []).map((k) => [`fields.${k}`, avant.fields[k] ?? ""])),
     rappelLe: avant.rappelLe,
     [`fields.${RAPPEL_HEURE_KEY}`]: heureDuRappel(avant),
     statusChangedAt: avant.statusChangedAt ? m.Timestamp.fromDate(new Date(avant.statusChangedAt)) : m.deleteField(),
@@ -86,6 +92,20 @@ export async function poserEtiquette(l: Lead, status: string, email: string) {
 
 /** Range le client dans un autre groupe. L'étiquette ne change pas. */
 export async function poserGroupe(l: Lead, group: string, email: string) {
+  const tous = groupesDe(l.board || "leads");
+  // Clients : l'un des 6 groupes. Les autres tableaux gardent leurs groupes à eux.
+  if (aFamilles(l.board)) {
+    const r = rangerDans(l, group, tous);
+    if (!r) return;
+    vibrer();
+    try {
+      const vers = nomCourt(famillesDe(tous).find((g) => g.id === group)?.title ?? "");
+      direAnnulable(`Rangé dans ${vers}`, await enregistrer(l, { group: r.group || group, status: r.status, range: { de: nomFamille(l, tous).nom, vers, fields: r.fields } }, email), email);
+    } catch {
+      rate();
+    }
+    return;
+  }
   if (group === l.group) return;
   vibrer();
   try {

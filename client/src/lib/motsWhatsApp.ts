@@ -3,6 +3,7 @@ import { aParis, statusInfo, whatsappHref, type Lead } from "@/lib/crm";
 import { REQUIRED_LEAD_DOCS } from "@/lib/crmDocs";
 import { prenomAuto } from "@/lib/crmColumns";
 import { estFrais, quandAppeler } from "@/lib/fileAppel";
+import { lienParrain, parrainagePropose, PRIME_PARRAIN } from "@/lib/parrainage";
 import { ymdOf } from "@/lib/rappel";
 import { datePoseOf, dateVtOf } from "@/lib/suiviPraimy";
 
@@ -16,7 +17,7 @@ import { datePoseOf, dateVtOf } from "@/lib/suiviPraimy";
 export const LIEN_AVIS = "https://g.page/r/CQreEU8HGP2XEBM/review";
 /** La brochure en 2 pages (client/public/brochure) : sa photo s'affiche dans la conversation WhatsApp. */
 export const BROCHURE = "https://ip5energie.fr/brochure";
-export type CleMot = "bienvenue" | "avis" | "injoignable" | "documents" | "proposition" | "pose" | "visite" | "appel";
+export type CleMot = "bienvenue" | "avis" | "injoignable" | "documents" | "proposition" | "pose" | "visite" | "appel" | "parrainage";
 export type Mot = { k: CleMot; titre: string; aide: string; texte: string; trace: string };
 
 const sans = (s: string) =>
@@ -27,9 +28,11 @@ const sans = (s: string) =>
 const etiquette = (l: Lead) => sans(String(statusInfo(l.status).label ?? ""));
 
 /** Chantier posé. « Installation prévue » n'en est pas un. */
-export const estInstalle = (l: Lead) => l.fields.pipeline === "Installé" || /^install[ée](?!r)/i.test(String(statusInfo(l.status).label ?? "").trim());
+export const estInstalle = (l: Lead) => l.fields.pipeline === "Installé" || String(l.fields.suiviPraimy ?? "").split(",").includes("installe") || /^install[ée](?!r)/i.test(String(statusInfo(l.status).label ?? "").trim());
 /** WhatsApp ne marche qu'avec un portable (06, 07, ou un numéro étranger). */
 export const aWhatsApp = (tel: string) => /^(?!33[1-589])\d{8,15}$/.test(whatsappHref(tel).replace("https://wa.me/", ""));
+/** Qui a installé, pour la fiche : « BETS », « PRAIMY », ou vide. L'étiquette (« Signé en octobre ») ne change pas : elle décide des aides. */
+export const installePar = (l: Lead) => (!estInstalle(l) ? "" : l.fields.poseur === "BETS" || l.fields.pipeline === "BETSALEL" || /bets/.test(l.status) ? "BETS" : l.fields.poseur === "PRAIMY" || l.fields.refPraimy ? "PRAIMY" : "");
 const dejaClient = (l: Lead) => isSigne(l) || estInstalle(l) || /^(led_anciens|test)$/.test(l.group);
 /** Grand bouton « Demander un avis Google » de la fiche : client signé, posé, ancien client LED, ou client de test.
  *  Le menu WhatsApp, lui, le propose pour tous (demande de Jonas du 28/12). */
@@ -138,6 +141,15 @@ export function motsPour(l: Lead): Mot[] {
   );
   const proposition = mot("proposition", "Relancer la proposition", "Avez-vous pu la regarder ?", "Avez-vous pu regarder notre proposition pour votre pompe à chaleur ?\n\nNous sommes disponibles si vous avez la moindre question.\n\nÀ bientôt,");
 
+  // Remerciement et lien personnel (demande de Jonas du 30/12) : son image s'affiche dans la conversation.
+  const parrainage: Mot = {
+    k: "parrainage",
+    titre: "Remercier et parrainer",
+    aide: parrainagePropose(l) ? `Déjà proposé le ${new Date(parrainagePropose(l)).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : `${PRIME_PARRAIN} € si un proche installe sa pompe à chaleur`,
+    texte: `${b},\n\nMerci pour votre confiance ! 🙏\n\nUn proche aimerait une pompe à chaleur ? Envoyez-lui votre lien personnel 👇\n${lienParrain(l)}\n\nS'il installe sa pompe à chaleur avec nous, *nous vous offrons ${PRIME_PARRAIN} €* 🎁\n\nÀ bientôt,\n${EQUIPE}`,
+    trace: "🎁 Parrainage proposé (WhatsApp)",
+  };
+
   // Un rendez-vous daté à venir : le confirmer est toujours le plus utile.
   const dates: Mot[] = [];
   if (pose >= auj && pose) dates.push(mot("pose", "Confirmer la pose", `${jour(pose)}${heure(l.fields.heurePose ?? "")}`, `Nous vous confirmons la pose de votre pompe à chaleur ${jour(pose)}${heure(l.fields.heurePose ?? "")}.\n\nÀ bientôt,`));
@@ -146,7 +158,7 @@ export function motsPour(l: Lead): Mot[] {
 
   const premier = estInstalle(l) || led ? avis : /nrp|pas de reponse|sans reponse/.test(t) ? injoignable : /propal|proposition|devis/.test(t) ? proposition : /attente|docs?\b|papiers|manque/.test(t) ? documents : null;
   // Un ancien client LED intéressé par une pompe à chaleur : ses papiers se demandent comme aux autres.
-  const reste = led ? (/^(?!.*pas ).*interess/.test(t) ? [documents, avis, injoignable] : [avis, injoignable]) : isSigne(l) || estInstalle(l) ? [avis, documents, injoignable] : estAccueil(l) ? [injoignable, documents, avis] : [injoignable, documents, proposition, avis];
+  const reste = led ? (/^(?!.*pas ).*interess/.test(t) ? [documents, avis, parrainage, injoignable] : [avis, parrainage, injoignable]) : isSigne(l) || estInstalle(l) || l.group === "test" ? [avis, parrainage, documents, injoignable] : estAccueil(l) ? [injoignable, documents, avis] : [injoignable, documents, proposition, avis];
   const accueil = estAccueil(l) ? [bienvenue] : [];
   if (accueil.length && !bienvenueEnvoyee(l)) dates.unshift(bienvenue);
   return [...dates, ...(premier ? [premier] : []), ...reste, ...accueil].filter((m, i, tous) => tous.findIndex((x) => x.k === m.k) === i);

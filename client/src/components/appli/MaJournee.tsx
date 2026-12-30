@@ -6,6 +6,8 @@ import { EcranVisible } from "@/components/appli/Ecran";
 import { LogoClaudio } from "@/components/appli/Logos";
 import { Combine, WhatsAppPlein } from "@/components/appli/Morceaux";
 import { noterMot, tacheFaite } from "@/components/appli/actions";
+import JeMenOccupe from "@/components/appli/JeMenOccupe";
+import { prisPar } from "@/lib/prisEnCharge";
 import { ASSISTANT, enAttente } from "@/lib/assistant";
 import { chantiersDe } from "@/lib/agendaChantiers";
 import { appelsDepuis } from "@/lib/bilanAppels";
@@ -131,7 +133,7 @@ const enMots = (u: Urgent, now: number) =>
   u.dans === undefined
     ? { gros: "Nouveau", petit: ilYa(Date.parse(u.l.createdAt) || now, now) }
     : { gros: u.heure.replace(/^0/, ""), petit: u.dans > 0 ? `dans ${u.dans} min` : u.dans === 0 ? "c'est l'heure" : `il y a ${-u.dans} min` };
-function Maintenant({ urgents, now, moi }: { urgents: Urgent[]; now: number; moi: string }) {
+function Maintenant({ urgents, now, moi, email }: { urgents: Urgent[]; now: number; moi: string; email: string }) {
   const [tout, setTout] = useState(false);
   // La nuit, un nouveau lead reste là, sans insister ; un rappel à une heure donnée, lui, insiste toujours.
   const calme = !heuresDAppel(now) && urgents.every((u) => u.dans === undefined);
@@ -170,6 +172,7 @@ function Maintenant({ urgents, now, moi }: { urgents: Urgent[]; now: number; moi
                   <Combine taille={21} />
                 </a>
               )}
+              {u.neuf && <JeMenOccupe lead={l} email={email} />}
             </li>
           );
         })}
@@ -282,11 +285,13 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   // Plus rien pour soi : on peut avancer les clients des autres (Alexis en a peu à son nom). Jamais pour Mebarek.
   const aide = !miennes.length && !!moi && direction;
   const toutes = useMemo(() => (aide ? tachesDe(all, now, "", true) : miennes), [all, now, aide, miennes]);
-  const urgents = useMemo(() => enCeMoment(all, now, moi, direction), [all, now, moi, direction]);
+  // Un nouveau lead qu'un autre a pris quitte la page pendant 30 minutes, puis revient si rien n'est noté.
+  const ailleurs = (l: Lead) => !!prisPar(l, now) && prisPar(l, now) !== email;
+  const urgents = useMemo(() => enCeMoment(all, now, moi, direction).filter((u) => !ailleurs(u.l)), [all, now, moi, direction]); // eslint-disable-line react-hooks/exhaustive-deps
   // Déjà en haut de la page : pas une deuxième fois dans la carte.
   const taches = useMemo(() => {
     const la = new Set(urgents.map((u) => u.l.id));
-    return toutes.filter((t) => !la.has(t.l.id));
+    return toutes.filter((t) => !la.has(t.l.id) && !ailleurs(t.l));
   }, [toutes, urgents]);
   const connus = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -357,7 +362,7 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
       </Ciel>
       <div className="tel-jourpage">
         <div>
-          {urgents.length > 0 && <Maintenant urgents={urgents} now={now} moi={moi} />}
+          {urgents.length > 0 && <Maintenant urgents={urgents} now={now} moi={moi} email={email} />}
           {urgents.length > 0 && carte && (
             <div className="tel-bloc tel-joursuite">
               <Rang cle="suite" I={Check} hex="#0f8a5f" t={aide ? "Pour aider l'équipe" : "Ensuite"} sous={carte.l.name || "Un client"} ouvert={suite} onClick={() => setSuite((x) => !x)} />
