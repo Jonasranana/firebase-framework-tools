@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ALargeSmall, Mail, Monitor, Moon, Palette, RefreshCw, ShieldCheck, Sun, Users, Zap } from "lucide-react";
 import { BarrePage, CARTE, Onglets, TitreSection } from "@/components/BarrePage";
-import { ReglageAppel } from "@/components/AppelTel";
+import { ReglageAppel, ReglageWhatsApp } from "@/components/AppelTel";
 import { BlocReglages, ChoixReglage, Inter, LigneReglage } from "@/components/appli/Reglages";
 import Avatar from "@/components/Avatar";
 import VerrouIphone from "@/components/VerrouIphone";
@@ -135,6 +135,7 @@ function ParametresTel({ email, tools, onNavigate }: { email: string; tools: Pag
       </div>
       <BlocReglages titre="Ce téléphone">
         <ReglageAppel />
+        <ReglageWhatsApp />
         <LigneReglage
           icone={<Palette />}
           titre="Couleurs"

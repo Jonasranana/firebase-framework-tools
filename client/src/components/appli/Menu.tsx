@@ -2,7 +2,8 @@ import { Fragment, useState, type ReactNode } from "react";
 import Bloc from "@/components/appli/Bloc";
 import { DESSIN_RUBRIQUE, dessinDe, type NomDessin } from "@/components/appli/Dessins";
 import FeuilleBas from "@/components/FeuilleBas";
-import { FeuilleAppel } from "@/components/AppelTel";
+import { FeuilleAppel, FeuilleWhatsApp } from "@/components/AppelTel";
+import { choixPossible, nomWhatsApp, useWhatsApp } from "@/lib/whatsapp";
 import PagesTel from "@/components/appli/Pages";
 import { BoutonChercher } from "@/components/appli/Chercher";
 import type { AdminPage } from "@/pages/AdminShell";
@@ -23,7 +24,8 @@ export type MenuProps = { email: string; userName: string; config: SideConfig; t
 type ReglageMenu = { k: string; t: string; sous: string; dessin: NomDessin; f: () => void; rouge?: boolean; on?: boolean };
 function useMenu({ email, userName, config, theme, basculerTheme, aller, onSignOut }: Omit<MenuProps, "actif">) {
   const moi = useTeam()?.find((m) => m.email === email.toLowerCase());
-  const [feuille, setFeuille] = useState<"" | "appel" | "sortir">("");
+  const [feuille, setFeuille] = useState<"" | "appel" | "whatsapp" | "sortir">("");
+  const whatsapp = useWhatsApp();
   const rubriques = rangementMenu(config, pagesCachees(email))
     .map((g) => ({ ...g, liste: g.liste.filter((i) => !PAGES_ARCHIVES.includes(i.page) && !(i.core && (i.page === "leads" || i.page === "planning"))) }))
     .filter((g) => g.liste.length);
@@ -34,6 +36,7 @@ function useMenu({ email, userName, config, theme, basculerTheme, aller, onSignO
     { k: "grand", t: "Grand texte", sous: grand ? "Activé" : "Désactivé", dessin: "grandTexte", f: basculerGrand, on: grand },
     { k: "theme", t: "Mode sombre", sous: sombre ? "Activé" : "Désactivé", dessin: "lune", f: basculerTheme, on: sombre },
     { k: "appel", t: "Appeler avec", sous: "Quel téléphone", dessin: "telephone", f: () => setFeuille("appel") },
+    ...(choixPossible() ? [{ k: "whatsapp", t: "WhatsApp avec", sous: nomWhatsApp(whatsapp), dessin: "bulle" as const, f: () => setFeuille("whatsapp") }] : []),
     { k: "ordi", t: "Ordinateur", sous: "La version complète", dessin: "ordinateur", f: () => changerVersion(true) },
     { k: "parametres", t: PAGE_TITLES.parametres, sous: "Profil, équipe, notifs", dessin: "roue", f: () => aller("parametres") },
     ...(DEMO ? [] : [{ k: "automatismes", t: PAGE_TITLES.automatismes, sous: "Ce qui se fait seul", dessin: "eclair" as const, f: () => aller("automatismes") }]),
@@ -43,6 +46,7 @@ function useMenu({ email, userName, config, theme, basculerTheme, aller, onSignO
   const feuilles = (
     <>
       {feuille === "appel" && <FeuilleAppel onFermer={() => setFeuille("")} />}
+      {feuille === "whatsapp" && <FeuilleWhatsApp onFermer={() => setFeuille("")} />}
       {feuille === "sortir" && (
         <FeuilleBas titre="Se déconnecter ?" sousTitre={DEMO ? "La démonstration sera fermée." : "Il faudra se reconnecter avec Google."} onFermer={() => setFeuille("")}>
           <button type="button" onClick={onSignOut} className="tel-gros rouge">

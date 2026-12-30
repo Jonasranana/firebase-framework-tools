@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { formatPhone } from "@/lib/crm";
+import { ouvrirWhatsApp } from "@/lib/whatsapp";
 
 // ─────────────────────────────────────────────────────────────────────────
 // « Appeler avec » (demande de Jonas du 26/12) : chacun choisit ce qu'ouvre le bouton Appeler sur son
@@ -49,7 +50,7 @@ const android = () => /android/i.test(navigator.userAgent);
 export async function appelerAvec(v: AppelAvec, tel: string): Promise<string> {
   const chiffres = tel.replace(/\D/g, "");
   if (v === "whatsapp") {
-    window.open(`https://wa.me/${chiffres}`, "_blank", "noopener");
+    ouvrirWhatsApp(`https://wa.me/${chiffres}`);
     return "";
   }
   if (v !== "onoff") {

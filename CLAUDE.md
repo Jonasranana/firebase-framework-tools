@@ -2021,10 +2021,17 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 103 tests ; retour contrôlé sur 21 écrans ; deux doigts simulés ; chaque texte à au moins 9 px du bord, de 320 à 430 px et en grand texte ; accueil à 10 h, 20 h 30, 23 h 30 et le dimanche ; fiche, menu ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone, un vrai mail reçu, les vraies notifications.
 - Statut : « Mets tout en ligne » de Jonas du 30/12, PR 22 du dépôt privé, version `fde368b`, déploiement n° 24 réussi (103 tests), contrôlé sur le vrai site avec l'accès démo. Reste à voir en vrai : un mail reçu d'un client.
 
-### 2026-12-30 — Appli : retour = l'écran d'avant, « Fermer », accueil que chacun range (préparé, pas en ligne)
+### 2026-12-30 — Appli : retour = l'écran d'avant, « Fermer », accueil que chacun range (en ligne)
 
 - Demandes de Jonas. **Règle du retour : la flèche et le bouton du téléphone ramènent à l'écran d'avant, tout simplement** (une page du menu ramène au menu). **Pas de flèche sur les quatre pages de la barre du bas** : Accueil, Clients, Notifs, Menu. `FlecheRetour` (`Morceaux.tsx`) s'affiche toute seule (`recul`) ; les écrans par où on est passé sont dans `pile` (`AppliTelephone.tsx`).
 - **Accueil** : ce qu'on ouvre a un bouton « Fermer » qui reste en vue (`Ouvert` dans `Bloc.tsx`) ; toucher de nouveau le bloc ou le retour du téléphone ferme aussi.
 - **Ranger l'accueil** (`appli/Disposition.tsx`) : appui long sur un bloc, comme sur un iPhone ; glisser pour déplacer, « − » pour retirer, l'autre bouton pour ligne ou carré, « Terminer ». Blocs retirés à remettre en bas, « Comme au début ». Gardé sur l'appareil (`crm-accueil-rangement`). « Appeler maintenant » ne se retire pas.
 - Vérifié (fiches fictives, vrais gestes tactiles simulés) : tsc 0 erreur, 103 tests ; rangement à 412 px, 360 px sombre grand texte et iPad ; retours (17 pages du menu, deux pages de suite), accueil, fiche, menu ; ordinateur 1440 et 1920 px, Pac Pac Tableau (vert 5) et Liste (vert 10), aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « Mets les trois en ligne » de Jonas du 30/12, PR 23 du dépôt privé, version `21a6296`, déploiement n° 25 réussi (103 tests), contrôlé sur le vrai site avec l'accès démo.
+
+### 2026-12-30 — Appli : choix du WhatsApp (Android), message « Pas réussi à vous joindre » avec image (préparé, pas en ligne)
+
+- Demandes de Jonas (ses messages s'ouvraient dans WhatsApp Business, sans pouvoir changer). **« WhatsApp avec »** (`client/src/lib/whatsapp.ts`, `WhatsAppTel` dans `components/AppelTel.tsx`) : question au premier message, puis choix gardé sur l'appareil (`crm-whatsapp-app`), à changer dans Menu → Réglages ou Paramètres. Seule règle pour tous les liens `wa.me` de l'appli : un nouveau bouton WhatsApp n'a rien à faire de plus ; par le code, `ouvrirWhatsApp(url)`. Android seulement ; iPhone et ordinateur inchangés.
+- **« Pas réussi à vous joindre »** (`motsWhatsApp.ts`) : texte refait, lien `ip5energie.fr/rappel` (`client/public/rappel/`) dont l'image s'affiche dans la conversation (`og/rappel.jpg`, faite par `scripts/image-rappel.cjs`), numéro de Carole. La brochure reste seulement dans le message de bienvenue (Jonas).
+- Vérifié (fiches fictives) : tsc 0 erreur, 103 tests ; Android 412 px (question, choix gardé, changement, bonne appli demandée) et iPhone 360 px sombre (rien ne change) ; gestes de l'accueil et de la fiche ; ordinateur 1440 et 1920 px, Pac Pac Tableau et Liste, aucune erreur. Non vérifié : l'ouverture réelle de chaque WhatsApp et l'aperçu de l'image dans WhatsApp.
 - Statut : branche seulement, en attente du go de Jonas.

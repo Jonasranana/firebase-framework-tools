@@ -1,3 +1,4 @@
+import { ouvrirWhatsApp } from "@/lib/whatsapp";
 import { MentionPicker, MentionText, TaggedLine } from "@/components/Mentions";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, ChevronDown, ChevronLeft, ChevronUp, IdCard, Mail, Paperclip, Phone, Send, MessageSquareText, X } from "lucide-react";
@@ -630,7 +631,7 @@ export default function LeadChat({
   const openWhatsApp = async () => {
     if (!lead || !waText.trim()) return;
     const url = `${whatsappHref(lead.phone)}?text=${encodeURIComponent(waText.trim())}`;
-    window.open(url, "_blank", "noopener");
+    ouvrirWhatsApp(url);
     try {
       await onLogWhatsApp(lead.id, waText.trim());
     } catch {}

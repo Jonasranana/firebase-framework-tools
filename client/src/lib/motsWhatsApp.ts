@@ -17,6 +17,8 @@ import { datePoseOf, dateVtOf } from "@/lib/suiviPraimy";
 export const LIEN_AVIS = "https://g.page/r/CQreEU8HGP2XEBM/review";
 /** La brochure en 2 pages (client/public/brochure) : sa photo s'affiche dans la conversation WhatsApp. */
 export const BROCHURE = "https://ip5energie.fr/brochure";
+/** « Pas réussi à vous joindre » (client/public/rappel) : sa belle image s'affiche dans la conversation. */
+export const RAPPEL = "https://ip5energie.fr/rappel";
 export type CleMot = "bienvenue" | "avis" | "injoignable" | "documents" | "proposition" | "pose" | "visite" | "appel" | "parrainage";
 export type Mot = { k: CleMot; titre: string; aide: string; texte: string; trace: string };
 
@@ -132,7 +134,7 @@ export function motsPour(l: Lead): Mot[] {
     trace: "💬 WhatsApp : « Message de bienvenue »",
   };
   const mot = (k: CleMot, titre: string, aide: string, corps: string): Mot => ({ k, titre, aide, texte: `${b},\n\n${corps}\n${EQUIPE}`, trace: `💬 WhatsApp : « ${titre} »` });
-  const injoignable = mot("injoignable", "Pas réussi à vous joindre", "Quand vous rappeler ?", `Nous avons essayé de vous joindre${led ? "" : " au sujet de votre projet de pompe à chaleur"}.\n\nQuand pouvons-nous vous rappeler ?\n\nÀ bientôt,`);
+  const injoignable = mot("injoignable", "Pas réussi à vous joindre", "Déjà écrit, avec une belle image", `Nous avons essayé de vous joindre${led ? "" : " au sujet de votre projet de pompe à chaleur"} 📞\n\n*Quand pouvons-nous vous rappeler ?*\nRépondez-nous ici avec le jour et l'heure qui vous arrangent 👇\n${RAPPEL}\n\nVous pouvez aussi nous appeler au *06 95 92 04 09*.\n\nÀ bientôt,`);
   const documents = mot(
     "documents",
     "Demander les documents",

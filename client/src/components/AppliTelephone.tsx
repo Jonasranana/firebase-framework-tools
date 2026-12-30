@@ -1,7 +1,7 @@
 import { tableauxEnFiches } from "@/lib/tableauxTel";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "@/crm-telephone.css";
-import AppelTel from "@/components/AppelTel";
+import AppelTel, { WhatsAppTel } from "@/components/AppelTel";
 import { lireSerie } from "@/lib/serieAppels";
 import Bloc from "@/components/appli/Bloc";
 import BarreTel, { type EcranTel } from "@/components/appli/Barre";
@@ -258,6 +258,7 @@ export default function AppliTelephone({
       <FeuillesTel email={email} />
       <SerieTel email={email} />
       <AppelTel onMessage={dire} />
+      <WhatsAppTel />
       <MessageTel />
     </div>
   );

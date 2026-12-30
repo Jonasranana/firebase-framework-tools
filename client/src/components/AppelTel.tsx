@@ -6,6 +6,7 @@ import { LigneReglage } from "@/components/appli/Reglages";
 import { teinte } from "@/lib/etiquetteTel";
 import { APPELS, appelerAvec, choisirAppel, lireAppel, nomAppel, useAppel, type AppelAvec } from "@/lib/appel";
 import { formatPhone } from "@/lib/crm";
+import { choisirWhatsApp, choixPossible, lireWhatsApp, nomWhatsApp, ouvrirAvec, useWhatsApp, WHATSAPPS, type WhatsAppAvec } from "@/lib/whatsapp";
 
 const ICONES: Record<AppelAvec, JSX.Element> = {
   phone: <Combine taille={19} />,
@@ -31,6 +32,79 @@ const Options = ({ options, actif, onChoisir }: { options: typeof APPELS; actif?
     ))}
   </div>
 );
+
+const OptionsWhatsApp = ({ options, actif, onChoisir }: { options: typeof WHATSAPPS; actif?: string; onChoisir: (k: WhatsAppAvec) => void }) => (
+  <div style={{ marginTop: 14 }}>
+    {options.map((o) => (
+      <button key={o.k} type="button" data-whatsapp-avec={o.k} aria-pressed={actif === undefined ? undefined : actif === o.k} onClick={() => onChoisir(o.k)} className="tel-rang option">
+        <i className="tel-pastille" style={teinte(o.k === "demander" ? "#64748b" : o.k === "business" ? "#0b7a6b" : "#1da851")}>
+          {o.k === "demander" ? <CircleHelp size={22} strokeWidth={2.1} /> : o.k === "business" ? <b style={{ fontSize: 20, fontWeight: 800, fontStyle: "normal" }}>B</b> : <WhatsAppPlein taille={24} />}
+        </i>
+        <span>
+          {o.t}
+          <small className="dessous">{o.aide}</small>
+        </span>
+        {actif === o.k && <Check size={22} strokeWidth={2.6} />}
+      </button>
+    ))}
+  </div>
+);
+
+/** Android : tous les liens WhatsApp du CRM ouvrent l'appli choisie (WhatsApp ou WhatsApp Business). Posé une fois, comme AppelTel. */
+export function WhatsAppTel() {
+  const [url, setUrl] = useState("");
+  const [, setMaj] = useState(0);
+  useEffect(() => {
+    if (!choixPossible()) return;
+    const clic = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href^="https://wa.me/"]') as HTMLAnchorElement | null;
+      if (!a) return;
+      e.preventDefault(); // le reste du bouton (note dans la fiche…) continue normalement
+      const v = lireWhatsApp();
+      if (!v || v === "demander") setUrl(a.href);
+      else ouvrirAvec(a.href, v);
+    };
+    document.addEventListener("click", clic, true);
+    return () => document.removeEventListener("click", clic, true);
+  }, []);
+  if (!url) return null;
+  const premier = !lireWhatsApp();
+  return (
+    <FeuilleBas titre={premier ? "Ouvrir avec quel WhatsApp ?" : "Avec quel WhatsApp ?"} sousTitre={premier ? "Votre choix est gardé. Il se change dans le menu, à « Réglages »." : undefined} onFermer={() => setUrl("")}>
+      <OptionsWhatsApp
+        options={premier ? WHATSAPPS : WHATSAPPS.filter((o) => o.k !== "demander")}
+        onChoisir={(k) => {
+          if (premier) choisirWhatsApp(k);
+          if (k === "demander") return setMaj((n) => n + 1);
+          setUrl("");
+          ouvrirAvec(url, k);
+        }}
+      />
+    </FeuilleBas>
+  );
+}
+
+export function FeuilleWhatsApp({ onFermer }: { onFermer: () => void }) {
+  const v = useWhatsApp();
+  return (
+    <FeuilleBas titre="WhatsApp avec" sousTitre="Pour tous les messages de ce téléphone" onFermer={onFermer}>
+      <OptionsWhatsApp options={WHATSAPPS} actif={v} onChoisir={(k) => (choisirWhatsApp(k), onFermer())} />
+    </FeuilleBas>
+  );
+}
+
+/** En ligne de réglage (Android seulement). */
+export function ReglageWhatsApp() {
+  const v = useWhatsApp();
+  const [ouvert, setOuvert] = useState(false);
+  if (!choixPossible()) return null;
+  return (
+    <>
+      <LigneReglage repere="whatsapp" icone={<WhatsAppPlein taille={22} />} titre="WhatsApp avec" aide={nomWhatsApp(v)} onClick={() => setOuvert(true)} />
+      {ouvert && <FeuilleWhatsApp onFermer={() => setOuvert(false)} />}
+    </>
+  );
+}
 
 /** Posé une fois dans l'appli téléphone : tous les liens d'appel du CRM suivent le choix de la personne. */
 export default function AppelTel({ onMessage }: { onMessage: (m: string) => void }) {
