@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Bell, CheckCheck, ChevronRight, Settings2 } from "lucide-react";
-import { Dessin, DESSIN_NOTIF } from "@/components/appli/Dessins";
+import { PhotoNotif } from "@/components/PhotoAuteur";
 import FeuilleBas from "@/components/FeuilleBas";
 import ReglagesNotifs from "@/components/ReglagesNotifs";
 import { Attente } from "@/components/appli/Ecran";
@@ -19,6 +19,7 @@ import { pasAvant, ymdOf } from "@/lib/rappel";
 
 // Notifications de l'appli : ce qu'il reste à voir, puis « Déjà vu ». Des cartes toutes de la même taille, sans bouton
 // (Jonas, 29/12 : « c'est juste une notification ») ; on touche, le client s'ouvre.
+// La photo de la personne avec le dessin du type collé dessus (PhotoNotif), sinon le dessin seul.
 // Un dessin et une couleur par type : les mêmes dessins que partout (Dessins.tsx, DESSIN_NOTIF).
 const TYPES: Record<string, { nom: string; onglet: string; hex: string }> = {
   leads: { nom: "Nouveau lead", onglet: "Leads", hex: "#4a63d3" },
@@ -46,8 +47,8 @@ const lire = (n: CrmNotif, l?: Lead) => {
   const titre = sansEmoji(n.title);
   // « Carole a envoyé 5 WhatsApp » : la notification peut parler de plusieurs clients.
   if (n.kind === "whatsapp" || !l?.name) return { nom: titre, texte: n.body };
-  if (n.kind === "messages") return { nom: l.name, texte: `${titre.split(" : ")[0]} : ${n.body}` };
-  if (n.kind === "tags") return { nom: l.name, texte: `${titre} : ${n.body}` };
+  if (n.kind === "messages") return { nom: l.name, texte: `${titre.split(/ (?:—|:) /)[0]} : ${n.body}` };
+  if (n.kind === "tags") return { nom: l.name, texte: `${titre.split(" — ")[0]} : ${n.body}` };
   if (n.kind === "demande") return { nom: l.name, texte: n.body };
   if (n.kind === "claude") return { nom: l.name, texte: `${/répondu/.test(titre) ? "Sa réponse" : "Question"} : ${n.body}` };
   return { nom: l.name, texte: n.body };
@@ -84,7 +85,7 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
             <b>{nom}</b>
             <span className="txt">{l && n.kind !== "messages" && n.kind !== "tags" && pasAvant(l) ? <PasAvant l={l} /> : texte}</span>
           </div>
-          <Dessin d={DESSIN_NOTIF[n.kind] ?? "cloche"} className="tel-image" />
+          <PhotoNotif n={n} client={l?.name} taille={52} />
         </div>
       </li>
     );

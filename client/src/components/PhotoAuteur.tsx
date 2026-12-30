@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import Avatar from "@/components/Avatar";
 import { LogoGmail, LogoWhatsApp } from "@/components/appli/Logos";
+import { Dessin, DESSIN_NOTIF } from "@/components/appli/Dessins";
+import type { CrmNotif } from "@/lib/crmNotifs";
 import { memberName, useTeam } from "@/lib/crmTeam";
 import type { Canal } from "@/lib/envois";
 
@@ -33,6 +35,29 @@ export default function PhotoAuteur({ by, client, canal, taille = 40 }: { by: st
           <Logo taille={Math.round(taille * 0.34)} />
         </i>
       )}
+    </span>
+  );
+}
+
+/** Une notification : la photo de la personne avec le dessin du type collé dessus (Jonas, 30/12) ; un mail de client, ses
+ *  initiales et le logo de Gmail. Rien de personne (rappel, nouveau lead, planning…) : le dessin en grand. */
+export function PhotoNotif({ n, client = "", taille }: { n: CrmNotif; client?: string; taille: number }) {
+  const equipe = useTeam();
+  const dessin = DESSIN_NOTIF[n.kind] ?? "cloche";
+  const mail = n.kind === "mails";
+  const by = (n.by ?? "").toLowerCase();
+  const membre = by && !sansVisage(by) ? equipe?.find((m) => m.email.toLowerCase() === by) : undefined;
+  const nom = mail ? client || n.title.match(/^\S+\s+(.+) a écrit un mail/)?.[1] || "Client" : membre?.name ?? "";
+  if (!nom)
+    return (
+      <span data-photo-notif="" className="photo-auteur dessin" style={{ "--p": `${taille}px` } as CSSProperties}>
+        <Dessin d={dessin} size={taille} />
+      </span>
+    );
+  return (
+    <span data-photo-notif={n.kind} className="photo-auteur" style={{ "--p": `${taille}px` } as CSSProperties}>
+      <Avatar name={nom} photoUrl={membre?.photoUrl} size={taille} className={mail ? "du-client" : ""} />
+      <i className="logo-colle">{mail ? <LogoGmail taille={Math.round(taille * 0.34)} /> : n.kind === "whatsapp" ? <LogoWhatsApp taille={Math.round(taille * 0.34)} /> : <Dessin d={dessin} size={Math.round(taille * 0.4)} />}</i>
     </span>
   );
 }

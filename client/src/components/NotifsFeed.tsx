@@ -1,8 +1,7 @@
 import { Dessin, DESSIN_NOTIF } from "@/components/appli/Dessins";
 import { ASSISTANT } from "@/lib/assistant";
 import { useState } from "react";
-import Avatar from "@/components/Avatar";
-import { useTeam } from "@/lib/crmTeam";
+import { PhotoNotif } from "@/components/PhotoAuteur";
 import { markAllNotifsRead, markNotifRead, notifTime, useNotifs, type CrmNotif } from "@/lib/crmNotifs";
 
 // Cloche de l'ordinateur (dans l'appli : components/appli/Notifs.tsx) : une ligne par notification. À gauche, l'icône de son type (ou la photo de la personne
@@ -26,7 +25,6 @@ const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
 
 export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) => void; compact?: boolean }) {
   const { items, unread, loaded } = useNotifs();
-  const team = useTeam();
   const [type, setType] = useState("");
   const types = Object.keys(TYPES).filter((k) => items.some((n) => n.kind === k));
   const vus = type && types.includes(type) ? items.filter((n) => n.kind === type) : items;
@@ -61,7 +59,6 @@ export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) 
       {loaded && items.length === 0 && <p className="px-1 py-6 text-center text-sm text-gray-400">Aucune notification pour l'instant.</p>}
       <div className={`divide-y divide-gray-100 ${compact ? "max-h-[60vh] overflow-y-auto" : ""}`}>
         {vus.map((n) => {
-          const who = n.by ? team?.find((m) => m.email === n.by.toLowerCase()) : undefined;
           const { nom, c } = TYPES[n.kind] ?? AUTRE;
           return (
             <button
@@ -72,20 +69,7 @@ export default function NotifsFeed({ onOpen, compact }: { onOpen: (n: CrmNotif) 
               }}
               className={`flex w-full items-start gap-3 text-left transition-colors rounded-xl px-2 py-3 ${n.read ? "hover:bg-gray-50" : "bg-sky-50 hover:bg-sky-100"}`}
             >
-              <span className="relative shrink-0">
-                {who ? (
-                  <>
-                    <Avatar name={who.name} photoUrl={who.photoUrl} size={44} />
-                    <span className="absolute -bottom-1.5 -right-1.5 inline-flex h-[25px] w-[25px] items-center justify-center rounded-full bg-white shadow-sm">
-                      <Dessin d={DESSIN_NOTIF[n.kind] ?? "cloche"} size={19} />
-                    </span>
-                  </>
-                ) : (
-                  <span className="flex h-11 w-11 items-center justify-center">
-                    <Dessin d={DESSIN_NOTIF[n.kind] ?? "cloche"} size={40} />
-                  </span>
-                )}
-              </span>
+              <PhotoNotif n={n} taille={44} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-[12.5px]">
                   <span className="min-w-0 flex-1 truncate font-bold" style={{ color: c }}>{nom}</span>

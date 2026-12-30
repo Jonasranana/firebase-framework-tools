@@ -2056,3 +2056,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - `client/src/lib/envois.ts` (`envoiDe`, seule règle pour reconnaître un envoi dans l'historique ; `reunirMails` : un mail envoyé depuis le CRM était écrit deux fois, une seule bulle), `client/src/components/PhotoAuteur.tsx` (photo + logo, à réutiliser), `BulleAuteur` dans `appli/Fil.tsx` (la même dans la conversation et la fiche), `LeadChat.tsx` (ordinateur). Fiche : le dernier message, et le dernier commentaire de l'équipe si c'est un envoi. Rien n'est écrit dans la base.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 106 tests ; 390 px, 360 px sombre, 320 px grand texte, 1440 px : rien ne déborde ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur. Non vérifié : les vraies photos de l'équipe.
 - Statut : « oui mets les grandes bulles avec les photos en ligne » de Jonas du 30/12.
+
+### 2026-12-30 — Notifications : photo de la personne et petit logo
+
+- Demande de Jonas. `PhotoNotif` (`client/src/components/PhotoAuteur.tsx`), dans la page Notifs de l'appli et la cloche de l'ordinateur : photo de la personne avec le dessin du type collé en bas à droite (WhatsApp, commentaire, « Pour vous », question pour Claudio) ; mail d'un client : ses initiales et le logo de Gmail. Rappel, nouveau lead, planning : le dessin seul, comme avant. Le nom du client n'est plus répété dans un commentaire. Les notifications de l'écran du téléphone ne changent pas.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 106 tests ; 390 px, 360 px sombre, 320 px grand texte, 1440 px ; Pac Pac Tableau (vert 7) et Liste (vert 20, orange 30), aucune erreur.
+- Statut : « oui mets les photos dans les notifs en ligne » de Jonas du 30/12.
