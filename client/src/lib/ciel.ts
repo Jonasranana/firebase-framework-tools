@@ -91,10 +91,10 @@ const APREM = ["On tient le bon bout.", "Un client rappelé, un client content."
 const SOIREE = ["Belle journée de travail, merci.", "Un dernier petit tour, puis on souffle.", "Le reste peut attendre demain."];
 const REPOS = ["C'est le week-end, profite bien.", "Aujourd'hui, on se repose.", "Du temps pour toi, ça fait du bien."];
 
-/** Le soir et la nuit, plus d'arc : juste « Bonne soirée » (Jonas, 30/12). Le matin commence à 6 h, même s'il fait encore nuit. */
+/** Le soir et la nuit, plus d'arc : juste « Bonne soirée » (Jonas, 30/12). Le matin commence à 5 h, comme le petit mot, même s'il fait encore nuit. */
 export function estLeSoir(now: number): boolean {
   const h = aParis(now).getHours();
-  return h < 6 || h >= 21 || (h >= 12 && cielDe(now).nuit);
+  return h < 5 || h >= 21 || (h >= 12 && cielDe(now).nuit);
 }
 /** L'heure de Paris, celle des clients, même si le téléphone est réglé sur un autre pays. */
 export function heureFrancaise(now: number): string {

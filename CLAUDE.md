@@ -2083,3 +2083,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - **L'entreprise** (`appli/Entreprise.tsx`, nouveau) : une page entière ; chaque chiffre a une phrase qui l'explique, on touche pour voir le détail et « retour » y ramène. Prix d'un lead de la pub comparé à la semaine d'avant.
 - Vérifié (fiches fictives) : tsc 0 erreur, build OK, 106 tests ; glisser, retours, ajout d'un rappel, chaque ligne de L'entreprise à 412 px, 360 px sombre et 320 px grand texte ; compte de Carole ; tablette ; Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone.
 - Statut : « oui mets l'accueil, le planning et l'entreprise en ligne » de Jonas du 31/12.
+
+### 2026-12-31 — Accueil de l'appli : « Bonjour » dès 5 h
+
+- Entre 5 h et 6 h, l'accueil disait « Bonne soirée » au-dessus d'un petit mot du matin. `client/src/lib/ciel.ts` (`estLeSoir`) : le matin commence à 5 h, heure de Paris, pour les deux.
+- Vérifié : tsc 0 erreur, build OK, 106 tests, accueil à 4 h 50, 5 h 44, 8 h et 21 h 30, Pac Pac Tableau et Liste sans erreur.
+- Statut : « Oui mets le bonjour en ligne » de Jonas du 31/12.
