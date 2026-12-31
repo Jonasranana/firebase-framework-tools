@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useId } from "react";
 import { Socle, GLACIER, MaisonSurface, OR, OmbreMaison, Pave, TRAIT, UnitePAC, bornesDessin, poly, px, py } from "./IsometricHouseIllustration";
-import { AXE_DROITE, CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG, LK, HK as HAUT_CLES, LM, HM, LR, HR, LT, MetreRuban, PanneauVendu, Radiateur, Telephone, Trousseau } from "./ObjetsSimu";
+import { PHOTO_APPEL, CarteAppel, Devis, HD, HV, LD, LV, AXE_DROITE, CSS_OBJETS, Cadran, Calendrier, Devant, HC, HG, HT, LC, LG, LK, HK as HAUT_CLES, LM, HM, LR, HR, LT, MetreRuban, PanneauVendu, Radiateur, Telephone, Trousseau } from "./ObjetsSimu";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dessins en 3D légère des questions du simulateur (logement, statut,
@@ -368,6 +368,8 @@ export function IsometricIncomeIllustration({ activeProfile, surface }: { active
 // ── « C'est pour quand ? » : la maison et un grand calendrier ───────────
 export type Delai = "asap" | "6months" | "research";
 export function IsometricTimelineIllustration({ activeTimeline, surface }: { activeTimeline: Delai | null; surface: number }) {
+  // La photo de l'étape suivante (coordonnées) est demandée dès cette question : elle est là quand on y arrive.
+  useEffect(() => void (new Image().src = PHOTO_APPEL), []);
   const id = useId().replace(/:/g, "");
   return (
     <Cadre surface={surface}>
@@ -385,16 +387,37 @@ export function IsometricTimelineIllustration({ activeTimeline, surface }: { act
 // Petit téléphone posé à droite : l'écran se remplit au fil de la saisie
 // (une ligne par case remplie) ; quand tout est rempli, il sonne doucement
 // et une coche verte apparaît.
-export function IsometricContactIllustration({ remplis, surface }: { remplis: number; surface: number }) {
+// Premier écran de /pac (téléphone) : la maison déjà à la place qu'elle garde aux questions suivantes, et le devis.
+export function IsometricDevisIllustration({ couleur }: { couleur?: string }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <Cadre surface={100}>
+      <defs><Lueur id={`l-${id}`} /></defs>
+      <SolGrille />
+      <MaisonCadree surface={100} lueur={`l-${id}`} couleur={couleur} />
+      <Devant milieu={milieuMaison(100)} w={LD} h={HD} echelle={1.5}><Devis /></Devant>
+    </Cadre>
+  );
+}
+
+// Coordonnées. Téléphone : la conseillère qui appelle. Ordinateur (et zone à vérifier d'abord) : le téléphone, comme avant.
+export function IsometricContactIllustration({ remplis, surface, appel = true }: { remplis: number; surface: number; appel?: boolean }) {
   const id = useId().replace(/:/g, "");
   return (
     <Cadre surface={surface}>
       <defs><Lueur id={`l-${id}`} /></defs>
       <SolGrille />
       <MaisonCadree surface={surface} lueur={`l-${id}`} lumiere={remplis >= 3 ? 1 : 0.55} />
-      <Devant milieu={milieuMaison(surface) + 2} w={LT} h={HT} echelle={1.32}>
-        <Telephone remplis={remplis} />
-      </Devant>
+      <g className={appel ? "max-lg:hidden" : undefined}>
+        <Devant milieu={milieuMaison(surface) + 2} w={LT} h={HT} echelle={1.32}>
+          <Telephone remplis={remplis} />
+        </Devant>
+      </g>
+      {appel && (
+        <g className="lg:hidden">
+          <Devant milieu={milieuMaison(surface) + 3} w={LV} h={HV} echelle={1.36}><CarteAppel /></Devant>
+        </g>
+      )}
     </Cadre>
   );
 }

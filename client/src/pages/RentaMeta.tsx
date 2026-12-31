@@ -1308,11 +1308,13 @@ export default function RentaMeta({ email }: { email: string }) {
             {(
               [
                 ["page", "Arrivent sur /pac"],
+                ...(vusPac.page_vue ? [["page_vue", "Regardent vraiment la page"]] : []),
                 ["chauffage", "Choisissent leur chauffage"],
                 ["choix_rappel", "Veulent être rappelés"],
                 ["rappel_envoye", "Envoient la demande de rappel"],
                 ["choix_simulation", "Lancent la simulation"],
                 ["resultat", "Arrivent aux coordonnées"],
+                ...(vusPac.tel_commence ? [["tel_commence", "Commencent à écrire leur numéro"]] : []),
                 ["lead", "Envoient une demande (en tout)"],
                 ["appel", "Appellent directement"],
               ] as [string, string][]
@@ -1327,6 +1329,17 @@ export default function RentaMeta({ email }: { email: string }) {
             ))}
           </div>
         )}
+        {/* Compté à part : les clics venus des jeux s'ouvrent dans le navigateur, pas dans Facebook. */}
+        {(vusPac.fb_page ?? 0) > 0 && (
+          <p className="mt-3 text-sm text-gray-700">
+            Dans l'appli Facebook ou Instagram : <b>{vusPac.fb_page}</b> visites, <b>{vusPac.fb_chauffage ?? 0}</b> choisissent leur chauffage,{" "}
+            <b>{vusPac.fb_resultat ?? 0}</b> arrivent aux coordonnées, <b>{vusPac.fb_lead ?? 0}</b> envoient une demande. Les autres visites viennent surtout
+            de pubs vues dans des jeux et d'autres applis.
+          </p>
+        )}
+        {vusPac.page_vue ? (
+          <p className="mt-2 text-sm text-gray-600">« Regardent vraiment » : la page est restée ouverte 3 secondes, ou a été touchée. Compté depuis la dernière mise à jour de /pac.</p>
+        ) : null}
         {/* Chauffage « Électrique » ou « Autre » : réponse à la question des radiateurs. */}
         {["oui", "nsp", "non"].some((r) => vusPac[`radiateurs_${r}`]) && (
           <p className="mt-3 text-sm text-gray-700">

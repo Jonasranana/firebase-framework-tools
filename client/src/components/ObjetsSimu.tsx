@@ -172,6 +172,39 @@ export const Cadran = ({ secteurs, actif, texte }: { secteurs: { cle: string; co
   );
 };
 
+// ── Devis (premier écran de /pac) : ce que la personne y gagne ────────────────
+export const LD = 86;
+export const HD = 66;
+export const Devis = () => (
+  <Face w={LD} h={HD} r={7} ep={5} cote="#B4C5DA" face="#fff">
+    <g fontFamily="inherit" fill="#0f2a47">
+      <text x="8" y="13" fontSize="7.2" fontWeight="600" fill="#5b6b80">Votre devis</text>
+      <text x="8" y="26" fontSize="7.9" fontWeight="700">Pompe à chaleur</text>
+      <rect x="8" y="33" width={LD - 16} height="26" rx="6" fill="#DDF5E8" />
+      <text x="14" y="44.6" fontSize="10" fontWeight="800" fill="#0b6b43">Prime CEE*</text>
+      <text x="14" y="54" fontSize="7.4" fontWeight="600" fill="#0b6b43">déduite du devis</text>
+    </g>
+  </Face>
+);
+
+// ── L'appel (étape du téléphone) : une conseillère, 5 minutes ────────────────
+// Photo libre de droits (Pexels 6535381), pas Carole : ne pas écrire de prénom dessus, et garder
+// « Photo d'illustration » sous le formulaire. Avec une vraie photo de Carole, remplacer le fichier.
+export const PHOTO_APPEL = "/images/illustration/conseillere.jpg";
+export const LV = 86;
+export const HV = 84;
+export const CarteAppel = () => {
+  const id = useId().replace(/:/g, "");
+  return (
+    <Face w={LV} h={HV} r={8} ep={5} cote="#B4C5DA" face="#fff">
+      <defs><clipPath id={`app-${id}`}><rect x="4" y="4" width={LV - 8} height="60" rx="5" /></clipPath></defs>
+      <rect x="4" y="4" width={LV - 8} height="60" rx="5" fill="#E3EDF9" />
+      <image href={PHOTO_APPEL} x="4" y="3" width={LV - 8} height="62" preserveAspectRatio="xMidYMid slice" clipPath={`url(#app-${id})`} />
+      <text x={LV / 2} y="77" fontSize="9" fontWeight="750" textAnchor="middle" fontFamily="inherit" fill="#1F4B7F">Appel de 5 min</text>
+    </Face>
+  );
+};
+
 // ── Téléphone ────────────────────────────────────────────────────────────────
 export const LT = 38;
 export const HT = 70;

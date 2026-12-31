@@ -2,7 +2,8 @@ import { ANNEE_AIDES } from "@/lib/anneeAides";
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import "@/pac-moderne.css";
 import { IsometricRadiateurIllustration } from "@/components/IsometricStepScenes";
-import IsometricHouseIllustration, { type Energie } from "@/components/IsometricHouseIllustration";
+import { type Energie } from "@/components/IsometricHouseIllustration";
+import { IsometricDevisIllustration } from "@/components/IsometricStepScenes";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -202,7 +203,7 @@ const QuickShell = ({
   progress?: number;
 }) => (
   <div className="rounded-[1.75rem] max-lg:rounded-none max-w-md max-lg:max-w-none max-lg:min-h-[calc(100svh-4rem)] xl:max-w-lg 2xl:max-w-xl min-[2200px]:max-w-2xl w-full mx-auto overflow-hidden text-left ip5-carte ip5-simu bg-white border border-slate-200/80 max-lg:border-0 shadow-[0_24px_60px_-28px_rgba(11,26,44,0.45)] max-lg:shadow-none">
-    <EnteteSimuMobile onBack={onBack} progress={progress} />
+    <EnteteSimuMobile onBack={onBack} progress={progress} titre="Pompe à chaleur" />
     <div className="hidden lg:block relative bg-gradient-to-br from-[#173a5e] via-[#1d4e89] to-[#2b5a8f] px-5 pt-3 pb-3 sm:pt-4 sm:pb-4 text-white">
       <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" aria-hidden="true"></div>
       <div className="flex items-center justify-between gap-3">
@@ -275,6 +276,24 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
   // Compteur anonyme des visites de /pac (aucune donnée personnelle) : arrivée sur la page, chauffage choisi,
   // choix rappel ou simulation, demande de rappel envoyée, appel. Lu dans le CRM (page Pub Meta).
   useEffect(() => compterEtape(source, "page"), [source]);
+  // Page vraiment regardée : restée visible 3 secondes, ou touchée (beaucoup d'ouvertures viennent d'un clic par erreur dans un jeu).
+  useEffect(() => {
+    let minuteur = 0;
+    const fin = () => {
+      window.clearTimeout(minuteur);
+      document.removeEventListener("visibilitychange", suivre);
+      window.removeEventListener("pointerdown", vue);
+    };
+    const vue = () => { fin(); compterEtape(source, "page_vue"); };
+    const suivre = () => {
+      window.clearTimeout(minuteur);
+      if (document.visibilityState === "visible") minuteur = window.setTimeout(vue, 3000);
+    };
+    suivre();
+    document.addEventListener("visibilitychange", suivre);
+    window.addEventListener("pointerdown", vue);
+    return fin;
+  }, [source]);
   useEffect(() => {
     if (heating) compterEtape(source, "chauffage");
   }, [heating, source]);
@@ -465,14 +484,15 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
   if (!heating) {
     return (
       <QuickShell badge="C'est parti !" onBack={onQuitter} progress={choixEnCours ? 12 : 6}>
-        {/* Téléphone : la maison en grand, puis le chauffage (le <h1> reste pour Google). */}
+        {/* Téléphone : la maison et le devis avec la prime, puis le chauffage (le <h1> reste pour Google). */}
         <div className="lg:hidden ip5-scene ip5-scene-accueil">
-          <IsometricHouseIllustration surface={100} compact energie={HEATING_OPTIONS.find((o) => o.value === choixEnCours)?.energie ?? null} />
+          <IsometricDevisIllustration couleur={HEATING_OPTIONS.find((o) => o.value === choixEnCours)?.vif} />
         </div>
         {commencee ? (
           <div className="text-center" data-reprise>
             <h3 className={title}>Bon retour&nbsp;👋</h3>
-            <p className="mt-1 text-[14.5px] text-slate-500">Votre simulation est déjà commencée.</p>
+            <p className="max-lg:hidden mt-1 text-[14.5px] text-slate-500">Votre simulation est déjà commencée.</p>
+            <p className="ip5-mention lg:hidden">*Selon vos revenus et votre logement, sous conditions</p>
             <div className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-[15px] text-[#0f2a47]">
             <ul className="space-y-1.5">
               {[
@@ -505,7 +525,8 @@ export const QuickStart = ({ source, onQuitter }: { source: string; onQuitter?: 
         ) : (
         <>
         <h3 className={title}><span className="lg:hidden">Votre chauffage actuel&nbsp;?</span><span className="max-lg:hidden">Comment chauffez-vous votre logement&nbsp;?</span></h3>
-        <p className="ip5-sous lg:hidden"><b>1 minute</b> · Pose par un artisan RGE QualiPAC</p>
+        <p className="ip5-sous ip5-sous-devis lg:hidden"><b>1 minute</b> · Pose par un artisan RGE QualiPAC</p>
+        <p className="ip5-mention lg:hidden">*Selon vos revenus et votre logement, sous conditions</p>
         <p className="hidden lg:block text-center text-sm text-slate-500 dark:text-slate-400 mt-1">
           Un clic pour estimer vos aides.
         </p>

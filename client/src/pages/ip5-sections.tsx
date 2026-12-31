@@ -776,7 +776,9 @@ export function compterEtape(source: string, etape: string) {
     if (sessionStorage.getItem(k)) return;
     sessionStorage.setItem(k, "1");
     const t = titrePac();
-    const body = JSON.stringify({ src: source.slice(0, 40), etape, ...(t ? { t } : {}) });
+    // Page ouverte dans l'appli Facebook ou Instagram : comptée aussi à part (functions/compteurEtapes.js).
+    const fb = /FBAN|FBAV|FB_IAB|Instagram/.test(navigator.userAgent) ? { fb: 1 } : {};
+    const body = JSON.stringify({ src: source.slice(0, 40), etape, ...(t ? { t } : {}), ...fb });
     if (navigator.sendBeacon) navigator.sendBeacon(COMPTEUR_URL, new Blob([body], { type: "text/plain" }));
     else fetch(COMPTEUR_URL, { method: "POST", body, headers: { "Content-Type": "text/plain" }, keepalive: true, mode: "no-cors" }).catch(() => {});
   } catch {
@@ -1039,7 +1041,7 @@ const useRetourTelephone = (onBack?: () => void) => {
   }, []);
 };
 
-export const EnteteSimuMobile = ({ onBack, onPasser, progress, reste = 0 }: { onBack?: () => void; onPasser?: () => void; progress: number; reste?: number }) => {
+export const EnteteSimuMobile = ({ onBack, onPasser, progress, reste = 0, titre = "Simulation des aides" }: { titre?: string; onBack?: () => void; onPasser?: () => void; progress: number; reste?: number }) => {
   useRetourTelephone(onBack);
   return (
   <div className="ip5-simu ip5-entete-mobile lg:hidden px-4 pt-3 pb-3 border-b border-slate-200 bg-white">
@@ -1049,7 +1051,7 @@ export const EnteteSimuMobile = ({ onBack, onPasser, progress, reste = 0 }: { on
           <ArrowLeft size={18} /> Retour
         </button>
       ) : (
-        <span className="text-[15px] font-bold text-[#0f2a47]">Simulation des aides</span>
+        <span className="text-[15px] font-bold text-[#0f2a47]">{titre}</span>
       )}
       {/* Question facultative : le lien est toujours visible, au même endroit. */}
       {onPasser ? (
@@ -1891,9 +1893,10 @@ export const Simulator = ({
                     value={formData.phone}
                     aria-invalid={!!errors.phone}
                     className={`w-full pl-10 pr-3 py-3.5 max-lg:py-3 rounded-xl border-2 focus:ring-4 focus:ring-blue-100 focus:border-[#2b5a8f] outline-none bg-slate-50 focus:bg-white text-gray-900 placeholder-gray-400 transition-all ${errors.phone ? "border-red-400" : "border-slate-200"}`}
-                    onChange={(e) =>
-                      setFormData({ ...formData, phone: e.target.value })
-                    }
+                    onChange={(e) => {
+                      if (/\d/.test(e.target.value)) compterEtape(effectiveSource, "tel_commence");
+                      setFormData({ ...formData, phone: e.target.value });
+                    }}
                   />
                 </div>
                 {errors.phone && (
@@ -1941,7 +1944,11 @@ export const Simulator = ({
               </div>
 
               {/* Pas de case à cocher : l'accord est donné en cliquant sur le bouton (mention claire juste au-dessus). */}
-              <p className="text-[11px] text-gray-500 leading-[1.35] text-left">
+              <p className="lg:hidden text-[11.5px] text-gray-500 leading-[1.35] text-center">
+                En validant, j'accepte d'être recontacté(e) par IP5 Énergie.{" "}
+                <a href="/confidentialite" target="_blank" rel="noopener" className="whitespace-nowrap underline underline-offset-2">Mes données</a>
+              </p>
+              <p className="max-lg:hidden text-[11px] text-gray-500 leading-[1.35] text-left">
                 En cliquant ci-dessous, j'accepte d'être recontacté(e) par IP5 Énergie au sujet de ma
                 demande de devis. Mes données ne sont jamais revendues et je peux exercer mes droits
                 (accès, rectification, suppression) à tout moment.
@@ -1961,16 +1968,16 @@ export const Simulator = ({
     const maison = [lieu, surfacePassee ? "" : `${formData.surface} m²`].filter(Boolean).join(" · ");
     // Étiquette posée sur le dessin (téléphone) : courte, pour ne jamais toucher le toit de la maison.
     const court = (debut: string) => [debut, surfacePassee ? "" : `${formData.surface} m²`].filter(Boolean).join(" · ");
-    const base = { ton: "bleu", haut: maison, court: maison.length > 24 ? lieu : maison, suite: "Un conseiller vous rappelle, gratuitement.", bouton: "Être rappelé(e)", estimation: false };
+    const base = { ton: "bleu", haut: maison, court: maison.length > 24 ? lieu : maison, suite: "Un conseiller vous rappelle, gratuitement.", bouton: "Être rappelé(e)", estimation: false, appel: true, basTel: undefined as string | undefined };
     switch (r.kind) {
       case "aides":
-        return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, court: court(`Profil ${r.profile}`), titre: <>Vous avez droit aux aides*</>, bas: "Votre reste à charge exact, calculé avec un conseiller.", bouton: "Confirmer mes aides", estimation: true };
+        return { ...base, ton: "vert", haut: `Votre profil : ${r.profile} · ${maison}`, court: court(`Profil ${r.profile}`), titre: <>Vous avez droit aux aides*</>, basTel: "Carole les vérifie avec vous, en 5 minutes.", bas: "Votre reste à charge exact, calculé avec un conseiller.", bouton: "Confirmer mes aides", estimation: true };
       case "a_calculer":
-        return { ...base, ton: "vert", titre: <>Une prime est possible*</>, bas: "Son montant dépend de vos revenus : un conseiller le calcule avec vous.", bouton: "Être rappelé(e) gratuitement", estimation: true };
+        return { ...base, ton: "vert", titre: <>Une prime est possible*</>, basTel: "Carole calcule son montant avec vous.", bas: "Son montant dépend de vos revenus : un conseiller le calcule avec vous.", bouton: "Être rappelé(e) gratuitement", estimation: true };
       case "rose":
         return { ...base, titre: <>Une prime est possible*</>, bas: "Un reste à charge est à prévoir.", suite: "Un conseiller le chiffre avec vous, gratuitement.", bouton: "Connaître mon prix", estimation: true };
       case "h3":
-        return { ...base, titre: "Votre demande est prête", bas: "Dans votre département, nous vérifions d'abord si nous pouvons intervenir.", bouton: "Envoyer ma demande" };
+        return { ...base, appel: false, titre: "Votre demande est prête", bas: "Dans votre département, nous vérifions d'abord si nous pouvons intervenir.", bouton: "Envoyer ma demande" };
       case "locataire":
         return { ...base, titre: "Les aides vont au propriétaire", bas: "Un conseiller peut vous expliquer comment lui en parler." };
       default:
@@ -2301,7 +2308,7 @@ export const Simulator = ({
             {fixe && (
               <>
                 <h3 className={`${Q} lg:hidden`} data-apercu-court>{apercu.titre}</h3>
-                <p className={`${SUB} lg:hidden ip5-bas`}>{apercu.bas}</p>
+                <p className={`${SUB} lg:hidden ip5-bas`}>{apercu.basTel ?? apercu.bas}</p>
               </>
             )}
             <h3 className={`${Q} max-lg:!text-[20px] ${fixe ? "max-lg:hidden" : ""}`}>On vérifie ensemble&nbsp;?</h3>
@@ -2314,15 +2321,24 @@ export const Simulator = ({
               <Button type="submit" disabled={isSubmitting} className={`w-full ${CTA}`}>
                 {isSubmitting ? "Envoi en cours…" : (
                   <>
-                    {apercu.bouton} <ArrowRight size={18} />
+                    <span className="max-lg:hidden">{apercu.bouton}</span>
+                    <span className="lg:hidden">{apercu.appel ? "Être appelé(e) par Carole" : apercu.bouton}</span> <ArrowRight size={18} />
                   </>
                 )}
               </Button>
-              <p className="flex items-center justify-center gap-1.5 text-[12px] text-slate-500">
+              {/* Téléphone : seulement ce qui est toujours vrai (page Confidentialité, étude gratuite). */}
+              <p className="ip5-gages lg:hidden"><span><Check size={14} strokeWidth={3} aria-hidden /> Numéro jamais revendu</span><span><Check size={14} strokeWidth={3} aria-hidden /> Sans engagement</span></p>
+              <p className="max-lg:hidden flex items-center justify-center gap-1.5 text-[12px] text-slate-500">
                 <Lock size={12} aria-hidden /> Vos données restent chez IP5 · rappel sous 24&nbsp;h{fixe ? <span className="max-lg:hidden">&nbsp;ouvrées</span> : " ouvrées"}
               </p>
+              {apercu.appel && (
+                <p className="lg:hidden text-center text-[11px] leading-snug text-slate-500">
+                  {apercu.estimation && <>* Estimation indicative, sous réserve d'éligibilité.<br /></>}
+                  Photo d'illustration.
+                </p>
+              )}
               {apercu.estimation && (
-                <p className="text-center text-[11px] leading-snug text-slate-500">* Estimation indicative selon vos réponses, sous réserve d'éligibilité.</p>
+                <p className="max-lg:hidden text-center text-[11px] leading-snug text-slate-500">* Estimation indicative selon vos réponses, sous réserve d'éligibilité.</p>
               )}
             </form>
           </div>
@@ -2611,6 +2627,7 @@ export const Simulator = ({
               <div className={`ip5-scene lg:[&>div]:!h-[140px] lg:[&>div]:!mb-3 ${step === COORDONNEES ? "ip5-scene-court" : ""}`}>
                 {step === COORDONNEES ? (
                   <IsometricContactIllustration
+                    appel={apercu.appel}
                     surface={formData.surface}
                     remplis={[0, 1, 3][[formData.firstName.trim(), formData.phone.replace(/\D/g, "").length >= 10].filter(Boolean).length]}
                   />
