@@ -17,7 +17,7 @@ import { teinte } from "@/lib/etiquetteTel";
 import { aRappelerLa } from "@/lib/fileAppel";
 import { pasAvant, ymdOf } from "@/lib/rappel";
 
-// Notifications de l'appli : ce qu'il reste à voir, puis « Déjà vu ». Des cartes toutes de la même taille, sans bouton
+// Notifications de l'appli : ce qu'il reste à voir, puis « Déjà vu ». Des cartes toutes de la même taille, la photo à gauche, le nom puis l'heure (maquette 2 choisie par Jonas, 31/12), sans bouton
 // (Jonas, 29/12 : « c'est juste une notification ») ; on touche, le client s'ouvre.
 // La photo de la personne avec le dessin du type collé dessus (PhotoNotif), sinon le dessin seul.
 // Un dessin et une couleur par type : les mêmes dessins que partout (Dessins.tsx, DESSIN_NOTIF).
@@ -36,17 +36,19 @@ const INFO = { nom: "Info", onglet: "Info", hex: "#64748b" };
 const EMOJI = new RegExp("^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D]*)+\\s*", "u");
 const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
 const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
-/** Le jour et l'heure d'arrivée, toujours les deux (Jonas, 31/12) : « Aujourd'hui 9:12 », « Hier 17:42 », « Lun. 28 · 17:42 ». */
+/** Le jour et l'heure d'arrivée, toujours les deux (Jonas, 31/12) : « Auj. 9:12 », « Hier 17:42 », « Lun. 28 · 17:42 ». */
 const quand = (iso: string) => {
   const j = jourCourt(ymdOf(aParis(iso)));
-  return j === "Auj." ? `Aujourd'hui ${heure(iso)}` : j === "Hier" ? `Hier ${heure(iso)}` : `${j} · ${heure(iso)}`;
+  return `${j}${/^(Auj\.|Hier)$/.test(j) ? "" : " ·"} ${heure(iso)}`;
 };
 
 /** Le client d'abord, puis ce qui s'est passé : « Carole : Martine Leroy » → Martine Leroy, « Carole : … ». */
-const lire = (n: CrmNotif, l?: Lead) => {
+const lire = (n: CrmNotif, l?: Lead): { nom: string; texte: string; type?: string } => {
   const titre = sansEmoji(n.title);
-  // « Carole a envoyé 5 WhatsApp » : la notification peut parler de plusieurs clients.
-  if (n.kind === "whatsapp" || !l?.name) return { nom: titre, texte: n.body };
+  // « Carole a envoyé 5 WhatsApp » : la notification peut parler de plusieurs clients. Le nombre passe à côté du type.
+  const wa = n.kind === "whatsapp" && /^(.+?) a envoyé (\d+|un) WhatsApp$/.exec(titre);
+  if (wa) return { nom: wa[1], texte: n.body, type: wa[2] === "un" ? undefined : `${wa[2]} WhatsApp envoyés` };
+  if (n.kind === "whatsapp" || !l?.name) return { nom: titre.replace(/ a écrit un mail$/, ""), texte: n.body };
   if (n.kind === "messages") return { nom: l.name, texte: `${titre.split(/ (?:—|:) /)[0]} : ${n.body}` };
   if (n.kind === "tags") return { nom: l.name, texte: `${titre.split(" — ")[0]} : ${n.body}` };
   if (n.kind === "demande") return { nom: l.name, texte: n.body };
@@ -73,19 +75,25 @@ export default function NotifsTel({ email, onOuvrir }: { email: string; onOuvrir
   const ligne = (n: CrmNotif) => {
     const l = parId.get(n.leadId);
     const t = TYPES[n.kind] ?? INFO;
-    const { nom, texte } = lire(n, l);
+    const { nom, texte, type } = lire(n, l);
+    // Le client a choisi son heure : pas de « Appelez-le maintenant » à côté de « Pas avant 10h ».
+    const attendre = !!l && n.kind !== "messages" && n.kind !== "tags" && !!pasAvant(l);
     return (
       <li key={n.id} className="tel-l tel-notif" data-notif={n.kind} data-lumiere={!n.read && n.kind === "rappels" && l && aRappelerLa(l) ? "" : undefined}>
         <button type="button" className="ouvre" onClick={() => (vu(n), onOuvrir(n))} aria-label={`Ouvrir ${nom}`} />
         <div className="qui">
-          <div>
-            <small className="type" style={teinte(t.hex) as CSSProperties}>
-              <strong>{t.nom}</strong> {quand(n.at)}
-            </small>
-            <b>{nom}</b>
-            <span className="txt">{l && n.kind !== "messages" && n.kind !== "tags" && pasAvant(l) ? <PasAvant l={l} /> : texte}</span>
-          </div>
           <PhotoNotif n={n} client={l?.name} taille={52} />
+          <div>
+            <div className="haut">
+              <b>{nom}</b>
+              <time dateTime={n.at}>{quand(n.at)}</time>
+            </div>
+            <small className="type" style={teinte(t.hex) as CSSProperties}>
+              <strong>{type || t.nom}</strong>
+              {attendre && <PasAvant l={l!} />}
+            </small>
+            <span className="txt">{attendre && /^Appelez/.test(texte) ? "Le client a choisi cette heure." : texte}</span>
+          </div>
         </div>
       </li>
     );

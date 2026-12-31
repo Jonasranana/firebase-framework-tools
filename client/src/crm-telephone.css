@@ -457,7 +457,12 @@ html.crm-sombre .rg-inter i { background: #000; }
 .rg-idee textarea { display: block; width: 100%; padding: 13px 16px; resize: none; line-height: 1.45; } html.crm-appli main[data-crm-page] .rg-idee textarea { background: var(--t-champ) !important; } .rg-idee .tel-gros { min-height: 52px; margin-top: 12px; } .rg-liens { display: flex; gap: 22px; margin: 2px 0 -8px; } .rg-liens button { min-height: 42px; font-size: calc(14.5px * var(--g, 1)); font-weight: 620; color: var(--t-bleu); } .rg-liens .rouge { color: var(--t-rouge); }
 @media (max-width: 385px) { .rg-choix:not(.large) svg { display: none; } }
 /* Notifs : des cartes toutes de la même hauteur, une ligne par information, l'image du type à droite (Jonas, 29/12). */
-.tel-image { flex: none; width: 56px; height: 56px; } .tel-l.tel-notif > .qui { flex: none; box-sizing: border-box; height: calc(88px * var(--g, 1)); min-height: 0; } .tel-notif :is(b, .txt) { display: block; white-space: nowrap; text-overflow: ellipsis; } .tel-notif .txt { margin-top: 1px; } .tel-notif .txt * { white-space: nowrap; }
+.tel-image { flex: none; width: 56px; height: 56px; } 
+/* Une notification (maquette 2, Jonas, 31/12) : photo à gauche, le nom et l'heure, le type, puis le texte en petit. Toutes de la même hauteur. */
+.tel-l.tel-notif > .qui { flex: none; box-sizing: border-box; gap: 15px; height: calc(104px * var(--g, 1)); min-height: 0; padding: 0 17px 0 15px; } .tel-notif .haut { display: flex; align-items: baseline; gap: 8px; }
+.tel-notif :is(b, .txt) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tel-notif .haut b { flex: 1; min-width: 0; } .tel-notif time { flex: none; font-size: calc(12.5px * var(--g, 1)); font-weight: 500; color: var(--t-gris); font-variant-numeric: tabular-nums; }
+.tel-notif .type.type { gap: 8px; height: calc(22px * var(--g, 1)); margin: calc(2px * var(--g, 1)) 0; white-space: nowrap; } .tel-notif .type.type strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(12.5px * var(--g, 1)); }
+.tel-notif .type .tel-pasavant { flex: none; gap: 4px; margin: 0; padding: 2px 8px 2px 6px; border-radius: 8px; font-size: calc(12px * var(--g, 1)); } :is(html, html.crm-sombre) .tel-notif .type .tel-pasavant svg { width: 13px; height: 13px; color: inherit; } .tel-notif .txt { margin: 0; font-size: calc(12.5px * var(--g, 1)); }
 
 /* ── Plus simple pour tout le monde (Jonas, 29/12) ── */
 /* « Grand texte » : --g grandit tous les textes de l'appli ; les pages de l'ordinateur suivent par leurs tailles en rem. */
@@ -625,5 +630,6 @@ html.crm-sombre .tel-planning i:is(.appeler, .rappeler, .rdv) { filter: invert(1
 .tel-entreprise strong { flex: none; min-width: calc(54px * var(--g, 1)); font-size: calc(26px * var(--g, 1)); font-weight: 690; letter-spacing: -.04em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--t-bleu); } .tel-entreprise strong.rouge { color: var(--t-rouge); } .tel-entreprise strong.vert { color: var(--t-vert); }
 .tel-entreprise span { flex: 1; min-width: 0; } .tel-entreprise b { display: block; font-size: calc(16.5px * var(--g, 1)); font-weight: 650; letter-spacing: -.022em; } .tel-entreprise small { display: block; margin-top: 2px; font-size: calc(14.5px * var(--g, 1)); line-height: 1.35; color: var(--t-gris); overflow-wrap: anywhere; } .tel-entreprise svg { flex: none; color: var(--t-gris); opacity: .6; }
 @media (max-width: 350px) { .tel-titre > .tel-choixqui { font-size: 13px; } .tel-titre:has(> .tel-choixqui) > h1 { font-size: 20px; } }
-/* Grand texte sur petit téléphone : le jour et l'heure restent entiers, c'est le type qui se coupe. */
-.tel-notif .type { white-space: nowrap; } .tel-notif .type.type strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 350px) { .tel-l.tel-notif > .qui { gap: 11px; padding: 0 12px 0 11px; } .tel-notif time { font-size: 12px; } .tel-notif .haut { gap: 6px; } }
+@media (max-width: 385px) { .tel-l.tel-notif > .qui { gap: 12px; padding: 0 13px; } .tel-notif .type .tel-pasavant { padding: 2px 7px; } .tel-notif .type .tel-pasavant svg { display: none; } }
+@media (max-width: 350px) { .tel-notif .type:has(.tel-pasavant) strong { display: none; } }

@@ -1,0 +1,13 @@
+/* « Mettre à jour » (components/BoutonMaj.tsx) : au milieu de l'écran, téléphone, tablette et ordinateur. En sombre, le CRM inverse ses couleurs tout seul. */
+.maj { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: rgb(11 26 48 / .5); animation: maj-fond .2s ease both; }
+.maj-carte { width: 100%; max-width: 330px; padding: 30px 24px 24px; border-radius: 28px; background: #fff; text-align: center; box-shadow: 0 24px 60px rgb(11 26 48 / .3); animation: maj-carte .34s cubic-bezier(.2, 1.1, .3, 1) both; }
+.maj-logo { display: grid; place-items: center; width: 148px; height: 84px; margin: 0 auto 18px; border-radius: 24px; color: #fff; background: linear-gradient(145deg, #122f4d, #1f4b7f 55%, #2b6cb0); }
+.maj-logo svg { display: block; width: 104px; height: auto; }
+.maj h2 { margin: 0; font-size: 23px; font-weight: 700; letter-spacing: -.022em; line-height: 1.2; color: #0b1a30; }
+.maj p { margin: 8px 0 22px; font-size: 15.5px; line-height: 1.42; color: #526077; }
+.maj-ok { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 58px; border-radius: 18px; color: #fff; background: linear-gradient(120deg, #173a5e, #1f4b7f 45%, #2b6cb0); font-size: 18px; font-weight: 680; letter-spacing: -.012em; outline: none; transition: transform .12s; }
+.maj-ok:active { transform: scale(.97); } .maj-ok:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #2b6cb0; } .maj-ok .tourne { animation: maj-tourne .8s linear infinite; }
+@keyframes maj-fond { from { opacity: 0; } } @keyframes maj-carte { from { opacity: 0; transform: translateY(14px) scale(.95); } } @keyframes maj-tourne { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .maj, .maj-carte { animation: none; } }
+/* Sombre : couleurs écrites à l'envers, le CRM les retourne. */
+html.crm-sombre .maj { background: rgb(255 255 255 / .72); } html.crm-sombre .maj-carte { background: #dbe2ec; box-shadow: none; }

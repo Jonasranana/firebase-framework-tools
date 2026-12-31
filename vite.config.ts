@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { readFileSync } from "fs";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 // CRM : tous les morceaux nécessaires à l'ouverture sont demandés en même temps, dès l'arrivée de la page, au lieu de l'un
@@ -28,6 +29,8 @@ const demarrageCrm = (): Plugin => ({
 });
 
 export default defineConfig({
+  // Numéro du bouton « Mettre à jour » du CRM (components/BoutonMaj.tsx).
+  define: { __MAJ__: JSON.stringify(JSON.parse(readFileSync(path.resolve(import.meta.dirname, "client/public/maj.json"), "utf8")).id) },
   plugins: [
     react(),
     demarrageCrm(),

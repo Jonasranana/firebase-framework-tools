@@ -45,6 +45,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import AideRubrique from "@/components/AideRubrique";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAdminTheme, type Theme } from "@/lib/crmTheme";
+import BoutonMaj from "@/components/BoutonMaj";
 import AppliTelephone, { RetourAppli } from "@/components/AppliTelephone";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { appareilTactile, poserAdresse, poserEcran, versionOrdi } from "@/lib/telephone";
@@ -463,6 +464,8 @@ export default function AdminShell({
 
   if (appli)
     return (
+      <>
+      <BoutonMaj />
       <AppliTelephone
         email={email}
         userName={userName || email}
@@ -480,10 +483,12 @@ export default function AdminShell({
         {/* Le planning de l'appli est dans « accueil ». */}
         {!estPacPac(page, activeItem) && page !== "planning" && <ErrorBoundary key={activeId || page} page>{renderPage(page, activeItem, tools)}</ErrorBoundary>}
       </AppliTelephone>
+      </>
     );
 
   return (
     <div className={`min-h-screen flex bg-[#f6f7fb]`} dir="ltr">
+      <BoutonMaj />
       {ordiSurTel && <RetourAppli />}
       {/* Menu fixe (ordinateur) */}
       <aside

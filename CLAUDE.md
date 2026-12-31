@@ -9,6 +9,7 @@
 - **Couleurs du CRM** (demande de Jonas du 11/12, pour tout le CRM) : le CRM reste surtout en bleu (`#1f4b7f`). Les boutons importants, qui doivent se voir (ajouter, ouvrir, action principale demandée par Jonas), sont en **orange** : `bg-[#f97316] hover:bg-[#ea580c] text-white`. Pas d'orange pour le reste. **Exception (27/12) : l'appli du téléphone et de la tablette est toute en bleu**, `client/src/crm-telephone.css` y passe ces boutons en bleu tout seul.
 
 - **Rappels** (demande de Jonas du 29/12) : il les donne à Muse, son assistant dans WhatsApp. Quand il y a quelque chose à ne pas oublier, lui écrire un texte prêt à copier pour Muse (date, heure, quoi faire). Claude peut garder ses propres rappels en plus.
+- **Bouton « Mettre à jour »** (Jonas, 31/12) : seulement quand il le demande (« mets le bouton mise à jour »). Dans la mise en ligne, changer le numéro de `client/public/maj.json` ; sinon ne pas y toucher. Toute l'équipe voit le bouton au milieu de l'écran, sans fermer l'appli.
 - **À reproposer à Jonas dès qu'Apple a accepté l'appli iPhone** (sa demande du 30/12) : la photo de la personne avec le petit logo sur les notifications de l'écran de l'iPhone. Il faut une nouvelle version de l'appli (extension de notification dans `ios-crm`, ancien dépôt) ; le serveur envoie déjà la photo (`photo`, `functions/crmPush.js`). Ne rien envoyer à Apple avant. Retirer cette ligne une fois fait.
 
 ## Journal de reprise Codex et Claude
@@ -2102,3 +2103,18 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Les chiffres s'arrêtent au dernier jour reçu de Meta (écrit à côté des dates) et se comparent au même nombre de jours juste avant ; pas de comparaison si on n'a pas ces jours-là. Au-delà de deux mois, une barre par semaine. « En ce moment » et « En route » parlent toujours du dernier jour reçu, même sur « Mois dernier ».
 - Vérifié : tsc 0 erreur, build OK, 106 tests ; les 5 périodes comparées à un calcul fait à part (chiffres inventés) à 412 px, 360 px sombre et 1440 px ; Pac Pac Tableau et Liste sans erreur. Non vérifié : les vrais chiffres.
 - Statut : « oui mets la page Publicité en ligne » de Jonas du 31/12.
+
+### 2026-12-31 — Appli : notifications plus aérées, photo à gauche
+
+- Demande de Jonas (bandeaux « trop oppressés », texte du bas trop gros), 4 maquettes, il choisit la 2. `client/src/components/appli/Notifs.tsx`, `crm-telephone.css` (`.tel-notif`) : photo à gauche, le nom et l'heure à droite, le type en couleur avec « Pas avant 10h » à côté, le texte en petit. Toutes à la même hauteur (104 px au lieu de 88). « Aujourd'hui » s'écrit « Auj. » pour laisser la place au nom.
+- WhatsApp : « Carole », puis « 12 WhatsApp envoyés ». Un client qui a choisi son heure n'affiche plus « Appelez-le maintenant ».
+- Vérifié : tsc 0 erreur, build OK, 106 tests ; 390, 360 sombre et 320 px grand texte ; cloche de l'ordinateur inchangée ; Pac Pac Tableau et Liste sans erreur. Non vérifié : un vrai téléphone.
+- Statut : « oui mets les notifications et le bouton en ligne » de Jonas du 31/12, les deux ensemble.
+
+### 2026-12-31 — Bouton « Mettre à jour » au milieu de l'écran, pour toute l'équipe
+
+- Demande de Jonas. `client/src/components/BoutonMaj.tsx`, `client/src/bouton-maj.css` (nouveaux), affiché par `AdminShell.tsx` (téléphone, tablette, ordinateur). `vite.config.ts` garde dans l'appli le numéro de `client/public/maj.json` ; l'appli ouverte relit ce fichier à l'ouverture, au retour dessus et toutes les 5 minutes. Numéro différent : le bouton apparaît, recharge la page et la nouvelle version arrive. Pas de « Plus tard » (Jonas : « qu'ils aient pas le choix »), le bouton retour du téléphone ne le ferme pas.
+- Il attend que la personne ait fini d'écrire ou fermé sa fenêtre ou son formulaire de chantier. Sans réseau, il le dit au lieu de recharger. Jamais dans l'accès démo. Pour le regarder : `/admin?maj=voir`.
+- Il ne peut apparaître que chez ceux qui ont déjà une version avec ce bouton : la mise en ligne du 31/12 l'installe (numéro 1), il se verra à la prochaine où Jonas le demande (numéro 2).
+- Vérifié : tsc 0 erreur, build OK, 106 tests ; 412 px, 360 px sombre et 1440 px (saisie en cours, formulaire ouvert, retour, sans réseau, rechargement sans boucle) ; Pac Pac Tableau et Liste sans erreur. Non vérifié : un vrai téléphone, l'appli iPhone.
+- Statut : « oui mets les notifications et le bouton en ligne » de Jonas du 31/12, les deux ensemble.
