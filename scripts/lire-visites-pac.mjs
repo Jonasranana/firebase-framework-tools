@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 const req = createRequire(new URL("../functions/package.json", import.meta.url));
-const { GoogleAuth } = createRequire(req.resolve("firebase-admin/package.json"))("google-auth-library");
+const { GoogleAuth } = req("google-auth-library");
 const P = process.env.GCLOUD_PROJECT;
 const c = await new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] }).getClient();
 const jours = (a, b) => { const o = []; for (let d = new Date(a + "T12:00Z"); d <= new Date(b + "T12:00Z"); d.setUTCDate(d.getUTCDate() + 1)) o.push(d.toISOString().slice(0, 10)); return o; };
