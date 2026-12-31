@@ -1,7 +1,9 @@
-import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarPlus, ChevronRight, MapPin } from "lucide-react";
-import { Attente } from "@/components/appli/Ecran";
-import { BoutonChercher } from "@/components/appli/Chercher";
+import { memo, useContext, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CalendarPlus, ChevronRight, MapPin, Plus } from "lucide-react";
+import FeuilleBas from "@/components/FeuilleBas";
+import Calendrier, { NOM_SORTE, type Points, type Sorte } from "@/components/appli/Calendrier";
+import { Attente, EcranVisible } from "@/components/appli/Ecran";
+import { BoutonChercher, Recherche } from "@/components/appli/Chercher";
 import { BoutonAppel, BoutonRappele, EtiquetteDe, EtiquetteTel, Heure, LigneClient, LigneTel, ListeTel, PasAvant, Rien, Section, jourCourt, jourLong } from "@/components/appli/Morceaux";
 import PagesTel, { type PageTel } from "@/components/appli/Pages";
 import { chantiersDe, type Chantier } from "@/lib/agendaChantiers";
@@ -12,14 +14,14 @@ import { ouvrirClient } from "@/lib/ficheClient";
 import { buildIcs, openIcs, type IcsEvent } from "@/lib/ics";
 import { lienAller } from "@/lib/liensMaps";
 import { dateOfYmd, pasAvant, ymdOf } from "@/lib/rappel";
-import { majTel, useTel } from "@/lib/telephone";
+import { majTel, ouvrirFeuille, useRetour, useTel, vibrer } from "@/lib/telephone";
 import type { PrevuLoan } from "@/lib/tourneesLoan";
 import { Chantiers, PlanningChantiers } from "@/pages/pagesAPart";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Planning (maquette « P-A » choisie par Jonas le 28/12) : « Ma journée », heure par heure, les appels, les
-// pré-visites et les poses ensemble, avec la même carte que dans Clients (l'heure à gauche) : d'abord ce qui est en
-// retard, puis un trait rouge à l'heure qu'il est, puis la suite. On touche un jour en haut pour voir le sien. Puis les clients à relancer sans heure fixée, et les chantiers qu'il reste à organiser.
+// Planning, refait le 30/12 d'après le modèle de Jonas : le mois en grand, qu'on fait glisser ; dessous, le jour touché : qui
+// est en retard, qui appeler, qui rappeler, les rendez-vous (on glisse aussi d'un jour à l'autre). « Ajouter un rappel » pour
+// ce jour-là. En bas, ce qui n'a pas de date : à relancer, à organiser, fiches à ranger.
 // ─────────────────────────────────────────────────────────────────────────
 const rappelEvent = ({ l, ymd, heure }: Appel): IcsEvent => ({
   uid: `${l.id}-${ymd}-${heure.replace(":", "")}@ip5energie.fr`,
@@ -29,17 +31,10 @@ const rappelEvent = ({ l, ymd, heure }: Appel): IcsEvent => ({
   description: [l.phone && `Tél : ${formatPhone(l.phone)}`, `Statut : ${statusInfo(l.status).label || "—"}`, l.postalCode && `CP : ${l.postalCode}`, "Ouvrir dans le CRM : https://ip5energie.fr/admin"].filter(Boolean).join("\n"),
 });
 
-const AVANT = 14; // on peut revenir deux semaines en arrière dans la bande des jours
-const APRES = 60;
-const RETARDS = 3;
-const plusJours = (ymd: string, n: number) => {
-  const d = dateOfYmd(ymd);
-  d.setDate(d.getDate() + n);
-  return ymdOf(d);
-};
+const PEU = 5; // clients montrés par partie avant « Voir les autres »
 
 type Prevu = { prevu: PrevuLoan; lead?: Lead };
-type Etape = { cle: string; heure: string; retard?: boolean; carte: ReactNode };
+type Etape = { cle: string; heure: string; carte: ReactNode };
 
 export default memo(function Planning({ email, all, file, qui, now, selecteur, aRanger, onRanger }: { email: string; all: Lead[]; file: FileAppel; qui: string; now: number; selecteur: ReactNode; aRanger: number; onRanger: () => void }) {
   const page = useTel((e) => e.planning);
@@ -47,12 +42,13 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
   const haut = useTel((e) => e.haut);
   const chantiers = NEWS_VIEWERS.includes(email.toLowerCase());
   const auj = ymdOf(aParis(now));
-  const heureNow = new Date(now).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
   const [jour, setJour] = useState(auj);
-  const [tousRetards, setTousRetards] = useState(false);
+  const [tout, setTout] = useState<string[]>([]);
+  const [ajout, setAjout] = useState("");
   const [prevus, setPrevus] = useState<PrevuLoan[]>([]);
   const [feuille, setFeuille] = useState<{ id?: string; prevu?: PrevuLoan } | null>(null);
   const [envoye, setEnvoye] = useState(false);
+  useEffect(() => setTout([]), [jour]);
   // « Planning » touché une deuxième fois, ou un nouveau jour commence : retour à aujourd'hui.
   useEffect(() => setJour(auj), [haut, auj]);
   useEffect(() => {
@@ -61,11 +57,12 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
     majTel({ jour: "" });
   }, [demande]);
 
-  const { appels, retards } = useMemo(() => {
-    const rappels = file.maintenant.filter((a) => !a.neuf);
+  const { appels, retards, neufs } = useMemo(() => {
+    // Un nouveau lead qui a choisi son heure est à ce jour-là ; les autres sont à appeler aujourd'hui.
+    const rappels = file.maintenant.filter((a) => a.ymd);
     const m = new Map<string, Appel[]>();
     for (const a of [...rappels.filter((a) => a.ymd === auj), ...file.plusTard]) m.set(a.ymd, [...(m.get(a.ymd) ?? []), a]);
-    return { appels: m, retards: rappels.filter((a) => a.ymd < auj) };
+    return { appels: m, retards: rappels.filter((a) => a.ymd < auj), neufs: file.maintenant.filter((a) => !a.ymd) };
   }, [file, auj]);
   const poses = useMemo(() => {
     const m = new Map<string, (Chantier | Prevu)[]>();
@@ -87,17 +84,16 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
     return {
       cle: l.id,
       heure: a.heure,
-      retard,
       carte: (
         <LigneTel
           key={l.id}
           data-moment-jour={l.id}
           data-lumiere={aRappelerLa(l, now) ? "" : undefined}
-          gauche={<Heure heure={a.heure} jour={vieux ? jourCourt(a.ymd) : undefined} couleur={retard ? "rouge" : undefined} />}
+          gauche={a.heure || vieux ? <Heure heure={a.heure} jour={vieux ? jourCourt(a.ymd) : undefined} couleur={retard ? "rouge" : undefined} /> : undefined}
           nom={l.name || "Sans nom"}
           infos={[l.city, chauffageDe(l), !qui && quiAppelle(l)].filter(Boolean).join(" · ")}
           texte={pasAvant(l) ? <PasAvant l={l} /> : undefined}
-          fait={a.quand === "plus" ? undefined : <BoutonRappele l={l} />}
+          fait={a.quand === "plus" || !a.ymd ? undefined : <BoutonRappele l={l} />}
           etiquette={<EtiquetteDe l={l} />}
           droite={<BoutonAppel a={a} />}
           onOuvrir={() => ouvrirClient(l.id)}
@@ -119,7 +115,7 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
         <LigneTel
           key={cle}
           data-moment-jour={cle}
-          gauche={<Heure heure={heure} couleur="bleue" />}
+          gauche={heure ? <Heure heure={heure} couleur="bleue" /> : undefined}
           nom={(p ? p.client : l?.name) || "Sans nom"}
           infos={[p ? p.ville : l?.city, poseur && `avec ${poseur}`].filter(Boolean).join(" · ")}
           texte={"alerte" in x && x.alerte ? "MaPrimeRénov' pas reçue" : undefined}
@@ -139,136 +135,134 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
     };
   };
 
-  // ── La bande des jours : deux semaines passées, puis deux mois. Elle s'ouvre sur aujourd'hui. ──
-  const jours = useMemo(() => Array.from({ length: AVANT + APRES }, (_, i) => plusJours(auj, i - AVANT)), [auj]);
-  const bande = useRef<HTMLDivElement>(null);
-  const montrer = useCallback((ymd: string, doux: boolean) => {
-    const b = bande.current;
-    const e = b?.querySelector<HTMLElement>(`[data-ymd="${ymd}"]`);
-    if (!b || !e) return;
-    const x = e.offsetLeft - b.offsetLeft;
-    // Déjà à l'écran : la bande ne bouge pas sous le doigt.
-    if (doux && x >= b.scrollLeft - 4 && x + e.offsetWidth <= b.scrollLeft + b.clientWidth + 4) return;
-    b.scrollTo({ left: x, behavior: doux ? "smooth" : "auto" });
-  }, []);
-  const prete = useRef(false);
-  useLayoutEffect(() => {
-    montrer(jour, prete.current);
-    prete.current = true;
-  }, [jour, montrer]);
-  useEffect(() => {
-    const o = new ResizeObserver(() => montrer(jourRef.current, false));
-    if (bande.current) o.observe(bande.current);
-    return () => o.disconnect();
-  }, [montrer]);
-  const jourRef = useRef(jour);
-  jourRef.current = jour;
-  // Sous chaque jour : combien de choses à faire.
-  const combien = (j: string) => (j === auj ? retards.length : 0) + (appels.get(j)?.length ?? 0) + (poses.get(j)?.length ?? 0);
+  // ── Le mois : un point de couleur par sorte de chose à faire. Un appel en retard reste marqué à son jour. ──
+  const estNeuf = (a: Appel) => a.neuf || a.l.status === "nouveau_lead";
+  const points = useMemo<Points>(() => {
+    const m: Points = new Map();
+    const plus = (j: string, s: Sorte, n = 1) => n && m.set(j, { ...m.get(j), [s]: (m.get(j)?.[s] ?? 0) + n });
+    appels.forEach((l, j) => l.forEach((a) => plus(j, estNeuf(a) ? "appeler" : "rappeler")));
+    retards.forEach((a) => plus(a.ymd, "rappeler"));
+    plus(auj, "appeler", neufs.length);
+    poses.forEach((l, j) => plus(j, "rdv", l.length));
+    return m;
+  }, [appels, retards, neufs, poses, auj]);
 
-  const semaine = (
-    <div className="tel-tete jours">
-      <div ref={bande} className="tel-semaine">
-        {jours.map((y) => {
-          const d = dateOfYmd(y);
-          return (
-            <button key={y} type="button" data-ymd={y} onClick={() => setJour(y)} aria-current={jour === y ? "date" : undefined} aria-label={`${jourLong(y)}, ${combien(y) || "rien"}`}>
-              {y === auj ? "Auj." : d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "").replace(/^./, (c) => c.toUpperCase())}
-              <b>{d.getDate()}</b>
-              <i>{combien(y) || ""}</i>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+  // Le doigt glisse sur la liste du jour : jour d'avant, jour d'après (le bord de l'écran reste au « retour » du téléphone).
+  const doigt = useRef<{ x: number; y: number } | null>(null);
+  const glisse = {
+    onTouchStart: (e: React.TouchEvent) => {
+      const t = e.touches[0];
+      doigt.current = e.touches.length === 1 && t.clientX > 28 && t.clientX < window.innerWidth - 28 ? { x: t.clientX, y: t.clientY } : null;
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const d = doigt.current;
+      doigt.current = null;
+      const t = e.changedTouches[0];
+      if (!d || !t) return;
+      const [x, y] = [t.clientX - d.x, t.clientY - d.y];
+      if (Math.abs(x) < 70 || Math.abs(x) < Math.abs(y) * 2) return;
+      const n = dateOfYmd(jour);
+      n.setDate(n.getDate() + (x < 0 ? 1 : -1));
+      vibrer();
+      setJour(ymdOf(n));
+    },
+  };
 
   const contenuJour = () => {
     const duJour = appels.get(jour) ?? [];
-    const ici = poses.get(jour) ?? [];
-    const vieux = jour === auj ? retards : [];
-    const etapes = [...duJour.map((a) => versAppel(a)), ...ici.map(versPose)].sort((a, b) => (a.heure || "99").localeCompare(b.heure || "99"));
-    const avant = jour === auj ? etapes.filter((e) => e.heure && e.heure <= heureNow) : [];
-    const apres = jour === auj ? etapes.filter((e) => !avant.includes(e)) : etapes;
-    const enRetard = vieux.length + avant.filter((e) => e.retard).length;
-    const suivant = Array.from(new Set([...Array.from(appels.keys()), ...Array.from(poses.keys())])).filter((j) => j > jour && (j >= auj || jour < auj)).sort()[0];
-    const nSuivant = suivant ? (appels.get(suivant)?.length ?? 0) + (poses.get(suivant)?.length ?? 0) : 0;
-    const d = dateOfYmd(jour).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    const ici = jour === auj;
+    const trier = (l: Etape[]) => l.sort((a, b) => (a.heure || "99").localeCompare(b.heure || "99"));
+    const parties: { k: string; t: string; sorte?: Sorte; l: Etape[] }[] = [
+      // Un jour passé montre aussi les appels qui n'ont pas été faits ce jour-là.
+      { k: "retard", t: "En retard", l: retards.filter((a) => ici || a.ymd === jour).map((a) => versAppel(a, ici)) },
+      { k: "appeler", t: NOM_SORTE.appeler, sorte: "appeler" as const, l: [...trier(duJour.filter(estNeuf).map((a) => versAppel(a))), ...(ici ? neufs : []).map((a) => versAppel(a))] },
+      { k: "rappeler", t: NOM_SORTE.rappeler, sorte: "rappeler" as const, l: trier(duJour.filter((a) => !estNeuf(a)).map((a) => versAppel(a))) },
+      { k: "rdv", t: NOM_SORTE.rdv, sorte: "rdv" as const, l: trier((poses.get(jour) ?? []).map(versPose)) },
+    ].filter((p) => p.l.length);
+    const n = parties.reduce((x, p) => x + p.l.length, 0);
     return (
-      <>
-        {jour !== auj && (
-          <h2 className="tel-jour" data-jour={jour}>
-            <span>{d[0].toUpperCase() + d.slice(1)}</span>
-            <button type="button" data-aujourdhui="" onClick={() => setJour(auj)}>
-              Aujourd'hui
-            </button>
+      <div className="tel-planning">
+        <Calendrier jour={jour} auj={auj} points={points} onJour={setJour} />
+        <div {...glisse} className="dujour">
+          <h2 className="titre" data-jour={jour}>
+            <span>{jourLong(jour)}</span>
+            <small>{n ? `${n} client${n > 1 ? "s" : ""}` : "Rien de prévu"}</small>
           </h2>
-        )}
-        {enRetard > 0 && (
-          <Section rouge nombre={enRetard}>
-            En retard
-          </Section>
-        )}
-        <ul className="tel-lignes jour">
-          {(tousRetards ? vieux : vieux.slice(0, RETARDS)).map((a) => versAppel(a, true).carte)}
-          {vieux.length > RETARDS && !tousRetards && (
-            <li>
-              <button type="button" onClick={() => setTousRetards(true)} className="tel-lien">
-                Voir {vieux.length - RETARDS === 1 ? "l'autre appel" : `les ${vieux.length - RETARDS} autres appels`} en retard
+          {parties.map((p) => (
+            <section key={p.k} data-partie={p.k}>
+              <h3 className={p.k}>
+                <i className={p.sorte ?? "retard"} />
+                {p.t}
+                <small>{p.l.length}</small>
+              </h3>
+              <ul className="tel-lignes jour">
+                {(tout.includes(p.k) ? p.l : p.l.slice(0, PEU)).map((e) => e.carte)}
+                {p.l.length > PEU && !tout.includes(p.k) && (
+                  <li>
+                    <button type="button" data-voir-tout={p.k} onClick={() => setTout((x) => [...x, p.k])} className="tel-lien">
+                      {p.l.length - PEU === 1 ? "Voir l'autre" : `Voir les ${p.l.length - PEU} autres`}
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </section>
+          ))}
+          {jour >= auj && (
+            <button type="button" data-ajouter-jour="" className="tel-gros" onClick={() => (vibrer(), setAjout(jour))}>
+              <Plus size={24} strokeWidth={2.3} /> {ici ? "Ajouter un rappel" : "Ajouter un rappel ce jour-là"}
+            </button>
+          )}
+        </div>
+        {ici && (
+          <div className="tel-bloc sansdate">
+            <button type="button" data-relancer="" onClick={() => sousPage("relancer")} className="tel-rang">
+              <span>À relancer, sans date</span>
+              <small>{file.ensuite.length}</small>
+              <ChevronRight size={19} strokeWidth={2.2} />
+            </button>
+            {chantiers && (
+              <button type="button" data-organiser="" onClick={() => sousPage("organiser")} className="tel-rang">
+                <span>Chantiers à organiser</span>
+                <ChevronRight size={19} strokeWidth={2.2} />
               </button>
-            </li>
-          )}
-          {avant.map((e) => e.carte)}
-          {jour === auj && (
-            <li className="maintenant" aria-label={`Il est ${heureNow}`}>
-              <time>{heureNow}</time>
-              <i />
-              <span>Maintenant</span>
-              <i />
-            </li>
-          )}
-          {apres.map((e) => e.carte)}
-        </ul>
-        {!etapes.length && !vieux.length && <Rien court>{jour === auj ? "Rien de prévu aujourd'hui." : "Rien de prévu ce jour-là."}</Rien>}
-        {suivant && (
-          <button type="button" data-jour-suivant="" onClick={() => setJour(suivant)} className="tel-carte" style={{ marginTop: 14 }}>
-            <span>
-              Ensuite : {jourLong(suivant).toLowerCase()}
-              <small>{nSuivant > 1 ? `${nSuivant} rendez-vous` : "1 rendez-vous"}</small>
-            </span>
-            <ChevronRight size={20} strokeWidth={2.2} />
-          </button>
-        )}
-        {jour === auj && (
-          <div style={{ marginTop: 12 }}>
+            )}
             {aRanger > 0 && (
               <button type="button" onClick={onRanger} className="tel-rang">
-                <span>Fiches à ranger, rappels oubliés</span>
+                <span>Fiches à ranger</span>
                 <small>{aRanger}</small>
                 <ChevronRight size={19} strokeWidth={2.2} />
               </button>
             )}
             {aVenir.length > 0 && (
               <button type="button" onClick={() => openIcs(buildIcs(aVenir.map(rappelEvent))).then(() => setEnvoye(true))} className="tel-rang">
-                <CalendarPlus size={22} strokeWidth={1.9} />
                 <span>{envoye ? "Envoyé à l'agenda" : "Mettre dans l'agenda du téléphone"}</span>
+                <CalendarPlus size={20} strokeWidth={2} />
               </button>
             )}
           </div>
         )}
-      </>
+      </div>
     );
   };
   const aVenir = [...(appels.get(auj) ?? []).filter((a) => a.quand !== "retard"), ...file.plusTard];
   const ouvrir = useCallback((id: string) => void ouvrirClient(id), []);
+  // « À relancer » et « À organiser » s'ouvrent depuis le calendrier : la flèche y ramène.
+  const [dessus, setDessus] = useState(false);
+  const sousPage = (k: string) => (vibrer(), setDessus(true), majTel({ planning: k }));
+  const auCalendrier = () => (setDessus(false), majTel({ planning: "rappels" }));
+  useEffect(() => {
+    if (page === "rappels") setDessus(false);
+  }, [page]);
+  const visible = useContext(EcranVisible);
+  useRetour(dessus && visible, auCalendrier);
   const pages: PageTel[] = [
-    { k: "rappels", t: "Par jour", tete: semaine, contenu: contenuJour },
+    { k: "rappels", t: "Planning", contenu: contenuJour },
     {
       k: "relancer",
       t: "À relancer",
       contenu: () => (
         <>
-          <Section nombre={file.ensuite.length}>À rappeler, sans heure fixée</Section>
+          <Section nombre={file.ensuite.length}>À rappeler, sans date</Section>
           {file.ensuite.length ? <ListeTel liste={file.ensuite} ligne={(a) => <LigneClient key={a.l.id} l={a.l} infos={qui ? undefined : quiAppelle(a.l)} />} /> : <Rien>Personne à relancer.</Rien>}
         </>
       ),
@@ -277,14 +271,20 @@ export default memo(function Planning({ email, all, file, qui, now, selecteur, a
       ? [{ k: "organiser", t: "À organiser", contenu: () => <Suspense fallback={<Attente />}><PlanningChantiers email={email} onOpenLead={ouvrir} /></Suspense> }]
       : []),
   ];
+  const ouverte = pages.find((p) => p.k === page) ?? pages[0];
   return (
     <>
-      <PagesTel nom="Planning" titre="Planning" aCote={selecteur} pages={pages} page={pages.some((p) => p.k === page) ? page : "rappels"} onPage={(k) => majTel({ planning: k })} droite={<BoutonChercher email={email} />} />
+      <PagesTel nom="Planning" titre={ouverte.t} aCote={ouverte.k === "organiser" ? undefined : selecteur} pages={[ouverte]} page={ouverte.k} onPage={(k) => majTel({ planning: k })} onRetour={dessus ? auCalendrier : undefined} droite={<BoutonChercher email={email} />} />
       {/* Calcule les poses placées dans « Poseurs », sans rien montrer. */}
       {chantiers && (
         <Suspense fallback={null}>
           <Chantiers email={email} onOpenLead={ouvrir} onPrevus={setPrevus} />
         </Suspense>
+      )}
+      {ajout && (
+        <FeuilleBas haute sansTitre titre="Rappeler quel client ?" onFermer={() => setAjout("")}>
+          <Recherche email={email} question="Rappeler quel client ?" onChoisir={(l) => ouvrirFeuille("rappel", l.id, undefined, ajout)} />
+        </FeuilleBas>
       )}
       {feuille && (
         <Suspense fallback={null}>

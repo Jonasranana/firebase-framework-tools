@@ -20,11 +20,11 @@ import { ouvrirFeuille, reculer, useTel } from "@/lib/telephone";
  * La flèche « retour » en haut à gauche. Règle de Jonas (30/12) : elle ramène à l'écran d'avant, tout simplement (une page
  * du menu ramène au menu). Pas de flèche sur les quatre pages de la barre du bas : Accueil, Clients, Notifs, Menu.
  */
-export function FlecheRetour() {
+export function FlecheRetour({ onRetour }: { onRetour?: () => void }) {
   const recul = useTel((e) => e.recul);
-  if (!recul) return null;
+  if (!recul && !onRetour) return null;
   return (
-    <button type="button" onClick={reculer} aria-label="Retour" className="tel-retour" data-retour-page="">
+    <button type="button" onClick={onRetour ?? reculer} aria-label="Retour" className="tel-retour" data-retour-page="">
       <ChevronLeft size={28} strokeWidth={2.2} />
     </button>
   );

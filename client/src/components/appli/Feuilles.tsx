@@ -130,9 +130,11 @@ const proposes = (): { t: string; m: Moment }[] => {
   return [...l.slice(0, 3), versLundi > 2 ? { t: "Lundi", m: { d: ymdOf(dansJours(versLundi)), h: "10:00" } } : { t: "Dans 7 jours", m: { d: ymdOf(dansJours(7)), h: "10:00" } }];
 };
 
-export function QuandRappeler({ lead, onChoisir, onSans }: { lead: Lead; onChoisir: (m: Moment) => void; /** Lien du bas : pas de rappel, ou enlever celui qui existe. */ onSans?: () => void }) {
-  const [precis, setPrecis] = useState(false);
-  const [m, setM] = useState<Moment>(() => (lead.rappelLe >= ymdOf(aParis()) && lead.rappelLe ? { d: lead.rappelLe, h: heureDuRappel(lead) || "10:00" } : { d: ymdOf(dansJours(1)), h: "10:00" }));
+export function QuandRappeler({ lead, jour, onChoisir, onSans }: { lead: Lead; /** Jour déjà choisi dans le planning : il reste l'heure. */ jour?: string; onChoisir: (m: Moment) => void; /** Lien du bas : pas de rappel, ou enlever celui qui existe. */ onSans?: () => void }) {
+  // Le soir, plus d'heure libre aujourd'hui : on propose les prochains moments, comme d'habitude.
+  const heure = jour && (jour > ymdOf(aParis()) ? "10:00" : HEURES.find((h) => h > aParis().toTimeString().slice(0, 5)));
+  const [precis, setPrecis] = useState(!!heure);
+  const [m, setM] = useState<Moment>(() => (jour && heure ? { d: jour, h: heure } : lead.rappelLe >= ymdOf(aParis()) && lead.rappelLe ? { d: lead.rappelLe, h: heureDuRappel(lead) || "10:00" } : { d: ymdOf(dansJours(1)), h: "10:00" }));
   const jours = useMemo(() => Array.from({ length: 21 }, (_, i) => dansJours(i)), []);
   // Aujourd'hui, les heures déjà passées ne se choisissent plus.
   const passee = (d: string, h: string) => d === ymdOf(aParis()) && h <= `${String(aParis().getHours()).padStart(2, "0")}:${String(aParis().getMinutes()).padStart(2, "0")}`;
@@ -196,9 +198,9 @@ export function QuandRappeler({ lead, onChoisir, onSans }: { lead: Lead; onChois
   );
 }
 
-function Rappel({ lead, email }: { lead: Lead; email: string }) {
+function Rappel({ lead, email, jour }: { lead: Lead; email: string; jour?: string }) {
   const fermer = useFermerFeuille();
-  return <QuandRappeler lead={lead} onChoisir={(m) => (fermer(), void poserRappel(lead, m, email))} onSans={lead.rappelLe ? () => (fermer(), void poserRappel(lead, { d: "", h: "" }, email)) : undefined} />;
+  return <QuandRappeler lead={lead} jour={jour} onChoisir={(m) => (fermer(), void poserRappel(lead, m, email))} onSans={lead.rappelLe ? () => (fermer(), void poserRappel(lead, { d: "", h: "" }, email)) : undefined} />;
 }
 
 // ── Au retour de l'appel ──
@@ -541,7 +543,7 @@ export default function FeuillesTel({ email }: { email: string }) {
     );
   return (
     <FeuilleBas key={`${feuille.k}-${feuille.id}`} titre={titre} logo={feuille.k === "ecrire" ? <LogoWhatsApp /> : undefined} sousTitre={feuille.k === "ecrire" ? "WhatsApp s'ouvre, le mot est déjà écrit." : undefined} onFermer={() => majTel({ feuille: null })}>
-      {feuille.k === "rappel" && <Rappel {...props} />}
+      {feuille.k === "rappel" && <Rappel {...props} jour={feuille.ou} />}
       {feuille.k === "apres" && <ApresAppel {...props} onQuand={() => setQuand("quand")} onEcrire={() => setQuand("mots")} />}
       {feuille.k === "dossier" && <Dossier {...props} ou={feuille.ou} />}
       {feuille.k === "documents" && <Papiers {...props} />}

@@ -1,15 +1,16 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Doigt, type ReactNode } from "react";
-import { Plus, RotateCcw } from "lucide-react";
+import { Plus, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useRetour, vibrer } from "@/lib/telephone";
 
 /**
  * L'accueil que chacun range à sa façon (Jonas, 30/12), comme les applis d'un iPhone : on appuie longtemps sur un bloc, tout
  * tremble ; on le glisse pour le déplacer, « − » le retire de l'accueil, l'autre bouton le met en ligne ou en carré.
+ * « Modifier l'accueil », en bas, fait la même chose. Un bloc `enPlus` n'est pas là au départ : on l'ajoute si on veut.
  * « Terminer » pour finir. Gardé sur l'appareil. Tant qu'on n'a rien rangé, l'ordre d'origine suit l'heure.
  * « Appeler maintenant » se déplace et change de taille, mais ne se retire pas : on raterait un client.
  */
-export type BlocAccueil = { cle: string; nom: string; ligne: boolean; fixe?: boolean; rendu: (ligne: boolean) => ReactNode };
-type Rangement = { ordre: string[]; formes: Record<string, "ligne" | "carre">; retires: string[] };
+export type BlocAccueil = { cle: string; nom: string; ligne: boolean; fixe?: boolean; enPlus?: boolean; rendu: (ligne: boolean) => ReactNode };
+type Rangement = { ordre: string[]; formes: Record<string, "ligne" | "carre">; retires: string[]; /** Blocs en plus que la personne a ajoutés. */ ajoutes?: string[] };
 const CLE = "crm-accueil-rangement";
 const RIEN: Rangement = { ordre: [], formes: {}, retires: [] };
 const lire = (): Rangement => {
@@ -57,7 +58,7 @@ export default function GrilleAccueil({ blocs, visible }: { blocs: BlocAccueil[]
 
   const ordre = ranger(blocs, r);
   const la = new Map(blocs.map((b) => [b.cle, b]));
-  const retire = (b: BlocAccueil) => !b.fixe && r.retires.includes(b.cle);
+  const retire = (b: BlocAccueil) => !b.fixe && (r.retires.includes(b.cle) || (!!b.enPlus && !r.ajoutes?.includes(b.cle)));
   const vus = ordre.map((c) => la.get(c)).filter((b): b is BlocAccueil => !!b && !retire(b));
   const forme = (b: BlocAccueil) => r.formes[b.cle] ?? (b.ligne ? "ligne" : "carre");
   // Un carré resté seul prend toute la largeur, sauf si la personne l'a voulu carré.
@@ -186,14 +187,14 @@ export default function GrilleAccueil({ blocs, visible }: { blocs: BlocAccueil[]
         ? {
             forme: (c: string) => (vus.some((b) => b.cle === c && enLigne(b)) ? ("ligne" as const) : ("carre" as const)),
             changer: (c: string) => (vibrer(), poser((a) => ({ ...figer(a), formes: { ...a.formes, [c]: vus.some((b) => b.cle === c && enLigne(b)) ? "carre" : "ligne" } }))),
-            retirer: (c: string) => (vibrer(), poser((a) => ({ ...figer(a), retires: [...a.retires.filter((x) => x !== c), c] }))),
+            retirer: (c: string) => (vibrer(), poser((a) => ({ ...figer(a), retires: [...a.retires.filter((x) => x !== c), c], ajoutes: a.ajoutes?.filter((x) => x !== c) }))),
             fixe: (c: string) => !!la.get(c)?.fixe,
           }
         : null,
     [range, signe, poser], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const absents = blocs.filter(retire);
-  const change = r.ordre.length > 0 || r.retires.length > 0 || Object.keys(r.formes).length > 0;
+  const change = r.ordre.length > 0 || r.retires.length > 0 || !!r.ajoutes?.length || Object.keys(r.formes).length > 0;
 
   return (
     <EnRangement.Provider value={outils}>
@@ -212,12 +213,17 @@ export default function GrilleAccueil({ blocs, visible }: { blocs: BlocAccueil[]
         {vus.map((b) => (
           <Fragment key={b.cle}>{b.rendu(enLigne(b))}</Fragment>
         ))}
+        {!range && (
+          <button type="button" className="tel-modifier" data-modifier-accueil="" onClick={() => (vibrer(), setRange(true))}>
+            <SlidersHorizontal size={19} strokeWidth={2.1} aria-hidden /> Modifier l'accueil
+          </button>
+        )}
         {range && (
           <section className="tel-remettre">
-            <p>{absents.length ? "Retirés de l'accueil : touchez pour les remettre." : "Glissez un bloc pour le déplacer."}</p>
+            <p>{absents.length ? "Touchez pour ajouter à l'accueil." : "Glissez un bloc pour le déplacer."}</p>
             <div>
               {absents.map((b) => (
-                <button key={b.cle} type="button" data-remettre={b.cle} onClick={() => (vibrer(), poser((a) => ({ ...a, retires: a.retires.filter((x) => x !== b.cle) })))}>
+                <button key={b.cle} type="button" data-remettre={b.cle} onClick={() => (vibrer(), poser((a) => ({ ...a, retires: a.retires.filter((x) => x !== b.cle), ajoutes: b.enPlus ? [...(a.ajoutes ?? []), b.cle] : a.ajoutes })))}>
                   <Plus size={18} strokeWidth={2.4} aria-hidden />
                   {b.nom}
                 </button>

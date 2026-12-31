@@ -1,5 +1,5 @@
-import { Fragment, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlarmClock, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Euro, FolderOpen, Lightbulb, Megaphone, PhoneCall, Zap, type LucideIcon } from "lucide-react";
+import { Fragment, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import Ciel from "@/components/appli/Ciel";
 import FeuilleBas from "@/components/FeuilleBas";
 import { BoutonChercher, Recherche } from "@/components/appli/Chercher";
@@ -11,57 +11,33 @@ import { lireSerie } from "@/lib/serieAppels";
 import { EcranVisible } from "@/components/appli/Ecran";
 import { Combine, WhatsAppPlein } from "@/components/appli/Morceaux";
 import { noterMot, tacheFaite } from "@/components/appli/actions";
+import Entreprise from "@/components/appli/Entreprise";
 import JeMenOccupe from "@/components/appli/JeMenOccupe";
 import { prisPar } from "@/lib/prisEnCharge";
 import { ASSISTANT, enAttente } from "@/lib/assistant";
 import { chantiersDe } from "@/lib/agendaChantiers";
-import { appelsDepuis } from "@/lib/bilanAppels";
 import { aParis, NEWS_VIEWERS, telHref, type Lead } from "@/lib/crm";
 import { crmFirestore } from "@/lib/crmDb";
 import { memberName, useTeam } from "@/lib/crmTeam";
 import { DEMO } from "@/lib/demo";
 import { enBref } from "@/lib/essentielClient";
-import { teinte } from "@/lib/etiquetteTel";
 import { allerPage, ouvrirClient } from "@/lib/ficheClient";
-import { moiDans, nouveauxLeads, quandAppeler, quiAppelle } from "@/lib/fileAppel";
+import { moiDans, quandAppeler, quiAppelle } from "@/lib/fileAppel";
 import { useGarde } from "@/lib/garde";
-import { dansListe, estSigne } from "@/lib/listesCarole";
 import { conseilsPour, enCeMoment, FAIT, faitsDuJour, heuresDAppel, ilYa, tachesDe, type Tache, type Urgent } from "@/lib/maJournee";
-import { PAGE_TITLES } from "@/lib/menuCrm";
-import type { MetaJour } from "@/lib/metaExport";
 import { aWhatsApp, lienMot, motsPour, type CleMot } from "@/lib/motsWhatsApp";
 import { estJonas } from "@/lib/pagesCrm";
 import { ymdOf } from "@/lib/rappel";
 import { lireTel, majTel, ouvrirFeuille, useTel, vibrer } from "@/lib/telephone";
 
 // ─────────────────────────────────────────────────────────────────────────
-// La page « Accueil » (elle s'appelait « Ma journée »), 30/12 : le ciel, puis des blocs tous de la même hauteur : une ligne, deux
-// carrés, une ligne, deux carrés. Peu de choses à la fois (« trop d'informations d'un coup ») : le détail s'ouvre quand on le demande. Chaque bouton met le CRM à jour : « C'est fait » demande ce que le client a répondu (son étiquette
+// La page « Accueil » (elle s'appelait « Ma journée »), 30/12 : le ciel, puis des blocs tous de la même hauteur : à appeler,
+// planning, l'entreprise (Jonas), Claudio ; le reste s'ajoute avec « Modifier l'accueil ». Peu de choses à la fois (« trop d'informations d'un coup ») : le détail s'ouvre quand on le demande. Chaque bouton met le CRM à jour : « C'est fait » demande ce que le client a répondu (son étiquette
 // change), « Plus tard » pose un rappel dans sa fiche. La carte suivante arrive toute seule. Le calcul est dans
 // lib/maJournee.ts. Jonas voit en plus l'entreprise et ce qu'on peut améliorer dans l'appli ; les autres, un conseil tiré
 // de leurs propres appels.
 // ─────────────────────────────────────────────────────────────────────────
 const PRAIMY = "https://portail.praimy.fr";
-
-/** Petit carré qu'on touche : une icône, un nombre, un mot (Jonas, 30/12 : « des petits blocs carrés, jolis, qu'on puisse choisir »). */
-const Tuile = ({ I, hex, n, t, onClick, actif, cle }: { I: LucideIcon; hex: string; n: ReactNode; t: string; onClick?: () => void; actif?: boolean; cle: string }) => {
-  const dedans = (
-    <>
-      <i className="tel-pastille" style={teinte(hex)}>
-        <I size={18} strokeWidth={2.2} />
-      </i>
-      <b>{n}</b>
-      <span>{t}</span>
-    </>
-  );
-  return onClick ? (
-    <button type="button" data-ligne-jour={cle} aria-pressed={actif} onClick={onClick}>
-      {dedans}
-    </button>
-  ) : (
-    <div data-ligne-jour={cle}>{dedans}</div>
-  );
-};
 
 function Carte({ t, email, aQui, onPasser }: { t: Tache; email: string; aQui: string; onPasser: () => void }) {
   const { l } = t;
@@ -216,84 +192,6 @@ function useJournal(actif: boolean, now: number): Journal | null {
   return j && j.le && now < finJournal(j.le) ? j : null;
 }
 
-// ── Pour Jonas : l'entreprise, et ce qu'on peut améliorer dans l'appli ──
-type JourActivite = { jour: string; pages?: Record<string, number> };
-type Automatismes = { taches: { titre: string; actif: boolean; enRetard?: boolean }[]; idees?: { texte: string; nom: string; fait: boolean }[] };
-function useDirection(visible: boolean) {
-  const [pub, setPub] = useGarde<MetaJour[]>("jour-pub", []);
-  const [activite, setActivite] = useGarde<JourActivite[]>("jour-activite", []);
-  const [auto, setAuto] = useGarde<Automatismes | null>("automatismes", null);
-  const lu = useRef(0);
-  useEffect(() => {
-    if (!visible || DEMO || Date.now() - lu.current < 15 * 60000) return;
-    lu.current = Date.now();
-    const depuis = (n: number) => ymdOf(aParis(Date.now() - n * 86400000));
-    void (async () => {
-      const { m, db } = await crmFirestore();
-      const lire = async <T,>(col: string, n: number) => (await m.getDocs(m.query(m.collection(db, col), m.where("jour", ">=", depuis(n))))).docs.map((d: { data: () => unknown }) => d.data() as T);
-      lire<MetaJour>("crm_meta_jours", 8).then(setPub, () => {});
-      lire<JourActivite>("crm_activite", 21).then((l) => setActivite(l.map(({ jour, pages }) => ({ jour, pages }))), () => {});
-    })().catch(() => {});
-    import("@/pages/Automatismes").then((x) => x.lireListe()).then(setAuto, () => {});
-  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { pub, activite, auto };
-}
-const PAGES_SUIVIES = ["praimy", "bets", "parrainage", "loan", "terrain", "renta", "appels", "marges", "bareme", "rge", "documents", "actus"] as const;
-
-function Direction({ all, now, visible, ligne }: { all: Lead[]; now: number; visible: boolean; ligne: boolean }) {
-  const { pub, activite, auto } = useDirection(visible);
-  const auj = ymdOf(aParis(now));
-  const lignes = useMemo(() => {
-    const vivants = all.filter((l) => !l.deletedAt && l.group !== "test");
-    const appels = appelsDepuis(vivants, now - 26 * 3600000).filter((a) => a.jour === auj);
-    const recents = (n: number) => vivants.filter((l) => l.board === "leads" && !/^(led_anciens|rdv_mebarek|contacts)$/.test(l.group) && now - Date.parse(l.createdAt) < n * 86400000).length;
-    return {
-      appels: appels.length,
-      attend: nouveauxLeads(vivants.filter((l) => l.board === "leads"), now).filter((a) => a.quand !== "plus" && a.quand !== "auj"),
-      semaine: recents(7),
-      signes: vivants.filter((l) => l.board === "leads" && estSigne(l) && now - (Date.parse(l.statusChangedAt || "") || 0) < 30 * 86400000).length,
-      marges: vivants.filter((l) => l.board === "leads" && dansListe(l, "marges", now)).length,
-    };
-  }, [all, auj, Math.floor(now / 300000)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dernier = pub.reduce((x, j) => (j.jour > x ? j.jour : x), "");
-  const duJour = pub.filter((j) => j.jour === dernier && j.canal !== "autre");
-  const prospects = duJour.reduce((x, j) => x + j.leads, 0);
-  const s = (n: number) => (n > 1 ? "s" : "");
-
-  const idees = (auto?.idees ?? []).filter((i) => !i.fait);
-  const retards = (auto?.taches ?? []).filter((t) => t.actif && t.enRetard);
-  // Pages que personne n'a ouvertes en trois semaines : à simplifier ou à retirer du menu.
-  const vues = new Set(activite.flatMap((j) => Object.keys(j.pages ?? {})));
-  const oubliees = activite.length > 20 ? PAGES_SUIVIES.filter((p) => !vues.has(p)) : [];
-  const [ouvert, setOuvert] = useState(false);
-  const attente = lignes.attend.length;
-  return (
-    <>
-      <Bloc cle="entreprise" ligne={ligne} dessin="entreprise" t="L'entreprise" sous={`${lignes.appels} appel${s(lignes.appels)}, ${lignes.semaine} lead${s(lignes.semaine)} en 7 j`} ouvert={ouvert} onClick={() => setOuvert((x) => !x)} />
-      {ouvert && <Ouvert cle="entreprise" onFermer={() => setOuvert(false)}><div className="tel-replie">
-      <section className="tel-carres" data-jour-entreprise="">
-        {attente > 0 && <Tuile cle="attend" I={AlarmClock} hex="#be123c" n={lignes.attend.length} t="Pas appelés" onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} />}
-        <Tuile cle="appels" I={PhoneCall} hex="#0f8a5f" n={lignes.appels} t="Appels" onClick={() => allerPage("appels")} />
-        {dernier && <Tuile cle="pub" I={Megaphone} hex="#0369a1" n={prospects} t={`Pub ${Number(dernier.slice(8))}/${dernier.slice(5, 7)}`} onClick={() => allerPage("renta")} />}
-        <Tuile cle="semaine" I={CalendarDays} hex="#7c3aed" n={lignes.semaine} t="Leads 7 j" onClick={() => majTel({ onglet: "liste", groupe: "nouveaux" })} />
-        <Tuile cle="signes" I={BriefcaseBusiness} hex="#1f4b7f" n={lignes.signes} t="Signés 30 j" onClick={() => majTel({ onglet: "agenda", planning: "organiser" })} />
-        {lignes.marges > 0 && <Tuile cle="marges" I={Euro} hex="#b45309" n={lignes.marges} t="Sans marge" onClick={() => allerPage("renta")} />}
-      </section>
-      {(idees.length > 0 || retards.length > 0 || oubliees.length > 0) && (
-        <>
-          <h2 className="tel-section">Améliorer l'appli</h2>
-          <section className="tel-carres" data-jour-appli="">
-            {idees.length > 0 && <Tuile cle="idees" I={Lightbulb} hex="#a16207" n={idees.length} t={`Idée${s(idees.length)}`} onClick={() => allerPage("automatismes")} />}
-            {retards.length > 0 && <Tuile cle="retards" I={Zap} hex="#be123c" n={retards.length} t="En retard" onClick={() => allerPage("automatismes")} />}
-            {oubliees.length > 0 && <Tuile cle="oubliees" I={FolderOpen} hex="#0369a1" n={oubliees.length} t="Oubliées" onClick={() => allerPage("activite")} />}
-          </section>
-        </>
-      )}
-      </div></Ouvert>}
-    </>
-  );
-}
-
 export default memo(function MaJournee({ email, all, now }: { email: string; all: Lead[]; now: number }) {
   const visible = useContext(EcranVisible);
   // Cet écran a son propre haut : celui des pages simples se cache (AppliTelephone).
@@ -367,12 +265,9 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
   useEffect(() => {
     if (visible) page.current?.scrollTo({ top: 0, behavior: "smooth" });
   }, [haut]); // eslint-disable-line react-hooks/exhaustive-deps
-  // ── Les carrés, dans l'ordre : chacun est là quand il sert. Deux avant « Ensuite », les autres après ; seul, il prend
-  // toute la largeur. « Appels à la suite » : aux heures d'appel, du lundi au samedi, ou s'il en reste à finir. ──
+  // ── Les carrés, deux par ligne ; seul, il prend toute la largeur. Une série d'appels commencée revient toute seule. ──
   const serie = lireSerie();
-  const appelsALaSuite = !!serie || (heuresDAppel(now) && aParis(now).getDay() !== 0);
   const carres: Omit<BlocAccueil, "ligne">[] = [];
-  if (appelsALaSuite) carres.push({ cle: "serie", nom: "Appels à la suite", rendu: (ligne) => <Bloc key="serie" cle="serie" ligne={ligne} dessin="robot" t="Appels à la suite" sous={serie ? `Reprendre, ${serie.i + 1} sur ${serie.ids.length}` : "10, 20 ou 30 clients"} onClick={ouvrirSerie} /> });
   carres.push({ cle: "planning", nom: "Planning", rendu: (ligne) => (
     <Bloc
       key="planning"
@@ -380,14 +275,14 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
       ligne={ligne}
       dessin={<Dessin d="planning" jour={aParis(now).getDate()} />}
       t="Planning"
-      sous={prochain ? `${prochain.h.replace(/^0/, "")}, ${prochain.t}` : rendezVous ? "Tout est passé" : "Rien aujourd'hui"}
+      sous={prochain ? `${prochain.h.replace(/^0/, "")}, ${prochain.t}` : rendezVous ? `${rendezVous} ${rendezVous > 1 ? "rappels ou visites" : "rappel ou visite"}` : "Rien aujourd'hui"}
       onClick={() => majTel({ onglet: "agenda", planning: "rappels", jour: "" })}
     />
   ) });
+  if (jonas) carres.push({ cle: "entreprise", nom: "L'entreprise", rendu: (ligne) => <Entreprise key="entreprise" ligne={ligne} all={all} now={now} /> });
   carres.push({ cle: "claudio", nom: ASSISTANT, rendu: (ligne) => <Bloc key="claudio" cle="claudio" ligne={ligne} dessin="claudio" t={ASSISTANT} sous={questions.length ? `${questions.length} question${questions.length > 1 ? "s" : ""} en attente` : "Poser une question"} onClick={() => setDemander(true)} /> });
-  if (jonas) carres.push({ cle: "entreprise", nom: "L'entreprise", rendu: (ligne) => <Direction key="entreprise" ligne={ligne} all={all} now={now} visible={visible} /> });
   if (conseil)
-    carres.push({ cle: "conseil", nom: "Un conseil", rendu: (ligne) => (
+    carres.push({ cle: "conseil", nom: "Un conseil", enPlus: true, rendu: (ligne) => (
       <Fragment key="conseil">
         <Bloc cle="conseil" ligne={ligne} dessin="conseil" t="Un conseil" sous={conseil.titre} ouvert={conseilOuvert} onClick={() => setConseilOuvert((x) => !x)} />
         {conseilOuvert && (
@@ -406,15 +301,19 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
       </Fragment>
     ) });
 
-  // L'ordre d'origine : deux carrés avant « Ensuite », les autres après. Chacun peut le changer (appui long, Disposition.tsx).
+  // Peu de blocs au départ (Jonas, 30/12) ; les autres (`enPlus`) s'ajoutent avec « Modifier l'accueil » (Disposition.tsx).
+  const blocSerie = (enPlus: boolean): BlocAccueil => ({ cle: "serie", nom: "Appels à la suite", ligne: true, enPlus, rendu: (ligne) => <Bloc key="serie" cle="serie" ligne={ligne} dessin="robot" t="Appels à la suite" sous={serie ? `Reprendre, ${serie.i + 1} sur ${serie.ids.length}` : "10, 20 ou 30 clients"} onClick={ouvrirSerie} /> });
   const blocs: BlocAccueil[] = [
     ...(urgents.length ? [{ cle: "urgent", nom: "Appeler maintenant", ligne: true, fixe: true, rendu: (ligne: boolean) => <Maintenant ligne={ligne} urgents={urgents} now={now} moi={moi} email={email} /> }] : []),
     ...(journal ? [{ cle: "journal", nom: "Le petit journal", ligne: true, rendu: (ligne: boolean) => <Bloc cle="journal" ligne={ligne} dessin="journal" t="Le petit journal" sous={journal.titre} onClick={() => allerPage("actus")} /> }] : []),
-    ...carres.slice(0, 2).map((b) => ({ ...b, ligne: false })),
+    ...(serie ? [blocSerie(false)] : []),
+    ...carres.map((b) => ({ ...b, ligne: false })),
+    ...(serie ? [] : [blocSerie(true)]),
     {
       cle: "suite",
-      nom: "Ensuite",
+      nom: "Le prochain client",
       ligne: true,
+      enPlus: true,
       rendu: (ligne) => (
         <>
         <Bloc
@@ -430,7 +329,6 @@ export default memo(function MaJournee({ email, all, now }: { email: string; all
         </>
       ),
     },
-    ...carres.slice(2).map((b) => ({ ...b, ligne: false })),
   ];
 
   const date = aParis(now).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());

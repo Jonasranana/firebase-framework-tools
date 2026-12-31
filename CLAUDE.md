@@ -2075,3 +2075,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Remarque de Jonas : le petit logo des notifications Android était un simple « C ». `client/public/crm-notif-logo-96.png` (vrai tracé, en blanc : Android n'en garde que la forme), fait par `scripts/icones-app.cjs`, utilisé par `client/public/crm-sw.js`. Android et ordinateur ; l'iPhone montre l'icône de l'appli.
 - Vérifié : lisible de 24 à 96 px, notification reçue dans un navigateur, build OK, 106 tests, Pac Pac Tableau et Liste sans erreur. Non vérifié : un vrai téléphone.
 - Statut : « oui mets le vrai logo en ligne » de Jonas du 30/12.
+
+### 2026-12-31 — Appli : accueil plus simple, planning en calendrier, page « L'entreprise »
+
+- Demandes de Jonas, avec ses captures comme modèle. **Accueil** (`appli/MaJournee.tsx`, `appli/Disposition.tsx`) : à appeler, planning, l'entreprise (Jonas), Claudio, et le petit journal quand il sort. « Le prochain client », « Appels à la suite » et « Un conseil » n'y sont plus au départ (`enPlus`) : on les ajoute avec le nouveau bouton **« Modifier l'accueil »**, en bas (même chose que l'appui long). Une série d'appels commencée revient toute seule.
+- **Planning** (`appli/Calendrier.tsx`, nouveau ; `appli/Planning.tsx`) : le mois en grand, qu'on fait glisser ; un point par sorte (bleu à appeler, orange à rappeler, violet rendez-vous). Dessous, le jour touché : en retard, à appeler, à rappeler, rendez-vous ; on glisse aussi d'un jour à l'autre. « Ajouter un rappel ce jour-là » : le client, puis l'heure. En bas d'aujourd'hui : à relancer, chantiers à organiser, fiches à ranger, agenda. La bande des jours, le trait rouge « Maintenant » et les onglets sont retirés.
+- **L'entreprise** (`appli/Entreprise.tsx`, nouveau) : une page entière ; chaque chiffre a une phrase qui l'explique, on touche pour voir le détail et « retour » y ramène. Prix d'un lead de la pub comparé à la semaine d'avant.
+- Vérifié (fiches fictives) : tsc 0 erreur, build OK, 106 tests ; glisser, retours, ajout d'un rappel, chaque ligne de L'entreprise à 412 px, 360 px sombre et 320 px grand texte ; compte de Carole ; tablette ; Pac Pac Tableau et Liste, aucune erreur. Non vérifié : un vrai téléphone.
+- Statut : « oui mets l'accueil, le planning et l'entreprise en ligne » de Jonas du 31/12.

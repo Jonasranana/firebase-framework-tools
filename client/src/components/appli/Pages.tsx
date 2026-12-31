@@ -37,6 +37,8 @@ type Props = {
   aCote?: ReactNode;
   /** Posé par-dessus une autre page (Notifs, Menu). */
   couche?: boolean;
+  /** La flèche « retour » de cet écran, au lieu de l'écran d'avant (une page ouverte par-dessus une autre). */
+  onRetour?: () => void;
   /** Phrase montrée aux premières ouvertures, avec la page qui glisse toute seule : « Glissez pour voir… ». */
   montrer?: string;
   /** Clients : toucher le nom du groupe ouvert montre tous les groupes. */
@@ -45,7 +47,7 @@ type Props = {
 
 const doux = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") as ScrollBehavior;
 
-export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous, aCote, couche, montrer, onTitre }: Props) {
+export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous, aCote, couche, montrer, onTitre, onRetour }: Props) {
   const cadre = useRef<HTMLDivElement>(null);
   const bande = useRef<HTMLDivElement>(null);
   const i = Math.max(0, pages.findIndex((p) => p.k === page));
@@ -161,7 +163,7 @@ export default function PagesTel({ nom, pages, page, onPage, titre, droite, sous
       <header className="tel-haut">
         {titre !== undefined && (
           <div className="tel-titre">
-            {!couche && <FlecheRetour />}
+            {!couche && <FlecheRetour onRetour={onRetour} />}
             {typeof titre === "string" ? <h1>{titre}</h1> : <div>{titre}</div>}
             {aCote}
             {droite}
