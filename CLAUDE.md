@@ -2089,3 +2089,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Entre 5 h et 6 h, l'accueil disait « Bonne soirée » au-dessus d'un petit mot du matin. `client/src/lib/ciel.ts` (`estLeSoir`) : le matin commence à 5 h, heure de Paris, pour les deux.
 - Vérifié : tsc 0 erreur, build OK, 106 tests, accueil à 4 h 50, 5 h 44, 8 h et 21 h 30, Pac Pac Tableau et Liste sans erreur.
 - Statut : « Oui mets le bonjour en ligne » de Jonas du 31/12.
+
+### 2026-12-31 — Appli : le jour et l'heure sur chaque notification
+
+- Demande de Jonas (capture : seulement « Hier »). `client/src/components/appli/Notifs.tsx` (`quand`) : « Aujourd'hui 09:12 », « Hier 17:42 », « Lun. 28 · 17:42 », heure de Paris. La cloche de l'ordinateur les montrait déjà.
+- Vérifié : tsc 0 erreur, build OK, 106 tests, 390, 360 sombre et 320 px grand texte, notifications du jour et de lundi, Pac Pac Tableau et Liste sans erreur.
+- Statut : « oui mets le jour et l'heure des notifs en ligne » de Jonas du 31/12.

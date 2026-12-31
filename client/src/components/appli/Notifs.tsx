@@ -36,10 +36,10 @@ const INFO = { nom: "Info", onglet: "Info", hex: "#64748b" };
 const EMOJI = new RegExp("^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D]*)+\\s*", "u");
 const sansEmoji = (t: string) => t.replace(EMOJI, "") || t;
 const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
-/** L'heure si c'est aujourd'hui, sinon le jour. */
+/** Le jour et l'heure d'arrivée, toujours les deux (Jonas, 31/12) : « Aujourd'hui 9:12 », « Hier 17:42 », « Lun. 28 · 17:42 ». */
 const quand = (iso: string) => {
   const j = jourCourt(ymdOf(aParis(iso)));
-  return j === "Auj." ? heure(iso) : j;
+  return j === "Auj." ? `Aujourd'hui ${heure(iso)}` : j === "Hier" ? `Hier ${heure(iso)}` : `${j} · ${heure(iso)}`;
 };
 
 /** Le client d'abord, puis ce qui s'est passé : « Carole : Martine Leroy » → Martine Leroy, « Carole : … ». */
