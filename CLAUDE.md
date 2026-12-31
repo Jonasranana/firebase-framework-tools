@@ -2124,3 +2124,11 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas (« la maison c'est pas ouf »), 8 dessins proposés, il choisit la flamme. `client/src/components/appli/Dessins.tsx` (`flamme`, remplace `maison`), `client/public/notifs/leads.png` refait par `scripts/images-notifs.cjs` : notifications de l'appli, cloche de l'ordinateur et écran du téléphone.
 - Vérifié : tsc 0 erreur, build OK, 106 tests ; appli à 390, 360 sombre et 320 px, cloche de l'ordinateur, Pac Pac Tableau et Liste sans erreur. Non vérifié : la notification sur un vrai téléphone.
 - Statut : « oui mets la flamme en ligne, avec le bouton » de Jonas du 31/12 (`maj.json` numéro 2 : premier affichage du bouton « Mettre à jour »).
+
+### 2026-12-31 — /pac sur téléphone : d'où viennent les visites, maquettes des deux écrans (rien de codé)
+
+- Demande de Jonas (premier écran et étape du téléphone). Branche `claude/pac-deux-ecrans`. Lecture seule, outil ponctuel retiré, nombres seulement.
+- **Pourquoi les visites montent** : les emplacements « Audience Network » de Meta (jeux et autres applis, vidéos à récompense). Du 25 au 30/12 : 787 clics pour 91 €, contre 73 clics pour 125 € sur Facebook et Instagram (du 17 au 23/12 : 287 et 131). Visites ouvertes dans les applis Facebook / Instagram : environ 1 sur 4 répond ; dans le navigateur du téléphone : environ 1 sur 14. Robots : peu nombreux. Meta attribue quand même 4 demandes à Audience Network et 3 à Facebook / Instagram sur la période (peu de visiteurs acceptent le suivi) : rien à conclure, rien changé dans Meta.
+- Proposé : compter « page vraiment regardée », « a commencé son téléphone » et les visites venues des applis Facebook / Instagram, à côté de l'ancien compteur.
+- Six maquettes faites sur la vraie page (carte des cookies comprise), envoyées à Jonas. « Vos données restent chez IP5 » et « rappel sous 24 h » (sans « ouvrées » sur téléphone) sont à corriger : pas toujours vrais.
+- Statut : en attente du choix de Jonas.
