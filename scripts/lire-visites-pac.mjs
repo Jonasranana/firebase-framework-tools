@@ -45,4 +45,9 @@ for (const [k, [a, b]] of Object.entries(per)) {
   const D = {}; V.forEach((v) => { const d = v.n === 1 ? "1 seul appel" : (v.fin - v.deb) < 1e4 ? "<10s" : (v.fin - v.deb) < 6e4 ? "<1min" : "+"; D[d] = (D[d] ?? 0) + 1; });
   console.log("DUREE", k, JSON.stringify(D));
 }
+for (const [k, [a, b]] of Object.entries(per)) {
+  const V = visites.filter((v) => v.j >= a && v.j <= b && !v.g.startsWith("robot")); const o = {};
+  for (const v of V) { const x = (o[v.g] ??= { visites: 0, repondent: 0, vont_au_bout: 0 }); x.visites++; if (v.n >= 4) x.repondent++; if (v.n >= 12) x.vont_au_bout++; }
+  console.log("GENRE", k, JSON.stringify(o));
+}
 console.log("FINI");
