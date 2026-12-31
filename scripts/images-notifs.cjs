@@ -14,7 +14,7 @@ const code = buildSync({
 }).outputFiles[0].text;
 const m = { exports: {} };
 new Function("module", "exports", "require", code)(m, m.exports, require);
-const FONDS = { leads: "#e3e9fb", mails: "#ffffff", messages: "#e2effb", whatsapp: "#e2f6e6", tags: "#ece5fb", rappels: "#ffeedb", claude: "#ffe9da", demande: "#ffe9da", planning: "#fde6ec", info: "#fff3d3" };
+const FONDS = { leads: "#ffe9dc", mails: "#ffffff", messages: "#e2effb", whatsapp: "#e2f6e6", tags: "#ece5fb", rappels: "#ffeedb", claude: "#ffe9da", demande: "#ffe9da", planning: "#fde6ec", info: "#fff3d3" };
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 192, height: 192 } });

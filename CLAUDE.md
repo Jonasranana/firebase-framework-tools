@@ -2118,3 +2118,9 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Il ne peut apparaître que chez ceux qui ont déjà une version avec ce bouton : la mise en ligne du 31/12 l'installe (numéro 1), il se verra à la prochaine où Jonas le demande (numéro 2).
 - Vérifié : tsc 0 erreur, build OK, 106 tests ; 412 px, 360 px sombre et 1440 px (saisie en cours, formulaire ouvert, retour, sans réseau, rechargement sans boucle) ; Pac Pac Tableau et Liste sans erreur. Non vérifié : un vrai téléphone, l'appli iPhone.
 - Statut : « oui mets les notifications et le bouton en ligne » de Jonas du 31/12, les deux ensemble.
+
+### 2026-12-31 — Une flamme qui sourit pour les nouveaux leads
+
+- Demande de Jonas (« la maison c'est pas ouf »), 8 dessins proposés, il choisit la flamme. `client/src/components/appli/Dessins.tsx` (`flamme`, remplace `maison`), `client/public/notifs/leads.png` refait par `scripts/images-notifs.cjs` : notifications de l'appli, cloche de l'ordinateur et écran du téléphone.
+- Vérifié : tsc 0 erreur, build OK, 106 tests ; appli à 390, 360 sombre et 320 px, cloche de l'ordinateur, Pac Pac Tableau et Liste sans erreur. Non vérifié : la notification sur un vrai téléphone.
+- Statut : « oui mets la flamme en ligne, avec le bouton » de Jonas du 31/12 (`maj.json` numéro 2 : premier affichage du bouton « Mettre à jour »).

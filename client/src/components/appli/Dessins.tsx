@@ -134,16 +134,12 @@ const FORMES = {
       <path d="M26 50h12M28 56h8" stroke="#8b9bad" strokeWidth="4" strokeLinecap="round" />
     </>
   ),
-  // Un nouveau lead : sa maison.
-  maison: (
+  // Un nouveau lead : à appeler tant que c'est chaud (choisi par Jonas parmi 8 dessins, 31/12 ; avant, une maison).
+  flamme: (
     <>
-      <path d="M44 13h7v13l-7-6z" fill="#c9482a" />
-      <path d="M13 30 32 15l19 15v22a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5z" fill="#fff" stroke="#cfdcec" strokeWidth="1.600" />
-      <path d="M7.500 32 32 11.500 56.500 32" stroke="#ea6a3f" strokeWidth="7" {...rond} />
-      <rect x="18.500" y="36" width="11" height="11" rx="2.500" fill="#ffd766" />
-      <path d="M24 36v11M18.500 41.500h11" stroke="#fff" strokeWidth="1.800" />
-      <path d="M36 57V41a3 3 0 0 1 3-3h5a3 3 0 0 1 3 3v16z" fill="#4a63d3" />
-      <circle cx="43.500" cy="48" r="1.400" fill="#fff" />
+      <path d="M33 5c2 9 17 15 17 32a18 18 0 0 1-36 0c0-8 4-13 8-17 0 5 2 7 4 8 0-9 2-17 7-23z" fill="#ff7a2f" />
+      <path d="M33 27c1 5 9 9 9 17a10 10 0 0 1-20 0c0-5 3-7 5-10 1 3 2 4 3 4 0-4 1-8 3-11z" fill="#ffd766" />
+      <Sourire x={27.5} y={44} />
     </>
   ),
   bulle: (
@@ -431,4 +427,4 @@ export const dessinDe = (it: Pick<SideItem, "kind" | "board" | "page">): NomDess
 /** Le dessin de chaque rubrique du menu (lib/menuCrm.ts). */
 export const DESSIN_RUBRIQUE: Record<string, NomDessin> = { g_clients: "clients", g_chantiers: "chantier", g_chiffres: "stats", g_entreprise: "entreprise", g_autres: "tableau", reglages: "reglages" };
 /** Le dessin de chaque type de notification. */
-export const DESSIN_NOTIF: Record<string, NomDessin> = { leads: "maison", mails: "gmail", messages: "bulle", whatsapp: "whatsapp", tags: "pourVous", rappels: "reveil", claude: "claudio", demande: "claudio", planning: "planning", info: "cloche" };
+export const DESSIN_NOTIF: Record<string, NomDessin> = { leads: "flamme", mails: "gmail", messages: "bulle", whatsapp: "whatsapp", tags: "pourVous", rappels: "reveil", claude: "claudio", demande: "claudio", planning: "planning", info: "cloche" };
