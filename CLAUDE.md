@@ -2095,3 +2095,10 @@ Branche codex/brief-commercial-quotidien. functions/prioritesJour.js classe les 
 - Demande de Jonas (capture : seulement « Hier »). `client/src/components/appli/Notifs.tsx` (`quand`) : « Aujourd'hui 09:12 », « Hier 17:42 », « Lun. 28 · 17:42 », heure de Paris. La cloche de l'ordinateur les montrait déjà.
 - Vérifié : tsc 0 erreur, build OK, 106 tests, 390, 360 sombre et 320 px grand texte, notifications du jour et de lundi, Pac Pac Tableau et Liste sans erreur.
 - Statut : « oui mets le jour et l'heure des notifs en ligne » de Jonas du 31/12.
+
+### 2026-12-31 — Publicité : les chiffres suivent la période choisie
+
+- Remarque de Jonas (capture) : « 7 jours », « 30 jours »… ne changeaient pas les chiffres. `client/src/pages/RentaMeta.tsx`, onglet « Pubs et dépense » : le bloc bleu restait toujours sur 7 jours, « Jour par jour » sur 30, « Semaine par semaine » sur 12 semaines. Tout suit maintenant la période, téléphone et ordinateur.
+- Les chiffres s'arrêtent au dernier jour reçu de Meta (écrit à côté des dates) et se comparent au même nombre de jours juste avant ; pas de comparaison si on n'a pas ces jours-là. Au-delà de deux mois, une barre par semaine. « En ce moment » et « En route » parlent toujours du dernier jour reçu, même sur « Mois dernier ».
+- Vérifié : tsc 0 erreur, build OK, 106 tests ; les 5 périodes comparées à un calcul fait à part (chiffres inventés) à 412 px, 360 px sombre et 1440 px ; Pac Pac Tableau et Liste sans erreur. Non vérifié : les vrais chiffres.
+- Statut : « oui mets la page Publicité en ligne » de Jonas du 31/12.

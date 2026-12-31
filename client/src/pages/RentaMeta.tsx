@@ -498,7 +498,7 @@ export default function RentaMeta({ email }: { email: string }) {
       if (t < debut) continue;
       const e = get(lundi(t)); e.crm++; if (isSigne(l)) e.signes++;
     }
-    return Array.from(m.entries()).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([k, e]) => ({ k, ...e, cpl: e.leads ? e.dep / e.leads : null }));
+    return Array.from(m.entries()).sort((a, b) => b[0] - a[0]).map(([k, e]) => ({ k, ...e, cpl: e.leads ? e.dep / e.leads : null }));
   }, [jours, allLeads, colsVersion]);
   // Alerte : coût par lead de la dernière semaine complète comparé aux 4 semaines d'avant.
   const alerte = (() => {
@@ -510,6 +510,8 @@ export default function RentaMeta({ email }: { email: string }) {
     const cpl = der.leads ? der.dep / der.leads : Infinity;
     return cpl >= refCpl * 1.5 ? { cpl, refCpl, der } : null;
   })();
+  // Les semaines qui touchent la période choisie, en entier.
+  const semainesVues = semaines.filter((w) => w.k < to && w.k + 7 * DAY > from);
   const parCampagne = useMemo(() => {
     const m = new Map<string, { dep: number; leads: number; imp: number; dernier: string; budget: number; statut: string; canal: MetaJour["canal"] }>();
     for (const j of jours) {
@@ -521,10 +523,16 @@ export default function RentaMeta({ email }: { email: string }) {
     }
     return Array.from(m.entries()).sort((a, b) => b[1].dep - a[1].dep);
   }, [jours, from, to]);
-  // Tableau de bord : 7 derniers jours reçus de Meta contre les 7 d'avant, 30 jours jour par jour, site / formulaire.
+  // Tableau de bord, tout sur la période choisie (Jonas, 31/12) : elle s'arrête au dernier jour reçu de Meta, et se compare au
+  // même nombre de jours juste avant, si on les a. « En ce moment » et « En route » parlent toujours du dernier jour reçu.
   const bord = useMemo(() => {
     if (!dernierJour) return null;
-    const fin = dayMs(dernierJour);
+    const fin = Math.min(dayMs(au), dayMs(dernierJour));
+    const premier = dayMs(jours.reduce((x, j) => (j.jour < x ? j.jour : x), dernierJour));
+    // Pas de jours vides avant le tout premier jour reçu. Les jours se comptent arrondis : un jour de changement d'heure dure 23 ou 25 h.
+    const debut = Math.max(from, premier);
+    const nb = Math.max(0, Math.round((fin - debut) / DAY) + 1);
+    const plus = (t: number, n: number) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
     const somme = (a: number, b: number) => {
       const r = { dep: 0, leads: 0, form: { dep: 0, leads: 0 }, site: { dep: 0, leads: 0 } };
       for (const j of jours) {
@@ -536,21 +544,27 @@ export default function RentaMeta({ email }: { email: string }) {
       }
       return r;
     };
-    const sem = somme(fin - 6 * DAY, fin), avant = somme(fin - 13 * DAY, fin - 7 * DAY);
-    const serie = Array.from({ length: 30 }, (_, i) => {
-      const t = fin - (29 - i) * DAY;
-      const d = { jour: iso(t + 12 * 3600000), dep: 0, leads: 0, form: 0, site: 0 };
-      for (const j of jours) if (j.canal !== "autre" && dayMs(j.jour) === t) { d.dep += j.depense; d.leads += j.leads; if (j.canal === "formulaire") d.form += j.leads; else d.site += j.leads; }
-      return d;
+    const avant = nb && plus(debut, -nb) >= premier ? somme(plus(debut, -nb), plus(debut, -1)) : null;
+    // Au-delà de deux mois, une barre par semaine : 120 barres ne se lisent pas sur un téléphone.
+    const pas = nb > 62 ? 7 : 1;
+    const serie = Array.from({ length: Math.ceil(nb / pas) }, (_, i) => {
+      const a = plus(debut, i * pas), b = Math.min(fin, plus(debut, i * pas + pas - 1));
+      const x = somme(a, b);
+      return { jour: iso(a + 12 * 3600000), au: iso(b + 12 * 3600000), dep: x.dep, leads: x.leads, form: x.form.leads, site: x.site.leads };
     });
     const canal = (c: "formulaire" | "site") => {
       const r = { dep: 0, leads: 0, imp: 0, couv: 0 };
       for (const j of jours) if (j.canal === c && dayMs(j.jour) >= from && dayMs(j.jour) < to) { r.dep += j.depense; r.leads += j.leads; r.imp += j.impressions; r.couv += j.couverture || 0; }
       return r;
     };
-    const actives = parCampagne.filter(([, e]) => e.dernier === dernierJour && e.dep > 0);
-    return { sem, avant, serie, form: canal("formulaire"), site: canal("site"), actives, budgetJour: actives.reduce((x, [, e]) => x + (e.budget || 0), 0) };
-  }, [jours, dernierJour, from, to, parCampagne]);
+    const actives = jours.filter((j) => j.jour === dernierJour && j.depense > 0);
+    const dernierActif = new Map<string, string>();
+    for (const j of jours) if (j.depense > 0 && j.jour > (dernierActif.get(j.campagne) ?? "")) dernierActif.set(j.campagne, j.jour);
+    return { nb, pas, debut: iso(debut + 12 * 3600000), fin: iso(fin + 12 * 3600000), ici: somme(debut, fin), avant, serie, form: canal("formulaire"), site: canal("site"), dernierActif, enRoute: new Set(actives.map((j) => j.campagne)), budgetJour: actives.reduce((x, j) => x + (j.budget || 0), 0) };
+  }, [jours, dernierJour, from, to, au]);
+  const nomPeriode = PERIODES.find(([, f]) => f().join() === `${du},${au}`)?.[0] ?? "";
+  const LE_POINT: Record<string, string> = { "7 jours": "Le point des 7 derniers jours", "30 jours": "Le point des 30 derniers jours", "Ce mois": "Le point de ce mois", "Mois dernier": "Le point du mois dernier" };
+  const lePoint = LE_POINT[nomPeriode] ?? (nomPeriode ? "Le point depuis le lancement" : "Le point de la période");
   const parMeta = jours.some((j) => (j as any).importePar === "windsor");
   const couleurCpl = (c: number | null) => (c === null ? "text-red-600" : c <= 22 ? "text-emerald-700" : c <= 35 ? "text-amber-600" : "text-red-600");
   const jourFr = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
@@ -715,14 +729,19 @@ export default function RentaMeta({ email }: { email: string }) {
       {/* 1. Le point de la semaine */}
       <div className="rounded-2xl bg-gradient-to-br from-[#173a5e] to-[#1f4b7f] p-4 md:p-5 text-white shadow-md">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-lg font-black">Le point des 7 derniers jours</h2>
-          <span className="text-xs text-white/75">du {jourFr(iso(dayMs(dernierJour) - 6 * DAY + 12 * 3600000))} au {jourFr(dernierJour)} · comparé aux 7 jours d'avant</span>
+          <h2 className="text-lg font-black">{lePoint}</h2>
+<span className="text-xs text-white/75">
+            {bord.nb ? `du ${jourFr(bord.debut)} au ${jourFr(bord.fin)}` : ""}
+            {bord.nb && au > dernierJour ? " (dernier jour reçu de Meta)" : ""}
+            {bord.avant ? ` · comparé ${bord.nb > 1 ? `aux ${bord.nb} jours` : "au jour"} d'avant` : ""}
+          </span>
         </div>
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {!bord.nb && <p className="mt-2 text-sm text-white/90">Meta n'a pas de chiffres pour ces jours-là.</p>}
+        {bord.nb > 0 && <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
           {([
-            ["Pub dépensée", eur(bord.sem.dep), bord.avant.dep ? bord.sem.dep / bord.avant.dep - 1 : null, false],
-            ["Prospects (selon Meta)", String(bord.sem.leads), bord.avant.leads ? bord.sem.leads / bord.avant.leads - 1 : null, true],
-            ["Coût par prospect", bord.sem.leads ? eur(bord.sem.dep / bord.sem.leads) : "aucun prospect", bord.sem.leads && bord.avant.leads ? bord.sem.dep / bord.sem.leads / (bord.avant.dep / bord.avant.leads) - 1 : null, false],
+            ["Pub dépensée", eur(bord.ici.dep), bord.avant?.dep ? bord.ici.dep / bord.avant.dep - 1 : null, false],
+            ["Prospects (selon Meta)", String(bord.ici.leads), bord.avant?.leads ? bord.ici.leads / bord.avant.leads - 1 : null, true],
+            ["Coût par prospect", bord.ici.leads ? eur(bord.ici.dep / bord.ici.leads) : "aucun prospect", bord.ici.leads && bord.avant?.leads ? bord.ici.dep / bord.ici.leads / (bord.avant.dep / bord.avant.leads) - 1 : null, false],
           ] as [string, string, number | null, boolean][]).map(([l, v, d, plusBon], i) => {
             const bon = d === null ? null : i === 0 ? null : plusBon ? d >= 0 : d <= 0;
             return (
@@ -731,30 +750,30 @@ export default function RentaMeta({ email }: { email: string }) {
                 <p className="text-2xl font-black">{v}</p>
                 {d !== null && Number.isFinite(d) && (
                   <p className={`text-xs font-bold ${bon === null ? "text-white/80" : bon ? "text-emerald-300" : "text-red-300"}`}>
-                    {d >= 0 ? "▲" : "▼"} {Math.abs(Math.round(d * 100))} % par rapport aux 7 jours d'avant
+                    {d >= 0 ? "▲" : "▼"} {Math.abs(Math.round(d * 100))} % par rapport {bord.nb > 1 ? `aux ${bord.nb} jours` : "au jour"} d'avant
                   </p>
                 )}
               </div>
             );
           })}
-        </div>
+        </div>}
         <p className="mt-3 text-sm text-white/90">
-          {bord.actives.length > 0
-            ? `En ce moment : ${bord.actives.length} campagne${bord.actives.length > 1 ? "s" : ""} en route, ${eur(bord.budgetJour)} par jour au total.`
+          {bord.enRoute.size > 0
+            ? `En ce moment : ${bord.enRoute.size} campagne${bord.enRoute.size > 1 ? "s" : ""} en route, ${eur(bord.budgetJour)} par jour au total.`
             : "Aucune campagne n'a dépensé le dernier jour reçu."}{" "}
-          {bord.sem.form.leads > 0 && bord.sem.site.leads > 0
-            ? `Le formulaire Facebook coûte ${eur(bord.sem.form.dep / bord.sem.form.leads)} par prospect, le site ${eur(bord.sem.site.dep / bord.sem.site.leads)}.`
-            : bord.sem.form.leads > 0 && bord.sem.site.dep > 0
-              ? `Le formulaire Facebook coûte ${eur(bord.sem.form.dep / bord.sem.form.leads)} par prospect ; le site n'a amené aucun prospect selon Meta.`
+          {bord.ici.form.leads > 0 && bord.ici.site.leads > 0
+            ? `Le formulaire Facebook coûte ${eur(bord.ici.form.dep / bord.ici.form.leads)} par prospect, le site ${eur(bord.ici.site.dep / bord.ici.site.leads)}.`
+            : bord.ici.form.leads > 0 && bord.ici.site.dep > 0
+              ? `Le formulaire Facebook coûte ${eur(bord.ici.form.dep / bord.ici.form.leads)} par prospect ; le site n'a amené aucun prospect selon Meta.`
               : ""}
         </p>
       </div>
 
       {/* 2. Jour par jour */}
-      <Repli cle="jours" t="Jour par jour" sous="Sur 30 jours">
+      {bord.nb > 0 && <Repli cle="jours" t="Jour par jour" sous={nomPeriode.startsWith("Depuis") ? "Depuis le lancement" : nomPeriode || "Sur la période choisie"}>
       <div className={carte}>
-        <h2 className="text-lg font-black text-gray-900">Jour par jour, sur 30 jours</h2>
-        <p className="mb-3 text-sm text-gray-600">En haut ce qu'on dépense, en bas les prospects que Meta compte. Passez la souris sur un jour pour le détail.</p>
+        <h2 className="text-lg font-black text-gray-900">{bord.pas > 1 ? "Semaine par semaine, en barres" : "Jour par jour"}</h2>
+        <p className="mb-3 text-sm text-gray-600">En haut ce qu'on dépense, en bas les prospects que Meta compte. Touchez une barre pour le détail.</p>
         {(() => {
           const maxDep = Math.max(1, ...bord.serie.map((d) => d.dep));
           const maxLeads = Math.max(1, ...bord.serie.map((d) => d.leads));
@@ -765,12 +784,12 @@ export default function RentaMeta({ email }: { email: string }) {
                   <div key={d.jour} className="group relative flex h-full flex-1 items-end">
                     <div className="w-full rounded-t-[4px] bg-[#1f4b7f] group-hover:bg-[#2b6cb0]" style={{ height: `${(d.dep / maxDep) * 100}%`, minHeight: d.dep > 0 ? 2 : 0 }} />
                     <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1.5 text-[11px] text-white shadow-lg group-hover:block">
-                      <b>{jourFr(d.jour)}</b> · {eur(d.dep)} · {d.leads} prospect{d.leads > 1 ? "s" : ""}{d.leads ? ` (${d.form} formulaire, ${d.site} site)` : ""}
+                      <b>{d.au === d.jour ? jourFr(d.jour) : `${jourFr(d.jour)} au ${jourFr(d.au)}`}</b> · {eur(d.dep)} · {d.leads} prospect{d.leads > 1 ? "s" : ""}{d.leads ? ` (${d.form} formulaire, ${d.site} site)` : ""}
                     </div>
                   </div>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] font-semibold text-gray-500">Dépense par jour · le plus haut : {eur(maxDep)}</p>
+              <p className="mt-1 text-[11px] font-semibold text-gray-500">Dépense par {bord.pas > 1 ? "semaine" : "jour"} · le plus haut : {eur(maxDep)}</p>
               <div className="mt-2 flex items-start gap-[2px] h-14">
                 {bord.serie.map((d) => (
                   <div key={d.jour} className="flex h-full flex-1 items-start">
@@ -778,18 +797,18 @@ export default function RentaMeta({ email }: { email: string }) {
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] font-semibold text-gray-500">Prospects par jour · le plus haut : {maxLeads}</p>
+              <p className="text-[11px] font-semibold text-gray-500">Prospects par {bord.pas > 1 ? "semaine" : "jour"} · le plus haut : {maxLeads}</p>
               <div className="mt-1 flex justify-between text-[11px] text-gray-400">
-                <span>{jourFr(bord.serie[0].jour)}</span>
-                <span>{jourFr(bord.serie[15].jour)}</span>
-                <span>{jourFr(bord.serie[29].jour)}</span>
+                <span>{jourFr(bord.debut)}</span>
+                {bord.serie.length > 6 && <span>{jourFr(bord.serie[Math.floor(bord.serie.length / 2)].jour)}</span>}
+                {bord.serie.length > 1 && <span>{jourFr(bord.fin)}</span>}
               </div>
             </div>
           );
         })()}
       </div>
 
-      </Repli>
+      </Repli>}
 
       {/* 3. Formulaire ou site */}
       <Repli cle="canaux" t="Formulaire ou site" sous="Ce que chacun coûte et rapporte">
@@ -823,13 +842,14 @@ export default function RentaMeta({ email }: { email: string }) {
 
       {/* 4. Campagnes */}
       {parCampagne.length > 0 && (
-        <Repli cle="campagnes" t="Les campagnes" sous={`${bord.actives.length} en route`}>
+        <Repli cle="campagnes" t="Les campagnes" sous={`${bord.enRoute.size} en route`}>
         <div className={carte}>
           <h2 className="text-lg font-black text-gray-900">Les campagnes</h2>
           <p className="mb-3 text-sm text-gray-600">Sur la période choisie. « En route » = elle a dépensé le dernier jour reçu de Meta.</p>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
             {parCampagne.map(([c, e]) => {
-              const enRoute = e.dernier === dernierJour && e.dep > 0;
+              const enRoute = bord.enRoute.has(c);
+              const dernier = bord.dernierActif.get(c);
               return (
                 <div key={c} className={`rounded-xl border px-3 py-2.5 ${enRoute ? "border-emerald-200 bg-emerald-50/40" : "border-gray-200 bg-gray-50/60"}`}>
                   <div className="flex items-start gap-2">
@@ -839,7 +859,7 @@ export default function RentaMeta({ email }: { email: string }) {
                   <p className="mt-1 text-sm text-gray-700">
                     {eur(e.dep)} · {e.leads} prospect{e.leads > 1 ? "s" : ""} · <b className={couleurCpl(e.leads ? e.dep / e.leads : null)}>{e.leads ? `${eur(e.dep / e.leads)} par prospect` : "aucun prospect"}</b>
                   </p>
-                  <p className="text-xs text-gray-500">{e.budget ? `Budget ${eur(e.budget)} par jour · ` : ""}dernier jour actif : {e.dernier ? jourFr(e.dernier) : "—"}</p>
+                  <p className="text-xs text-gray-500">{e.budget ? `Budget ${eur(e.budget)} par jour · ` : ""}dernier jour actif : {dernier ? jourFr(dernier) : "—"}</p>
                 </div>
               );
             })}
@@ -854,14 +874,15 @@ export default function RentaMeta({ email }: { email: string }) {
       <Repli cle="semaines" t="Semaine par semaine" rouge={!!alerte} sous={alerte ? "Le coût par prospect a explosé" : "Meta, Pac Pac et les signés"}>
       <div className={carte}>
         <h2 className="text-lg font-black text-gray-900">Semaine par semaine</h2>
-        <p className="mb-3 text-sm text-gray-600">Ce que Meta compte, à côté de ce qui arrive vraiment dans Pac Pac et de ce qui signe.</p>
+        <p className="mb-3 text-sm text-gray-600">Ce que Meta compte, à côté de ce qui arrive vraiment dans Pac Pac et de ce qui signe. Les semaines entières de la période choisie.</p>
         {alerte && (
           <div className="mb-3 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             <Siren size={15} className="mr-1 inline -mt-0.5" /><b>Le coût par prospect a explosé :</b> {alerte.cpl === Infinity ? "aucun prospect" : eur(alerte.cpl)} la semaine du {new Date(alerte.der.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, contre {eur(alerte.refCpl)} les semaines d'avant.
             <span className="block mt-0.5 text-red-700">Pistes : changer les pubs (les mêmes depuis longtemps fatiguent), baisser le budget de la campagne en cause, relancer le formulaire Facebook.</span>
           </div>
         )}
-        {semaines.length > 0 && (
+        {!semainesVues.length && <p className="text-sm text-gray-500">Aucun chiffre sur cette période.</p>}
+        {semainesVues.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -876,7 +897,7 @@ export default function RentaMeta({ email }: { email: string }) {
                 </tr>
               </thead>
               <tbody>
-                {semaines.map((w) => (
+                {semainesVues.map((w) => (
                   <tr key={w.k}>
                     <td className="py-1.5 px-3 font-semibold text-gray-800">{new Date(w.k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{w.k + 7 * DAY > Date.now() ? <span className="ml-1 text-xs font-normal text-gray-400">(en cours)</span> : ""}</td>
                     <td className="text-right px-3">{eur(w.dep)}</td>
